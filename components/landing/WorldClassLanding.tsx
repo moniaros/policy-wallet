@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { PolicyholderExamples } from "@/components/landing/PolicyholderExamples"
 import { HomeCategoryCards } from "./HomeCategoryCards"
 import { HomeLearning } from "./HomeLearning"
 import { ReadingProof } from "./ReadingProof"
@@ -55,6 +56,7 @@ export function WorldClassLanding({
                 <ReadingProof locale={locale} />
                 <HowItWorks locale={locale} />
                 <WhoItIsFor locale={locale} />
+                <PolicyholderExamples locale={locale} />
                 <HomeCategoryCards locale={locale} />
                 <HomeLearning locale={locale} />
                 <WhyDifferent locale={locale} />

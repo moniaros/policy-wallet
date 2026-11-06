@@ -1,6 +1,7 @@
 import React from "react"
 import { ProductWalkthrough } from "@/components/landing/ProductWalkthrough"
 import Link from "next/link"
+import { PolicyholderExamples } from "@/components/landing/PolicyholderExamples"
 import {
     ArrowRight,
     Car,
@@ -269,6 +270,8 @@ export function ProductSections({ language }: { language: Language }) {
                     </div>
                 </div>
             </section>
+
+            <PolicyholderExamples locale={language} detailed />
 
             <section className="border-y border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-16 md:px-12">
                 <div className="mx-auto grid max-w-[1040px] gap-10 md:grid-cols-3">
