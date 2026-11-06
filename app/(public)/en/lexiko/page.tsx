@@ -3,14 +3,14 @@ import GlossaryIndexClient from "../../lexiko/GlossaryIndexClient"
 import { buildMarketingMetadata } from "@/lib/seo/marketing-pages"
 import { StaticLanguageProvider } from "@/contexts/LanguageContext"
 import { JsonLd, breadcrumbEnJsonLd, definedTermSetJsonLd } from "@/lib/seo/jsonld"
-import { glossaryTermLinks } from "@/lib/glossary/content"
+import { glossaryIndexEntries, glossaryTermLinks } from "@/lib/glossary/content"
 
 export const metadata: Metadata = buildMarketingMetadata("lexiko", "en")
 
 export default function GlossaryPageEnglish() {
     return (
         <StaticLanguageProvider language="en" counterpartPath="/lexiko">
-            <GlossaryIndexClient />
+            <GlossaryIndexClient entries={glossaryIndexEntries("en")} />
             <JsonLd
                 data={[
                     breadcrumbEnJsonLd(["lexiko"]),

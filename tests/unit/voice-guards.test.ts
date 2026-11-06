@@ -204,19 +204,31 @@ export function budgetCheck(
     for (const loc of locators) {
         const b = [...(baseline[loc] || [])]
         const c = [...(current[loc] || [])]
-        const common = new Set(b.filter((x) => c.includes(x)))
-        let rb = b.filter((x) => !common.has(x))
-        let rc = c.filter((x) => !common.has(x))
-        while (rb.length && rc.length) {
-            let best = { r: -1, i: 0, j: 0 }
-            rb.forEach((x, i) => rc.forEach((y, j) => { const r = similarity(x, y); if (r > best.r) best = { r, i, j } }))
-            if (best.r < 0.15) break
-            const x = rb[best.i], y = rc[best.j]
-            rb = rb.filter((_, i) => i !== best.i); rc = rc.filter((_, j) => j !== best.j)
+        const currentTexts = new Set(c)
+        const common = new Set(b.filter((x) => currentTexts.has(x)))
+        const rb = b.filter((x) => !common.has(x))
+        const rc = c.filter((x) => !common.has(x))
+
+        // Similarity is independent of earlier matches. Rank each distinct pair
+        // once; stable sorting keeps the original baseline / current tie order.
+        const candidates: { x: string; y: string; score: number }[] = []
+        const remainingBefore = new Set(rb)
+        const remainingAfter = new Set(rc)
+        for (const x of remainingBefore) {
+            for (const y of remainingAfter) {
+                const score = similarity(x, y)
+                if (score >= 0.15) candidates.push({ x, y, score })
+            }
+        }
+        candidates.sort((a, b) => b.score - a.score)
+        for (const { x, y } of candidates) {
+            if (!remainingBefore.has(x) || !remainingAfter.has(y)) continue
+            remainingBefore.delete(x)
+            remainingAfter.delete(y)
             if (y.length > x.length * 1.15 && y.length > x.length + 2) over.push(`${loc}: ${x.length}→${y.length}  «${y.slice(0, 60)}»`)
         }
-        for (const y of rc) if (!allowNew.has(`${loc}::${y}`)) unreviewedNew.push(`${loc}::${y.slice(0, 80)}`)
-        for (const x of rb) removed.push(`${loc}::${x.slice(0, 80)}`)
+        for (const y of rc) if (remainingAfter.has(y) && !allowNew.has(`${loc}::${y}`)) unreviewedNew.push(`${loc}::${y.slice(0, 80)}`)
+        for (const x of rb) if (remainingBefore.has(x)) removed.push(`${loc}::${x.slice(0, 80)}`)
     }
     return { over, unreviewedNew, removed }
 }
