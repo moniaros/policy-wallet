@@ -1,7 +1,7 @@
 # Status
 
 ## Current phase
-Public insurance glossary — expanded bilingual catalogue and searchable index, 6 November 2026.
+Expanded insurance glossary verified in production — 6 November 2026, PR #417 (`5d6a2d44`).
 
 ## Done
 - Added ten terms for reading policies, reporting damage, checking renewals and understanding home and health cover. Revised the premium, renewal and claim payment entries.
@@ -11,7 +11,7 @@ Public insurance glossary — expanded bilingual catalogue and searchable index,
 - Clean local checkout and CI: 710 files / 7,975 unit tests passed, production build and deployment succeeded. Dev catalogue: seven valid entitlement rows, 88 migrations current. [Release evidence](audits/public-plan-release-2026-11-06.md).
 
 ## In progress
-- Glossary release checks cover mobile and desktop, synonym searches, term pages and localized links.
+- Glossary release complete. Both locales, all 20 new localized articles and search passed on preview and production. [Release record](audits/glossary-expansion-2026-11-06.md).
 - Claim and renewal examples are live. Both public routes and links passed in Greek and English at 320, 390 and 1440 px in preview and production. [Release evidence](audits/public-claim-renewal-examples-2026-11-06.md).
 
 ## Blocked
@@ -23,6 +23,6 @@ Public insurance glossary — expanded bilingual catalogue and searchable index,
 3. Protected account and paid user journeys were outside this public release check.
 
 ## Next 3 actions
-1. Keep published pricing claims in sync when the production catalogue or feature gates change.
+1. Review new search vocabulary alongside the policy wording when extending the glossary.
 2. Finish withdrawal and entitlement follow-ups before enabling paid consumer checkout.
 3. Provision the isolated E2E database for the paid journey.
