@@ -1,7 +1,7 @@
 # Status
 
 ## Current phase
-Public claim guide and renewal examples — 6 November 2026. Both public pages use the same bilingual examples.
+Public claim guide and renewal examples verified in production — 6 November 2026, PR #415 (`32894f91`).
 
 ## Done
 - Added a parked-car claim guide and a fictional 240 € → 260 € renewal to the homepage and /product. The copy distinguishes guidance from claim submission and a missing mention from a removed cover.
@@ -10,7 +10,7 @@ Public claim guide and renewal examples — 6 November 2026. Both public pages u
 - Clean local checkout and CI: 710 files / 7,975 unit tests passed, production build and deployment succeeded. Dev catalogue: seven valid entitlement rows, 88 migrations current. [Release evidence](audits/public-plan-release-2026-11-06.md).
 
 ## In progress
-- Release checks for the two examples: follow the homepage links, verify the product detail and layout at mobile and desktop widths, then repeat on production.
+- No open work on these examples. Both public routes and links passed in Greek and English at 320, 390 and 1440 px in preview and production. [Release evidence](audits/public-claim-renewal-examples-2026-11-06.md).
 
 ## Blocked
 - The CI paid purchase journey skipped without its E2E database secret. Consumer checkout remains restricted pending statutory online withdrawal.
