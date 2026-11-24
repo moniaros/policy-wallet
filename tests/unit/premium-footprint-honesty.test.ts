@@ -89,4 +89,10 @@ describe("a stored premium of 0 is a premium that was not recorded", () => {
         expect(footprint.total).toBe(340)
         expect(footprint.unknownPremiumCount).toBe(2)
     })
+
+    it("a policy counted as left out is never also summed — not even a negative figure", () => {
+        const footprint = footprintOf([inForce("a", 340), inForce("b", -40)], NOW_)
+        expect(footprint.total).toBe(340)
+        expect(footprint.unknownPremiumCount).toBe(1)
+    })
 })

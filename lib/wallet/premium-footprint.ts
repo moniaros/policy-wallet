@@ -123,26 +123,6 @@ export function selectPremiumBearingPolicies<T extends PremiumPolicyLike>(
 }
 
 /**
- * The premium, NOT multiplied by anything.
- *
- * `premiumAmount` is already the total for the policy TERM — `ai/prompts.ts`
- * instructs the model: "premiumAmount is the premium the customer PAYS for the
- * policy term … If the document shows an installment plan, report the total
- * premium for the term and capture the plan in premiumFrequency."
- *
- * So `policy.premiumFrequency` is the PAYMENT PLAN — the product labels it
- * «Συχνότητα πληρωμής» / "Payment frequency" — and describes how that total is
- * settled, not the unit it is quoted in. Annualising by it would multiply an
- * already-annual figure by up to twelve. The contract is asserted in
- * tests/unit/premium-term-semantics.test.ts, because it is stated only inside
- * the extraction prompt, nowhere near the surfaces that consume the number.
- */
-function premiumOf(policy: PremiumPolicyLike): number {
-    const premium = Number(policy.premiumAmount ?? 0)
-    return Number.isFinite(premium) ? premium : 0
-}
-
-/**
  * Was a premium actually RECORDED for this policy?
  *
  * A stored 0 is not one. `ingestPolicyDocument` writes `premiumAmount ?? 0` for
@@ -160,6 +140,28 @@ export function hasRecordedPremium(policy: PremiumPolicyLike): boolean {
     if (raw === null || raw === undefined) return false
     const premium = Number(raw)
     return Number.isFinite(premium) && premium > 0
+}
+
+/**
+ * The premium, NOT multiplied by anything.
+ *
+ * `premiumAmount` is already the total for the policy TERM — `ai/prompts.ts`
+ * instructs the model: "premiumAmount is the premium the customer PAYS for the
+ * policy term … If the document shows an installment plan, report the total
+ * premium for the term and capture the plan in premiumFrequency."
+ *
+ * So `policy.premiumFrequency` is the PAYMENT PLAN — the product labels it
+ * «Συχνότητα πληρωμής» / "Payment frequency" — and describes how that total is
+ * settled, not the unit it is quoted in. Annualising by it would multiply an
+ * already-annual figure by up to twelve. The contract is asserted in
+ * tests/unit/premium-term-semantics.test.ts, because it is stated only inside
+ * the extraction prompt, nowhere near the surfaces that consume the number.
+ *
+ * A policy counted as "left out" (`hasRecordedPremium` false) adds nothing: it
+ * is never also summed.
+ */
+function premiumOf(policy: PremiumPolicyLike): number {
+    return hasRecordedPremium(policy) ? Number(policy.premiumAmount) : 0
 }
 
 /**
