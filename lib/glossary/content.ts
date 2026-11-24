@@ -1,3 +1,5 @@
+import { everydayTerms } from "./everyday-terms"
+
 /**
  * Insurance glossary (ασφαλιστικό λεξικό) — short, bilingual, answer-first
  * definitions targeting Greek comprehension queries ("τι είναι …", "τι σημαίνει
@@ -363,18 +365,18 @@ export const glossaryTerms: GlossaryTerm[] = [
             en: "A premium is the amount you pay the insurer for cover. See what affects it and why the cheapest premium does not mean the best cover.",
         },
         shortDefinition: {
-            el: "Ασφάλιστρο είναι το ποσό που καταβάλλετε στην ασφαλιστική εταιρεία για να ισχύει η κάλυψη, ετησίως ή σε δόσεις. Διαμορφώνεται από τον ασφαλιζόμενο κίνδυνο, το ασφαλισμένο κεφάλαιο, τις απαλλαγές και τις καλύψεις που επιλέγετε. Δύο ασφάλιστρα με μεγάλη διαφορά συχνά κρύβουν διαφορετικές καλύψεις ή απαλλαγές.",
-            en: "A premium is the amount you pay the insurer to keep cover in force, annually or in installments. It is shaped by the insured risk, the sum insured, the deductibles and the covers you choose. Two very different premiums often hide different covers or deductibles.",
+            el: "Ασφάλιστρο είναι η τιμή της ασφάλισής σας για ένα συγκεκριμένο διάστημα. Μπορεί να το πληρώνετε όλο μαζί ή σε δόσεις. Όταν συγκρίνετε δύο τιμές, δείτε αν αφορούν την ίδια διάρκεια και τις ίδιες καλύψεις.",
+            en: "The premium is the price of your insurance for a particular period. You may pay it all at once or in instalments. When comparing prices, check that they are for the same length of time and the same cover.",
         },
         body: [
             {
-                el: "Μην συγκρίνετε μόνο την τιμή. Δύο ασφαλιστήρια μπορεί να διαφέρουν στα ποσά που πληρώνουν, στις εξαιρέσεις και στο μέρος της ζημιάς που πληρώνετε εσείς.",
-                en: "The premium is the most visible number and therefore the most misleading. The cheapest premium may mean a higher deductible, a lower sum insured or more exclusions. Comparing on price alone is like comparing two cars only by their weight.",
+                el: "Μια εξαμηνιαία ασφάλιση μπορεί να φαίνεται φθηνότερη από μια ετήσια επειδή καλύπτει λιγότερους μήνες. Ακόμη και για την ίδια διάρκεια, οι δύο προσφορές μπορεί να έχουν διαφορετικές απαλλαγές.",
+                en: "A six-month policy may look cheaper than an annual one because it covers fewer months. Even for the same period, the two quotes may have different deductibles.",
             },
         ],
         howToCheck: {
-            el: "Στο δικό σας ασφαλιστήριο, δείτε το ασφάλιστρο μαζί με το ασφαλισμένο κεφάλαιο και τις απαλλαγές — τα τρία μαζί λένε την αλήθεια, όχι το ένα μόνο του. Πριν από κάθε ανανέωση, συγκρίνετε όρους και όρια, όχι μόνο το ποσό.",
-            en: "In your own policy, read the premium together with the sum insured and the deductibles — the three together tell the truth, not one alone. Before each renewal, compare terms and limits, not just the amount.",
+            el: "Βρείτε το «Σύνολο ασφαλίστρων» και τις ημερομηνίες που αφορά. Αν πληρώνετε σε δόσεις, ξεχωρίστε το ποσό κάθε δόσης από το συνολικό κόστος για όλη την περίοδο.",
+            en: "Find the total premium and the dates it covers. If you pay in instalments, distinguish the amount of each instalment from the total price for the period.",
         },
         faq: [
             {
@@ -389,6 +391,7 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         related: [
+            { label: { el: "Περίοδος ασφάλισης", en: "Period of insurance" }, href: "/lexiko/periodos-asfalisis" },
             { label: { el: "Απαλλαγή", en: "Deductible" }, href: "/lexiko/apallagi" },
             {
                 label: { el: "Πληρωμή ασφαλίστρων ψηφιακά", en: "Paying premiums digitally" },
@@ -396,7 +399,7 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
             { label: { el: "Τιμολόγηση PolicyWallet", en: "PolicyWallet pricing" }, href: "/pricing" },
         ],
-        dateModified: "2026-07-21",
+        dateModified: "2026-11-06",
     },
     {
         slug: "ypasfalisi",
@@ -507,8 +510,8 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         howToCheck: {
-            el: "Στο δικό σας ασφαλιστήριο ζωής, βρείτε την ενότητα «δικαιούχοι» και επιβεβαιώστε ότι αντικατοπτρίζει τη σημερινή σας πρόθεση. Μετά από κάθε μεγάλη αλλαγή ζωής, ενημερώστε τη δήλωση εγγράφως. Το PolicyWallet εντοπίζει τους αναγραφόμενους δικαιούχους και σας υπενθυμίζει να τους επανελέγξετε — από το πλάνο Plus.",
-            en: "In your own life policy, find the “beneficiaries” section and confirm it reflects your current intent. After every major life change, update the designation in writing. PolicyWallet surfaces the named beneficiaries and reminds you to re-check them — from the Plus plan.",
+            el: "Στο δικό σας ασφαλιστήριο ζωής, βρείτε την ενότητα «δικαιούχοι» και επιβεβαιώστε ότι αντικατοπτρίζει τη σημερινή σας πρόθεση. Μετά από κάθε μεγάλη αλλαγή ζωής, ενημερώστε τη δήλωση εγγράφως. Το PolicyWallet εμφανίζει τους αναγραφόμενους δικαιούχους, ώστε να τους επανελέγξετε.",
+            en: "In your own life policy, find the “beneficiaries” section and confirm it reflects your current intent. After every major life change, update the designation in writing. PolicyWallet shows the named beneficiaries so you can re-check them.",
         },
         faq: [
             {
@@ -643,8 +646,8 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         howToCheck: {
-            el: "Στο δικό σας ασφαλιστήριο, δείτε τη γεωγραφική ισχύ και ζητήστε πράσινη κάρτα από την εταιρεία σας πριν από ταξίδι στο εξωτερικό. Επιβεβαιώστε ότι οι χώρες προορισμού αναγράφονται ως έγκυρες. Το PolicyWallet εντοπίζει ημερομηνίες λήξης και σας υπενθυμίζει πριν ταξιδέψετε — από το πλάνο Plus.",
-            en: "In your own policy, check the territorial scope and request a Green Card from your insurer before travelling abroad. Confirm your destination countries are listed as valid. PolicyWallet surfaces expiry dates and reminds you before you travel — from the Plus plan.",
+            el: "Στο δικό σας ασφαλιστήριο, δείτε τη γεωγραφική ισχύ και ζητήστε πράσινη κάρτα από την εταιρεία σας πριν από ταξίδι στο εξωτερικό. Επιβεβαιώστε ότι οι χώρες προορισμού αναγράφονται ως έγκυρες. Το PolicyWallet εντοπίζει ημερομηνίες λήξης και σας στέλνει υπενθύμιση πριν τη λήξη.",
+            en: "In your own policy, check the territorial scope and request a Green Card from your insurer before travelling abroad. Confirm your destination countries are listed as valid. PolicyWallet surfaces expiry dates and sends you a reminder before expiry.",
         },
         faq: [
             {
@@ -837,22 +840,18 @@ export const glossaryTerms: GlossaryTerm[] = [
             en: "Renewal extends your policy for a new period so cover is not interrupted. See when it happens automatically, what can change, and what to check before you pay.",
         },
         shortDefinition: {
-            el: "Ανανέωση είναι η παράταση του ασφαλιστηρίου για νέα περίοδο (συνήθως ένα έτος) πριν λήξει, ώστε η κάλυψη να συνεχιστεί χωρίς κενό. Μπορεί να γίνεται αυτόματα ή να απαιτεί δική σας επιβεβαίωση και πληρωμή. Στην ανανέωση το ασφάλιστρο και οι όροι μπορεί να αλλάξουν — είναι η στιγμή να ξαναδείτε την κάλυψη, όχι απλώς να πληρώσετε.",
-            en: "Renewal extends your policy for a new period (usually a year) before it expires, so cover continues without a gap. It may happen automatically or require your confirmation and payment. At renewal the premium and terms can change — it is the moment to re-check your cover, not just to pay.",
+            el: "Ανανέωση είναι η συνέχιση της ασφάλισης για μια νέα περίοδο. Το νέο έγγραφο δείχνει από πότε ισχύει και πόσο κοστίζει. Οι καλύψεις, τα όρια και το μέρος μιας ζημιάς που πληρώνετε εσείς μπορεί να αλλάξουν.",
+            en: "Renewal continues your insurance for a new period. The renewal document shows when that period starts and what it costs. The covers, limits and the share of a loss you pay yourself may change.",
         },
         body: [
             {
-                el: "Ένα ασφαλιστήριο έχει ημερομηνία λήξης. Αν ανανεωθεί, η κάλυψη συνεχίζεται· αν δεν ανανεωθεί, εκπνέει και μένετε χωρίς κάλυψη από εκείνο το σημείο. Γι' αυτό η ανανέωση δεν είναι διαδικαστική λεπτομέρεια: είναι το σημείο όπου κρίνεται αν παραμένετε ασφαλισμένος.",
-                en: "A policy has an expiry date. If it is renewed, cover continues; if it is not, it lapses and you are left without cover from that point. That is why renewal is not a formality: it is the point at which staying insured is decided.",
-            },
-            {
-                el: "Ακόμη κι όταν η ανανέωση είναι αυτόματη, αξίζει να τη δείτε σαν μικρό ετήσιο έλεγχο: έχει αλλάξει το ασφάλιστρο; έχουν αλλάξει οι απαλλαγές ή οι εξαιρέσεις; καλύπτει ακόμη τις σημερινές σας ανάγκες; Μια αυτόματη ανανέωση σας γλιτώνει από το κενό κάλυψης, αλλά δεν εγγυάται ότι οι όροι παρέμειναν ίδιοι.",
-                en: "Even when renewal is automatic, it is worth treating as a small annual check: has the premium changed? have the deductibles or exclusions changed? does it still fit your current needs? An automatic renewal spares you a gap in cover, but does not guarantee the terms stayed the same.",
+                el: "Το περσινό ασφαλιστήριο αναφέρει κάλυψη για τα τζάμια του αυτοκινήτου. Το φετινό ανανεωτήριο αναφέρει μόνο τη νέα τιμή. Ζητήστε από την ασφαλιστική να σας επιβεβαιώσει αν συνεχίζεται η κάλυψη για τα τζάμια.",
+                en: "Last year’s policy included windscreen cover. This year’s renewal notice only gives the new price. Ask the insurer to confirm whether the windscreen cover continues.",
             },
         ],
         howToCheck: {
-            el: "Στο δικό σας ασφαλιστήριο, βρείτε την ημερομηνία λήξης και δείτε αν αναφέρεται «αυτόματη ανανέωση» και με ποια προθεσμία προειδοποίησης. Αν δεν είστε βέβαιοι, ρωτήστε την ασφαλιστική ή τον σύμβουλό σας πριν τη λήξη — όχι μετά. Το PolicyWallet σας θυμίζει τις επερχόμενες λήξεις ώστε να έχετε χρόνο να αποφασίσετε — από το πλάνο Plus.",
-            en: "In your own policy, find the expiry date and check whether it mentions “automatic renewal” and with what notice period. If you are unsure, ask your insurer or advisor before the expiry date — not after. PolicyWallet reminds you of upcoming expiries so you have time to decide — from the Plus plan.",
+            el: "Βάλτε δίπλα δίπλα το παλιό ασφαλιστήριο και το ανανεωτήριο. Συγκρίνετε τις ημερομηνίες, το ασφάλιστρο και τον πίνακα καλύψεων. Δείτε επίσης αν η εταιρεία ζητά πληρωμή ή επιβεβαίωση για να αρχίσει η νέα περίοδος.",
+            en: "Put the previous policy and the renewal side by side. Compare dates, premium and the schedule of cover. Check whether the insurer requires payment or confirmation for the new period to begin.",
         },
         faq: [
             {
@@ -877,11 +876,12 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         related: [
+            { label: { el: "Πίνακας καλύψεων", en: "Schedule of cover" }, href: "/lexiko/pinakas-kalypseon" },
             { label: { el: "Εκπνοή", en: "Lapse" }, href: "/lexiko/ekpnoi" },
             { label: { el: "Ασφάλιστρο", en: "Premium" }, href: "/lexiko/asfalistro" },
             { label: { el: "Ασφαλιστήριο", en: "Insurance policy" }, href: "/lexiko/asfalistirio" },
         ],
-        dateModified: "2026-07-26",
+        dateModified: "2026-11-06",
     },
     {
         slug: "ekpnoi",
@@ -910,8 +910,8 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         howToCheck: {
-            el: "Στο δικό σας ασφαλιστήριο, βρείτε την ημερομηνία λήξης και βεβαιωθείτε ότι το ασφάλιστρο έχει πληρωθεί και είναι ενήμερο. Αν πλησιάζει η λήξη ή έχετε αμφιβολία, επικοινωνήστε με την ασφαλιστική ή τον σύμβουλό σας πριν την ημερομηνία λήξης. Το PolicyWallet σας ειδοποιεί για τις επερχόμενες λήξεις ώστε να προλάβετε — από το πλάνο Plus.",
-            en: "In your own policy, find the expiry date and make sure the premium is paid and up to date. If the expiry is near or you are in any doubt, contact your insurer or advisor before the expiry date. PolicyWallet alerts you to upcoming expiries so you can act in time — from the Plus plan.",
+            el: "Στο δικό σας ασφαλιστήριο, βρείτε την ημερομηνία λήξης και βεβαιωθείτε ότι το ασφάλιστρο έχει πληρωθεί και είναι ενήμερο. Αν πλησιάζει η λήξη ή έχετε αμφιβολία, επικοινωνήστε με την ασφαλιστική ή τον σύμβουλό σας πριν την ημερομηνία λήξης. Το PolicyWallet σας ειδοποιεί για τις επερχόμενες λήξεις ώστε να προλάβετε.",
+            en: "In your own policy, find the expiry date and make sure the premium is paid and up to date. If the expiry is near or you are in any doubt, contact your insurer or advisor before the expiry date. PolicyWallet alerts you to upcoming expiries so you can act in time.",
         },
         faq: [
             {
@@ -955,8 +955,8 @@ export const glossaryTerms: GlossaryTerm[] = [
             en: "Indemnity is what the insurer pays for a covered loss, on the principle that it restores your previous financial position — not a better one.",
         },
         shortDefinition: {
-            el: "Αποζημίωση είναι το ποσό που καταβάλλει η ασφαλιστική για μια καλυπτόμενη ζημιά, καθώς και η αρχή πίσω από αυτό: η ασφάλιση σας επαναφέρει στην οικονομική θέση που είχατε πριν τη ζημιά — όχι σε καλύτερη. Το ποσό αντανακλά την πραγματική ζημιά, εντός των ορίων και μετά την απαλλαγή ή τη συμμετοχή. Δεν κερδίζετε από μια αποζημίωση.",
-            en: "Indemnity is the amount the insurer pays for a covered loss, and the principle behind it: insurance restores you to the financial position you were in before the loss — not a better one. The amount reflects the actual loss, within the limits and after any deductible or co-payment. You do not profit from a claim.",
+            el: "Αποζημίωση είναι το ποσό που δίνει η ασφαλιστική για μια ζημιά που καλύπτει το ασφαλιστήριό σας. Στην ασφάλιση περιουσίας, το ποσό εξαρτάται από τη ζημιά, τον τρόπο που υπολογίζεται η αξία του αντικειμένου, τα όρια της κάλυψης και τυχόν απαλλαγή.",
+            en: "A claim payment is the amount the insurer pays for a loss covered by your policy. In property insurance, it depends on the damage, how the property is valued, the policy limits and any deductible.",
         },
         body: [
             {
@@ -995,6 +995,7 @@ export const glossaryTerms: GlossaryTerm[] = [
             },
         ],
         related: [
+            { label: { el: "Αναγγελία ζημιάς", en: "Claim notification" }, href: "/lexiko/anangelia-zimias" },
             { label: { el: "Ασφαλισμένο κεφάλαιο", en: "Insured amount" }, href: "/lexiko/asfalismeno-kefalaio" },
             { label: { el: "Απαλλαγή", en: "Deductible" }, href: "/lexiko/apallagi" },
             { label: { el: "Υπασφάλιση", en: "Underinsurance (ypasfalisi)" }, href: "/lexiko/ypasfalisi" },
@@ -1003,7 +1004,7 @@ export const glossaryTerms: GlossaryTerm[] = [
                 href: "/guides/efarmoges-asfalistirion-apozimioseis",
             },
         ],
-        dateModified: "2026-09-20",
+        dateModified: "2026-11-06",
     },
     {
         slug: "axia-antikatastasis",
@@ -1251,6 +1252,7 @@ export const glossaryTerms: GlossaryTerm[] = [
         ],
         dateModified: "2026-09-20",
     },
+    ...everydayTerms,
 ]
 
 /** One glossary term by slug, or undefined when the slug is unknown. */
@@ -1266,4 +1268,14 @@ export function glossaryTermLinks(
         name: entry.term[locale],
         path: `/lexiko/${entry.slug}`,
     }))
+}
+
+// The index only needs previews and search words, not both languages of every article.
+export function glossaryIndexEntries(locale: keyof LocalizedString) {
+    return glossaryTerms.map(({ slug, term, aliases = [], shortDefinition }) => ({
+        slug,
+        title: term[locale],
+        description: shortDefinition[locale],
+        names: [term, ...aliases].flatMap((name) => [name.el, name.en]),
+    })).sort((a, b) => a.title.localeCompare(b.title, locale, { sensitivity: "base" }))
 }

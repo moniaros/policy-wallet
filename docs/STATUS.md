@@ -1,33 +1,28 @@
 # Status
 
 ## Current phase
-Mobile public-menu duplicate correction — 23 October 2026. Shipped via PR #411 as `91579018`; dev, protected preview and live verification passed. Prior homepage release: PR #408, application `95c8670a`.
+Expanded insurance glossary verified in production — 6 November 2026, PR #417 (`5d6a2d44`).
 
 ## Done
-- Menu release: CI `39981645626`, deploy `39983054320`, Vercel `dpl_HKWEuSk7XJyDE33p7sRUF3fxqsQU` READY. Ten preview and ten live menu journeys passed; existing browser tab refreshed.
-- Mobile menu: “Για ασφαλιστές” appears once under Products in both languages; desktop direct access remains. Ten local browser cases passed (320/390/430/600/1280px, Greek/English), including Escape/focus restoration and menu-close navigation. All 7,874 unit tests and the required local guardrails passed.
-- Added actual app previews for policyholders/agents, an enlarged reading demo, four photographic category links, guide/glossary cards and three trust explanations.
-- Preserved forest/mint branding, light video hero, four-step section, reviewed bilingual facts and auth/payment restrictions. Independent visual review: PASS.
-- API auth, lint, i18n/UTF-8, types, 7,874 tests and build passed. Dev/prod: 88 migrations, none pending; no DB/catalogue changes.
-- Exact preview and live: seven responsive/language/theme cases, 35 axe scans per environment, no findings; 22 destinations, no-JS fallback, keyboard/replay, signup handoff and live video loop verified.
-- Production CI 39647092968 and deploy 39648473964 succeeded. Vercel `dpl_HYmFCK1UwbyAR5cSd8vqvDMD6pi9` Ready.
+- Added ten terms for reading policies, reporting damage, checking renewals and understanding home and health cover. Revised the premium, renewal and claim payment entries.
+- Added a parked-car claim guide and a fictional 240 € → 260 € renewal to the homepage and /product. The copy distinguishes guidance from claim submission and a missing mention from a removed cover.
+- Bilingual public pricing now distinguishes the 3/10/25 policy capacity from Family-only deep analysis and gap checks. Agent cards and table agree on 5/50/150/400 analyses per month. Greek prices use the local currency format.
+- Agent incentive generalisation removed; the public home example now flags the amount for review. Verified pricing toggles, comparison, product and homepage in Greek and English.
+- Clean local checkout and CI: 710 files / 7,975 unit tests passed, production build and deployment succeeded. Dev catalogue: seven valid entitlement rows, 88 migrations current. [Release evidence](audits/public-plan-release-2026-11-06.md).
 
 ## In progress
-- No remaining menu-fix work. The separate `pw-customer` / PR #410 content work is not included.
+- Glossary release complete. Both locales, all 20 new localized articles and search passed on preview and production. [Release record](audits/glossary-expansion-2026-11-06.md).
+- Claim and renewal examples are live. Both public routes and links passed in Greek and English at 320, 390 and 1440 px in preview and production. [Release evidence](audits/public-claim-renewal-examples-2026-11-06.md).
 
 ## Blocked
-- No design release blocker. Paid checkout remains restricted pending statutory online withdrawal. Optional Kilo review lacked credits; CI payment journey skipped without its E2E database secret.
+- The CI paid purchase journey skipped without its E2E database secret. Consumer checkout remains restricted pending statutory online withdrawal.
 
 ## Top risks ranked
-1. Online withdrawal needs declaration, confirmation and durable receipt before paid consumer checkout.
-2. Provider/retention evidence, protected deletion copy and regulatory perimeter remain separate follow-ups.
-3. Existing production session-pool configuration remains an infrastructure follow-up.
+1. Consumer withdrawal flow and documented live-Stripe readiness items must close before enabling paid checkout.
+2. Existing entitlement enforcement, token budget sizing and provider/retention evidence follow-ups remain open. See [release checklist](series/PW-CONTENT-02/GO-CHECKLIST.md).
+3. Protected account and paid user journeys were outside this public release check.
 
 ## Next 3 actions
-1. Complete the consumer withdrawal flow before enabling payments.
-2. Resolve provider/retention evidence and protected deletion copy.
-3. Address production pool configuration and provision payment-journey test infrastructure.
-
-Evidence: [five homepage extensions](audits/homepage-five-panels-2026-10-21.md), [four steps](audits/homepage-steps-2026-10-21.md).
-
-Menu evidence: [duplicate correction](audits/mobile-menu-duplicate-2026-10-23.md).
+1. Review new search vocabulary alongside the policy wording when extending the glossary.
+2. Finish withdrawal and entitlement follow-ups before enabling paid consumer checkout.
+3. Provision the isolated E2E database for the paid journey.
