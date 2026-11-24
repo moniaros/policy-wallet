@@ -1,0 +1,9 @@
+// PROBE (must be flagged): an asset module reading the clock itself, three ways.
+// Each one is a second instant on a page that already resolved its policies.
+export function daysLeft(end: Date): number {
+    return Math.round((end.getTime() - Date.now()) / 86_400_000)
+}
+export function isOver(end: Date, now: Date = new Date()): boolean {
+    return end.getTime() < now.getTime()
+}
+export const loadedAt = new Date( )

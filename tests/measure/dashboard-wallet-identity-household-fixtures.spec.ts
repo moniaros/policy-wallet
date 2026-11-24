@@ -81,7 +81,11 @@ for (const fixture of FIXTURES) {
         const expectedCount = fixture.expectedCount()
 
         for (const width of fixture.widths) {
-            await openSurface(page, "/wallet", width)
+            // `?view=policies`: this spec measures the FLAT list, one card per policy.
+            // Since PW-ASSET-01 the wallet opens grouped by what is insured, where a
+            // grouped policy has no card of its own; the grouped view is measured by
+            // dashboard-assets.spec.ts.
+            await openSurface(page, "/wallet?view=policies", width)
             const result = await captureSurface(page, dirs, fixture.label, width, [], {
                 tier: "unknown",
                 state: `${fixture.label}-${expectedCount}-policies`,

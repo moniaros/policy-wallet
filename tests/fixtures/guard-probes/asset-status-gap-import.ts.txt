@@ -1,0 +1,11 @@
+// PROBE (must be flagged): an asset's status that looks at findings. The day a
+// group's "covered" pill depends on whether gaps were detected, an asset nothing
+// has analysed turns green — absence rendered as reassurance.
+import { readLiveGapRows } from "@/lib/gaps/gap-rows"
+import { describeSeverity } from "@/lib/gaps/severity-display"
+import type { AssetStatus } from "./asset-status"
+
+export async function assetStatusWithFindings(policyIds: string[]): Promise<AssetStatus["key"]> {
+    const gaps = await readLiveGapRows(policyIds)
+    return gaps.length === 0 ? "in_force" : describeSeverity(gaps[0]).tone === "critical" ? "expired" : "in_force"
+}

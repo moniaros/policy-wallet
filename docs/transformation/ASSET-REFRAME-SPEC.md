@@ -48,6 +48,9 @@ Concretely, for any grouping the wallet renders:
 4. **Status is per policy, never per group.** One expired policy on a car with two live ones must not
    render the car as live, and must not render it as expired either. `resolvePolicyLifecycle` answers
    per policy; a group has no lifecycle.
+   **Amended 2026-11-24 (H-018, PW-ASSET-01-D1):** a group has no lifecycle *of its own*; it may state
+   the dated facts of its members with the denominator visible — «Σε ισχύ έως 14/3 · 2 από 3
+   ασφαλιστήρια» — and only from a readable end date. Each policy inside still shows its own status.
 
 ## 3. When the key is unreadable, do not group
 

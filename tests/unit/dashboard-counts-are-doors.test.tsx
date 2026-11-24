@@ -101,12 +101,17 @@ describe("every rendered count is a door", () => {
     it("puts urgent work, policy details and prevention before optional setup", () => {
         const home = readFileSync("app/(protected)/dashboard/PolicyholderHome.tsx", "utf8")
         const banner = home.indexOf("<NextStepBanner")
+        // The policies block has two forms: the asset rows (default, flag on) and
+        // the plain preview (flag off, or nothing groups). They are one ternary in
+        // one slot, and BOTH must sit there — this once read only the fallback.
+        const assets = home.indexOf("<HomeAssetsSection")
         const policies = home.indexOf('id="home-policies-heading"')
         const prevention = home.indexOf('id="prevention"')
         const renewals = home.indexOf("<RenewalsTimelineCard")
         const plan = home.indexOf('<details id="plan"')
         expect(banner).toBeGreaterThan(0)
-        expect(banner).toBeLessThan(policies)
+        expect(banner).toBeLessThan(assets)
+        expect(assets).toBeLessThan(policies)
         expect(policies).toBeLessThan(prevention)
         expect(prevention).toBeLessThan(renewals)
         expect(renewals).toBeLessThan(plan)

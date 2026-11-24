@@ -3,7 +3,17 @@
 **Written:** 2026-10-21 · **Role:** `step0-investigator` (Fable 5.1, xhigh) · **Branch:** `pw-customer` at `0b75e4cf`
 **Inputs read:** `docs/STATUS.md`, `CLAUDE.md`, `docs/transformation/DECISIONS.md` (D-001…D-035), `docs/transformation/HALTS.md` (H-001…H-011, SEC-01), `docs/transformation/ASSET-REFRAME-SPEC.md`, `docs/transformation/P5-wallet-01-identifier-availability.md`, `docs/transformation/PHASE5-CROSS-SURFACE.md`, `docs/transformation/INSTRUMENTATION-PLAN.md`, `docs/build/policywallet-transformation-multiagent.md` (§2.6, §5.2, §5.3, §7.3), `docs/series/00-RUN-PLAN.md`, `docs/series/PW-ASSET-01.md`, and the code cited below. No product code was changed. The dev database (`lzqvtvjggylcujenlelh`) was read with SELECT only; production was **not** reachable from this session (no credential in `.env`; MCP-only per memory).
 
-**Status: not approved.** Build waits on H4 and on the halts in §7 (H-012 … H-018 in `docs/transformation/HALTS.md`).
+Approved: 2026-11-24 — Eli ("approve as recommended"), with amendment A1 and decisions H-012…H-018 below. The choices the halts left open were delegated to the build session ("take all necessary and proposed decisions for me") and are recorded as delegated wherever they were taken.
+
+**Amendment (binding; overrides §3 where they conflict)**
+- **A1 — the series ships in two stages, because the second could not be reached from the build session.** §3's own principle is "derived first, persisted second", and `ASSET-REFRAME-SPEC.md` §1 already specifies the derived half as a presentation-layer grouping that persists nothing.
+  - **Stage 1 (built now, no schema change).** Assets are DERIVED at render time from the policies the viewer can already read: deterministic links only (§3.4, first row), status per §3.5, cost per §3.6, a home-page section and the wallet list, the `asset.*` counts that need no table, and the flag `wallet.assets`. Two things in §3.9 were built differently, and why: (a) there is **no asset page and no new route** — a wallet row opens in place to list its policies, each with its own link, which keeps every policy one tap away and adds no authorization surface; the page arrives with Stage 2, when an asset has an id of its own. (b) The home page shows **one row per asset** instead of a strip of status-count pills: fewer printed counts, and the row is the answer the series asks for («Το Yaris · σε ισχύ έως … · 2 από 3 ασφαλιστήρια»). Every *uncertain* signal in §3.4 leaves the policies SEPARATE. No prompt is shown, because an answer could not be stored.
+  - **Stage 2 (waits).** The §3.1 migration, the §3.7 backfill, prompts with owner assign / split / reassign, `person` and `business` assets, the agent "by asset" toggle and `asset.pendingPromptCount`. It needs a permitted route to the databases, which the build session did not have (H-012), and the open queue item PREVIEW-USES-STAGING-SUPABASE.
+  - Stage 1 persists nothing, so turning the flag off undoes it completely.
+
+**Decisions:** H-012…H-018 are answered in `docs/transformation/HALTS.md` and recorded in `docs/transformation/DECISIONS.md` (PW-ASSET-01 section).
+
+**Status of this document:** the investigation below is unchanged. It changed no product code, test, config or migration.
 
 ---
 

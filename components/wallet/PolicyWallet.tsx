@@ -16,10 +16,15 @@ import { getRoleCopy } from '@/lib/i18n/role-copy'
 import { INSURANCE_BRANCHES, branchFamilyId, normalizeBranch } from '@/lib/insurance/taxonomy'
 import { formatDate } from '@/lib/i18n/format'
 import { displayInsurerName, policyAssetIdentifier, warnOnHomoglyphNearMisses } from '@/lib/wallet/policy-identity'
+import { AssetGroups, type AssetGroupRow } from './AssetGroups'
+
+const NO_BREAK_SPACE = String.fromCharCode(160)
 
 export function PolicyWallet({
     initialStatusFilter,
     policies,
+    assetRows: serverAssetRows,
+    preferPolicyList = false,
     isLoading = false,
     onViewPolicy,
     onAddManually,
@@ -49,6 +54,9 @@ export function PolicyWallet({
     const [sortBy, setSortBy] = useState<'renewal' | 'insurer' | 'type'>('renewal')
     const [insurerFilter, setInsurerFilter] = useState<string>('all')
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('list')
+    // PW-ASSET-01: by what is insured, or the flat list. Not persisted — the
+    // grouped view is the default every visit, and the flat list is one tap away.
+    const [arrangement, setArrangement] = useState<'things' | 'policies'>(preferPolicyList ? 'policies' : 'things')
     const addMenuRef = useRef<HTMLDivElement | null>(null)
 
     useEffect(() => {
@@ -84,6 +92,20 @@ export function PolicyWallet({
         return map
     }, [policies, views])
 
+    // What a grouped row SHOWS («Toyota Yaris», and beneath it the locality or
+    // floor area that tells two homes apart), per policy, so that typing what
+    // the row shows finds the row — the same rule the identifier follows below.
+    const assetNameByPolicyId = useMemo(() => {
+        const names = new Map<string, string>()
+        for (const row of serverAssetRows ?? []) {
+            // A floor area is printed with a no-break space («85 τ.μ.»); a
+            // person types an ordinary one.
+            const shown = `${row.view.primary} ${row.view.secondary ?? ''}`.split(NO_BREAK_SPACE).join(' ').toLowerCase()
+            for (const member of row.members) names.set(member.policyId, shown)
+        }
+        return names
+    }, [serverAssetRows])
+
     const filteredPolicies = useMemo(() => {
         const query = searchQuery.trim().toLowerCase()
 
@@ -96,7 +118,8 @@ export function PolicyWallet({
                 policy.lineOfBusiness?.toLowerCase().includes(query) ||
                 // The row shows the asset identifier (plate/address/pet), so
                 // typing what the row shows must find the row.
-                policyAssetIdentifier(policy)?.toLowerCase().includes(query)
+                policyAssetIdentifier(policy)?.toLowerCase().includes(query) ||
+                assetNameByPolicyId.get(policy.id)?.includes(query)
 
             const byFilter = activeFilter === 'all' || normalizeBranch(policy.lineOfBusiness).id === activeFilter
             const byInsurer = insurerFilter === 'all' || displayInsurerName(policy.insurerName) === insurerFilter
@@ -113,7 +136,7 @@ export function PolicyWallet({
             if (sortBy === 'type') return collator.compare(normalizeBranch(a.lineOfBusiness).label[lang], normalizeBranch(b.lineOfBusiness).label[lang])
             return (endDateById.get(a.id) ?? Infinity) - (endDateById.get(b.id) ?? Infinity)
         })
-    }, [policies, searchQuery, activeFilter, insurerFilter, sortBy, endDateById, language, statusFilter, t])
+    }, [policies, searchQuery, activeFilter, insurerFilter, sortBy, endDateById, language, statusFilter, t, assetNameByPolicyId])
 
     // Grouped by branch FAMILY in taxonomy order (motorbike under motor,
     // renters under home), so a card is found by what it insures.
@@ -130,6 +153,69 @@ export function PolicyWallet({
             return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib)
         })
     }, [filteredPolicies])
+
+    // PW-ASSET-01 Stage 1. Every asset row arrives FINISHED from the server
+    // (lib/assets/asset-rows.ts): statement, denominator, cost and each member's
+    // pill, all resolved at the request's instant. This component decides which
+    // rows are on screen. It never computes a status, a date or a cost — two
+    // clocks stating one fact is how a car read «σε 12 ημέρες» on one page and
+    // «σε 11» on another (REVIEW.md M3).
+    const policyById = useMemo(() => new Map(policies.map((policy) => [policy.id, policy])), [policies])
+    const assetRows = useMemo<AssetGroupRow[]>(() => {
+        const rows: AssetGroupRow[] = []
+        for (const row of serverAssetRows ?? []) {
+            const members = row.members.flatMap((member) => {
+                const policy = policyById.get(member.policyId)
+                return policy ? [{ policy, tone: member.tone, label: member.label }] : []
+            })
+            // The denominator was counted on the server. If this page somehow
+            // lists fewer of the asset's policies, the row would overstate, so
+            // it is not shown and its policies stay in the list as cards.
+            if (members.length === row.view.policyCount) rows.push({ view: row.view, ownerNote: row.ownerNote, members })
+        }
+        return rows
+    }, [serverAssetRows, policyById])
+
+    // A search or a branch/insurer filter narrows which ROWS appear; an asset
+    // row that appears always describes the whole asset, so its denominator
+    // stays true.
+    const groupedPolicyIds = useMemo(
+        () => new Set(assetRows.flatMap((row) => row.members.map(({ policy }) => policy.id))),
+        [assetRows]
+    )
+    const visibleAssetRows = useMemo(() => {
+        const matched = new Set(filteredPolicies.map((policy) => policy.id))
+        return assetRows.filter((row) => row.members.some(({ policy }) => matched.has(policy.id)))
+    }, [assetRows, filteredPolicies])
+    const ungroupedPolicies = useMemo(
+        () => filteredPolicies.filter((policy) => !groupedPolicyIds.has(policy.id)),
+        [filteredPolicies, groupedPolicyIds]
+    )
+    // A STATUS filter is different: the home page's «expired», «not analysed»
+    // and «failed» counts are doors to `/wallet?status=…`, and each counts
+    // POLICIES. Grouped, the door landed on a green «Σε ισχύ έως … · 2 από 3»
+    // row with the counted policy folded away inside it (REVIEW.md M1). With a
+    // status filter on, the wallet shows the policies that were counted.
+    const canGroup = assetRows.length > 0 && statusFilter === 'all'
+    const byThing = canGroup && arrangement === 'things'
+
+    // The home page links to `/wallet#asset-<id>`. A closed <details> would
+    // land the reader on a row that hides what they came for, so open it —
+    // once, when the page loads, not every time the list re-renders.
+    useEffect(() => {
+        let id = ''
+        try {
+            id = decodeURIComponent(window.location.hash.slice(1))
+        } catch {
+            return // a malformed hash is not an asset link
+        }
+        if (!id.startsWith('asset-')) return
+        const target = document.getElementById(id)
+        if (target instanceof HTMLDetailsElement) {
+            target.open = true
+            target.scrollIntoView({ block: 'start' })
+        }
+    }, [])
 
     const presentInsurers = useMemo(() => {
         const names = new Set<string>()
@@ -304,7 +390,7 @@ export function PolicyWallet({
                         {/* xl:flex — the dense table only appears at xl (at lg the sidebar
                             leaves ~736px and the actions column clipped), so below that a
                             view toggle would be a no-op control. */}
-                        <div className="pw-segmented hidden xl:flex">
+                        <div className={`pw-segmented hidden ${byThing ? '' : 'xl:flex'}`}>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -337,7 +423,67 @@ export function PolicyWallet({
                 heading inside itself; the rewrite dropped it, which left the whole
                 list unnamed to a screen reader (the only heading on the page was the
                 "welcome back" greeting). It lives here now so grid and list share it. */}
-            {filteredPolicies.length > 0 && (
+            {canGroup && (
+                <div className="pw-segmented pw-scroll-strip mb-4 min-w-0" role="group" aria-label={t.assets.arrangementLabel}>
+                    {/* min-h-11: .pw-segment alone is 40px, under the 44px target. */}
+                    <button type="button" className="pw-segment min-h-11" aria-pressed={arrangement === 'things'} onClick={() => setArrangement('things')}>
+                        {t.assets.arrangementThings}
+                    </button>
+                    <button type="button" className="pw-segment min-h-11" aria-pressed={arrangement === 'policies'} onClick={() => setArrangement('policies')}>
+                        {t.assets.arrangementPolicies}
+                    </button>
+                </div>
+            )}
+
+            {byThing && filteredPolicies.length > 0 && (
+            <section aria-labelledby="wallet-assets-heading" data-testid="wallet-assets">
+                {visibleAssetRows.length > 0 && (
+                    <>
+                        {/* No number here. Uncertain matches are never merged, so
+                            two policies on one dog are two rows — and «Τι έχετε
+                            ασφαλίσει (2)» would count rows while its words count
+                            things (REVIEW-2 m-A). */}
+                        <h2 id="wallet-assets-heading" className="mb-3 text-body font-semibold text-foreground">
+                            {t.assets.heading}
+                        </h2>
+                        <AssetGroups
+                            rows={visibleAssetRows}
+                            copy={t.assets}
+                            language={language === 'el' ? 'el' : 'en'}
+                            policyFallbackLabel={t.wallet.policyDetails}
+                        />
+                    </>
+                )}
+                {ungroupedPolicies.length > 0 && (
+                    <div className={visibleAssetRows.length > 0 ? 'mt-6' : ''}>
+                        <h2
+                            id={visibleAssetRows.length > 0 ? undefined : 'wallet-assets-heading'}
+                            className="mb-1 text-body font-semibold text-foreground"
+                        >
+                            {t.assets.remainder}
+                            {' '}
+                            <span data-count="portfolio.ungroupedPolicyCount">({ungroupedPolicies.length})</span>
+                        </h2>
+                        <p className="mb-3 text-caption text-muted-foreground">{t.assets.remainderLead}</p>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {ungroupedPolicies.map((policy) => (
+                                <PolicyCard
+                                    key={policy.id}
+                                    policy={policy}
+                                    onView={() => onViewPolicy?.(policy.id)}
+                                    onShare={() => onShareWithAgent?.(policy.id)}
+                                    onViewDocuments={() => onViewDocuments?.(policy.id)}
+                                    onRunAnalysis={() => onRunAnalysis?.(policy.id)}
+                                    onViewHistory={() => onViewHistory?.(policy.id)}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </section>
+            )}
+
+            {!byThing && filteredPolicies.length > 0 && (
             <section aria-labelledby="wallet-policy-list-heading">
                 <h2
                     id="wallet-policy-list-heading"

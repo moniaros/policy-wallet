@@ -55,7 +55,7 @@ export interface FlagDefinition {
     /** What turning this on actually does, in one sentence. */
     description: string
     /** Grouping in the console. */
-    category: "ai" | "auth" | "extraction"
+    category: "ai" | "auth" | "extraction" | "wallet"
     /**
      * The environment variable this flag has been read from until now. Kept as
      * the fallback layer AND as the break-glass path when the database is the
@@ -235,6 +235,17 @@ export const FEATURE_FLAGS: Record<string, FlagDefinition> = {
         envOnly: true,
         envOnlyReason:
             "Read synchronously while the provider assembles the extraction request (extraction-input.ts). Same rollout dialect as extraction.citations: env-only, Gemini-first.",
+    },
+    "wallet.assets": {
+        key: "wallet.assets",
+        kind: "boolean",
+        label: "Wallet arranged by what is insured",
+        description:
+            "Group a policyholder's policies by the vehicle, home, pet or boat they insure on the home page and in the wallet. Derived at render time; nothing is stored, so turning this off restores the previous lists exactly.",
+        category: "wallet",
+        envVar: "FF_WALLET_ASSETS",
+        defaultValue: true,
+        readAt: "lib/assets/assets-flag.ts walletAssetsEnabled",
     },
 }
 

@@ -123,6 +123,26 @@ export function selectPremiumBearingPolicies<T extends PremiumPolicyLike>(
 }
 
 /**
+ * Was a premium actually RECORDED for this policy?
+ *
+ * A stored 0 is not one. `ingestPolicyDocument` writes `premiumAmount ?? 0` for
+ * every upload without a typed premium, and the deep run overwrites the column
+ * only when extraction returns a number — so a document whose premium nobody
+ * could read sits at 0 for good. Counting that 0 as a premium is how an asset
+ * row came to say «0 €/έτος» beside a car's name, and how the wallet total
+ * absorbed such a policy without a word (PW-ASSET-01, REVIEW-2 M-A). Unknown is
+ * not zero: it is left out of the sum (it adds nothing either way) and COUNTED,
+ * so the figure can say what it leaves out. Null, a non-number and anything
+ * ≤ 0 are all "not recorded".
+ */
+export function hasRecordedPremium(policy: PremiumPolicyLike): boolean {
+    const raw = policy.premiumAmount
+    if (raw === null || raw === undefined) return false
+    const premium = Number(raw)
+    return Number.isFinite(premium) && premium > 0
+}
+
+/**
  * The premium, NOT multiplied by anything.
  *
  * `premiumAmount` is already the total for the policy TERM — `ai/prompts.ts`
@@ -136,17 +156,19 @@ export function selectPremiumBearingPolicies<T extends PremiumPolicyLike>(
  * already-annual figure by up to twelve. The contract is asserted in
  * tests/unit/premium-term-semantics.test.ts, because it is stated only inside
  * the extraction prompt, nowhere near the surfaces that consume the number.
+ *
+ * A policy counted as "left out" (`hasRecordedPremium` false) adds nothing: it
+ * is never also summed.
  */
 function premiumOf(policy: PremiumPolicyLike): number {
-    const premium = Number(policy.premiumAmount ?? 0)
-    return Number.isFinite(premium) ? premium : 0
+    return hasRecordedPremium(policy) ? Number(policy.premiumAmount) : 0
 }
 
 /**
  * The currency a policy's premium is stated in. `premiumCurrency` is populated
  * from the document by extraction, so it is whatever the policy actually says.
  */
-function currencyOf(policy: PremiumPolicyLike): string {
+export function premiumCurrencyOf(policy: PremiumPolicyLike): string {
     const raw = String(policy.premiumCurrency ?? '').trim().toUpperCase()
     return raw || 'EUR'
 }
@@ -157,10 +179,7 @@ export function calculatePremiumFootprintDetailed(
 ): PremiumFootprint {
     const { policies: inForce, unknownDurationCount } = selectPremiumBearingPolicies(policies, now)
 
-    const unknownPremiumCount = inForce.filter((policy) => {
-        const raw = policy.premiumAmount
-        return raw === null || raw === undefined || !Number.isFinite(Number(raw))
-    }).length
+    const unknownPremiumCount = inForce.filter((policy) => !hasRecordedPremium(policy)).length
 
     // Only one currency may be added up.
     //
@@ -175,10 +194,10 @@ export function calculatePremiumFootprintDetailed(
     // already is — the file's existing discipline is to say what the figure
     // leaves out rather than quietly absorb it.
     const byCurrency = new Map<string, number>()
-    for (const policy of inForce) byCurrency.set(currencyOf(policy), (byCurrency.get(currencyOf(policy)) ?? 0) + 1)
+    for (const policy of inForce) byCurrency.set(premiumCurrencyOf(policy), (byCurrency.get(premiumCurrencyOf(policy)) ?? 0) + 1)
     const currency =
         [...byCurrency.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? 'EUR'
-    const counted = inForce.filter((policy) => currencyOf(policy) === currency)
+    const counted = inForce.filter((policy) => premiumCurrencyOf(policy) === currency)
 
     return {
         total: counted.reduce((sum, policy) => sum + premiumOf(policy), 0),

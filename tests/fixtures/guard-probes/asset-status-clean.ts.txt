@@ -1,0 +1,7 @@
+// PROBE (must be clean): dated facts only. A comment that mentions gaps,
+// severity or score is not an import, and `recommendedOrder` is not a module.
+import { isInForceKey } from "@/lib/wallet/policy-status-view"
+import { formatDate } from "@/lib/i18n/format"
+
+export const recommendedOrder = ["expiring", "expired", "unknown", "in_force"]
+export const inForce = isInForceKey("active") ? formatDate(new Date(), "el") : ""

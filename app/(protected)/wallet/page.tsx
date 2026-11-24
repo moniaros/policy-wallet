@@ -16,9 +16,15 @@ import {
 } from "@/lib/wallet/policy-identity"
 import { normalizeBranch } from '@/lib/insurance/taxonomy'
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { getTranslations } from "@/lib/i18n"
+import { withAssetArrangement } from "@/lib/assets/assets-flag"
+import { buildAssetRows } from "@/lib/assets/asset-rows"
 
-export default async function WalletPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-    const { status } = await searchParams
+export default async function WalletPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string }> }) {
+    // `?view=policies` opens on the flat list (PW-ASSET-01): a stable address
+    // for the one-card-per-policy view, for a link and for the specs that
+    // measure that list. Anything else gets the default arrangement.
+    const { status, view } = await searchParams
     const { dbUser } = await getAuthenticatedUser()
     const language = resolveUserLanguage(dbUser.preferredLanguage)
     const roleCopy = getRoleCopy(language)
@@ -235,9 +241,45 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         } as Policy & { gapCount: number }
     })
 
+    // PW-ASSET-01 Stage 1: which listed policies are one car, one home, one
+    // boat — and what each of those rows SAYS. Composed here, once, at this
+    // request's instant: the client lays the rows out and computes no status,
+    // date or cost of its own (CLAUDE.md: "Pass the server's values down").
+    // Grouping is per owner — a relative's car in a family wallet is not yours
+    // even on an equal plate — and the client is never given an owner's user id.
+    // The MAPPED policies go in, not the raw rows: the identity is scrubbed
+    // exactly as the cards see it, so a member's pill here is its card's pill.
+    const listedRows = [...ownRows, ...familyRows]
+    const t = getTranslations(language)
+    const now = new Date()
+    const assetRows = (await withAssetArrangement("wallet", () =>
+        buildAssetRows(
+            mappedPolicies.map((policy, index) => ({
+                id: policy.id,
+                policyNumber: policy.policyNumber,
+                insurerName: policy.insurerName,
+                lineOfBusiness: policy.lineOfBusiness,
+                status: policy.status,
+                acordData: policy.acordData,
+                startDate: policy.startDate,
+                endDate: policy.endDate,
+                premiumAmount: policy.premiumAmount,
+                premiumCurrency: policy.premiumCurrency,
+                lastAnalyzedAt: policy.lastAnalyzedAt ?? null,
+                ownerKey: listedRows[index].row.ownerUserId,
+                ownerNote: policy.familyOwnerName
+                    ? t.wallet.fromFamilyMember.replace('{name}', policy.familyOwnerName)
+                    : null,
+            })),
+            t,
+            language,
+            now
+        ).rows
+    )) ?? undefined
+
     return (
         <div className="pw-page-shell">
-            <PolicyWalletClient initialStatusFilter={status} policies={mappedPolicies} user={user} showTour={showTour} tier={tier} />
+            <PolicyWalletClient initialStatusFilter={status} policies={mappedPolicies} assetRows={assetRows} preferPolicyList={view === "policies"} user={user} showTour={showTour} tier={tier} />
         </div>
     )
 }

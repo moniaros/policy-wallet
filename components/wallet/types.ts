@@ -48,9 +48,22 @@ export interface Policy {
     }
 }
 
+/**
+ * The wallet's asset rows, FINISHED on the server (lib/assets/asset-rows.ts):
+ * which listed policies are one asset, what the row says, and the pill each
+ * member's own card would show — all resolved at the request's instant. The
+ * client lays them out; it computes no status, date or cost, and it is never
+ * given another family member's user id.
+ */
+export type WalletAssetRow = import('@/lib/assets/asset-rows').AssetRow
+
 export interface PolicyWalletProps {
     initialStatusFilter?: string
     policies: Policy[]
+    /** Present only when the `wallet.assets` flag is on. */
+    assetRows?: WalletAssetRow[]
+    /** Start on the flat policy list (the first-run tour points at a policy card). */
+    preferPolicyList?: boolean
     onViewPolicy?: (policyId: string) => void
     onAddManually?: () => void
     onUploadDocument?: () => void

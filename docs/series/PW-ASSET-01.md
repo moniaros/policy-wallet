@@ -36,7 +36,7 @@ Migration + RLS → matching service → asset list (wallet) → asset detail (p
 ## Guards (fail first)
 - Count consistency (extend the existing guard to asset counts).
 - Absence-is-not-reassurance on asset status.
-- An RLS test suite for `insured_assets` and the link table, run as every role.
+- Authorization (H-014, closed 2026-11-24; replaces "an RLS test suite … run as every role", which could not go red because the schema has no per-role policies): the new tables carry the same ENABLE-RLS posture; `policy-authorization-single-path` enumerates the new server actions; `cross-tenant-authorization.spec.ts` gains the asset routes and proves denial over HTTP for a stranger agent and a stranger policyholder.
 
 ## Out of scope
 Household membership and shares (HOUSEHOLD-01). Business workspaces (BUSINESS-01). Any gap or severity display changes. `lib/gap-detection.ts`.

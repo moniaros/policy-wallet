@@ -63,7 +63,7 @@ export const COUNT_KEYS: Record<string, string> = {
     "portfolio.coverageActiveCount": "isPolicyCoverageActive: provides coverage today (includes expiring_soon, action_needed, unknown_duration; excludes expired/cancelled/analyzing). NOT activeCount — labels must distinguish.",
     "portfolio.policiesWithFindingsCount": "Policies carrying at least one open gap instance.",
     "portfolio.premiumUnknownDurationCount": "Policies excluded from the premium total: no readable term.",
-    "portfolio.premiumNoAmountCount": "In-force policies contributing 0 to the premium total: no extracted premium.",
+    "portfolio.premiumNoAmountCount": "In-force policies contributing 0 to the premium total: no premium was recorded (null, or the upload default of 0 — hasRecordedPremium).",
     "portfolio.premiumOtherCurrencyCount": "In-force policies excluded from the premium total: another currency.",
 
     // gap.* — open findings. The universe is ACTIVE COVERAGE (gapsOnActiveCoverage):
@@ -162,6 +162,16 @@ export const COUNT_KEYS: Record<string, string> = {
     "entitlement.policyLimit": "The tier's policy cap.",
     "entitlement.freeInsightLimit": "How many insights the free tier unlocks.",
 
+    // asset.* — PW-ASSET-01 Stage 1. An asset is DERIVED at render time
+    // (lib/assets/derive-assets.ts): policies of one owner whose
+    // policyAssetSubjectKey is byte-equal. No asset row exists in a table.
+    // Conservation, asserted in tests/unit/asset-derivation.test.ts:
+    //   Σ asset.policyCount + portfolio.ungroupedPolicyCount = the policies listed.
+    // There is deliberately NO count of assets: uncertain matches are never
+    // merged, so the number of rows is not the number of things insured.
+    "asset.policyCount": "SUBJECT-SCOPED by derived asset id: every policy of this asset, whatever its lifecycle state — the denominator of the asset's dated statement.",
+    "portfolio.ungroupedPolicyCount": "Policies this page lists that belong to no derived asset: no single insured thing (health, life, travel…), or an identifier that was not read.",
+
     // ── RESERVED (in the plan, no render site instruments them yet) ──
     // Registered so the plan and this file never disagree about the agreed
     // vocabulary; delete the RESERVED tag when a surface first uses one.
@@ -198,6 +208,12 @@ export const FACT_KEYS: Record<string, string> = {
     // sites: the renewal-timeline row, the wallet card's LOB line and the
     // wallet table's secondary line — one identity, one key, all three.
     "asset.identifier": "The asset identifier (plate/address/pet name) via policyAssetIdentifier — never a raw acordData read.",
+    // The three below are SUBJECT-SCOPED by the DERIVED ASSET id (PW-ASSET-01
+    // Stage 1) and are composed once, in lib/assets/asset-view.ts, for every
+    // surface that renders an asset row.
+    "asset.label": "What an asset row is called: make and model or a vessel's name when the document gives one, otherwise the identifier.",
+    "asset.status": "The asset's dated statement (resolveAssetStatus): in force until / ends in / action needed / ended on / end date not read — from its policies' own lifecycle results, made only by a policy whose own pill is active or expiring-soon, never from gap, severity or score data.",
+    "asset.cost": "Sum of the term premiums of the asset's policies in force (calculatePremiumFootprintDetailed — the wallet total's rules, so a policy number uploaded twice is priced once and the row says so). Never estimated, never annualised; «not read» when no premium was extracted.",
 
     // riskDimension.* — SUBJECT-SCOPED by dimension id. The NAME is F2 residue
     // (the dimension once carried a 0-100 reading); the VALUE is text — the B3
@@ -274,6 +290,10 @@ export const SUBJECT_SCOPED_KEYS: ReadonlySet<string> = new Set([
     "branch.openFindingCount",
     "policy.renewalCheckpointCount",
     "asset.identifier",
+    "asset.policyCount",
+    "asset.label",
+    "asset.status",
+    "asset.cost",
     "policy.daysRemaining",
     "policy.endDate",
     "policy.premium",

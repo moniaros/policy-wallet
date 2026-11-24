@@ -1515,3 +1515,36 @@ Guardrails first: `.claude/settings.json` now has an `ask` rule for `mcp__plugin
 **Guardrails:** `.claude/settings.json` denies `pause_project`, `restore_project`, `create_project`, `apply_migration`, `deploy_edge_function`, `create_edge_function_secret`, the five branch tools and `Bash(npx prisma:*)`; `execute_sql` stays `ask`. The untracked `.claude/settings.local.json` no longer allows `execute_sql` or `Bash(npx prisma:*)`. Production SQL needs the owner's approval per call. Consequence: `npx prisma …` (generate, migrate deploy/resolve/status) is refused for the agent; the standing "migrate deploy/resolve" path now needs the owner or `npm run` wrappers.
 **Item 9 evidence:** production `notification_settings` has no `automation.paused` row (default `false`, `lib/notifications/settings.ts:44`); `job_schedules.renewal-check` `enabled = true` (row since 2026-08-11); `job_runs` `succeeded`/`cron` on 18–24 Oct. The Vercel Cron Jobs switch is the owner's to confirm.
 **Merge:** NEW-UI (#411, #412) merged into `pw-customer` (merge commit, not rebase). The only code NEW-UI added is a 3-line nav filter in `components/public/PublicHeader.tsx` (the mobile menu lists «Για ασφαλιστές» once); the rest is docs and evidence. No claim-bearing file, no customer-facing string, no guard fixture was touched, so no review of that delta is needed beyond the full guard run. Gates after the merge: audit:api-auth (116 routes), lint, lint:i18n-changed, lint:utf8, lint:encoding, type-check, verify:migrations, 710 files / 7,975 tests — all green.
+
+---
+
+# PW-CUSTOMER · PW-ASSET-01 — decisions (2026-11-24)
+
+## PW-ASSET-01-D1 — Step 0 approved; D-034 superseded; H-012…H-018 answered
+
+date: 2026-11-24 · decided_by: Eli — "approve as recommended. take all necessary and proposed decisions for me" · recorded_by: the build session
+
+- **Step 0 is approved** (`docs/series/PW-ASSET-01/STEP0.md`, "Approved" line), with amendment A1 (D2 below).
+- **D-034 is superseded on product grounds.** The 21 Oct 2026 customer assessment asked to "think in things, not policies" (Dislike 4 / ask 2). D-034's evidence trigger (a duplicate identity row on a real-user capture) is not claimed to have fired. What D-034 retained stays binding: the render-time grouping key, and "a missing, sentinel or unreadable identifier means the row stands alone".
+- **H-012 (run-plan H4):** the three-table migration in STEP0 §3.1 is approved as written; a policy the backfill cannot place deterministically stays unlinked. **The production profile was not run** — see the halt — and must be run before the migration is applied anywhere.
+- **H-014:** option (a). Authorization is proven where it is enforced: the ENABLE-RLS posture on the new tables, `policy-authorization-single-path`, and the HTTP cross-tenant spec. No per-role RLS suite.
+- **H-015 (delegated choice):** no umbrella noun in customer copy. Heading «Τι έχετε ασφαλίσει»; type nouns «Οχήματα», «Κατοικίες», «Κατοικίδια», «Σκάφη»; the remainder is «Υπόλοιπα ασφαλιστήρια»; status is a verb phrase. LEXICON row 22. The Stage 2 prompt wording is not approved as drafted (it assumes a neuter article).
+- **H-016 (run-plan H5):** `person` and `business` assets are owner-created only, never extracted, never auto-matched.
+- **H-017 (run-plan H3):** no entitlement, plan limit or price reads an asset count in this series.
+- **H-018:** a group has no lifecycle of its own; it may state the dated facts of its members with the denominator visible. `ASSET-REFRAME-SPEC.md` §2 item 4 is amended.
+
+**Reversal:** each answer can be reopened by editing its halt. H-015 is the one most likely to change; it touches strings only.
+
+## PW-ASSET-01-D2 — The series ships in two stages (STEP0 amendment A1)
+
+date: 2026-11-24 · decided_by: the build session, under the delegation above
+
+**Decision.** Stage 1 ships the derived half of the design and persists nothing. Stage 2 — the migration, backfill, prompts, owner assignment, `person`/`business` assets and the agent toggle — waits.
+
+**Why.** The build session could not change either database, and said so rather than work around it: the dev Supabase project was unreachable (CI's `verify:gap-catalogue` got "tenant/user not found" from the pooler on two runs), the Supabase connector exposed no SQL or migration tool, the one indirect route (a notebook) was refused by the session's permission classifier, and `.claude/settings.json` denies the Prisma CLI and the migration tools to agents (PW-C02-D31). A schema change that cannot be rehearsed on dev or applied to production cannot ship.
+
+**What makes the split safe.** STEP0 §3 states the principle as "derived first, persisted second", and `ASSET-REFRAME-SPEC.md` §1 already specifies the derived half as a presentation-layer grouping. Stage 1 links policies only on an exact `policyAssetSubjectKey` match and leaves every uncertain pair separate, so it can state nothing Stage 2 would have to take back.
+
+**Known limits of Stage 1.** Two policies on one pet stay separate rows, because a pet name alone is a prompt case in §3.4 and there is nowhere to store the answer. The owner cannot correct a grouping. Agents see no asset view.
+
+**Reversal:** turn `wallet.assets` off. Nothing was written.

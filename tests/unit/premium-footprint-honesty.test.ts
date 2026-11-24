@@ -60,3 +60,39 @@ describe('the premium footprint admits what it could not count', () => {
         expect(r).toHaveProperty('unknownPremiumCount')
     })
 })
+
+// ── PW-ASSET-01, REVIEW-2 M-A ───────────────────────────────────────────────
+// `ingestPolicyDocument` stores `premiumAmount ?? 0`, so a premium nobody read
+// arrives here as 0. The total must COUNT such a policy as left out, exactly as
+// it counts a null — a figure says what it leaves out.
+import { hasRecordedPremium as recorded, calculatePremiumFootprintDetailed as footprintOf } from "@/lib/wallet/premium-footprint"
+
+describe("a stored premium of 0 is a premium that was not recorded", () => {
+    const NOW_ = new Date("2026-11-24T10:00:00Z")
+    const inForce = (id: string, premiumAmount: unknown) => ({
+        id, policyNumber: `Z-${id}`, insurerName: "Interamerican", status: "active",
+        endDate: new Date("2027-09-20T00:00:00Z"), premiumAmount, premiumCurrency: "EUR",
+        acordData: { policy: { expirationDate: "2027-09-20" } },
+    })
+
+    it("null, undefined, a non-number, zero in any form and a negative are all not recorded", () => {
+        for (const value of [null, undefined, "", "abc", NaN, 0, "0", "0.00", -1, { valueOf: () => 0, toString: () => "0" }]) {
+            expect(recorded({ premiumAmount: value }), String(value)).toBe(false)
+        }
+        for (const value of [0.01, 1, "340", "340.50", { valueOf: () => 340, toString: () => "340" }]) {
+            expect(recorded({ premiumAmount: value }), String(value)).toBe(true)
+        }
+    })
+
+    it("the total leaves it out and says so, instead of adding a silent zero", () => {
+        const footprint = footprintOf([inForce("a", 340), inForce("b", 0), inForce("c", null)], NOW_)
+        expect(footprint.total).toBe(340)
+        expect(footprint.unknownPremiumCount).toBe(2)
+    })
+
+    it("a policy counted as left out is never also summed — not even a negative figure", () => {
+        const footprint = footprintOf([inForce("a", 340), inForce("b", -40)], NOW_)
+        expect(footprint.total).toBe(340)
+        expect(footprint.unknownPremiumCount).toBe(1)
+    })
+})

@@ -64,7 +64,11 @@ for (const state of STATES) {
         const expectedCount = policiesFor(state).length
 
         for (const width of WIDTHS) {
-            await openSurface(page, "/wallet", width)
+            // `?view=policies`: this spec measures the FLAT list, one card per policy.
+            // Since PW-ASSET-01 the wallet opens grouped by what is insured, where a
+            // grouped policy has no card of its own; the grouped view is measured by
+            // dashboard-assets.spec.ts.
+            await openSurface(page, "/wallet?view=policies", width)
             const result = await captureSurface(page, dirs, state, width, [], { tier: "unknown", state: `${state}-${expectedCount}-policies` })
             // STATE SANITY: the same lesson dashboard-baseline.spec.ts learned the
             // hard way — a capture whose row count doesn't match the fixture just

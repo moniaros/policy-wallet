@@ -925,7 +925,7 @@ every path reaching a provider — rather than the two currently known — would
 
 Raised by `step0-investigator` for `docs/series/PW-ASSET-01/STEP0.md`. Run-plan decision ids (`docs/series/00-RUN-PLAN.md` §4) are given where one applies. Build does not start until each is answered in place.
 
-## H-012 — Approve the `insured_assets` migration shape, after a production profile nobody here can run · **run-plan H4**
+## H-012 — PARTLY CLOSED 2026-11-24: migration shape approved; the production profile is still owed. Approve the `insured_assets` migration shape, after a production profile nobody here can run · **run-plan H4**
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: **the whole PW-ASSET-01 build**
 
@@ -935,7 +935,9 @@ What could not be done: production was not reachable from the Step 0 session (no
 
 **Ask:** (1) run the read-only profile SELECTs from STEP0 §2.9 against prod and paste the output under this halt; (2) approve or amend the SQL. If prod holds a row the backfill cannot place deterministically (two policies, same owner, same plate modulo separators — a *prompt* case with nobody online to answer), say whether the backfill may leave it **unlinked** (recommended; reversible) or must wait.
 
-## H-013 — This series reopens the asset reframe that D-034 deferred; its reopen trigger has not fired
+**Answer (2026-11-24, Eli: "approve as recommended").** (2) The §3.1 SQL is approved as written, and a policy the backfill cannot place deterministically stays **unlinked**. (1) is **not done**: the build session had no permitted way to run SQL against production. The Supabase connector exposed only notebooks, creating one was refused by the session's permission classifier, and `.claude/settings.json` denies the migration tools to agents. The read-only profile in STEP0 §2.9 must be run against production and pasted here **before the migration is applied anywhere**. Until then Stage 2 of the series does not start (STEP0 amendment A1). Stage 1 changes no schema and does not wait on this.
+
+## H-013 — CLOSED 2026-11-24: D-034 is superseded on product grounds (PW-ASSET-01-D1). This series reopens the asset reframe that D-034 deferred; its reopen trigger has not fired
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: nothing technically; **blocks the record**
 
@@ -943,7 +945,9 @@ D-034 (2026-08-26) deferred the asset-first wallet and set a trigger — `duplic
 
 **Ask:** add a DECISIONS.md entry that supersedes D-034 on product grounds, so a later reader does not find a live decision and a live series that contradict each other. One sentence is enough.
 
-## H-014 — "An RLS test suite … run as every role" cannot be red: there are no RLS policies anywhere, by design
+**Answer (2026-11-24, Eli: "approve as recommended").** Recorded as PW-ASSET-01-D1 in `DECISIONS.md`. The reason is the 21 Oct customer assessment (Dislike 4 / ask 2); nobody claims D-034's evidence trigger fired. What D-034 *retained* stays in force and Stage 1 is built on it: the render-time grouping key, and "a missing, sentinel or unreadable identifier means the row stands alone".
+
+## H-014 — CLOSED 2026-11-24: option (a). "An RLS test suite … run as every role" cannot be red: there are no RLS policies anywhere, by design
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: **the acceptance criterion and the security review's brief**
 
@@ -953,7 +957,9 @@ So authorization is enforced in code — `computePolicyAccess`, the single-path 
 
 **Ask:** replace the criterion with one of: (a) *"the new tables carry the same ENABLE-RLS posture; `policy-authorization-single-path` enumerates the new server actions; `cross-tenant-authorization.spec.ts` gains the asset routes and proves denial over HTTP for a stranger agent and a stranger policyholder"* (recommended; what can actually go red); or (b) write real per-role policies for the three new tables and run them as `authenticated` — which would be the first such policies in the schema and would protect a path nothing uses. The security reviewer's brief should name which.
 
-## H-015 — The Greek noun for "the thing you insure", and status words that agree with it
+**Answer (2026-11-24, Eli: "approve as recommended").** Option (a). The acceptance criterion and the guard line of `PW-ASSET-01.md` now read: the new tables carry the same ENABLE-RLS posture; `policy-authorization-single-path` enumerates the new server actions; `cross-tenant-authorization.spec.ts` gains the asset routes and proves denial over HTTP for a stranger agent and a stranger policyholder. Stage 1 adds no table, no server action and no route: an asset row is an arrangement of the policy list the wallet and the home page already load for the viewer, so there is nothing new to authorize. The criterion applies in full to Stage 2.
+
+## H-015 — CLOSED 2026-11-24 (delegated): no umbrella noun; type nouns under a verb-phrase heading; status as a verb phrase. The Greek noun for "the thing you insure", and status words that agree with it
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: **every customer-facing string in the series**
 
@@ -961,7 +967,14 @@ date: 2026-10-21 · raised_by: step0-investigator · blocks: **every customer-fa
 
 **Ask:** (1) the section/heading noun — candidates: «Τα πράγματά σας» (plain), «Αντικείμενα», «Περιουσιακά στοιχεία» (formal), or per-type headings only («Οχήματα», «Κατοικίες», «Κατοικίδια») with no umbrella noun; (2) whether asset status renders as a **verb phrase** that needs no agreement («Σε ισχύ έως 14/3», «Έληξε στις …», «Δεν διαβάστηκε η λήξη») — recommended; (3) the prompt copy «Ανήκει στο {label};» with Ναι / Όχι, άλλο / Νέο. One LEXICON row results.
 
-## H-016 — Person-type assets: owner-created only, never extracted, never auto-matched · **run-plan H5; extends H-010**
+**Answer (2026-11-24; the owner approved the recommendations and delegated the open choice, so (1) and (3) were decided by the build session and are Eli's to overturn).**
+1. **No umbrella noun in customer copy.** No single noun fits a car, a dog and (later) a person. The section is headed with a verb phrase, «Τι έχετε ασφαλίσει», and groups carry the type noun: «Οχήματα», «Κατοικίες», «Κατοικίδια», «Σκάφη». Policies that insure no single thing (health, life, travel…) or whose identifier was not read are listed as «Υπόλοιπα ασφαλιστήρια» — not «Χωρίς αντικείμενο», which needs the noun this decision avoids. «περιουσιακό στοιχείο» stays where it already is (the risk-graph editor), where it means property.
+2. **Status is a verb phrase**, as recommended: «Σε ισχύ έως 14/3», «Λήγει σε 12 ημέρες», «Έληξε στις 14/3», «Δεν διαβάστηκε η λήξη». Nothing has to agree with the noun.
+3. **The prompt copy is deferred to Stage 2** and is not approved as written: «Ανήκει στο {label};» assumes a neuter article, which is wrong for «η κατοικία…» and «ο Μαξ». The Stage 2 wording must not need an article.
+
+LEXICON row 22 records it.
+
+## H-016 — CLOSED 2026-11-24: confirmed. Person-type assets: owner-created only, never extracted, never auto-matched · **run-plan H5; extends H-010**
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: the `person` and `business` values of `insured_assets.type`
 
@@ -969,7 +982,9 @@ The extraction carries **no insured-person field** (H-010, open; D-035 establish
 
 **Ask:** confirm the design's choice — `person` and `business` assets exist only when the owner creates them and assigns policies by hand (`origin='owner'`, `match_source='owner_assigned'`); the matcher never proposes them; health/life/pension/cyber/business/other policies stay «Χωρίς αντικείμενο» until the owner acts. If you instead want extraction of an insured-person name, that is H-010's schema change and needs its lawful basis stated first.
 
-## H-017 — Do plan limits or pricing move from policies to assets? · **run-plan H3**
+**Answer (2026-11-24, Eli: "approve as recommended").** Confirmed. `person` and `business` assets exist only when the owner creates them and assigns policies by hand; the matcher never proposes them. That is Stage 2, because it needs the tables. In Stage 1 health, life, pension, cyber, business, travel and other policies are never grouped and are listed as «Υπόλοιπα ασφαλιστήρια».
+
+## H-017 — CLOSED 2026-11-24: no. Do plan limits or pricing move from policies to assets? · **run-plan H3**
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: nothing in the build; **blocks the data model only if the answer is yes**
 
@@ -977,13 +992,17 @@ date: 2026-10-21 · raised_by: step0-investigator · blocks: nothing in the buil
 
 **Ask:** confirm **no entitlement or price reads asset counts in PW-ASSET-01** (recommended — reversible, and the plans table is a publication channel). If yes later, it is its own series.
 
-## H-018 — Item 5's "status per asset" contradicts ASSET-REFRAME-SPEC §2.4 "a group has no lifecycle"
+**Answer (2026-11-24, Eli: "approve as recommended").** Confirmed: no entitlement, plan limit or price reads an asset count in PW-ASSET-01. Plan limits stay on policies.
+
+## H-018 — CLOSED 2026-11-24: the summary-with-denominator reading is approved. Item 5's "status per asset" contradicts ASSET-REFRAME-SPEC §2.4 "a group has no lifecycle"
 
 date: 2026-10-21 · raised_by: step0-investigator · blocks: `lib/assets/asset-status.ts`
 
 The spec (retained by D-034) says one expired policy on a car with two live ones "must not render the car as live, and must not render it as expired either". The series asks for «καλύπτεται έως 14/3» per asset. STEP0 §3.5 reconciles them as a **summary with its denominator** — «Σε ισχύ έως 14/3 · 2 από 3 ασφαλιστήρια», `in_force` only on a *readable* end date, every nested policy keeping its own status and link.
 
 **Ask:** approve that reading, so the spec's §2.4 is amended to "a group has no lifecycle of its own; it may state the dated facts of its members with the denominator visible", or reject it and the strip shows per-policy chips instead of a per-asset word.
+
+**Answer (2026-11-24, Eli: "approve as recommended").** Approved. `ASSET-REFRAME-SPEC.md` §2 item 4 is amended to that sentence. The statement always carries its denominator («2 από 3 ασφαλιστήρια»), is "in force" only on a readable end date, and every nested policy keeps its own status and its own link.
 
 ---
 

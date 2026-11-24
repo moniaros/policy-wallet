@@ -1,0 +1,5 @@
+// PROBE (must be flagged): the same dependency, hidden in a dynamic import.
+export async function assetScore(userId: string) {
+    const { getCachedProtectionScore } = await import("@/lib/services/gap-engine")
+    return getCachedProtectionScore(userId)
+}
