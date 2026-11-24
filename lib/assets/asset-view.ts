@@ -41,6 +41,8 @@ export interface AssetCopy {
     arrangementThings: string
     arrangementPolicies: string
     membersLabel: string
+    /** «{size} τ.μ.» — a home's floor area, when it is what tells two homes at one address apart. */
+    floorArea: string
     status: {
         inForce: string
         expiringMany: string
@@ -76,7 +78,7 @@ export interface AssetView {
     type: AssetType
     /** What the row is called: make and model or a vessel's name when read, else the identifier. */
     primary: string
-    /** The line beneath: the identifier when `primary` is the friendlier name, else the locality of a home. */
+    /** The line beneath: the identifier when `primary` is the friendlier name, else what places a home (locality, floor area). */
     secondary: string | null
     statusKey: AssetStatusKey
     tone: StatusTone
@@ -205,7 +207,7 @@ function money(amount: number, currency: string, language: FormatLanguage): stri
 }
 
 export function buildAssetView(
-    asset: Pick<DerivedAsset, 'id' | 'type' | 'identifier' | 'description' | 'detail'>,
+    asset: Pick<DerivedAsset, 'id' | 'type' | 'identifier' | 'description' | 'detail' | 'floorArea'>,
     members: readonly AssetMemberStatus[],
     cost: AssetCost,
     copy: AssetCopy,
@@ -234,6 +236,13 @@ export function buildAssetView(
         }
     }
 
+    // Through the shared formatter, so 1200 reads «1.200» in Greek; the bundle
+    // string carries a no-break space, so «120» and «τ.μ.» never part company.
+    const area = asset.floorArea === null
+        ? null
+        : copy.floorArea.replace('{size}', formatNumber(asset.floorArea, language, { maximumFractionDigits: 0 }))
+    const placed = [asset.detail, area].filter(Boolean).join(' · ') || null
+
     const countTemplate = (status.total === 1 ? copy.count.one : copy.count.of).replace('{n}', String(status.statedOf))
     const [countBefore, countAfter = ''] = countTemplate.split('{m}')
     const tone = ASSET_STATUS_TONE[status.key]
@@ -242,7 +251,7 @@ export function buildAssetView(
         id: asset.id,
         type: asset.type,
         primary: asset.description ?? asset.identifier,
-        secondary: asset.description ? asset.identifier : asset.detail,
+        secondary: asset.description ? asset.identifier : placed,
         statusKey: status.key,
         tone,
         pillClass: TONE_PILL[tone],

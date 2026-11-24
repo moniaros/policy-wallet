@@ -129,7 +129,7 @@ function probeGroupsOnRawIdentifier(policies: readonly P[]): AssetDerivation<P> 
         groups.set(key, [...(groups.get(key) ?? []), p])
     }
     return {
-        assets: [...groups.entries()].map(([key, ps], i) => ({ id: `a${i}`, type: "vehicle" as const, identifier: key.split("|")[1], description: null, detail: null, policies: ps })),
+        assets: [...groups.entries()].map(([key, ps], i) => ({ id: `a${i}`, type: "vehicle" as const, identifier: key.split("|")[1], description: null, detail: null, floorArea: null, policies: ps })),
         ungrouped,
     }
 }
@@ -222,9 +222,9 @@ describe("deriveAssets", () => {
         const ids = ["flat-85", "flat-120", "flat-no-size"].map((id) => assetOf(id)!.id)
         expect(new Set(ids).size).toBe(3)
         // Same street, same locality — the size is what tells the rows apart on screen.
-        expect(assetOf("flat-85")!.detail).toBe("Αθήνα 105 63 · 85 τ.μ.")
-        expect(assetOf("flat-120")!.detail).toBe("Αθήνα 105 63 · 120 τ.μ.")
-        expect(assetOf("flat-no-size")!.detail).toBe("Αθήνα 105 63")
+        expect([assetOf("flat-85")!.detail, assetOf("flat-85")!.floorArea]).toEqual(["Αθήνα 105 63", 85])
+        expect([assetOf("flat-120")!.detail, assetOf("flat-120")!.floorArea]).toEqual(["Αθήνα 105 63", 120])
+        expect([assetOf("flat-no-size")!.detail, assetOf("flat-no-size")!.floorArea]).toEqual(["Αθήνα 105 63", null])
     })
 
     it("the size only ever SPLITS: one stated size at an address changes nothing", () => {
@@ -236,7 +236,7 @@ describe("deriveAssets", () => {
         expect(one.assets).toHaveLength(1)
         expect(one.assets[0].policies.map((p) => p.id)).toEqual(["a", "b", "c"])
         // Nothing was split, so the size is not part of the row's name.
-        expect(one.assets[0].detail).toBe("Αθήνα")
+        expect([one.assets[0].detail, one.assets[0].floorArea]).toEqual(["Αθήνα", null])
         // Nonsense sizes are not sizes.
         const odd = deriveAssets([
             policy("a", "home", { property: { address: "Σόλωνος 5, Αθήνα", squareMeters: 0 } }),
@@ -244,6 +244,23 @@ describe("deriveAssets", () => {
             policy("c", "home", { property: { address: "Σόλωνος 5, Αθήνα", squareMeters: -3 } }),
         ])
         expect(odd.assets).toHaveLength(1)
+    })
+
+    // ── REVIEW-2 m-D ────────────────────────────────────────────────────────
+    it("«85» on one document and «85,4» on another is one flat read twice, not two homes", () => {
+        const noisy = deriveAssets([
+            policy("a", "home", { property: { address: "Ερμού 12, Αθήνα 105 63", squareMeters: 85 } }),
+            policy("b", "home", { property: { address: "Ερμού 12, Αθήνα 105 63", squareMeters: 85.4 } }),
+        ])
+        expect(noisy.assets).toHaveLength(1)
+        expect(noisy.assets[0].policies.map((p) => p.id)).toEqual(["a", "b"])
+        expect(noisy.assets[0].floorArea).toBeNull()
+        // A whole metre apart is still two stated sizes, and the split shows whole metres.
+        const apart = deriveAssets([
+            policy("a", "home", { property: { address: "Ερμού 12, Αθήνα 105 63", squareMeters: 85.4 } }),
+            policy("b", "home", { property: { address: "Ερμού 12, Αθήνα 105 63", squareMeters: 97 } }),
+        ])
+        expect(apart.assets.map((asset) => asset.floorArea)).toEqual([85, 97])
     })
 
     it("two homes on streets of one name carry the locality that tells them apart", () => {
@@ -263,6 +280,22 @@ describe("deriveAssets", () => {
         expect(named({ make: "N/A", model: "—" })).toBeNull()
         expect(named({ make: "(XXXX)", model: "Corolla" })).toBe("Corolla")
         expect(named({ make: "Toyota", model: "Corolla" })).toBe("Toyota Corolla")
+    })
+
+    // ── REVIEW-2 m-C ────────────────────────────────────────────────────────
+    it("documents on one plate that disagree about the car are named by the plate, not by whichever came first", () => {
+        const dispute = (...names: Array<[string, string] | null>) =>
+            deriveAssets(names.map((name, i) => policy(`p${i}`, "motor", { vehicle: { plateNumber: "ΡΟΔ-2222", ...(name ? { make: name[0], model: name[1] } : {}) } }))).assets
+        const disputed = dispute(["Toyota", "Yaris"], ["Toyota", "Auris"])
+        expect(disputed).toHaveLength(1)
+        expect(disputed[0].policies).toHaveLength(2)
+        expect(disputed[0].description).toBeNull()
+        expect(disputed[0].identifier).toBe("ΡΟΔ-2222")
+        // Order does not decide it, and a third document cannot bring a name back.
+        expect(dispute(["Toyota", "Auris"], ["Toyota", "Yaris"])[0].description).toBeNull()
+        expect(dispute(["Toyota", "Yaris"], ["Toyota", "Auris"], ["Toyota", "Yaris"])[0].description).toBeNull()
+        // Agreement, in any letter case, and silence are not a dispute.
+        expect(dispute(["Toyota", "Yaris"], ["TOYOTA", "YARIS"], null)[0].description).toBe("Toyota Yaris")
     })
 
     it("each pet policy is its own row, both still called by the pet's name", () => {

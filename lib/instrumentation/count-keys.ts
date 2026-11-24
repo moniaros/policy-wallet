@@ -63,7 +63,7 @@ export const COUNT_KEYS: Record<string, string> = {
     "portfolio.coverageActiveCount": "isPolicyCoverageActive: provides coverage today (includes expiring_soon, action_needed, unknown_duration; excludes expired/cancelled/analyzing). NOT activeCount — labels must distinguish.",
     "portfolio.policiesWithFindingsCount": "Policies carrying at least one open gap instance.",
     "portfolio.premiumUnknownDurationCount": "Policies excluded from the premium total: no readable term.",
-    "portfolio.premiumNoAmountCount": "In-force policies contributing 0 to the premium total: no extracted premium.",
+    "portfolio.premiumNoAmountCount": "In-force policies contributing 0 to the premium total: no premium was recorded (null, or the upload default of 0 — hasRecordedPremium).",
     "portfolio.premiumOtherCurrencyCount": "In-force policies excluded from the premium total: another currency.",
 
     // gap.* — open findings. The universe is ACTIVE COVERAGE (gapsOnActiveCoverage):
@@ -167,7 +167,8 @@ export const COUNT_KEYS: Record<string, string> = {
     // policyAssetSubjectKey is byte-equal. No asset row exists in a table.
     // Conservation, asserted in tests/unit/asset-derivation.test.ts:
     //   Σ asset.policyCount + portfolio.ungroupedPolicyCount = the policies listed.
-    "asset.count": "Derived asset rows CURRENTLY LISTED — after any search or branch/insurer filter — among the policies this page lists: one per owner and exact subject key (two homes at one address are split when their documents state different sizes). A policy with no readable subject key is not one.",
+    // There is deliberately NO count of assets: uncertain matches are never
+    // merged, so the number of rows is not the number of things insured.
     "asset.policyCount": "SUBJECT-SCOPED by derived asset id: every policy of this asset, whatever its lifecycle state — the denominator of the asset's dated statement.",
     "portfolio.ungroupedPolicyCount": "Policies this page lists that belong to no derived asset: no single insured thing (health, life, travel…), or an identifier that was not read.",
 

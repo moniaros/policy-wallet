@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4314
+# bundle entries: 4315
 # inline entries: 5101 across 246 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -632,13 +632,14 @@ bundle	apiErrors.validationError	"Κάποια στοιχεία δεν είνα�
 bundle	assets.arrangementLabel	"Εμφάνιση ασφαλιστηρίων"
 bundle	assets.arrangementPolicies	"Χωριστά"
 bundle	assets.arrangementThings	"Ομαδοποιημένα"
-bundle	assets.cost.duplicateMany	"{count} διπλές καταχωρίσεις δεν προσμετρώνται ξανά"
-bundle	assets.cost.duplicateOne	"{count} διπλή καταχώριση δεν προσμετράται ξανά"
+bundle	assets.cost.duplicateMany	"{count} ασφαλιστήρια με τον ίδιο αριθμό δεν προσμετρώνται ξανά"
+bundle	assets.cost.duplicateOne	"{count} ασφαλιστήριο με τον ίδιο αριθμό δεν προσμετράται ξανά"
 bundle	assets.cost.forTerm	"{amount} για την περίοδο ασφάλισης"
 bundle	assets.cost.perYear	"{amount}/έτος"
 bundle	assets.cost.unread	"Δεν διαβάστηκε το ασφάλιστρο"
 bundle	assets.count.of	"{n} από {m} ασφαλιστήρια"
 bundle	assets.count.one	"{m} ασφαλιστήριο"
+bundle	assets.floorArea	"{size} τ.μ."
 bundle	assets.heading	"Τι έχετε ασφαλίσει"
 bundle	assets.home.remainderNote	"Τα ασφαλιστήρια που δεν εμφανίζονται εδώ βρίσκονται στο πορτοφόλι."
 bundle	assets.lead	"Για καθένα, τι αναγράφουν τα ασφαλιστήριά σας για τη λήξη."
@@ -649,8 +650,8 @@ bundle	assets.notes.endingSoonMany	"{count} λήγουν σύντομα"
 bundle	assets.notes.endingSoonOne	"{count} λήγει σύντομα"
 bundle	assets.notes.endingSoonerMany	"{count} λήγουν νωρίτερα"
 bundle	assets.notes.endingSoonerOne	"{count} λήγει νωρίτερα"
-bundle	assets.notes.needsReviewMany	"{count} απαιτούν ενέργεια"
-bundle	assets.notes.needsReviewOne	"{count} απαιτεί ενέργεια"
+bundle	assets.notes.needsReviewMany	"{count} με στοιχεία που λείπουν"
+bundle	assets.notes.needsReviewOne	"{count} με στοιχεία που λείπουν"
 bundle	assets.notes.notAnalysedMany	"{count} δεν έχουν αναλυθεί"
 bundle	assets.notes.notAnalysedOne	"{count} δεν έχει αναλυθεί"
 bundle	assets.notes.unreadableEndMany	"{count} με λήξη που δεν διαβάστηκε"
@@ -664,7 +665,7 @@ bundle	assets.status.expiringMany	"Λήγει σε {days} ημέρες"
 bundle	assets.status.expiringToday	"Λήγει σήμερα"
 bundle	assets.status.expiringTomorrow	"Λήγει αύριο"
 bundle	assets.status.inForce	"Σε ισχύ έως {date}"
-bundle	assets.status.needsReview	"Απαιτείται ενέργεια"
+bundle	assets.status.needsReview	"Λείπουν στοιχεία"
 bundle	assets.status.unknown	"Δεν διαβάστηκε η λήξη"
 bundle	assets.types.pet	"Κατοικίδια"
 bundle	assets.types.property	"Κατοικίες"

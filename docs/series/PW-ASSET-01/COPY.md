@@ -87,3 +87,13 @@ The code defect the review found — a cancelled policy's SCHEDULED end date quo
 **Out of string (not proposals):**
 - **Pre-existing, UI and does not gate this series:** in `wallet-grouped-320.png`, the remainder `PolicyCard`s truncate the insurer name («Allianz – Ευρωπαϊ…», «Groupama Ασφαλι…»). The cause is `truncate` at `components/wallet/PolicyCard.tsx:161`, so an identity field is clipped at 320px. The shorter pill proposed above helps only at the margin; the real fix is to let the name wrap.
 - **Wording precision:** the home notice `notices.actionNeeded`, «{policy}: λείπουν στοιχεία από το έγγραφο.», places the absence in the DOCUMENT. When the extraction failed, the data is usually there and was not read (LEXICON 15). Consider «{policy}: δεν διαβάστηκαν όλα τα στοιχεία του εγγράφου.» in a later pass. This is not in scope here.
+
+### What was applied from the second pass (builder's note, 2026-11-24)
+
+| Proposal | Applied | Note |
+|---|---|---|
+| `assets.status.needsReview` → «Λείπουν στοιχεία» / "Details missing" | yes | |
+| `assets.notes.needsReviewOne/Many` → «{count} με στοιχεία που λείπουν» | yes | |
+| `assets.cost.duplicateOne/Many` → «… με τον ίδιο αριθμό δεν προσμετράται/προσμετρώνται ξανά» | yes | |
+| Floor area through `formatNumber`, a no-break space, «m²» in English | yes | New bundle string `assets.floorArea` («{size} τ.μ.» / "{size} m²"), composed in `asset-view.ts`; sizes are whole square metres. The policy card's own «85 τ.μ.» (`policyAssetIdentifier`) is unchanged. |
+| `policyStatus.actionNeeded` «ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ» → «ΛΕΙΠΟΥΝ ΣΤΟΙΧΕΙΑ» | **no** | Read by the wallet cards, the agent's client tab, the branch page and `getStatusLabel`, each with its own pinned tests. A product-wide pill rename is its own change and its own LEXICON row. Until then an amber row says «Λείπουν στοιχεία» over a policy whose pill says «ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ» — the same split as «Δεν διαβάστηκε η λήξη» over «ΑΓΝΩΣΤΗ ΔΙΑΡΚΕΙΑ» (finding E). |

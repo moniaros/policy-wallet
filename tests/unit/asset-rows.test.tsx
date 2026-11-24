@@ -77,9 +77,9 @@ describe("a policy whose document was not properly read never turns its asset gr
         ["no policy number at all", { policyNumber: "" }],
     ]
 
-    it.each(failures)("%s, end date 200 days out: amber «Απαιτείται ενέργεια», not «Σε ισχύ έως»", (_name, over) => {
+    it.each(failures)("%s, end date 200 days out: amber «Λείπουν στοιχεία», not «Σε ισχύ έως»", (_name, over) => {
         const row = only([stored("p1", "motor", YARIS, 200, over)])
-        expect(row.view.statusText).toBe("Απαιτείται ενέργεια")
+        expect(row.view.statusText).toBe("Λείπουν στοιχεία")
         expect(row.view.tone).toBe("warning")
         expect(row.view.statusKey).toBe("needs_review")
         // …and it is what the policy's own pill says.
@@ -91,7 +91,7 @@ describe("a policy whose document was not properly read never turns its asset gr
             stored("p1", "motor", YARIS, 100, { status: "action_needed" }),
             stored("p2", "motor", YARIS, -10),
         ])
-        expect(row.view.statusText).toBe("Απαιτείται ενέργεια")
+        expect(row.view.statusText).toBe("Λείπουν στοιχεία")
         expect(row.view.countText).toBe("1 από 2 ασφαλιστήρια")
     })
 
@@ -102,7 +102,17 @@ describe("a policy whose document was not properly read never turns its asset gr
         ])
         expect(row.view.statusText).toBe("Σε ισχύ έως 22/06/2027")
         expect(row.view.countText).toBe("1 από 2 ασφαλιστήρια")
-        expect(row.view.notes).toEqual(["1 απαιτεί ενέργεια"])
+        expect(row.view.notes).toEqual(["1 με στοιχεία που λείπουν"])
+    })
+
+    // ── REVIEW-2 M-A: the shape the upload path actually writes ─────────────
+    it("an upload nobody could read — action_needed, premium 0, never analysed — states no cost", () => {
+        const row = only([stored("up", "motor", YARIS, 365, { status: "action_needed", premiumAmount: 0, lastAnalyzedAt: null })])
+        expect(row.view.statusText).toBe("Λείπουν στοιχεία")
+        expect(row.view.cost).toEqual({ text: "Δεν διαβάστηκε το ασφάλιστρο", unread: true })
+        const priced = only([stored("a", "motor", YARIS, 300, { premiumAmount: 340 }), stored("b", "motor", YARIS, 301, { premiumAmount: 0 })])
+        expect(text({ textContent: priced.view.cost!.text } as Element)).toBe("340 €/έτος")
+        expect(priced.view.costExclusions).toHaveLength(1)
     })
 
     it("a policy typed in by hand and never analysed is said beside the statement", () => {
@@ -245,7 +255,7 @@ describe("AssetSummary renders what the composer said, and nothing else", () => 
         const failed = only([stored("p1", "motor", YARIS, 200, { status: "action_needed" })])
         const { container } = render(<AssetSummary view={failed.view} />)
         const pill = container.querySelector('[data-fact="asset.status"]')!
-        expect(text(pill)).toBe("Απαιτείται ενέργεια")
+        expect(text(pill)).toBe("Λείπουν στοιχεία")
         expect(pill.className).toBe(`inline-flex rounded-full px-2 py-1 text-caption font-semibold ${failed.view.pillClass}`)
         expect(failed.view.pillClass).not.toBe(row.view.pillClass)
     })
@@ -275,7 +285,7 @@ describe("the home page's card", () => {
         ]).rows.map((row) => row.view).sort(compareAssetViews)
         expect(mixed.map((view) => view.statusKey)).toEqual(["expiring", "needs_review", "expired", "unknown", "in_force"])
         const shown = [...card(mixed).querySelectorAll('[data-testid="home-asset-row"] [data-fact="asset.status"]')].map(text)
-        expect(shown).toEqual(["Λήγει σε 9 ημέρες", "Απαιτείται ενέργεια", "Έληξε στις 19/11/2026", "Δεν διαβάστηκε η λήξη", "Σε ισχύ έως 22/06/2027"])
+        expect(shown).toEqual(["Λήγει σε 9 ημέρες", "Λείπουν στοιχεία", "Έληξε στις 19/11/2026", "Δεν διαβάστηκε η λήξη", "Σε ισχύ έως 22/06/2027"])
     })
 
     it("within a status, the cover that ends next comes first — whatever order the documents arrived in", () => {
@@ -372,7 +382,9 @@ describe("the wallet lays out the server's rows and decides nothing about them",
             "Toyota Yaris: Σε ισχύ έως 22/06/2027",
             "Λεωφόρος Κηφισίας 123: Σε ισχύ έως 20/09/2027",
         ])
-        expect(text(container.querySelector('[data-count="asset.count"]'))).toBe("(2)")
+        // The heading states no number of things: uncertain matches are never merged.
+        expect(text(container.querySelector("#wallet-assets-heading"))).toBe(el.assets.heading)
+        expect(container.querySelector('[data-count="asset.count"]')).toBeNull()
         expect(text(container.querySelector('[data-count="portfolio.ungroupedPolicyCount"]'))).toBe("(2)")
         // The never-analysed home says so on its row.
         expect(text(assetRowsIn(container)[1])).toContain("1 δεν έχει αναλυθεί")
@@ -420,8 +432,13 @@ describe("the wallet lays out the server's rows and decides nothing about them",
         fireEvent.change(container.querySelector(`input[placeholder="${el.wallet.searchPlaceholder}"]`)!, { target: { value: "yaris" } })
         expect(statements(container)).toEqual(["Toyota Yaris: Σε ισχύ έως 22/06/2027"])
         expect(text(assetRowsIn(container)[0])).toContain("2 από 3 ασφαλιστήρια")
-        expect(text(container.querySelector('[data-count="asset.count"]'))).toBe("(1)")
         expect(container.querySelector('[data-count="portfolio.ungroupedPolicyCount"]')).toBeNull()
+    })
+
+    it("a search finds a home by the line that tells it apart — its locality", () => {
+        const container = wallet()
+        fireEvent.change(container.querySelector(`input[placeholder="${el.wallet.searchPlaceholder}"]`)!, { target: { value: "115 23" } })
+        expect(statements(container)).toEqual(["Λεωφόρος Κηφισίας 123: Σε ισχύ έως 20/09/2027"])
     })
 
     it("«Χωριστά» shows every policy as a card, and «Ομαδοποιημένα» brings the rows back", () => {

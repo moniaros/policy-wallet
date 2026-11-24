@@ -369,13 +369,17 @@ export const el = {
         arrangementThings: 'Ομαδοποιημένα',
         arrangementPolicies: 'Χωριστά',
         membersLabel: 'Ασφαλιστήρια: {label}',
+        // \u00a0: the figure and its unit never split across two lines.
+        floorArea: '{size}\u00a0τ.μ.',
         status: {
             inForce: 'Σε ισχύ έως {date}',
             expiringMany: 'Λήγει σε {days} ημέρες',
             expiringTomorrow: 'Λήγει αύριο',
             expiringToday: 'Λήγει σήμερα',
-            // The policy's own pill says «ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ»; the row says the same thing.
-            needsReview: 'Απαιτείται ενέργεια',
+            // What is TRUE of the record — the policy page's own «ΛΕΙΠΟΥΝ ΣΤΟΙΧΕΙΑ» —
+            // not an instruction: «Απαιτείται ενέργεια» beside a car's name reads
+            // as advice about the car's insurance (COPY.md, second pass).
+            needsReview: 'Λείπουν στοιχεία',
             expired: 'Έληξε στις {date}',
             expiredNoDate: 'Δεν είναι σε ισχύ',
             unknown: 'Δεν διαβάστηκε η λήξη',
@@ -390,8 +394,8 @@ export const el = {
             endingSoonMany: '{count} λήγουν σύντομα',
             endingSoonerOne: '{count} λήγει νωρίτερα',
             endingSoonerMany: '{count} λήγουν νωρίτερα',
-            needsReviewOne: '{count} απαιτεί ενέργεια',
-            needsReviewMany: '{count} απαιτούν ενέργεια',
+            needsReviewOne: '{count} με στοιχεία που λείπουν',
+            needsReviewMany: '{count} με στοιχεία που λείπουν',
             unreadableEndOne: '{count} με λήξη που δεν διαβάστηκε',
             unreadableEndMany: '{count} με λήξη που δεν διαβάστηκε',
             analysingOne: '{count} διαβάζεται ακόμη',
@@ -403,8 +407,8 @@ export const el = {
             perYear: '{amount}/έτος',
             forTerm: '{amount} για την περίοδο ασφάλισης',
             unread: 'Δεν διαβάστηκε το ασφάλιστρο',
-            duplicateOne: '{count} διπλή καταχώριση δεν προσμετράται ξανά',
-            duplicateMany: '{count} διπλές καταχωρίσεις δεν προσμετρώνται ξανά',
+            duplicateOne: '{count} ασφαλιστήριο με τον ίδιο αριθμό δεν προσμετράται ξανά',
+            duplicateMany: '{count} ασφαλιστήρια με τον ίδιο αριθμό δεν προσμετρώνται ξανά',
         },
         home: {
             remainderNote: 'Τα ασφαλιστήρια που δεν εμφανίζονται εδώ βρίσκονται στο πορτοφόλι.',

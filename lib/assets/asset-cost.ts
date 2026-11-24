@@ -7,7 +7,8 @@
  * absorbed. The figure is NEVER estimated and NEVER annualised:
  *
  *  - no policy in force → there is nothing to sum, and nothing is shown;
- *  - in force but no premium was read → «not read», never zero;
+ *  - in force but no premium was recorded → «not read», never zero. A stored
+ *    0 is the upload default, not a premium (`hasRecordedPremium`);
  *  - «/έτος» is only true when every policy in the sum runs for about a year.
  *    `premiumAmount` is the premium for the policy TERM, so a six-month motor
  *    policy's figure is a six-month figure and is labelled as one.
@@ -21,7 +22,9 @@
 import { resolvePolicyLifecycle } from '@/lib/policy-status'
 import {
     calculatePremiumFootprintDetailed,
+    hasRecordedPremium,
     isPremiumBearing,
+    premiumCurrencyOf,
     selectPremiumBearingPolicies,
     type PremiumFootprint,
     type PremiumPolicyLike,
@@ -49,15 +52,6 @@ const DAY_MS = 86_400_000
 /** "About a year": 365 days give or take a month, so a 12-month term with odd day counts still reads as annual. */
 const ANNUAL_TERM_DAYS = { min: 335, max: 395 } as const
 
-function hasReadablePremium(policy: PremiumPolicyLike): boolean {
-    const raw = policy.premiumAmount
-    return raw !== null && raw !== undefined && Number.isFinite(Number(raw))
-}
-
-function currencyOf(policy: PremiumPolicyLike): string {
-    return String(policy.premiumCurrency ?? '').trim().toUpperCase() || 'EUR'
-}
-
 function isAnnualTerm(policy: AssetCostPolicy, now: Date): boolean {
     const end = resolvePolicyLifecycle(policy, now).endDate
     const start = policy.startDate ? new Date(policy.startDate) : null
@@ -73,8 +67,10 @@ export function resolveAssetCost(policies: AssetCostPolicy[], now: Date): AssetC
 
     const selected = selectPremiumBearingPolicies(policies, now).policies
     // The policies the total was summed over: in force, in the footprint's currency.
-    const counted = selected.filter((policy) => currencyOf(policy) === footprint.currency)
-    const priced = counted.filter(hasReadablePremium)
+    // `premiumCurrencyOf` and `hasRecordedPremium` are the footprint's own, so
+    // "counted" and "priced" here cannot drift from the total they describe.
+    const counted = selected.filter((policy) => premiumCurrencyOf(policy) === footprint.currency)
+    const priced = counted.filter(hasRecordedPremium)
     if (priced.length === 0) return { state: 'unread', footprint }
 
     return {

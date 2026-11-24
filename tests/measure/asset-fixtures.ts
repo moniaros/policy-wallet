@@ -16,7 +16,8 @@
  *   two masked plates           «(XXXX)» twice                     → two rows, never one car
  *   a homoglyph pair            «ΑΒΕ-1234» Greek / «ABE-1234» Latin → two assets, never one
  *   one boat                    expired                            → «Έληξε στις …»
- *   one car, failed extraction  stored `action_needed`, end +200d   → «Απαιτείται ενέργεια», amber, NEVER green
+ *   one car, failed extraction  stored `action_needed`, end +200d,  → «Λείπουν στοιχεία», amber, NEVER green;
+ *                               premium 0 (the upload default)        «Δεν διαβάστηκε το ασφάλιστρο», never «0 €»
  *   one car, two ending soon    in 5 days · in 25 days             → «Λήγει σε 25 ημέρες» + «1 λήγει νωρίτερα»
  *   one scooter, typed by hand  never analysed                     → «Σε ισχύ έως …» + «1 δεν έχει αναλυθεί»
  *   two flats, one address      85 τ.μ. · 120 τ.μ.                 → two rows, told apart by their size
@@ -48,7 +49,7 @@ export interface AssetFixturePolicySpec {
     endInDays: number
     /** Term length in days (default one year). */
     termDays?: number
-    /** null = no premium was read off the document. */
+    /** null = no premium was read off the document. 0 = the same thing as the upload path stores it (`premiumAmount ?? 0`). */
     premiumAmount: number | null
     /** The envelope's end date came back unparsable → lifecycle `unknown_duration`. */
     unreadableEnd?: boolean
@@ -142,9 +143,9 @@ export function assetHouseholdPolicies(): AssetFixturePolicySpec[] {
           reproduces: "every policy ended → «Έληξε στις …», amber, never green" },
 
         // ── a car whose document was not properly read (REVIEW.md C1) ───────
-        { key: "CIVIC-1", lineOfBusiness: "motor", insurerName: "Allianz", endInDays: 200, premiumAmount: 390, storedStatus: "action_needed",
+        { key: "CIVIC-1", lineOfBusiness: "motor", insurerName: "Allianz", endInDays: 200, premiumAmount: 0, storedStatus: "action_needed",
           vehicle: { make: "Honda", model: "Civic", plateNumber: H.civicPlate },
-          reproduces: "the analysis failed and left the plate and a far-off end date behind — the car must be amber «Απαιτείται ενέργεια», never «Σε ισχύ έως»" },
+          reproduces: "the analysis failed and left the plate, a far-off end date and the upload path's premium of 0 behind — the car must be amber «Λείπουν στοιχεία», never «Σε ισχύ έως», and must not state «0 €/έτος»" },
 
         // ── one car, both policies inside the window (REVIEW.md M2) ─────────
         { key: "GOLF-1", lineOfBusiness: "motor", insurerName: "Ergo", endInDays: 5, premiumAmount: 210,
@@ -191,7 +192,7 @@ async function createAssetFixturePolicy(db: any, ownerId: string, spec: AssetFix
             // unreadable end date arrives; resolvePolicyLifecycle must answer
             // `unknown_duration`, never fall back to the column.
             expirationDate: spec.unreadableEnd ? "(XXXX)" : end.toISOString().slice(0, 10),
-            ...(spec.premiumAmount === null ? {} : { premium: { amount: spec.premiumAmount, currency: "EUR" } }),
+            ...(spec.premiumAmount ? { premium: { amount: spec.premiumAmount, currency: "EUR" } } : {}),
         },
         extraction: {
             source: "fixture",

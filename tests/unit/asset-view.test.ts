@@ -18,7 +18,7 @@ const DAY = 86_400_000
 const NOW = new Date("2026-11-24T10:00:00Z")
 const inDays = (days: number) => new Date(Date.UTC(2026, 10, 24) + days * DAY)
 
-const ASSET = { id: "a1", type: "vehicle" as const, identifier: "ΙΚΧ-1234", description: "Toyota Yaris", detail: null as string | null }
+const ASSET = { id: "a1", type: "vehicle" as const, identifier: "ΙΚΧ-1234", description: "Toyota Yaris", detail: null as string | null, floorArea: null as number | null }
 
 const member = (key: AssetMemberStatus["key"], days: number | null, analysed?: boolean): AssetMemberStatus => ({
     key,
@@ -93,16 +93,29 @@ describe("what an asset row says", () => {
     })
 
     it("a home shows its locality beneath the street line, so two streets of one name can be told apart", () => {
-        const home = { id: "h1", type: "property" as const, identifier: "Λεωφόρος Κηφισίας 123", description: null, detail: "Μαρούσι 151 24" }
+        const home = { id: "h1", type: "property" as const, identifier: "Λεωφόρος Κηφισίας 123", description: null, detail: "Μαρούσι 151 24", floorArea: null }
         const v = view([member("active", 210)], [], home)
         expect(v.primary).toBe("Λεωφόρος Κηφισίας 123")
         expect(v.secondary).toBe("Μαρούσι 151 24")
     })
 
+    it("two homes at one address are told apart by floor area, formatted for the reader's language", () => {
+        const NBSP = String.fromCharCode(160)
+        const flat = { id: "h2", type: "property" as const, identifier: "Ερμού 12", description: null, detail: "Αθήνα 105 63", floorArea: 85 }
+        // A no-break space keeps «85» and «τ.μ.» on one line.
+        expect(view([member("active", 210)], [], flat).secondary).toBe(`Αθήνα 105 63 · 85${NBSP}τ.μ.`)
+        // Greek groups thousands with a point, and has no Latin unit.
+        expect(view([member("active", 210)], [], { ...flat, detail: null, floorArea: 1200 }).secondary).toBe(`1.200${NBSP}τ.μ.`)
+        const english = buildAssetView({ ...flat, floorArea: 1200 }, [member("active", 210)], { state: "none" }, en.assets, en.status, "en")
+        expect(english.secondary).toBe(`Αθήνα 105 63 · 1,200${NBSP}m²`)
+    })
+
     // ── REVIEW.md C1 ────────────────────────────────────────────────────────
-    it("a policy that needs review is amber and says so — never «Σε ισχύ έως», whatever its end date", () => {
+    it("a policy that needs review is amber and says what is true of the record — never «Σε ισχύ έως», whatever its end date", () => {
         const v = view([member("action_needed", 200)])
-        expect(v).toMatchObject({ statusText: "Απαιτείται ενέργεια", tone: "warning", countText: "1 ασφαλιστήριο" })
+        expect(v).toMatchObject({ statusText: "Λείπουν στοιχεία", tone: "warning", countText: "1 ασφαλιστήριο" })
+        // A fact about the record, not an instruction about the car's insurance.
+        expect(v.statusText).not.toMatch(/απαιτ|ενέργει|πρέπει/i)
         expect(v.statusText).not.toMatch(/ισχύ|\d/)
         // The statement already says it; the note does not repeat it.
         expect(v.notes).toEqual([])
@@ -112,8 +125,8 @@ describe("what an asset row says", () => {
         const v = view([member("active", 210), member("action_needed", 300)])
         expect(v.statusText).toBe("Σε ισχύ έως 22/06/2027")
         expect(v.countText).toBe("1 από 2 ασφαλιστήρια")
-        expect(v.notes).toEqual(["1 απαιτεί ενέργεια"])
-        expect(view([member("active", 210), member("action_needed", 300), member("action_needed", 301)]).notes).toEqual(["2 απαιτούν ενέργεια"])
+        expect(v.notes).toEqual(["1 με στοιχεία που λείπουν"])
+        expect(view([member("active", 210), member("action_needed", 300), member("action_needed", 301)]).notes).toEqual(["2 με στοιχεία που λείπουν"])
     })
 
     it("a document never analysed is said beside the statement", () => {
@@ -214,7 +227,7 @@ describe("what an asset row says", () => {
         ]
         for (const v of samples) {
             const text = [v.statusText, v.countText, ...v.notes].join(" ")
-            expect(text).not.toMatch(/εντάξει|καλή κάλυψη|πλήρ|καλυμμέν|προτείνουμε|πρέπει/i)
+            expect(text).not.toMatch(/εντάξει|καλή κάλυψη|πλήρ|καλυμμέν|προτείνουμε|πρέπει|απαιτείται/i)
         }
     })
 
@@ -252,6 +265,34 @@ describe("what an asset costs", () => {
         expect(v.cost!.text).not.toMatch(/\d/)
     })
 
+    // ── REVIEW-2 M-A ────────────────────────────────────────────────────────
+    // The upload path stores 0 when no premium was typed, and the analysis
+    // overwrites it only when it reads one. A stored 0 is "not recorded".
+    const NOT_RECORDED: Array<[string, unknown]> = [
+        ["0, as the upload path stores it", 0],
+        ["a Decimal-like zero, as the home page receives it", { toString: (): string => "0", valueOf: (): number => 0 }],
+        ["the string \"0.00\"", "0.00"],
+        ["a negative figure", -5],
+    ]
+    it.each(NOT_RECORDED)("a premium of %s is «not read» — never «0 €/έτος» beside a car's name", (_name, zero) => {
+        const v = view([member("active", 300)], [stored(300, null, { premiumAmount: zero })])
+        expect(v.cost).toEqual({ text: "Δεν διαβάστηκε το ασφάλιστρο", unread: true })
+        expect(v.cost!.text).not.toMatch(/\d/)
+    })
+
+    it("beside a recorded premium, the unrecorded one is left out AND said — not absorbed as zero", () => {
+        const v = view([member("active", 300), member("active", 301)], [stored(300, 340), stored(301, null, { premiumAmount: 0 })])
+        expect(v.cost).toEqual({ text: "340 €/έτος", unread: false })
+        expect(v.costExclusions).toEqual(["1 ασφαλιστήριο χωρίς καταγεγραμμένο ασφάλιστρο δεν προσμετράται στο σύνολο"])
+    })
+
+    it("the upload-default shape says the document was not read, and states no cost for it", () => {
+        // stored action_needed, premium 0: the row must not say what it costs in the same breath.
+        const v = view([member("action_needed", 365, false)], [stored(365, null, { status: "action_needed", premiumAmount: 0 })])
+        expect(v.statusText).toBe("Λείπουν στοιχεία")
+        expect(v.cost).toEqual({ text: "Δεν διαβάστηκε το ασφάλιστρο", unread: true })
+    })
+
     it("nothing in force: no cost at all", () => {
         expect(view([member("expired", -15)], [stored(-15, 410)]).cost).toBeNull()
     })
@@ -262,9 +303,9 @@ describe("what an asset costs", () => {
         const v = view([member("active", 300), member("active", 300)], twice)
         expect(v.countText).toBe("2 από 2 ασφαλιστήρια")
         expect(v.cost!.text).toBe("300 €/έτος")
-        expect(v.costExclusions).toEqual(["1 διπλή καταχώριση δεν προσμετράται ξανά"])
+        expect(v.costExclusions).toEqual(["1 ασφαλιστήριο με τον ίδιο αριθμό δεν προσμετράται ξανά"])
         const thrice = [...twice, stored(300, 300, { id: "c", policyNumber: "DUP-1" })]
-        expect(view([member("active", 300)], thrice).costExclusions).toEqual(["2 διπλές καταχωρίσεις δεν προσμετρώνται ξανά"])
+        expect(view([member("active", 300)], thrice).costExclusions).toEqual(["2 ασφαλιστήρια με τον ίδιο αριθμό δεν προσμετρώνται ξανά"])
     })
 
     it("a currency code Intl rejects is shown as written — the row does not throw", () => {
@@ -276,7 +317,7 @@ describe("what an asset costs", () => {
         // One definition of the money (premium-footprint.ts). The STATEMENT is
         // what refuses to call it cover in force.
         const v = view([member("action_needed", 200)], [stored(200, 180, { status: "action_needed" })])
-        expect(v.statusText).toBe("Απαιτείται ενέργεια")
+        expect(v.statusText).toBe("Λείπουν στοιχεία")
         expect(v.cost!.text).toBe("180 €/έτος")
     })
 

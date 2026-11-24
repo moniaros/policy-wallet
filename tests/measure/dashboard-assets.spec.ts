@@ -12,7 +12,8 @@
  *   one expired among live ones → no "expired" car, and the denominator shown;
  *   count conservation → every policy held is reachable exactly once —
  * and the four cases the adversarial review reproduced (REVIEW.md):
- *   a car whose analysis failed is amber «Απαιτείται ενέργεια», never green (C1);
+ *   a car whose analysis failed is amber «Λείπουν στοιχεία», never green (C1),
+ *     and never states «0 €/έτος» for a premium nobody read (REVIEW-2 M-A);
  *   a status door (`/wallet?status=…`) lands on the POLICIES it counted (M1);
  *   «Λήγει σε 25 ημέρες» says one ends sooner (M2);
  *   two flats at one address are two rows, told apart by their size (M4);
@@ -86,7 +87,9 @@ for (const width of WIDTHS) {
         await expect(section).toBeVisible()
 
         // ── the counts the page prints ─────────────────────────────────────
-        await expect(section.locator('[data-count="asset.count"]')).toHaveText(`(${ASSET_HOUSEHOLD.assetCount})`)
+        // The heading states no number of things: two policies on one dog are two rows.
+        await expect(section.locator("#wallet-assets-heading")).toHaveText("Τι έχετε ασφαλίσει")
+        await expect(section.locator('[data-count="asset.count"]')).toHaveCount(0)
         await expect(section.locator('[data-count="portfolio.ungroupedPolicyCount"]')).toHaveText(`(${ASSET_HOUSEHOLD.ungroupedCount})`)
         await expect(page.locator('[data-testid="asset-row"]')).toHaveCount(ASSET_HOUSEHOLD.assetCount)
 
@@ -129,8 +132,13 @@ for (const width of WIDTHS) {
         const civic = assetRow(page, "Honda Civic")
         await expect(civic).toHaveCount(1)
         const civicPill = civic.locator('[data-fact="asset.status"]')
-        await expect(civicPill).toHaveText("Απαιτείται ενέργεια")
+        await expect(civicPill).toHaveText("Λείπουν στοιχεία")
         await expect(civic).not.toContainText("Σε ισχύ")
+        // REVIEW-2 M-A: the upload path stored a premium of 0 for it. That is
+        // «not read», and no row on the page prints a cost of zero.
+        await expect(civic.locator('[data-fact="asset.cost"]')).toHaveText("Δεν διαβάστηκε το ασφάλιστρο")
+        const costs = await section.locator('[data-fact="asset.cost"]').allTextContents()
+        expect(costs.filter((cost) => /^0\s?€/.test(cost))).toEqual([])
         // Amber, as rendered: not the green pill's colours.
         const paint = (pill: typeof civicPill) => pill.evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor}|${c.color}` })
         expect(await paint(civicPill)).not.toBe(await paint(yaris.locator('[data-fact="asset.status"]')))
@@ -152,9 +160,14 @@ for (const width of WIDTHS) {
         // ── REVIEW M4: two flats at one address are two homes, told apart ───
         const flats = assetRow(page, ASSET_HOUSEHOLD.flatsStreet)
         await expect(flats).toHaveCount(2)
-        await expect(flats.filter({ hasText: "85 τ.μ." })).toHaveCount(1)
-        await expect(flats.filter({ hasText: "120 τ.μ." })).toHaveCount(1)
-        await expect(flats.filter({ hasText: "85 τ.μ." }).locator('[data-count="asset.policyCount"]')).toHaveText("1")
+        // \s: the figure and its unit are joined by a no-break space.
+        await expect(flats.filter({ hasText: /(^|\D)85\sτ\.μ\./ })).toHaveCount(1)
+        await expect(flats.filter({ hasText: /120\sτ\.μ\./ })).toHaveCount(1)
+        await expect(flats.filter({ hasText: /(^|\D)85\sτ\.μ\./ }).locator('[data-count="asset.policyCount"]')).toHaveText("1")
+        // Typing the line that tells them apart finds the one flat.
+        await page.getByRole("textbox", { name: "Αναζήτηση" }).first().fill("120 τ")
+        await expect(page.locator('[data-testid="asset-row"]')).toHaveCount(1)
+        await page.getByRole("textbox", { name: "Αναζήτηση" }).first().fill("")
 
         // ── a pet known only by name is a prompt case: two rows ─────────────
         await expect(assetRow(page, ASSET_HOUSEHOLD.petName)).toHaveCount(2)
@@ -233,7 +246,7 @@ for (const width of WIDTHS) {
         expect(shown).toHaveLength(5)
         expect(shown[0]).toMatch(/^Λήγει σε \d+ ημέρες$/)
         expect(shown[1]).toMatch(/^Λήγει σε \d+ ημέρες$/)
-        expect(shown[2]).toBe("Απαιτείται ενέργεια")
+        expect(shown[2]).toBe("Λείπουν στοιχεία")
         expect(shown[3]).toMatch(/^Έληξε στις /)
         expect(shown[4]).toMatch(/^Σε ισχύ έως /)
         // The failed analysis is amber here too — the home page's first screen never calls that car covered.

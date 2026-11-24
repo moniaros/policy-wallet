@@ -18,6 +18,8 @@ import { formatDate } from '@/lib/i18n/format'
 import { displayInsurerName, policyAssetIdentifier, warnOnHomoglyphNearMisses } from '@/lib/wallet/policy-identity'
 import { AssetGroups, type AssetGroupRow } from './AssetGroups'
 
+const NO_BREAK_SPACE = String.fromCharCode(160)
+
 export function PolicyWallet({
     initialStatusFilter,
     policies,
@@ -90,13 +92,16 @@ export function PolicyWallet({
         return map
     }, [policies, views])
 
-    // What a grouped row is CALLED («Toyota Yaris»), per policy, so that
-    // typing what the row shows finds the row — the same rule the identifier
-    // already follows below.
+    // What a grouped row SHOWS («Toyota Yaris», and beneath it the locality or
+    // floor area that tells two homes apart), per policy, so that typing what
+    // the row shows finds the row — the same rule the identifier follows below.
     const assetNameByPolicyId = useMemo(() => {
         const names = new Map<string, string>()
         for (const row of serverAssetRows ?? []) {
-            for (const member of row.members) names.set(member.policyId, row.view.primary.toLowerCase())
+            // A floor area is printed with a no-break space («85 τ.μ.»); a
+            // person types an ordinary one.
+            const shown = `${row.view.primary} ${row.view.secondary ?? ''}`.split(NO_BREAK_SPACE).join(' ').toLowerCase()
+            for (const member of row.members) names.set(member.policyId, shown)
         }
         return names
     }, [serverAssetRows])
@@ -434,10 +439,12 @@ export function PolicyWallet({
             <section aria-labelledby="wallet-assets-heading" data-testid="wallet-assets">
                 {visibleAssetRows.length > 0 && (
                     <>
+                        {/* No number here. Uncertain matches are never merged, so
+                            two policies on one dog are two rows — and «Τι έχετε
+                            ασφαλίσει (2)» would count rows while its words count
+                            things (REVIEW-2 m-A). */}
                         <h2 id="wallet-assets-heading" className="mb-3 text-body font-semibold text-foreground">
                             {t.assets.heading}
-                            {' '}
-                            <span data-count="asset.count">({visibleAssetRows.length})</span>
                         </h2>
                         <AssetGroups
                             rows={visibleAssetRows}

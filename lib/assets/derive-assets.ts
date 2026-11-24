@@ -25,7 +25,6 @@
  */
 import {
     containsPlaceholderText,
-    floorAreaLabel,
     policyAssetFloorArea,
     policyAssetIdentifier,
     policyAssetLocality,
@@ -81,12 +80,13 @@ export interface DerivedAsset<P extends AssetPolicySource = AssetPolicySource> {
     identifier: string
     /** A friendlier name when a document gives one («Toyota Yaris», a vessel's name); otherwise null. */
     description: string | null
-    /**
-     * What tells one home from another beneath its street line: the locality
-     * («Αθήνα 115 23»), and — when two homes share the address — the floor area
-     * the documents state («Αθήνα 105 63 · 85 τ.μ.»). Otherwise null.
-     */
+    /** A home's locality («Αθήνα 115 23»), so two homes on streets of one name can be told apart; otherwise null. */
     detail: string | null
+    /**
+     * Whole square metres — set ONLY when it is what tells this home from
+     * another at the same address. The view words it («85 τ.μ.» / «85 m²»).
+     */
+    floorArea: number | null
     /** In the order they were given. Never empty. */
     policies: P[]
 }
@@ -156,7 +156,9 @@ export function deriveAssets<P extends AssetPolicySource>(policies: readonly P[]
     // that state DIFFERENT sizes are provably two homes, and that is what
     // splits them (REVIEW.md M4). It only ever splits: policies that state the
     // same size, or no size, still group on the address — and may be two flats
-    // (RESULT §7).
+    // (RESULT §8). Sizes are compared in WHOLE square metres: «85» on one
+    // document and «85,4» on another is one flat read twice, not two homes
+    // (REVIEW-2 m-D).
     const sizesAtAddress = new Map<string, Set<number>>()
 
     for (const policy of policies) {
@@ -170,7 +172,8 @@ export function deriveAssets<P extends AssetPolicySource>(policies: readonly P[]
             continue
         }
         const base = `${policy.ownerKey ?? ''}|${subject}`
-        const size = type === 'property' ? policyAssetFloorArea(policy) : null
+        const stated = type === 'property' ? policyAssetFloorArea(policy) : null
+        const size = stated !== null && Math.round(stated) > 0 ? Math.round(stated) : null
         if (size !== null) {
             if (!sizesAtAddress.has(base)) sizesAtAddress.set(base, new Set())
             sizesAtAddress.get(base)!.add(size)
@@ -179,6 +182,9 @@ export function deriveAssets<P extends AssetPolicySource>(policies: readonly P[]
     }
 
     const byLink = new Map<string, DerivedAsset<P>>()
+    // Assets whose documents disagree about what the thing is called.
+    const nameDisputed = new Set<DerivedAsset<P>>()
+    const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' }) === 0
     const usedIds = new Set<string>()
     for (const { policy, type, identifier, base, size } of candidates) {
         let link = base
@@ -200,17 +206,25 @@ export function deriveAssets<P extends AssetPolicySource>(policies: readonly P[]
             asset = {
                 id, type, identifier,
                 description: describeAsset(type, policy),
-                detail: type === 'property'
-                    ? [policyAssetLocality(policy), sharedAddress && size !== null ? floorAreaLabel(size) : null]
-                        .filter(Boolean)
-                        .join(' · ') || null
-                    : null,
+                detail: type === 'property' ? policyAssetLocality(policy) : null,
+                floorArea: sharedAddress ? size : null,
                 policies: [],
             }
             byLink.set(link, asset)
-        } else if (!asset.description) {
-            // The first document may not name the car; a later one may.
-            asset.description = describeAsset(type, policy)
+        } else if (!nameDisputed.has(asset)) {
+            const named = describeAsset(type, policy)
+            if (!asset.description) {
+                // The first document may not name the car; a later one may.
+                asset.description = named
+            } else if (named && !sameName(named, asset.description)) {
+                // Two documents on one plate that call the car different things
+                // («Toyota Yaris», «Toyota Auris»). The plate is what links them
+                // and the plate is what the row is called: asserting one
+                // document's name over the other's would hide the one sign that
+                // a plate was misread or re-issued (REVIEW-2 m-C).
+                asset.description = null
+                nameDisputed.add(asset)
+            }
         }
         asset.policies.push(policy)
     }

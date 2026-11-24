@@ -41,15 +41,16 @@ the attributes are what make that disagreement measurable rather than arguable.
 **`gap.*`** — `title` · `severity` · `openCount` · `concept`
 **`score.*`** — `value` · `delta` · `basis`
 **`advisor.*`** — `name` · `firm` · `phone` · `email`
-**`asset.*`** — `label` · `policyCount` · `count` · `status` · `cost` *(LIVE since PW-ASSET-01
+**`asset.*`** — `label` · `policyCount` · `status` · `cost` *(LIVE since PW-ASSET-01
 Stage 1, 2026-11-24. An asset is DERIVED at render time by `lib/assets/derive-assets.ts` — policies of
 one owner with a byte-equal `policyAssetSubjectKey`; nothing is stored. `label`, `status`, `cost` and
 `policyCount` are subject-scoped by the derived asset id, worded once in `lib/assets/asset-view.ts`
 and composed once per request, on the server, in `lib/assets/asset-rows.ts` — the wallet's client
-component lays the rows out and computes none of them. `count` is page-level and is the rows CURRENTLY
-LISTED (after a search or a branch/insurer filter). `portfolio.ungroupedPolicyCount` is its complement:
-with no filter on, Σ `asset.policyCount` + `portfolio.ungroupedPolicyCount` = the policies the page lists.
-Under a STATUS filter (`/wallet?status=…`) the wallet lists policies, not asset rows, so neither key renders.)* · `identifier` *(LIVE
+component lays the rows out and computes none of them. There is no count of assets: uncertain matches
+are never merged, so a number of rows would be read as a number of things insured.
+`portfolio.ungroupedPolicyCount` is the complement of the rows: with no filter on,
+Σ `asset.policyCount` + `portfolio.ungroupedPolicyCount` = the policies the page lists. Under a STATUS
+filter (`/wallet?status=…`) the wallet lists policies, not asset rows, so neither key renders.)* · `identifier` *(LIVE
 since P5-wallet-01: the plate / address short form / pet's name on the renewal-timeline row,
 resolved only by `policyAssetIdentifier` — `lib/wallet/policy-identity.ts`. Subject-scoped by the
 POLICY id, because no asset entity exists yet and the policy row is where it renders.)*

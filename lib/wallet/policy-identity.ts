@@ -442,8 +442,8 @@ function statedFloorArea(acord: Record<string, any>): number | null {
     return typeof sqm === 'number' && Number.isFinite(sqm) && sqm > 0 ? sqm : null
 }
 
-/** «85 τ.μ.» — the one spelling of a floor area on an identity line. */
-export function floorAreaLabel(squareMeters: number): string {
+/** «85 τ.μ.» — the spelling of a floor area on a policy's own identity line. */
+function floorAreaLabel(squareMeters: number): string {
     return `${squareMeters} τ.μ.`
 }
 
