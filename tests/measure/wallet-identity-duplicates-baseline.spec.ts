@@ -74,7 +74,11 @@ test("P5-wallet-00: duplicate-identity rows, heavy (29-policy) wallet", async ({
         }
     })
     for (const width of WIDTHS) {
-        await openSurface(page, "/wallet", width)
+        // `?view=policies`: this spec measures the FLAT list, one card per policy.
+            // Since PW-ASSET-01 the wallet opens grouped by what is insured, where a
+            // grouped policy has no card of its own; the grouped view is measured by
+            // dashboard-assets.spec.ts.
+            await openSurface(page, "/wallet?view=policies", width)
         const result = await captureSurface(page, dirs, "heavy", width, [], { tier: "paid", state: "heavy-29-real" })
         console.log(
             `[P5-wallet-00] heavy@${width}: rows=${result.identityDuplicates.totalRows} ` +

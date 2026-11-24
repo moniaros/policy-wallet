@@ -1,0 +1,16 @@
+{
+  "width": 390,
+  "viewportHeight": 844,
+  "fixture": "asset-household",
+  "policies": 23,
+  "flat": {
+    "rows": 23,
+    "scrollHeight": 5018
+  },
+  "grouped": {
+    "rows": 18,
+    "assetRows": 13,
+    "policyCards": 5,
+    "scrollHeight": 4223
+  }
+}

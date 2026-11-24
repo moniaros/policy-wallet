@@ -2,7 +2,7 @@
 
 import { PolicyWallet } from "@/components/wallet/PolicyWallet"
 import React, { useRef } from "react"
-import type { Policy } from "@/components/wallet/types"
+import type { Policy, WalletAssetRow } from "@/components/wallet/types"
 import { useRouter } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { isInForceKey, resolvePolicyStatusKey } from "@/lib/wallet/policy-status-view"
@@ -24,6 +24,10 @@ import { firstNameLabel, policyLabel } from '@/lib/wallet/policy-identity'
 interface PolicyWalletClientProps {
     initialStatusFilter?: string
     policies: Policy[]
+    /** PW-ASSET-01: present only when the `wallet.assets` flag is on. */
+    assetRows?: WalletAssetRow[]
+    /** `/wallet?view=policies`: open on the flat list. */
+    preferPolicyList?: boolean
     user?: {
         id?: string
         name: string
@@ -35,7 +39,7 @@ interface PolicyWalletClientProps {
     tier?: 'free' | 'plus' | 'pro'
 }
 
-export function PolicyWalletClient({ initialStatusFilter, policies, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
+export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
     const router = useRouter()
     const { t } = useLanguage()
     const previousStatusesRef = useRef<Map<string, string>>(new Map())
@@ -332,6 +336,10 @@ export function PolicyWalletClient({ initialStatusFilter, policies, user, showTo
             <PolicyWallet
                 initialStatusFilter={initialStatusFilter}
                 policies={policies}
+                assetRows={assetRows}
+                // The first-run tour points at a policy card, which the grouped
+                // view may not render at all.
+                preferPolicyList={preferPolicyList || showTour}
                 user={user}
                 onViewPolicy={(policyId) => router.push(`/wallet/${policyId}`)}
                 onAddManually={() => router.push('/wallet/add')}

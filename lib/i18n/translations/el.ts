@@ -351,6 +351,65 @@ export const el = {
     },
 
     // Wallet
+    // PW-ASSET-01 (Stage 1). LEXICON row 22: no umbrella noun for "the thing a
+    // policy insures" — the type noun, under a verb-phrase heading — and the
+    // state is a verb phrase, so nothing has to agree with the noun.
+    assets: {
+        heading: 'Τι έχετε ασφαλίσει',
+        lead: 'Για καθένα, τι αναγράφουν τα ασφαλιστήριά σας για τη λήξη.',
+        types: {
+            vehicle: 'Οχήματα',
+            property: 'Κατοικίες',
+            pet: 'Κατοικίδια',
+            vessel: 'Σκάφη',
+        },
+        remainder: 'Υπόλοιπα ασφαλιστήρια',
+        remainderLead: 'Ασφαλιστήρια που δεν αφορούν όχημα, κατοικία, κατοικίδιο ή σκάφος, ή στα οποία δεν διαβάστηκε τι ακριβώς ασφαλίζουν.',
+        arrangementLabel: 'Εμφάνιση ασφαλιστηρίων',
+        arrangementThings: 'Ομαδοποιημένα',
+        arrangementPolicies: 'Χωριστά',
+        membersLabel: 'Ασφαλιστήρια: {label}',
+        status: {
+            inForce: 'Σε ισχύ έως {date}',
+            expiringMany: 'Λήγει σε {days} ημέρες',
+            expiringTomorrow: 'Λήγει αύριο',
+            expiringToday: 'Λήγει σήμερα',
+            // The policy's own pill says «ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ»; the row says the same thing.
+            needsReview: 'Απαιτείται ενέργεια',
+            expired: 'Έληξε στις {date}',
+            expiredNoDate: 'Δεν είναι σε ισχύ',
+            unknown: 'Δεν διαβάστηκε η λήξη',
+            analysing: 'Η ανάγνωση συνεχίζεται',
+        },
+        count: {
+            one: '{m} ασφαλιστήριο',
+            of: '{n} από {m} ασφαλιστήρια',
+        },
+        notes: {
+            endingSoonOne: '{count} λήγει σύντομα',
+            endingSoonMany: '{count} λήγουν σύντομα',
+            endingSoonerOne: '{count} λήγει νωρίτερα',
+            endingSoonerMany: '{count} λήγουν νωρίτερα',
+            needsReviewOne: '{count} απαιτεί ενέργεια',
+            needsReviewMany: '{count} απαιτούν ενέργεια',
+            unreadableEndOne: '{count} με λήξη που δεν διαβάστηκε',
+            unreadableEndMany: '{count} με λήξη που δεν διαβάστηκε',
+            analysingOne: '{count} διαβάζεται ακόμη',
+            analysingMany: '{count} διαβάζονται ακόμη',
+            notAnalysedOne: '{count} δεν έχει αναλυθεί',
+            notAnalysedMany: '{count} δεν έχουν αναλυθεί',
+        },
+        cost: {
+            perYear: '{amount}/έτος',
+            forTerm: '{amount} για την περίοδο ασφάλισης',
+            unread: 'Δεν διαβάστηκε το ασφάλιστρο',
+            duplicateOne: '{count} διπλή καταχώριση δεν προσμετράται ξανά',
+            duplicateMany: '{count} διπλές καταχωρίσεις δεν προσμετρώνται ξανά',
+        },
+        home: {
+            remainderNote: 'Τα ασφαλιστήρια που δεν εμφανίζονται εδώ βρίσκονται στο πορτοφόλι.',
+        },
+    },
     wallet: {
         title: 'Το πορτοφόλι μου',
         overview: 'Επισκόπηση',

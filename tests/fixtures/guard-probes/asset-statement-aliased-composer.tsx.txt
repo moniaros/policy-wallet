@@ -1,0 +1,14 @@
+// PROBE (must be flagged): the same second composer, written so the first
+// matcher cannot see it. The namespace is aliased, so no `assets.status` text
+// exists — but the strings read are still the statement's own.
+export function CarBadge({ t, date, days }: { t: any; date: string; days: number }) {
+    const copy = t.assets
+    const { status, notes } = copy
+    return (
+        <span>
+            {days > 30 ? status.inForce.replace("{date}", date) : status.expiringMany.replace("{days}", String(days))}
+            {" · "}
+            {notes.endingSoonOne}
+        </span>
+    )
+}

@@ -1,0 +1,5 @@
+// PROBE (must be flagged): a surface wording an asset's statement itself. The
+// home page and the wallet would then drift, and one car would say two things.
+export function CarBadge({ t, date }: { t: any; date: string }) {
+    return <span>{t.assets.status.inForce.replace("{date}", date)} · {t.assets.count.of}</span>
+}

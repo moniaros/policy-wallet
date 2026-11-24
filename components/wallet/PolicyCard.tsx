@@ -165,7 +165,13 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
                                 <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-primary dark:text-mint" />
                             )}
                         </div>
-                        <span data-fact="policy.rowStatus" data-fact-subject={policy.id} data-fact-value={view.label}>
+                        {/* shrink-0: at ≤430px every flex child gets min-width:0
+                            (globals.css safety net), so this wrapper shrank with a
+                            long insurer name while the pill inside it cannot —
+                            «ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ» then hung 12px outside the card and
+                            scrolled the page sideways at 320px. The name truncates;
+                            the status never gives way. */}
+                        <span className="shrink-0" data-fact="policy.rowStatus" data-fact-subject={policy.id} data-fact-value={view.label}>
                             <StatusPill tone={view.tone} label={view.label} icon={false} />
                         </span>
                     </div>

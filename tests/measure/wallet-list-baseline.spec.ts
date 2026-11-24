@@ -31,7 +31,11 @@ test.beforeAll(async () => {
 test("baseline: populated wallet, 15 policies incl. 9 defect fixtures (paid)", async ({ page }) => {
     test.setTimeout(8 * 60_000)
     for (const width of WIDTHS) {
-        await openSurface(page, "/wallet", width)
+        // `?view=policies`: this spec measures the FLAT list, one card per policy.
+            // Since PW-ASSET-01 the wallet opens grouped by what is insured, where a
+            // grouped policy has no card of its own; the grouped view is measured by
+            // dashboard-assets.spec.ts.
+            await openSurface(page, "/wallet?view=policies", width)
         await captureSurface(
             page,
             dirs,

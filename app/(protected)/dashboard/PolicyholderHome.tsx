@@ -74,6 +74,10 @@ import { classifiedRecommendations, readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { greekVocative } from "@/lib/i18n/greek-vocative"
 import { NextStepBanner, type NextStepView } from "@/components/dashboard/home/NextStepBanner"
+import { HomeAssetsSection } from "@/components/assets/HomeAssetsSection"
+import { withAssetArrangement } from "@/lib/assets/assets-flag"
+import { buildAssetRows } from "@/lib/assets/asset-rows"
+import { compareAssetViews } from "@/lib/assets/asset-view"
 import { QuickActions, type QuickAction } from "@/components/dashboard/home/QuickActions"
 import { CheckupNudgeCard } from "@/components/dashboard/home/CheckupNudgeCard"
 import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-benefit"
@@ -954,6 +958,46 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
     const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical")
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
+    // PW-ASSET-01 Stage 1 — "am I covered right now?", per thing. Composed by
+    // the SAME function the wallet calls (lib/assets/asset-rows.ts), from the
+    // same policies and the same `now` as everything else on this page, so an
+    // asset row cannot contradict a policy row here or its own row in the
+    // wallet. Ordered by the calendar (`compareAssetViews`): cover that ends
+    // next comes first.
+    const assetArrangement = await withAssetArrangement("home", () => {
+        const built = buildAssetRows(
+            policies.map((policy) => ({ ...policy, ownerKey: policy.ownerUserId })),
+            t,
+            lang,
+            now
+        )
+        return {
+            ungroupedIds: new Set(built.ungroupedIds),
+            views: built.rows.map((row) => row.view).sort(compareAssetViews),
+        }
+    })
+    const assetViews = assetArrangement?.views ?? []
+    // A policy that insures no single thing (health, life, travel…) has no asset
+    // row. It keeps the policy row this page always gave it — its own status, its
+    // own analysis line, its own link — instead of disappearing behind a sentence
+    // (REVIEW.md M6: a health policy ending in ten days was absent from the page).
+    const HOME_POLICY_ROWS = 3
+    const ungroupedPreview = assetArrangement
+        ? previewPolicies.filter((policy) => assetArrangement.ungroupedIds.has(policy.id))
+        : []
+    const policyPreviewRow = (policy: (typeof policies)[number]) => {
+        const status = getPolicyStatusView(policy, t, now)
+        const identity = policyRowIdentity(policy)
+        return <li key={policy.id}>
+            <Link href={`/wallet/${policy.id}`} className="group block rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary">
+                <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
+                <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
+                <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
+                <p className="mt-2 text-caption text-muted-foreground">{policy.lastAnalyzedAt ? flow.analysisState : experience.analysisPending}</p>
+                <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
+            </Link>
+        </li>
+    }
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
     const nearestRenewal = renewalItems.find((item) => item.days <= 30)
@@ -1039,25 +1083,24 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
-                        {hasPolicies ? <section className="pw-card pw-pad" aria-labelledby="home-policies-heading">
+                        {assetViews.length > 0 ? <HomeAssetsSection
+                            views={assetViews}
+                            hasMorePolicies={ungroupedPreview.length > HOME_POLICY_ROWS}
+                            copy={t.assets}
+                            allPoliciesLabel={experience.allPolicies}
+                            addLabel={home.quickActionAdd}
+                        >
+                            {ungroupedPreview.length > 0 && <ul className="divide-y divide-border" data-testid="home-ungrouped-policies">
+                                {ungroupedPreview.slice(0, HOME_POLICY_ROWS).map(policyPreviewRow)}
+                            </ul>}
+                        </HomeAssetsSection> : hasPolicies ? <section className="pw-card pw-pad" aria-labelledby="home-policies-heading">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 id="home-policies-heading" className="text-title font-semibold">{experience.policies}</h2>
                                 <Link href="/wallet" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint">{experience.allPolicies}</Link>
                             </div>
                             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{experience.policiesLead}</p>
                             <ul className="mt-4 divide-y divide-border">
-                                {previewPolicies.slice(0, 3).map((policy) => {
-                                    const status = getPolicyStatusView(policy, t, now)
-                                    const identity = policyRowIdentity(policy)
-                                    return <li key={policy.id}>
-                                    <Link href={`/wallet/${policy.id}`} className="group block rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary">
-                                        <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
-                                        <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
-                                        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
-                                        <p className="mt-2 text-caption text-muted-foreground">{policy.lastAnalyzedAt ? flow.analysisState : experience.analysisPending}</p>
-                                        <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
-                                    </Link>
-                                </li>})}
+                                {previewPolicies.slice(0, HOME_POLICY_ROWS).map(policyPreviewRow)}
                             </ul>
                             <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>
                         </section> : null}

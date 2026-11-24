@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4273
+# bundle entries: 4314
 # inline entries: 5101 across 246 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -629,6 +629,47 @@ bundle	apiErrors.unavailable	"Η υπηρεσία δεν είναι διαθέσ
 bundle	apiErrors.upgradeRequired	"Αυτή η λειτουργία απαιτεί αναβάθμιση πλάνου."
 bundle	apiErrors.validation	"Κάποια στοιχεία δεν είναι έγκυρα. Ελέγξτε τα και δοκιμάστε ξανά."
 bundle	apiErrors.validationError	"Κάποια στοιχεία δεν είναι έγκυρα. Ελέγξτε τα και δοκιμάστε ξανά."
+bundle	assets.arrangementLabel	"Εμφάνιση ασφαλιστηρίων"
+bundle	assets.arrangementPolicies	"Χωριστά"
+bundle	assets.arrangementThings	"Ομαδοποιημένα"
+bundle	assets.cost.duplicateMany	"{count} διπλές καταχωρίσεις δεν προσμετρώνται ξανά"
+bundle	assets.cost.duplicateOne	"{count} διπλή καταχώριση δεν προσμετράται ξανά"
+bundle	assets.cost.forTerm	"{amount} για την περίοδο ασφάλισης"
+bundle	assets.cost.perYear	"{amount}/έτος"
+bundle	assets.cost.unread	"Δεν διαβάστηκε το ασφάλιστρο"
+bundle	assets.count.of	"{n} από {m} ασφαλιστήρια"
+bundle	assets.count.one	"{m} ασφαλιστήριο"
+bundle	assets.heading	"Τι έχετε ασφαλίσει"
+bundle	assets.home.remainderNote	"Τα ασφαλιστήρια που δεν εμφανίζονται εδώ βρίσκονται στο πορτοφόλι."
+bundle	assets.lead	"Για καθένα, τι αναγράφουν τα ασφαλιστήριά σας για τη λήξη."
+bundle	assets.membersLabel	"Ασφαλιστήρια: {label}"
+bundle	assets.notes.analysingMany	"{count} διαβάζονται ακόμη"
+bundle	assets.notes.analysingOne	"{count} διαβάζεται ακόμη"
+bundle	assets.notes.endingSoonMany	"{count} λήγουν σύντομα"
+bundle	assets.notes.endingSoonOne	"{count} λήγει σύντομα"
+bundle	assets.notes.endingSoonerMany	"{count} λήγουν νωρίτερα"
+bundle	assets.notes.endingSoonerOne	"{count} λήγει νωρίτερα"
+bundle	assets.notes.needsReviewMany	"{count} απαιτούν ενέργεια"
+bundle	assets.notes.needsReviewOne	"{count} απαιτεί ενέργεια"
+bundle	assets.notes.notAnalysedMany	"{count} δεν έχουν αναλυθεί"
+bundle	assets.notes.notAnalysedOne	"{count} δεν έχει αναλυθεί"
+bundle	assets.notes.unreadableEndMany	"{count} με λήξη που δεν διαβάστηκε"
+bundle	assets.notes.unreadableEndOne	"{count} με λήξη που δεν διαβάστηκε"
+bundle	assets.remainder	"Υπόλοιπα ασφαλιστήρια"
+bundle	assets.remainderLead	"Ασφαλιστήρια που δεν αφορούν όχημα, κατοικία, κατοικίδιο ή σκάφος, ή στα οποία δεν διαβάστηκε τι ακριβώς ασφαλίζουν."
+bundle	assets.status.analysing	"Η ανάγνωση συνεχίζεται"
+bundle	assets.status.expired	"Έληξε στις {date}"
+bundle	assets.status.expiredNoDate	"Δεν είναι σε ισχύ"
+bundle	assets.status.expiringMany	"Λήγει σε {days} ημέρες"
+bundle	assets.status.expiringToday	"Λήγει σήμερα"
+bundle	assets.status.expiringTomorrow	"Λήγει αύριο"
+bundle	assets.status.inForce	"Σε ισχύ έως {date}"
+bundle	assets.status.needsReview	"Απαιτείται ενέργεια"
+bundle	assets.status.unknown	"Δεν διαβάστηκε η λήξη"
+bundle	assets.types.pet	"Κατοικίδια"
+bundle	assets.types.property	"Κατοικίες"
+bundle	assets.types.vehicle	"Οχήματα"
+bundle	assets.types.vessel	"Σκάφη"
 bundle	auth.accountCreated	"Ο λογαριασμός δημιουργήθηκε!"
 bundle	auth.alreadyHaveAccount	"Έχετε ήδη λογαριασμό;"
 bundle	auth.and	"και την"
@@ -9421,6 +9462,7 @@ ternary	lib/agent/format.ts	"Μόλις τώρα"
 ternary	lib/agent/format.ts	"Σε καλή πορεία"
 ternary	lib/agent/format.ts	"Χρειάζεται προσοχή"
 ternary	lib/agent/review-workspace.ts	'Έλεγχος ασφαλιστηρίου'
+ternary	lib/assets/derive-assets.ts	`${base}|${size}τμ`
 ternary	lib/compliance/ropa-report.ts	`Processed only on explicit consent — Art. 9(2)(a). The guard refuses any tag that names Art. 9 columns under another basis. ${table( art9.map((t) => [code(t.model), t.art9.map(code).join(", "), BASIS_LABEL[t.basis] ?? t.basis]), ["Store", "Columns", "Lawful basis"] )} **This table is not the whole Art. 9 surface.** It covers the structured columns a person answers directly. The wider exposure is whatever a health policy PDF contains — medical annexes, exclusions naming conditions, ΑΜΚΑ — which is unbounded by design, because the document is not parsed into columns. See DATA_PROTECTION_REVIEW_PACK.md §3.2b and §7.`
 ternary	lib/email/admin-emails.ts	"Ενεργοποίηση προσκεκλημένου λογαριασμού"
 ternary	lib/email/admin-emails.ts	"Νέος λογαριασμός"
@@ -9683,7 +9725,6 @@ ternary	lib/wallet/document-insights.ts	`Λήγει σε ${daysUntilExpiry} ημ
 ternary	lib/wallet/document-label.ts	"Έγγραφο σε επεξεργασία"
 ternary	lib/wallet/document-label.ts	"Ανανεωτήριο"
 ternary	lib/wallet/document-label.ts	"Ασφαλιστήριο"
-ternary	lib/wallet/policy-identity.ts	`${sqm} τ.μ.`
 call	app/(public)/company/CompanyPageClient.tsx	"Αν μια πρόταση χρειάζεται ασφαλιστικές γνώσεις για να τη διαβάσετε, την ξαναγράφουμε."
 call	app/(public)/company/CompanyPageClient.tsx	"Γιατί το φτιάξαμε"
 call	app/(public)/company/CompanyPageClient.tsx	"Ελάτε στην ομάδα μας"

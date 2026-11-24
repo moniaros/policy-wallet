@@ -1,0 +1,13 @@
+"use client"
+// PROBE (must be flagged): a surface composing its own asset rows — here in the
+// browser, on the browser's clock. This is what the wallet did in the first
+// version: the home page said «Λήγει σε 12 ημέρες» and the wallet «σε 11».
+import { resolveAssetCost } from "@/lib/assets/asset-cost"
+import { buildAssetView } from "@/lib/assets/asset-view"
+import { deriveAssets } from "@/lib/assets/derive-assets"
+
+export function useAssetRows(policies: any[], statuses: any[], t: any) {
+    return deriveAssets(policies).assets.map((asset) =>
+        buildAssetView(asset, statuses, resolveAssetCost(asset.policies, new Date()), t.assets, t.status, "el")
+    )
+}

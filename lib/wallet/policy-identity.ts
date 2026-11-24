@@ -436,6 +436,35 @@ function shortAddress(address: string): string {
     return street || address.trim()
 }
 
+/** A stated floor area, or null: a positive, finite NUMBER — «85», never "85" or 0. */
+function statedFloorArea(acord: Record<string, any>): number | null {
+    const sqm = acord.property?.squareMeters
+    return typeof sqm === 'number' && Number.isFinite(sqm) && sqm > 0 ? sqm : null
+}
+
+/** «85 τ.μ.» — the one spelling of a floor area on an identity line. */
+export function floorAreaLabel(squareMeters: number): string {
+    return `${squareMeters} τ.μ.`
+}
+
+/**
+ * The floor area a HOME policy states, in square metres, or `null`.
+ *
+ * Not an identifier and never a subject key on its own (two 85 m² flats are two
+ * homes). It exists for the one thing an address cannot do: the schema holds no
+ * floor or unit, so two flats in one building share their address to the last
+ * character — and two documents at one address that state DIFFERENT sizes are
+ * provably two homes (PW-ASSET-01, REVIEW.md M4). Read here because this module
+ * is the only one allowed to read what identifies an insured thing.
+ */
+export function policyAssetFloorArea(policy: PolicyAssetIdentitySource): number | null {
+    const acord = (policy.acordData ?? null) as Record<string, any> | null
+    if (!acord || typeof acord !== 'object') return null
+    const branch = normalizeBranch(policy.lineOfBusiness)
+    if ((branch.parentId ?? branch.id).toLowerCase() !== 'home') return null
+    return statedFloorArea(acord)
+}
+
 /**
  * A home with no address still has a shape the owner recognises.
  *
@@ -450,8 +479,8 @@ function shortAddress(address: string): string {
  */
 function propertyShape(acord: Record<string, any>): string | null {
     const type = normalized(acord.property?.type)
-    const sqm = acord.property?.squareMeters
-    const size = typeof sqm === 'number' && sqm > 0 ? `${sqm} τ.μ.` : null
+    const sqm = statedFloorArea(acord)
+    const size = sqm !== null ? floorAreaLabel(sqm) : null
     const parts = [type, size].filter(Boolean)
     return parts.length ? parts.join(' ') : null
 }
@@ -508,6 +537,28 @@ export function policyAssetIdentity(policy: PolicyAssetIdentitySource): PolicyAs
 export function policyAssetIdentifier(policy: PolicyAssetIdentitySource): string | null {
     const identity = policyAssetIdentity(policy)
     return identity.readable ? identity.value : null
+}
+
+/**
+ * Where a home is, beyond its street line — «Αθήνα 115 23» for «Λεωφόρος
+ * Κηφισίας 123, Αθήνα 115 23» — or `null`.
+ *
+ * The row identifier is the street SHORT form, so two homes on streets of the
+ * same name in two cities render the same identifier. A surface that lists
+ * homes side by side shows this beneath the identifier to tell them apart
+ * (PW-ASSET-01, REVIEW.md M4). Display only: the subject key already compares
+ * the full address. Lives here because this module is the only one allowed to
+ * read the field.
+ */
+export function policyAssetLocality(policy: PolicyAssetIdentitySource): string | null {
+    const acord = (policy.acordData ?? null) as Record<string, any> | null
+    if (!acord || typeof acord !== 'object') return null
+    const branch = normalizeBranch(policy.lineOfBusiness)
+    if ((branch.parentId ?? branch.id).toLowerCase() !== 'home') return null
+    const address = normalized(acord.property?.address)
+    if (!address || containsPlaceholderText(address) || isUnreadableValue(address)) return null
+    const rest = address.split(',').slice(1).join(',').replace(/\s+/g, ' ').trim()
+    return rest || null
 }
 
 export type PolicyRowIdentityKind =
