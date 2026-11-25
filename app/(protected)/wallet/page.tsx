@@ -19,6 +19,7 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { getTranslations } from "@/lib/i18n"
 import { withAssetArrangement } from "@/lib/assets/assets-flag"
 import { buildAssetRows } from "@/lib/assets/asset-rows"
+import { familySharedPolicyWhere, familyWalletsOf } from "@/lib/wallet/family-visibility"
 
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string }> }) {
     // `?view=policies` opens on the flat list (PW-ASSET-01): a stable address
@@ -123,14 +124,12 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     // Spec v2 §13: the policies of every family wallet this person belongs to,
     // minus what each owner kept private — the same rows getPolicyAccess lets
     // them open. Read after the owner's own list so a self-owned policy is
-    // never listed twice.
-    const memberships = await db.walletMembership.findMany({
-        where: { memberUserId: dbUser.id, status: "active" },
-        select: { walletOwnerUserId: true, owner: { select: { name: true, email: true } } },
-    })
-    const familyOwnerNames = new Map(memberships.map((m) => [m.walletOwnerUserId, displayPersonName(m.owner.name) || m.owner.email]))
-    const familyPolicies = memberships.length === 0 ? [] : await db.policy.findMany({
-        where: { ownerUserId: { in: [...familyOwnerNames.keys()] }, status: { not: "deleted" }, privateToOwner: false },
+    // never listed twice. The set comes from lib/wallet/family-visibility.ts,
+    // the module the home counts from too (journeys audit B9).
+    const familyWallets = await familyWalletsOf(dbUser.id)
+    const familyOwnerNames = new Map(familyWallets.map((wallet) => [wallet.ownerUserId, wallet.ownerLabel]))
+    const familyPolicies = familyWallets.length === 0 ? [] : await db.policy.findMany({
+        where: familySharedPolicyWhere(familyWallets),
         include: {
             documents: true,
             _count: { select: { gapInstances: { where: { status: { in: ['open', 'detected', 'acknowledged'] }, supersededAt: null } } } },

@@ -85,6 +85,8 @@ import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { deepAnalysisAvailableFor, deepAnalysisPlanName, resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
+import { countFamilySharedPolicies } from "@/lib/wallet/family-visibility"
+import { SharedWithYouCard } from "@/components/dashboard/home/SharedWithYouCard"
 
 /**
  * Calendar days until a date, in Athens.
@@ -163,6 +165,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         protectionProfileRow,
         attentionBundle,
         analysisRuns,
+        sharedWithYou,
     ] = await Promise.all([
         db.policy.findMany({
             // status ≠ deleted: a soft-deleted row (the API's DELETE path) is
@@ -284,6 +287,11 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 select: { id: true, policyId: true, status: true, createdAt: true, finishedAt: true, attemptedRules: true },
             })
             .catch(() => [] as Array<{ id: string; policyId: string; status: string; createdAt: Date; finishedAt: Date | null; attemptedRules: unknown }>),
+        // B9: what family wallets share with this person — the SAME set /wallet
+        // lists (lib/wallet/family-visibility.ts). Null when it could not be
+        // read: unknown is not zero, and the onboarding decision below is not
+        // made on a guess.
+        countFamilySharedPolicies(dbUser.id).catch(() => null),
     ])
     const isFreeTier = entitlements.tier === "free"
     // Whether the deep check can run here at all (A4): the rows, the facts,
@@ -294,14 +302,18 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // ── Layer 1: the first stage of onboarding ───────────────────────────
     // Entered ONCE: a new customer with no policies, no completed profile and
     // no skip is sent to it. Every screen there carries a visible skip, and a
-    // skip is remembered here — nobody is sent twice.
+    // skip is remembered here — nobody is sent twice. "No policies" means none
+    // they can SEE: a family member who holds nothing of their own but whose
+    // wallet lists the family's policies is not a newcomer with nothing (B9).
     const legacyOnboardingCompleted =
         ((profile?.preferences ?? {}) as Record<string, unknown>).onboardingCompleted === true
     if (
+        sharedWithYou !== null &&
         shouldEnterProtectionOnboarding({
             completedAt: protectionProfileRow?.completedAt ?? null,
             skippedAt: protectionProfileRow?.skippedAt ?? null,
-            policyCount: policies.length,
+            ownedPolicyCount: policies.length,
+            sharedPolicyCount: sharedWithYou.total,
             legacyCompleted: legacyOnboardingCompleted,
         })
     ) {
@@ -1121,6 +1133,18 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             </ul>
                             <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>
                         </section> : null}
+                        {/* B9: what family wallets share — after the person's own
+                            policies, and FIRST when they hold none, above the
+                            invitation to add their own. */}
+                        <SharedWithYouCard
+                            wallets={sharedWithYou?.wallets ?? []}
+                            labels={{
+                                title: home.sharedWithYouTitle,
+                                lead: home.sharedWithYouLead,
+                                countOne: home.sharedWithYouCountOne,
+                                countMany: home.sharedWithYouCountMany,
+                            }}
+                        />
                         {!hasPolicies && <div id="overview">                            <ProtectionStatusHero
                                 hasPolicies={hasPolicies}
                                 facts={facts}

@@ -173,6 +173,11 @@ export const COUNT_KEYS: Record<string, string> = {
     "asset.policyCount": "SUBJECT-SCOPED by derived asset id: every policy of this asset, whatever its lifecycle state — the denominator of the asset's dated statement.",
     "portfolio.ungroupedPolicyCount": "Policies this page lists that belong to no derived asset: no single insured thing (health, life, travel…), or an identifier that was not read.",
 
+    // family.* — spec v2 §13. What OTHER people's wallets share with the
+    // viewer, from lib/wallet/family-visibility.ts (the set /wallet lists).
+    // Never folded into portfolio.*: the home's portfolio counts stay own-only.
+    "family.sharedPolicyCount": "SUBJECT-SCOPED by the family wallet's position in the viewer's membership list: policies that wallet shares with the viewer (owner's, status ≠ deleted, not privateToOwner) — the home's «shared with you» row (journeys audit B9).",
+
     // ── RESERVED (in the plan, no render site instruments them yet) ──
     // Registered so the plan and this file never disagree about the agreed
     // vocabulary; delete the RESERVED tag when a surface first uses one.
@@ -318,6 +323,7 @@ export const SUBJECT_SCOPED_KEYS: ReadonlySet<string> = new Set([
     "wellness.checkupStatus",
     "wellness.score",
     "policy.familyOwner",
+    "family.sharedPolicyCount",
     "policy.viewerNote",
     "policy.renewalDifferential",
     "policy.digitalCard",

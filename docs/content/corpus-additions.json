@@ -284,5 +284,9 @@
   "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
   "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
   "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε",
-  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο"
+  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο",
+  "bundle:dashboard.home.sharedWithYouTitle::Μοιρασμένα μαζί σας",
+  "bundle:dashboard.home.sharedWithYouLead::Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.",
+  "bundle:dashboard.home.sharedWithYouCountOne::1 ασφαλιστήριο",
+  "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια"
 ]

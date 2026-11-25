@@ -2948,6 +2948,12 @@ export const el = {
             heroEmptyTitle: 'Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας',
             heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε και θα σας εξηγήσουμε απλά τι αναφέρει.',
             heroEmptyCta: 'Προσθέστε το πρώτο σας ασφαλιστήριο',
+            // B9: what family wallets share with this person. The lead states
+            // the page's own scope — the figures around it are their own rows.
+            sharedWithYouTitle: 'Μοιρασμένα μαζί σας',
+            sharedWithYouLead: 'Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.',
+            sharedWithYouCountOne: '1 ασφαλιστήριο',
+            sharedWithYouCountMany: '{count} ασφαλιστήρια',
             // Regulated not-advice wording (IDD, Ν. 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
             // protection score that also used it was removed in Aug 2026.

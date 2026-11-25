@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4404
+# bundle entries: 4408
 # inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -1563,6 +1563,10 @@ bundle	dashboard.home.severityHigh	"υψηλά"
 bundle	dashboard.home.severityLow	"χαμηλά"
 bundle	dashboard.home.severityMedium	"μέτρια"
 bundle	dashboard.home.severityNote	"Οι προτεραιότητες βασίζονται στο προφίλ σας και στα κενά που εντοπίστηκαν — δεν αποτελούν οριστική αξιολόγηση κινδύνου."
+bundle	dashboard.home.sharedWithYouCountMany	"{count} ασφαλιστήρια"
+bundle	dashboard.home.sharedWithYouCountOne	"1 ασφαλιστήριο"
+bundle	dashboard.home.sharedWithYouLead	"Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας."
+bundle	dashboard.home.sharedWithYouTitle	"Μοιρασμένα μαζί σας"
 bundle	dashboard.home.subtitle	"Όλη η εικόνα σε ένα μέρος. Περισσότερη σιγουριά για το σήμερα και το αύριο."
 bundle	dashboard.home.title	"Η ασφαλιστική σας εικόνα"
 bundle	dashboard.home.totalAnnualPremium	"Συνολικό ετήσιο ασφάλιστρο"

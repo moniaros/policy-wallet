@@ -2835,6 +2835,10 @@ export const en: TranslationKeys = {
             heroEmptyTitle: 'Let’s see what your policies cover',
             heroEmptyBody: 'Upload your first policy. We will read it and explain in plain language what it says.',
             heroEmptyCta: 'Add your first policy',
+            sharedWithYouTitle: 'Shared with you',
+            sharedWithYouLead: 'Policies from family wallets you belong to. They are in your wallet; the figures on this page cover your own policies only.',
+            sharedWithYouCountOne: '1 policy',
+            sharedWithYouCountMany: '{count} policies',
             // Regulated not-advice wording (IDD, Law 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
             // protection score that also used it was removed in Aug 2026.
