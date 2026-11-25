@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4408
+# bundle entries: 4410
 # inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -2219,6 +2219,8 @@ bundle	onboarding.protectionProfile.upload.later	"Δεν το έχω πρόχε�
 bundle	onboarding.protectionProfile.upload.laterNote	"Θα σας το θυμίσουμε. Η εικόνα σας σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.limitsNeedFullAnalysis	"Θα δούμε ποιες καλύψεις υπάρχουν· η ανάγνωση των ορίων είναι μέρος της πλήρους ανάλυσης."
 bundle	onboarding.protectionProfile.upload.seePicture	"Δείτε την εικόνα σας"
+bundle	onboarding.protectionProfile.upload.sessionExpired	"Η σύνδεση έληξε — συνδεθείτε ξανά"
+bundle	onboarding.protectionProfile.upload.signIn	"Σύνδεση"
 bundle	onboarding.protectionProfile.upload.startingFrom	"Ξεκινάμε από"
 bundle	onboarding.protectionProfile.upload.status.completed	"Το διαβάσαμε. Η εικόνα σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.status.failed	"Δεν καταφέραμε να το διαβάσουμε. Μπορείτε να δοκιμάσετε ξανά από το πορτοφόλι σας."

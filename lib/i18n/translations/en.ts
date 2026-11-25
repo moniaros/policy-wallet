@@ -5046,6 +5046,8 @@ export const en: TranslationKeys = {
                 gateConfirm: 'Confirm and continue',
                 gateAnother: 'Upload another document',
                 uploadFailed: 'The file was not uploaded. Try again.',
+                sessionExpired: 'Your session has expired — please sign in again',
+                signIn: 'Sign in',
                 seePicture: 'See your picture',
             },
             advisor: {

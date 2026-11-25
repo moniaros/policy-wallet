@@ -1,13 +1,17 @@
 "use server"
 
-import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { getAuthenticatedUser, getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { PolicyService } from "@/lib/services/policy.service"
 import { DocumentGateError } from "@/lib/ingestion/ingest-policy-document"
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
+import { enqueueAnalysisRun } from "@/lib/services/analysis/analysis-queue"
+import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
+import { IN_FLIGHT_RUN_STATUSES, onboardingOutcomeOfRun, type OnboardingAnalysisResult } from "@/lib/onboarding/analysis-outcome"
+import { logger } from "@/lib/logger"
 import { canUserAddPolicy, getUpgradeMessage } from "@/lib/subscription-limits"
 import { displayPersonName, firstNameLabel } from "@/lib/wallet/policy-identity"
-import { EXTRACTION_EMPTY_CODE } from "@/lib/wallet/unread-policy"
 import { PREFERENCE_CHANNELS } from "@/lib/notifications/preference-channels"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -134,7 +138,13 @@ export async function completeOnboardingStep(step: number, data?: any) {
 }
 
 export async function uploadOnboardingPolicy(formData: FormData) {
-    const { dbUser } = await getAuthenticatedUser()
+    // A session that ended mid-upload is ANSWERED, not redirected (journeys
+    // audit B11): getAuthenticatedUser() threw a redirect out of the action,
+    // the screen lost the chosen file, and the person never learned why. The
+    // screen says «Η σύνδεση έληξε» with a sign-in link back to onboarding.
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { success: false as const, error: "UNAUTHORIZED" as const }
+    const { dbUser } = auth
     const userId = dbUser.id
 
     // The limit is asked BEFORE the file is read, and answered with a CODE the
@@ -281,26 +291,44 @@ export async function redeemInviteCode(code: string) {
     return { success: true, agentName: displayPersonName(agent?.name) || "Your advisor" }
 }
 
-/**
- * Trigger real AI analysis for a policy uploaded during onboarding.
- * Uses the PolicyAnalysisOrchestrator for actual coverage analysis.
- */
-/**
- * What the first upload's reading came to — the word the screen renders.
- * `needs_review`: the document was read and carries no policy (no identity,
- * no period, no coverages — lib/wallet/unread-policy.ts). The row is kept
- * and stamped; it is NOT `completed`, because nothing was established.
- */
-export type OnboardingAnalysisStatus = "completed" | "running" | "queued" | "failed" | "needs_review"
+// What the first upload's reading came to is typed and mapped in
+// lib/onboarding/analysis-outcome.ts, so the action that starts a reading and
+// the poll that watches it cannot disagree. (A "use server" file exports only
+// async functions.)
 
-export async function triggerOnboardingAnalysis(policyId: string): Promise<{
-    success: boolean
-    status: OnboardingAnalysisStatus
-    gapCount?: number
-    runId?: string
-    error?: string
-}> {
-    const { dbUser } = await getAuthenticatedUser()
+/** Live classified findings on one policy — the count the screen may state. */
+async function liveGapCount(policyId: string): Promise<number> {
+    const gaps = await readLiveGapRows({ scope: "classified",
+        where: { policyId, status: { in: ["open", "detected", "acknowledged"] } },
+        select: { severity: true },
+    })
+    return gaps.length
+}
+
+/**
+ * Start the reading of a policy uploaded during onboarding.
+ *
+ * The deep (Family) reading is ENQUEUED, never executed here (journeys audit
+ * 2026-11-25, B13). It used to run `createAndExecuteRun` inline: a whole AI
+ * pipeline inside a server action on a route with no explicit time budget. A
+ * platform cut left the run `running` with a dead executor, the client's
+ * catch turned the cut into «queued», and the home — read-only — never
+ * reaped it. Now the run is created (every gate — consent, plan, document,
+ * tokens — is the orchestrator's `createRun`, unchanged), handed to the
+ * durable queue or, without one, to `after()` exactly as `runPolicyAnalysis`
+ * does, and the screen polls `getOnboardingAnalysisStatus`. The home and
+ * /wallet reap the person's own dead runs on read.
+ *
+ * The free path (`extractBasicSummary`) is unchanged: cache-first, claimed,
+ * bounded by the caps, and it already answers «in progress» rather than
+ * buying a second reading.
+ */
+export async function triggerOnboardingAnalysis(policyId: string): Promise<OnboardingAnalysisResult> {
+    // B11: an ended session is a code the screen explains, not a redirect
+    // that loses the chosen file.
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { success: false, status: "failed", error: "UNAUTHORIZED" }
+    const { dbUser } = auth
 
     if (!policyId) {
         return { success: false, status: "failed", error: "No policy ID" }
@@ -318,34 +346,27 @@ export async function triggerOnboardingAnalysis(policyId: string): Promise<{
 
     // If already analyzed, return results directly
     if (policy.lastAnalyzedAt) {
-        const gaps = await readLiveGapRows({ scope: "classified",
-            where: { policyId, status: { in: ["open", "detected", "acknowledged"] } },
-            select: { severity: true },
-        })
         // No score here. The provisional protection score rendered on this
         // screen until Aug 2026 — it returned 100 for a portfolio with no
         // detected gaps whether or not anything had really been read, and the
         // score is now removed from the product (run PW-MOBILE-TRANSFORM-01,
         // halt H-001). The gap count is a recorded fact; that renders.
-        return {
-            success: true,
-            status: "completed",
-            gapCount: gaps.length,
-        }
+        return { success: true, status: "completed", gapCount: await liveGapCount(policyId) }
     }
 
-    // Check for existing analysis run
+    // A run already in flight is watched, not duplicated: the screen polls it.
     const existingRun = await db.policyAnalysisRun.findFirst({
         where: { policyId, userId: dbUser.id },
         orderBy: { createdAt: "desc" },
         select: { id: true, status: true },
     })
 
-    if (existingRun && existingRun.status === "running") {
-        return { success: true, status: "running" as const }
+    if (existingRun && (IN_FLIGHT_RUN_STATUSES as readonly string[]).includes(existingRun.status)) {
+        return { success: true, status: "running", runId: existingRun.id }
     }
 
-    // Trigger new analysis
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
+    let handedOff = false
     try {
         const { PolicyAnalysisOrchestratorService } = await import("@/lib/services/analysis/policy-analysis-orchestrator.service")
         const orchestrator = new PolicyAnalysisOrchestratorService()
@@ -387,47 +408,94 @@ export async function triggerOnboardingAnalysis(policyId: string): Promise<{
             }
         }
 
-        const result = await orchestrator.createAndExecuteRun(
-            policyId,
-            dbUser.id,
-            resolveUserLanguage(dbUser.preferredLanguage)
-        )
-
-        if (result) {
-            const isComplete = result.status === "completed" || result.status === "completed_with_warnings"
-            const isFailed = result.status === "failed" || result.status === "blocked"
-            // The deep path ends an empty extraction as a failed run carrying
-            // the code; the screen gets the same honest word as the basic path.
-            if (
-                result.status === "failed" &&
-                (result.failureCode === EXTRACTION_EMPTY_CODE || result.failureCode?.startsWith("DOCUMENT_REJECTED_"))
-            ) {
-                return { success: false, status: "needs_review", error: result.failureCode ?? undefined }
-            }
-            // `overallSuccessPct` used to be returned as `healthScore` here —
-            // a pipeline success percentage dressed up as a protection figure.
-            return {
-                success: !isFailed,
-                status: isComplete ? "completed" : isFailed ? "failed" : "running",
-            }
+        // Every gate is createRun's: consent first (no byte reaches a model
+        // without it), then the plan, the document and the token budget. A
+        // refusal comes back as a `blocked` run carrying its code — the
+        // keep-and-inform codes the screen words in Greek.
+        const run = await orchestrator.createRun(policyId, dbUser.id)
+        if (run.status === "blocked") {
+            return onboardingOutcomeOfRun(run)
         }
 
-        return { success: true, status: "completed" }
+        // Hand execution to the durable queue when configured; otherwise run
+        // it after the response via after() — identical to runPolicyAnalysis.
+        // A run another executor already holds (`running`) is left to it; the
+        // execution lease would refuse a second one anyway.
+        if (run.status === "queued") {
+            const queued = await enqueueAnalysisRun(run.id, language)
+            if (!queued) {
+                after(async () => {
+                    try {
+                        await orchestrator.executeRun(run.id, language)
+                    } catch (error) {
+                        logger("error", "Deferred onboarding analysis failed", {
+                            policyId,
+                            runId: run.id,
+                            error: error instanceof Error ? error.message : String(error),
+                        })
+                    }
+                })
+            }
+        }
+        handedOff = true
+        return { success: true, status: "running", runId: run.id }
     } catch (error) {
         console.error("Onboarding analysis error:", error)
-        // No background worker drains queued runs, so creating one would leave the
-        // policy permanently stuck in 'analyzing'. Revert to 'incomplete' instead so
-        // the user sees a clear failure and can retry manually.
-        try {
-            await db.policy.update({
-                where: { id: policyId },
-                data: { status: "incomplete" },
-            })
-        } catch {
-            // best-effort
+        // Nothing was handed to an executor, so nothing will move the policy
+        // out of 'analyzing': revert it to 'incomplete' so the person sees a
+        // clear failure and can retry. A run that WAS handed off is left to
+        // its executor and, if that dies, to the reap on the next read.
+        if (!handedOff) {
+            try {
+                await db.policy.update({
+                    where: { id: policyId },
+                    data: { status: "incomplete" },
+                })
+            } catch {
+                // best-effort
+            }
         }
         return { success: false, status: "failed" as const, error: "Analysis failed. Please try again." }
     }
+}
+
+/**
+ * The onboarding screen's poll of the run `triggerOnboardingAnalysis` started.
+ *
+ * Owner-scoped like the action that started it (the run must belong to a
+ * policy the session owns) and read-only but for one repair: a run whose
+ * executor died is reaped through the same own-runs helper the home and
+ * /wallet use, so the poll ends on «failed» with a retry instead of spinning
+ * to its timeout. Never starts, retries or re-buys a reading.
+ */
+export async function getOnboardingAnalysisStatus(policyId: string, runId: string): Promise<OnboardingAnalysisResult> {
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { success: false, status: "failed", error: "UNAUTHORIZED" }
+    const { dbUser } = auth
+    if (!policyId || !runId) return { success: false, status: "failed" }
+
+    const policy = await db.policy.findFirst({
+        where: { id: policyId, ownerUserId: dbUser.id },
+        select: { id: true },
+    })
+    if (!policy) return { success: false, status: "failed" }
+
+    const readRun = () =>
+        db.policyAnalysisRun.findFirst({
+            where: { id: runId, policyId },
+            select: { id: true, status: true, failureCode: true },
+        })
+    let run = await readRun()
+    if (!run) return { success: false, status: "failed" }
+
+    if (run.status === "running" && (await reapOwnStaleRuns(dbUser.id, [policyId])) > 0) {
+        run = (await readRun()) ?? run
+    }
+
+    const outcome = onboardingOutcomeOfRun(run)
+    if (outcome.status === "running") return { ...outcome, runId: run.id }
+    if (outcome.status === "completed") return { ...outcome, gapCount: await liveGapCount(policyId) }
+    return outcome
 }
 
 export async function dismissTour() {

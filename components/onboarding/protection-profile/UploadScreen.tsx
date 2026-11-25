@@ -1,19 +1,34 @@
 "use client"
 
 import { forwardRef, useRef, useState } from "react"
+import Link from "next/link"
 import { AlertTriangle, FileText, Loader2, Upload } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { UploadDropzone } from "@/components/ui/UploadDropzone"
 import { AiConsentModal } from "@/components/ui/AiConsentModal"
 import { acceptAttribute } from "@/lib/security/file-upload"
-import { triggerOnboardingAnalysis, uploadOnboardingPolicy } from "@/app/onboarding/actions"
+import { getOnboardingAnalysisStatus, triggerOnboardingAnalysis, uploadOnboardingPolicy } from "@/app/onboarding/actions"
 import type { TranslationKeys } from "@/lib/i18n/translations/el"
 import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
 import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
+import { ANALYSIS_POLL_TIMEOUT_MS, usePolling } from "@/hooks/usePolling"
+import type { OnboardingAnalysisStatus } from "@/lib/onboarding/analysis-outcome"
 
 export type UploadLabels = TranslationKeys["onboarding"]["protectionProfile"]["upload"]
-export type UploadPhase = "idle" | "uploading" | "reading" | "queued" | "completed" | "needs_review" | "failed" | "rejected" | "limit"
+export type UploadPhase = "idle" | "uploading" | "reading" | "queued" | "completed" | "needs_review" | "failed" | "rejected" | "limit" | "signed_out"
+
+/**
+ * Where «Σύνδεση» goes when the session ended mid-upload (journeys audit B11):
+ * sign-in, then straight back to this flow — the callback is a fixed internal
+ * path, never one read from the page.
+ */
+export const ONBOARDING_SIGN_IN_HREF = `/auth/signin?callbackUrl=${encodeURIComponent("/onboarding")}`
+
+/** The code the onboarding actions answer with when the session has ended. */
+const UNAUTHORIZED = "UNAUTHORIZED"
+const isSignedOut = (result: unknown): boolean =>
+    typeof result === "object" && result !== null && (result as { error?: unknown }).error === UNAUTHORIZED
 
 /**
  * The document gate's verdict on the chosen file, as the upload action returns
@@ -83,11 +98,55 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
     const pendingRef = useRef<File | null>(null)
     const [capacity, setCapacity] = useState<PolicyCapacity | null>(policyCapacity)
     const planFull = capacityState(capacity)?.kind === "full"
+    // The deep reading runs off the request (B13): the action enqueues it and
+    // hands back the run, and this screen watches it on the shared schedule.
+    const [watching, setWatching] = useState<{ policyId: string; runId: string } | null>(null)
 
     const move = (next: UploadPhase, errorCode?: string) => {
         setPhase(next)
         onPhase?.(next, errorCode)
     }
+
+    /** A terminal answer about the reading, from the start action or the poll. */
+    const settle = (analysis: { status: OnboardingAnalysisStatus; error?: string }) => {
+        const code = analysis.status === "failed" ? analysis.error ?? null : null
+        setStopCode(code && KEEP_AND_INFORM_CODES.has(code) ? code : null)
+        if (analysis.status === "needs_review") {
+            // The chosen file is spent: the CTA waits for another one.
+            setFile(null)
+            move("needs_review", "extraction_empty")
+            return
+        }
+        move(analysis.status === "completed" ? "completed" : analysis.status === "failed" ? "failed" : "queued", analysis.status === "failed" ? "analysis_failed" : undefined)
+    }
+
+    usePolling(
+        async () => {
+            if (!watching) return
+            const result = await getOnboardingAnalysisStatus(watching.policyId, watching.runId).catch(() => null)
+            // A failed poll is not an answer: the next tick asks again.
+            if (!result) return
+            if (isSignedOut(result)) {
+                setWatching(null)
+                move("signed_out")
+                return
+            }
+            if (result.status === "running") return
+            setWatching(null)
+            settle(result)
+        },
+        {
+            enabled: watching !== null,
+            timeoutMs: ANALYSIS_POLL_TIMEOUT_MS,
+            // Five minutes is the spec's honest limit: the reading continues
+            // server-side and the person is told it will finish later — the
+            // `policy_analyzed` notification closes the loop.
+            onTimeout: () => {
+                setWatching(null)
+                move("queued")
+            },
+        }
+    )
 
     const submit = async (chosen: File, confirmed = false) => {
         // A retry after a failed READING must not upload the same document
@@ -107,6 +166,12 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                 // The person read the hold («needs a confirmation») and confirmed.
                 if (confirmed) formData.append("branchConfirmed", "true")
                 const result = await uploadOnboardingPolicy(formData)
+                // The session ended (B11): say so and keep the chosen file —
+                // never the generic «failed», and never a redirect that drops it.
+                if (isSignedOut(result)) {
+                    move("signed_out")
+                    return
+                }
                 // The plan is full: the action refused before reading the
                 // file. Say so where the dropzone was — not «upload failed».
                 if (!result.success && "code" in result && result.code === "POLICY_LIMIT_REACHED") {
@@ -140,16 +205,22 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         }
         try {
             move("reading")
-            const analysis = await triggerOnboardingAnalysis(id).catch(() => ({ status: "queued" as const }))
-            const code = analysis.status === "failed" && "error" in analysis ? analysis.error ?? null : null
-            setStopCode(code && KEEP_AND_INFORM_CODES.has(code) ? code : null)
-            if (analysis.status === "needs_review") {
-                // The chosen file is spent: the CTA waits for another one.
-                setFile(null)
-                move("needs_review", "extraction_empty")
+            const analysis: { status: OnboardingAnalysisStatus; error?: string; runId?: string } =
+                await triggerOnboardingAnalysis(id).catch(() => ({ status: "queued" as const }))
+            if (isSignedOut(analysis)) {
+                // The row exists; a tap after signing in re-reads it, never
+                // uploads the same document twice.
+                move("signed_out")
                 return
             }
-            move(analysis.status === "completed" ? "completed" : analysis.status === "failed" ? "failed" : "queued", analysis.status === "failed" ? "analysis_failed" : undefined)
+            // Enqueued: watch the run, still «Το διαβάζουμε…». Without a run
+            // to watch (the basic reading already in flight) the screen says
+            // it will finish later, as before.
+            if (analysis.status === "running" && analysis.runId) {
+                setWatching({ policyId: id, runId: analysis.runId })
+                return
+            }
+            settle(analysis)
         } catch {
             move("failed", "upload_failed")
         }
@@ -181,6 +252,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
     const done = phase === "queued" || phase === "completed"
     const needsReview = phase === "needs_review"
     const rejected = phase === "rejected" && gate !== null
+    const signedOut = phase === "signed_out"
 
     // The gate's copy is the ONE block every upload surface shares
     // (wallet.batchUpload.failures); the kind label fills `{kind}`.
@@ -239,6 +311,21 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         {statusText.needs_review}
                     </p>
                 ) : null}
+                {signedOut ? (
+                    // B11: the session ended. Named as that, with the way
+                    // back to this flow; the chosen file stays chosen. On the
+                    // card surface, not a sunken subcard: the sign-in door is a
+                    // soft button, and on the sunken tint it read as plain text.
+                    <div role="alert" data-upload-outcome="signed_out" className="pw-card mb-3 p-3 text-sm leading-relaxed text-foreground">
+                        <p className="flex items-start gap-2 font-semibold">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                            <span>{labels.sessionExpired}</span>
+                        </p>
+                        <Link href={ONBOARDING_SIGN_IN_HREF} className="pw-soft-button mt-3 w-full sm:w-auto">
+                            {labels.signIn}
+                        </Link>
+                    </div>
+                ) : null}
                 {rejected && gateCopy ? (
                     <div role="alert" data-upload-outcome="rejected" data-gate-code={gate.code} className="pw-subcard mb-3 p-3 text-sm leading-relaxed text-foreground">
                         <p className="flex items-start gap-2 font-semibold">
@@ -273,7 +360,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         <span className="min-w-0 truncate">{file.name}</span>
                     </p>
                 ) : null}
-                {phase !== "idle" && phase !== "limit" && !needsReview ? (
+                {phase !== "idle" && phase !== "limit" && !needsReview && !signedOut ? (
                     <p role="status" aria-live="polite" className="mt-3 flex items-start gap-2 text-sm text-foreground">
                         {inFlight ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" /> : null}
                         <span>{statusText[phase]}</span>

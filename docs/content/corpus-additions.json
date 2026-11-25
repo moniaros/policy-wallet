@@ -288,5 +288,7 @@
   "bundle:dashboard.home.sharedWithYouTitle::Μοιρασμένα μαζί σας",
   "bundle:dashboard.home.sharedWithYouLead::Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.",
   "bundle:dashboard.home.sharedWithYouCountOne::1 ασφαλιστήριο",
-  "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια"
+  "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια",
+  "bundle:onboarding.protectionProfile.upload.sessionExpired::Η σύνδεση έληξε — συνδεθείτε ξανά",
+  "bundle:onboarding.protectionProfile.upload.signIn::Σύνδεση"
 ]

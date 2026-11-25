@@ -87,6 +87,7 @@ import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { deepAnalysisAvailableFor, deepAnalysisPlanName, resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
 import { countFamilySharedPolicies } from "@/lib/wallet/family-visibility"
 import { SharedWithYouCard } from "@/components/dashboard/home/SharedWithYouCard"
+import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
 
 /**
  * Calendar days until a date, in Athens.
@@ -144,10 +145,19 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const home = t.dashboard.home
     const experience = t.policyholderExperience
 
+    // The one write this render makes, and it is a repair, not a computation:
+    // a run of the person's OWN whose executor died (a platform timeout during
+    // the onboarding reading, a killed function) is reaped here, exactly as
+    // /wallet does, so the policy reads «δεν ολοκληρώθηκε» with a retry instead
+    // of «αναλύεται» until the daily cron (journeys audit B13). Before the batch
+    // so every read below sees the repaired state. One indexed query, then a
+    // no-op, while nothing is analysing; it never throws.
+    await reapOwnStaleRuns(dbUser.id)
+
     // One parallel batch for every independent read, all keyed on the same user
-    // id with no ordering dependencies. This page is READ-ONLY: never call
+    // id with no ordering dependencies. Otherwise this page is READ-ONLY: never call
     // getProtectionScore / runGapEngine / refreshProtectionScore here — a GET
-    // render must not write, and freshness is the cron / upload pipeline's job.
+    // render must not compute, and freshness is the cron / upload pipeline's job.
     const [
         policies,
         customerRelationship,

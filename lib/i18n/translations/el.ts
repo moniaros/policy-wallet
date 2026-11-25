@@ -5203,6 +5203,10 @@ export const el = {
                 gateConfirm: 'Επιβεβαίωση και συνέχεια',
                 gateAnother: 'Ανεβάστε άλλο έγγραφο',
                 uploadFailed: 'Δεν ανέβηκε το αρχείο. Δοκιμάστε ξανά.',
+                // B11: the session ended mid-upload. Said as that, with a
+                // way back here — never the generic «failed», never a redirect.
+                sessionExpired: 'Η σύνδεση έληξε — συνδεθείτε ξανά',
+                signIn: 'Σύνδεση',
                 seePicture: 'Δείτε την εικόνα σας',
             },
             advisor: {

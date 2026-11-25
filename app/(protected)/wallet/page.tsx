@@ -20,6 +20,7 @@ import { getTranslations } from "@/lib/i18n"
 import { withAssetArrangement } from "@/lib/assets/assets-flag"
 import { buildAssetRows } from "@/lib/assets/asset-rows"
 import { familySharedPolicyWhere, familyWalletsOf } from "@/lib/wallet/family-visibility"
+import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
 
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ status?: string; view?: string }> }) {
     // `?view=policies` opens on the flat list (PW-ASSET-01): a stable address
@@ -67,32 +68,20 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     // the retryable error instead of an eternal spinner. In prod (no QStash)
     // this and the daily cron are the only recovery paths. No-op — one cheap
     // indexed query — while a live run's heartbeat keeps its lease fresh.
+    // The same self-heal the home runs (lib/services/analysis/reap-own-stale-runs.ts),
+    // handed the ids this page already loaded. Best-effort: it never throws.
     const analyzingIds = policies.filter((p) => p.status === 'analyzing').map((p) => p.id)
-    if (analyzingIds.length > 0) {
-        try {
-            const { PolicyAnalysisOrchestratorService } = await import(
-                '@/lib/services/analysis/policy-analysis-orchestrator.service'
-            )
-            const { reaped } = await new PolicyAnalysisOrchestratorService().reapStaleRuns({
-                graceMs: 2 * 60 * 1000,
-                limit: 5,
-                policyIds: analyzingIds,
-            })
-            if (reaped > 0) {
-                policies = await db.policy.findMany({
-                    where: { ownerUserId: dbUser.id, status: { not: 'deleted' } },
-                    include: {
-                        documents: true,
-                        _count: {
-                            select: { gapInstances: { where: { status: { in: ['open', 'detected', 'acknowledged'] }, supersededAt: null } } }
-                        }
-                    },
-                    orderBy: { endDate: 'asc' }
-                })
-            }
-        } catch {
-            // Best-effort: a reap hiccup must never break the wallet render.
-        }
+    if (analyzingIds.length > 0 && (await reapOwnStaleRuns(dbUser.id, analyzingIds)) > 0) {
+        policies = await db.policy.findMany({
+            where: { ownerUserId: dbUser.id, status: { not: 'deleted' } },
+            include: {
+                documents: true,
+                _count: {
+                    select: { gapInstances: { where: { status: { in: ['open', 'detected', 'acknowledged'] }, supersededAt: null } } }
+                }
+            },
+            orderBy: { endDate: 'asc' }
+        })
     }
 
     // (The agent-relationship query that used to live here existed only to feed
