@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangle, CalendarClock, CheckCircle2, Download, FileText, MessageCircle, RefreshCw, Share2, ShieldCheck } from "lucide-react"
+import { AlertTriangle, CalendarClock, CheckCircle2, Download, FileText, MessageCircle, RefreshCw, Share2, ShieldCheck, UserPlus } from "lucide-react"
 
 import { formatPolicyDate } from "@/lib/wallet/policy-detail"
 import { extractedField } from "@/lib/wallet/unreadable-value"
@@ -115,6 +115,7 @@ const ACTION_ICON: Record<string, typeof Download> = {
     retry_analysis: RefreshCw,
     download: Download,
     share: Share2,
+    connect_advisor: UserPlus,
 }
 
 /** The calendar states — the one place the head spends amber (gap/expiring rule). */

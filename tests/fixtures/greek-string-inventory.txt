@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4325
+# bundle entries: 4333
 # inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -3212,6 +3212,12 @@ bundle	wallet.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	wallet.addPolicyForm.addFailed	"Η προσθήκη ασφαλιστηρίου απέτυχε"
 bundle	wallet.addPolicyForm.addSuccess	"Το ασφαλιστήριο προστέθηκε επιτυχώς"
 bundle	wallet.addPolicyForm.attachmentsSkipped	"Το ασφαλιστήριο προστέθηκε· {count} συνοδευτικά αρχεία δεν επισυνάφθηκαν."
+bundle	wallet.addPolicyForm.capacity.fullBody	"Για να προσθέσετε άλλο, διαγράψτε ένα από το πορτοφόλι ή δείτε τα πλάνα με περισσότερο χώρο."
+bundle	wallet.addPolicyForm.capacity.fullTitle	"Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια."
+bundle	wallet.addPolicyForm.capacity.openWallet	"Μετάβαση στο πορτοφόλι"
+bundle	wallet.addPolicyForm.capacity.remainingMany	"Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit})."
+bundle	wallet.addPolicyForm.capacity.remainingOne	"Χωράει ακόμη 1 ασφαλιστήριο στο πλάνο σας ({used} από {limit})."
+bundle	wallet.addPolicyForm.capacity.seePlans	"Δείτε τα πλάνα"
 bundle	wallet.addPolicyForm.chooseType	"Τι είδους ασφαλιστήριο είναι;"
 bundle	wallet.addPolicyForm.coverageTypeRequired	"Παρακαλώ επιλέξτε είδος κάλυψης"
 bundle	wallet.addPolicyForm.gateChangeType	"Άλλαξε τύπο σε «{branch}»"
@@ -3497,6 +3503,7 @@ bundle	wallet.comparison.tierThirdPartyFireTheft	"Τρίτων, Πυρός & Κ�
 bundle	wallet.comparison.totalAnnualCost	"Συνολικό ετήσιο κόστος"
 bundle	wallet.comparison.totalMixedCurrency	"Δεν αθροίζεται — διαφορετικά νομίσματα"
 bundle	wallet.comparison.viewDetails	"Προβολή λεπτομερειών"
+bundle	wallet.connectAdvisor	"Συνδέστε τον σύμβουλό σας"
 bundle	wallet.contract	"Ασφαλιστήριο"
 bundle	wallet.contractInsurer	"Ασφαλιστική εταιρεία"
 bundle	wallet.coverageHighlights	"Κύριες καλύψεις"
@@ -3802,6 +3809,7 @@ bundle	wallet.policyDetailsPage.guideHowToUseBetter	"Πώς να το αξιοπ
 bundle	wallet.policyDetailsPage.guideTitle	"Οδηγός για αυτόν τον κλάδο"
 bundle	wallet.policyDetailsPage.guideWhatWeAnalyze	"Τι ελέγχουμε"
 bundle	wallet.policyDetailsPage.guideWhyItMatters	"Γιατί έχει σημασία"
+bundle	wallet.policyDetailsPage.headAction.connect_advisor	"Συνδέστε τον σύμβουλό σας"
 bundle	wallet.policyDetailsPage.headAction.download	"Λήψη ασφαλιστηρίου"
 bundle	wallet.policyDetailsPage.headAction.renew	"Ζητήστε προσφορά ανανέωσης"
 bundle	wallet.policyDetailsPage.headAction.retry_analysis	"Επανάληψη ανάλυσης"

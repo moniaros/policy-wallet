@@ -14,6 +14,8 @@ import { AiConsentModal } from "@/components/ui/AiConsentModal"
 import { UploadDropzone } from "@/components/ui/UploadDropzone"
 import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import type { PolicyReviewData } from "@/lib/wallet/policy-review"
+import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
+import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { usePolling } from "@/hooks/usePolling"
 import {
     UploadCloud,
@@ -32,6 +34,7 @@ import {
     Camera,
     Share2,
     Search,
+    UserPlus,
 } from 'lucide-react'
 import { acceptAttribute } from "@/lib/security/file-upload"
 
@@ -39,6 +42,18 @@ interface AddPolicyClientProps {
     insurers: { id: string, name: string }[]
     types: { id: string, name: string, slug: string }[]
     hasAiConsent: boolean
+    /**
+     * The plan's room, from `canUserAddPolicy` on the server — the same call
+     * createPolicy refuses on. Stated before a file is chosen; at the limit the
+     * dropzone is withheld (journeys audit B4). Absent = not known, as before.
+     */
+    policyCapacity?: PolicyCapacity | null
+    /**
+     * Is there a live advisor relationship at all? Without one the success
+     * screen's «share with your advisor» led nowhere; it offers «connect your
+     * advisor» instead (B3). Absent = assume there is, as before.
+     */
+    hasAdvisor?: boolean
 }
 
 type Phase = 'form' | 'reviewing'
@@ -76,7 +91,7 @@ function analyzingStepIndex(elapsed: number): number {
     return 3
 }
 
-export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClientProps) {
+export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true }: AddPolicyClientProps) {
     const { t, language } = useLanguage()
     const locale = language === 'el' ? 'el' : 'en'
     const router = useRouter()
@@ -109,6 +124,10 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
 
     // Policy-limit upgrade modal (Trigger A — free tier holds 3 policies)
     const [limitModalOpen, setLimitModalOpen] = useState(false)
+    // The plan is full — known from the server before any file is chosen, or
+    // learned from createPolicy's refusal (a race with another upload).
+    const [capacity, setCapacity] = useState<PolicyCapacity | null>(policyCapacity)
+    const planFull = capacityState(capacity)?.kind === "full"
 
     // Review phase state
     const [phase, setPhase] = useState<Phase>('form')
@@ -175,7 +194,9 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                 if ('error' in result) {
                     if (result.error === "POLICY_LIMIT_REACHED") {
                         // Natural upgrade moment — show the plan prompt instead
-                        // of a dead-end error toast.
+                        // of a dead-end error toast, and from now on say the
+                        // plan is full where the dropzone was.
+                        if (capacity?.limit != null) setCapacity({ used: capacity.limit, limit: capacity.limit })
                         setLimitModalOpen(true)
                         return
                     }
@@ -587,14 +608,27 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                                         {analysing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
                                         {t.dashboard.runAnalysis}
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => router.push(`/wallet/${createdPolicyId}#agent`)}
-                                        className="pw-soft-button w-full"
-                                    >
-                                        <Share2 className="w-4 h-4" />
-                                        {t.wallet.shareWithAgent}
-                                    </button>
+                                    {hasAdvisor ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.push(`/wallet/${createdPolicyId}#agent`)}
+                                            className="pw-soft-button w-full"
+                                        >
+                                            <Share2 className="w-4 h-4" />
+                                            {t.wallet.shareWithAgent}
+                                        </button>
+                                    ) : (
+                                        // No advisor relationship: sharing would go
+                                        // nowhere, so offer the way to connect one (B3).
+                                        <button
+                                            type="button"
+                                            onClick={() => router.push("/agent")}
+                                            className="pw-soft-button w-full"
+                                        >
+                                            <UserPlus className="w-4 h-4" />
+                                            {t.wallet.connectAdvisor}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => router.push(`/wallet/${createdPolicyId}`)}
@@ -689,6 +723,14 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                             </div>
 
                             <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{t.policyholderExperience.uploadLead}</p>
+                            {/* The plan's room, before any file is chosen (B4). */}
+                            <PolicyCapacityNotice
+                                capacity={capacity}
+                                onSeePlans={() => setLimitModalOpen(true)}
+                                className={planFull ? "mb-2" : "-mt-3 mb-4"}
+                            />
+                            {!planFull && (
+                            <>
                             <UploadDropzone
                                 onFiles={(files) => {
                                     setGate(null)
@@ -729,6 +771,8 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                                     }}
                                 />
                             </label>
+                            </>
+                            )}
 
                             {gate && gateCopy && (
                                 <div id="add-policy-gate" role="alert" data-gate-code={gate.code} className="mt-4 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-900/10 p-4">
@@ -890,7 +934,7 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                     {/* Submit Button */}
                     <button
                         type="submit"
-                        disabled={isPending}
+                        disabled={isPending || planFull}
                         className="pw-primary-button w-full"
                     >
                         <span className="relative z-10 flex items-center justify-center gap-2">

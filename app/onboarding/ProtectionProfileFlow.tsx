@@ -570,6 +570,7 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
                     startingFrom={startingFrom}
                     hasAiConsent={initialState.hasAiConsent}
                     deepAnalysisAvailable={deepAnalysisAvailable}
+                    policyCapacity={initialState.policyCapacity ?? null}
                     busy={busy}
                     onPhase={(phase, errorCode) => {
                         const map = uploadMapContext()
