@@ -163,15 +163,27 @@ function formatGapDefinitions(gapDefinitions: GapDefinitionForAI[]): string {
 // discarded. Prompt text that survives the contract it described is how a
 // deleted capability comes back: the next reader assumes the model still
 // decides, because the prompt still says so.
+//
+// The list the model receives is the set the rules DECIDED (B3, Nov 2026 —
+// lib/gaps/gap-prose-request.ts), not the branch's candidates, so the wording
+// says so. Each item's text is the definition's own description, which already
+// distinguishes "not recorded" (a `missing` rule firing on silence) from "the
+// policy states it is not covered"; the model is told to keep that distinction.
 const GAP_RESULT_RULES = `For EVERY gap listed above, return exactly one gapResults entry with the same slug.
-Describe the cover in the customer's own document. Do not decide whether the gap exists — that decision is made from the policy data, not from your reading, and is supplied to you.
+Describe the cover in the customer's own document. Do not decide whether the gap exists — that decision was made from the policy data, not from your reading, and every gap listed above has already been found by it.
+Keep each gap's finding as its text above states it: where it says a value is not recorded, write that the document does not record it — never that the cover is missing.
 Respond in Greek (Ελληνικά) only. explanation and suggestion must be plain Greek strings.`
 
+const GAP_LIST_HEADING = "Gaps the rules found in this policy's data:"
+
 /**
- * Gap analysis prompt. When a structured extraction result exists and no
- * document is attached, the prompt is built from the compact context
- * (~50-100K input-token saving per call vs re-sending the PDF); otherwise
- * the document-as-source-of-truth variant is used.
+ * Gap PROSE prompt: `gapDefinitions` are the gaps the rules decided, and the
+ * model words them. When a structured extraction result exists and no document
+ * is attached, the prompt is built from the compact context (~50-100K
+ * input-token saving per call vs re-sending the PDF); otherwise the
+ * document-as-source-of-truth variant is used. The document variant no longer
+ * asks the model to "verify" insurer, number, dates and premium: that fed a
+ * `verifiedMetadata` output nothing read, and the field is gone (B3).
  */
 export function buildGapAnalysisPrompt(
     metadata: PolicyMetadata,
@@ -181,26 +193,24 @@ export function buildGapAnalysisPrompt(
     operatorGuidance?: string
 ): string {
     if (structuredContext && !hasDocument) {
-        return `You are an expert insurance analyst. Analyze the following pre-extracted policy data to identify coverage gaps.${formatOperatorGuidance(operatorGuidance)}
+        return `You are an expert insurance analyst. Rules have already checked the pre-extracted policy data below; explain, for the customer, each coverage gap they found.${formatOperatorGuidance(operatorGuidance)}
 
 ${formatExtractedPolicyData(structuredContext)}
 
-Potential Gaps to Check:
+${GAP_LIST_HEADING}
 ${formatGapDefinitions(gapDefinitions)}
 
 ${GAP_RESULT_RULES}`
     }
 
     return `You are an expert insurance analyst with deep knowledge of ACORD standards and European insurance policies.
-TASK: Analyze the provided policy document and metadata to identify coverage gaps.
-CRITICAL: The DOCUMENT is the SOURCE OF TRUTH. Current metadata may be incomplete or incorrect — verify against the document.
-Step 1: Verify insurer, policy number, dates, and premium from the DOCUMENT. If the document is missing, use the current metadata.
-Step 2: Check for gaps.${formatOperatorGuidance(operatorGuidance)}
+TASK: Rules have already found the coverage gaps listed below in this policy's data. Explain each one for the customer, using the provided policy document.
+CRITICAL: The DOCUMENT is the SOURCE OF TRUTH. Current metadata may be incomplete or incorrect — where they differ, rely on the document.${formatOperatorGuidance(operatorGuidance)}
 
 Current Metadata (Reference Only):
 ${formatMetadataBlock(metadata)}
 
-Potential Gaps to Check:
+${GAP_LIST_HEADING}
 ${formatGapDefinitions(gapDefinitions)}
 
 ${GAP_RESULT_RULES}`

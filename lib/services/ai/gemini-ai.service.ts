@@ -353,32 +353,20 @@ ${schemaPromptBlock(ExtractionSchema)}`
         model: modelName
       })
 
+      // Prose only: the one field persistence reads (AIGapAnalysisResponse).
+      // verifiedMetadata / exclusions / extractionConfidence / acordData were
+      // asked for here and read by nothing — the ACORD schema alone was ~7k
+      // input tokens of every deep run (platform-costs-2026-11-25 B3).
       const GapAnalysisSchema = z.object({
-        verifiedMetadata: z.object({
-          insurerName: z.string().optional(),
-          policyNumber: z.string().optional(),
-          lineOfBusiness: z.string().optional(),
-          startDate: z.string().optional(),
-          endDate: z.string().optional(),
-          premiumAmount: z.number().optional(),
-          coverageSummary: z.string().optional()
-        }),
-        exclusions: z.array(z.string()).optional(),
-        extractionConfidence: z.object({
-          overall: z.number().describe('0-100'),
-          requiresReview: z.boolean(),
-          fields: z.record(z.string(), z.number())
-        }).optional(),
         gapResults: z.array(z.object({
           slug: z.string(),
           explanation: coercedGreekString.describe("Gap explanation in Greek — a plain string, NOT an object"),
           suggestion: coercedGreekString.describe("Remediation suggestion in Greek — a plain string, NOT an object")
         })),
-        acordData: AcordDataSchema.optional()
       })
 
-      // JSON mode — GapAnalysisSchema embeds AcordDataSchema, which exceeds
-      // Gemini's response_schema state budget (see json-mode-schema.ts).
+      // JSON mode, kept for parity with the other JSON-mode calls in this file
+      // and for the same local-validation fallback (see json-mode-schema.ts).
       parts.push({ type: 'text', text: schemaPromptBlock(GapAnalysisSchema) })
 
       const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: 'gap_detection', model: modelName, provider: 'gemini' }
@@ -401,26 +389,12 @@ ${schemaPromptBlock(ExtractionSchema)}`
       const analysisRaw = await validateMetered(meter, result.usage, () => validateJsonModeObject(GapAnalysisSchema, result.object, 'gemini gap analysis'))
       const parsedUsage = parseUsage(result.usage, modelName)
 
-      const enriched = enrichExtractionPayload({
-        insurerName: analysisRaw.verifiedMetadata?.insurerName,
-        policyNumber: analysisRaw.verifiedMetadata?.policyNumber,
-        lineOfBusiness: analysisRaw.verifiedMetadata?.lineOfBusiness,
-        startDate: analysisRaw.verifiedMetadata?.startDate,
-        endDate: analysisRaw.verifiedMetadata?.endDate,
-        premiumAmount: analysisRaw.verifiedMetadata?.premiumAmount,
-        exclusions: analysisRaw.exclusions,
-        extractionConfidence: analysisRaw.extractionConfidence,
-        acordData: analysisRaw.acordData,
-      }, undefined, 'gemini')
-
       const response: AIGapAnalysisResponse = {
-        verifiedMetadata: analysisRaw.verifiedMetadata as any,
         // JSON mode has no server-side shape guarantee — a missing gapResults
         // array must degrade to "no gaps checked", not a crash.
         gapResults: wrapGapResultsBilingual(
           Array.isArray(analysisRaw.gapResults) ? analysisRaw.gapResults : []
         ),
-        acordData: enriched.acordData,
         usage: parsedUsage
       }
 
@@ -428,7 +402,6 @@ ${schemaPromptBlock(ExtractionSchema)}`
         policyNumber: metadata.policyNumber,
         gapsChecked: gapDefinitions.length,
         gapsExplained: response.gapResults.length,
-        hasAcordData: !!response.acordData
       })
 
       return response

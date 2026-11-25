@@ -254,16 +254,8 @@ export class OpenAIAIService implements IAIService {
         if (!this.aiProvider) throw new Error("OpenAI service not available")
         const modelName = options?.modelOverride || env.OPENAI_MODEL_GAP_ANALYSIS
 
+        // Prose only — the one field persistence reads (AIGapAnalysisResponse).
         const GapAnalysisSchema = z.object({
-            verifiedMetadata: z.object({
-                insurerName: z.string().optional(),
-                policyNumber: z.string().optional(),
-                lineOfBusiness: z.string().optional(),
-                startDate: z.string().optional(),
-                endDate: z.string().optional(),
-                premiumAmount: z.number().optional(),
-                coverageSummary: z.string().optional(),
-            }),
             gapResults: z.array(
                 z.object({
                     slug: z.string(),
@@ -271,7 +263,6 @@ export class OpenAIAIService implements IAIService {
                     suggestion: z.string().describe("Remediation suggestion in Greek"),
                 })
             ),
-            acordData: AcordDataSchema.optional(),
         })
 
         // When structured context is available, use compact JSON instead of re-sending the PDF
@@ -309,9 +300,7 @@ export class OpenAIAIService implements IAIService {
         const object = await validateMetered(meter, result.usage, () => result.object)
 
         return {
-            verifiedMetadata: object.verifiedMetadata,
             gapResults: wrapGapResultsBilingual(object.gapResults),
-            acordData: object.acordData,
             usage: parsedUsage,
         }
     }

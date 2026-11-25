@@ -1,0 +1,15 @@
+import { decideGapsForPolicy } from "@/lib/gap-detection"
+import { gapProseRequest } from "@/lib/gaps/gap-prose-request"
+
+// Rules first; only what they decided is worded; nothing decided, no call.
+export async function gapStep(service: any, policy: any, acord: any, metadata: any, gapDefinitions: any[]) {
+    const decided = await decideGapsForPolicy(policy, acord)
+    const proseDefinitions = gapProseRequest(gapDefinitions, decided)
+    if (proseDefinitions.length === 0) return { gapResults: [] }
+    return service.analyzeGaps(null, metadata, proseDefinitions, { structuredContext: { nested: (x: number) => x } })
+}
+
+// Inline is fine too.
+export async function inline(service: any, metadata: any, gapDefinitions: any[], decided: any[]) {
+    return service.analyzeGaps(null, metadata, gapProseRequest(gapDefinitions, decided), {})
+}

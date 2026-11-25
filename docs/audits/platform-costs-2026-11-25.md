@@ -375,6 +375,7 @@ Deterministic savings at production config for N = 100 / 1,000 / 10,000. Extract
   3. Route `analyzeGaps` to `GEMINI_MODEL_CLARITY_ANALYSIS` (flash-lite).
   4. Reduce `GapAnalysisSchema` to `{ gapResults }`.
 - **Risk:** prose quality on flash-lite. Measure with `evals/scorers/gap-scorer.ts` and the voice guards (`tests/unit/voice-guards.test.ts` rules apply to prose).
+- **Status (branch `claude/ai-pipeline-costs`):** fix steps 1, 2 and 4 done. The rules now run before the gap step, on acordData built by the same composer persistence uses (`lib/services/analysis/analysis-acord.ts`); only fired definitions are sent (`lib/gaps/gap-prose-request.ts`); the step is recorded `skipped` with no call and no token reservation when none fire; every provider's gap response is `{ gapResults }`. Verified before removing: no reader in `app/`, `lib/`, `components/` touches the gap response's `verifiedMetadata`, `exclusions`, `extractionConfidence` or `acordData`; the two readers of `resultJson.gapResults` (`analysis-comparison.ts` `diffGaps`, `savings-report.ts`) look prose up by decided slug only. Step 3 (flash-lite) is **not** done: it waits for the prose eval. `GEMINI_MODEL_GAP_ANALYSIS` is the knob. Guard: `tests/unit/gap-prose-only-for-decided-gaps.test.ts`.
 
 ### B4. Gemini 3 thinks at "high" on structured transcription
 
