@@ -284,5 +284,14 @@
   "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
   "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
   "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε",
-  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο"
+  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο",
+  "bundle:dashboard.home.sharedWithYouTitle::Μοιρασμένα μαζί σας",
+  "bundle:dashboard.home.sharedWithYouLead::Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.",
+  "bundle:dashboard.home.sharedWithYouCountOne::1 ασφαλιστήριο",
+  "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια",
+  "bundle:onboarding.protectionProfile.upload.sessionExpired::Η σύνδεση έληξε — συνδεθείτε ξανά",
+  "bundle:onboarding.protectionProfile.upload.signIn::Σύνδεση",
+  "bundle:nav.addPolicy::Προσθήκη ασφαλιστηρίου",
+  "bundle:analysis.translationDeferred::Εμφανίζεται στα ελληνικά",
+  "bundle:analysis.translationDeferredHint::Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά."
 ]

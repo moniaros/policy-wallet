@@ -25,8 +25,10 @@ import { VALID_PLAN_IDS } from "@/lib/pricing/public-pricing-content"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { signupAllowedFor } from "@/lib/auth/registration-gate"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
-import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
+import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
+import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
+import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
 import { getPostLoginRedirectByRole, getPrimaryRole } from "@/lib/auth/role-routing"
 
@@ -92,27 +94,6 @@ function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string
                 <h2>Welcome to PolicyWallet</h2>
                 <p>Please click the link below to confirm your email address.</p>
                 <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Verify Email</a>
-            </div>
-        `,
-    }
-}
-
-/**
- * The email that starts a claim of an existing, never-claimed row (A1). Unlike
- * the ordinary verification email it says plainly that nothing has been
- * created yet and that ignoring it is safe — the person reading it may not be
- * the person who typed their address into the form.
- */
-function getClaimVerificationTemplate(language: "el" | "en", confirmLink: string) {
-    const copy = getTranslations(language).auth.claim
-    return {
-        subject: copy.emailSubject,
-        html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>${copy.emailHeading}</h2>
-                <p>${copy.emailBody}</p>
-                <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">${copy.emailCta}</a>
-                <p style="color: #64748b; font-size: 12px;">${copy.emailIgnore}</p>
             </div>
         `,
     }
@@ -248,23 +229,31 @@ export async function registerUser(formData: FormData) {
         // links to the person who CREATES the invite. See lib/auth/account-claim.ts.
         const existingUser = await db.user.findUnique({ where: { email: authEmail } })
         if (existingUser) {
-            if (rowIsClaimed(existingUser)) {
-                // Someone already USES this address: this is a sign-in, not a
-                // signup. Said in the reader's language, with a code the form
-                // turns into a sign-in link that keeps an invite's return path (A18).
-                return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
+            // An unclaimed row is completed through its inbox: mail the claim
+            // link. Create NOTHING — no auth user (so no password the submitter
+            // chose can ever open this row), no session, no write to the row.
+            if (!rowIsClaimed(existingUser)) {
+                // After the answer, so the time it takes does not tell an
+                // unclaimed row from a claimed one (review of #422, M-1), and
+                // bounded per address so a typist cannot flood the owner's inbox
+                // or keep replacing their live link (L-4).
+                after(async () => {
+                    const limit = await rateLimit(`auth:claim-mail:${authEmail}`, 3, 15 * 60 * 1000)
+                    if (!limit.success) return
+                    const verificationToken = await generateVerificationToken(authEmail)
+                    const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
+                    const template = getClaimVerificationTemplate(language, confirmLink)
+                    await sendEmail({ to: authEmail, subject: template.subject, html: template.html }).catch(() => null)
+                })
             }
-            // Unclaimed. Create NOTHING — no auth user (so no password the
-            // submitter chose can ever open this row), no session, no write to
-            // the row. The inbox owner gets a link; following it leads to
-            // choosing a password and accepting the terms, which is where the
-            // account is completed (verify-email/actions.ts →
-            // resetPasswordWithToken → claimRow).
-            const verificationToken = await generateVerificationToken(authEmail)
-            const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
-            const template = getClaimVerificationTemplate(language, confirmLink)
-            await sendEmail({ to: authEmail, subject: template.subject, html: template.html })
-            return { success: true, verificationPending: true as const }
+            // ONE answer for every address that has a row, claimed or not: «an
+            // account exists, sign in», with the code the form turns into a
+            // sign-in link that keeps an invite's return path (A18). A second
+            // answer for an advisor's unclaimed customer told anyone who typed
+            // the address that a PolicyWallet advisor holds this person as a
+            // client (security review 2026-11-25, M3). The owner of such a row
+            // finishes it from the email; «Ξεχάσατε τον κωδικό» sends the same link.
+            return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
         }
 
         const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -402,7 +391,7 @@ export async function registerUser(formData: FormData) {
         })
 
         if (signInError) {
-            return { success: true, warning: "Account created but auto-login failed. Please sign in manually." }
+            return { success: true, warning: authErr(language, "Ο λογαριασμός δημιουργήθηκε, αλλά η αυτόματη σύνδεση απέτυχε. Συνδεθείτε με το email και τον κωδικό σας.", "Account created, but signing you in failed. Please sign in with your email and password.") }
         }
 
         const redirectTarget = `/auth/signup/confirmation?role=${role}${email ? `&email=${encodeURIComponent(email)}` : ""}${selectedPlan ? `&plan=${encodeURIComponent(selectedPlan)}` : ""}${selectedBilling ? `&billing=${selectedBilling}` : ""}`
@@ -434,6 +423,7 @@ export async function signOut() {
 }
 
 export async function resendVerificationEmail(email: string, language: "el" | "en" = "el") {
+    if (typeof email !== "string") return { success: false, error: authErr(language === "en" ? "en" : "el", "Δώστε μια έγκυρη διεύθυνση email.", "Please provide a valid email address.") }
     const normalizedEmail = normalizeEmail(email)
 
     if (isSyntheticPhoneEmail(normalizedEmail)) {
@@ -457,7 +447,10 @@ export async function resendVerificationEmail(email: string, language: "el" | "e
         })
 
         if (!result.success) {
-            return { success: false, error: result.error || "Failed to send email via provider." }
+            // The provider's own message is English and names its internals.
+            // The provider quotes the recipient; the log keeps the cause, not the address.
+            console.error("[resendVerificationEmail] send failed", { error: redactEmails(String(result.error ?? "")) })
+            return { success: false, error: authErr(language, "Αποτυχία επαναποστολής email επιβεβαίωσης.", "Failed to resend verification email.") }
         }
         return { success: true }
     } catch (error) {
@@ -467,6 +460,7 @@ export async function resendVerificationEmail(email: string, language: "el" | "e
 }
 
 export async function resetPasswordForEmail(email: string, language: "el" | "en" = "en") {
+    if (typeof email !== "string") return { success: false, error: authErr(language === "en" ? "en" : "el", "Δώστε μια έγκυρη διεύθυνση email.", "Please provide a valid email address.") }
     const normalizedEmail = normalizeEmail(email)
     const ip = await getRequestIp()
 
@@ -499,7 +493,8 @@ export async function resetPasswordForEmail(email: string, language: "el" | "en"
         })
 
         if (!result.success) {
-            return { success: false, error: result.error || "Failed to send password reset email." }
+            console.error("[resetPasswordForEmail] send failed", { error: redactEmails(String(result.error ?? "")) })
+            return { success: false, error: authErr(language, "Αποτυχία αποστολής email επαναφοράς κωδικού.", "Failed to send password reset email.") }
         }
 
         return { success: true }
@@ -515,25 +510,39 @@ async function requestOrigin(): Promise<{ ipAddress: string | null; userAgent: s
     return { ipAddress: await getRequestIp(), userAgent: headerStore.get("user-agent") || null }
 }
 
+/**
+ * The shape a public auth action accepts. These are endpoints reachable with no
+ * UI (CLAUDE.md), so a non-string field must be a clean refusal, not a thrown
+ * TypeError surfacing as a 500 (security review 2026-11-25, L2).
+ */
+const ResetWithTokenInput = z.object({
+    email: z.string().trim().toLowerCase().min(3).max(320),
+    token: z.string().trim().min(1).max(200),
+    password: z.string().max(256),
+    language: z.enum(["el", "en"]).optional(),
+    /** Required only when the reset completes an unclaimed row (see claimRow). */
+    termsAccepted: z.boolean().optional(),
+})
+
 export async function resetPasswordWithToken(payload: {
     email: string
     token: string
     password: string
     language?: "el" | "en"
-    /** Required only when the reset completes an unclaimed row (see claimUnclaimedRow). */
     termsAccepted?: boolean
 }) {
-    const language: "el" | "en" = payload.language === "en" ? "en" : "el"
-    const email = payload.email.trim().toLowerCase()
-    const token = payload.token.trim()
-    const password = payload.password
-
-    if (!email || !token) {
+    const parsed = ResetWithTokenInput.safeParse(payload)
+    const language: "el" | "en" = parsed.success && parsed.data.language === "en" ? "en" : "el"
+    if (!parsed.success) {
         return { success: false, error: authErr(language, "Μη έγκυρο αίτημα επαναφοράς.", "Invalid reset request.") }
     }
+    const { email, token, password } = parsed.data
 
     if (password.length < 8) {
         return { success: false, error: authErr(language, "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.", "Password must be at least 8 characters.") }
+    }
+    if (!passwordFitsAuthProvider(password)) {
+        return { success: false, error: authErr(language, "Ο κωδικός είναι πολύ μεγάλος. Χρησιμοποιήστε έως 36 ελληνικούς ή 72 λατινικούς χαρακτήρες.", "The password is too long. Use up to 72 Latin or 36 Greek characters.") }
     }
 
     const tokenValidation = await validatePasswordResetToken(email, token)
@@ -541,98 +550,33 @@ export async function resetPasswordWithToken(payload: {
         return { success: false, error: tokenValidation.error }
     }
 
-    const row = await db.user.findUnique({
-        where: { email: normalizeEmail(email) },
-        select: { id: true, name: true, roles: true, emailVerified: true, aiProcessingConsentVersion: true, termsVersionAccepted: true },
-    })
+    const row = await db.user.findUnique({ where: { email: normalizeEmail(email) }, select: RESET_ROW_SELECT })
     if (!row) {
         return { success: false, error: authErr(language, "Δεν βρέθηκε λογαριασμός για αυτό το αίτημα επαναφοράς.", "Could not find account for this reset request.") }
     }
 
     // Paginated (A11): the private first-page lookup this replaced answered
     // «Δεν βρέθηκε λογαριασμός» for every account past Supabase's first page.
-    const authLookup = await lookupSupabaseAuthUserByEmail(email)
-    if (authLookup.status === "unavailable") {
+    const identity = await existingIdentityFor(email)
+    if (identity.status === "unavailable") {
         return { success: false, error: authErr(language, "Η διαμόρφωση ταυτοποίησης του διακομιστή είναι ελλιπής.", "Server auth configuration is incomplete.") }
     }
-    const existingIdentityId = authLookup.status === "found" ? authLookup.user.id : null
+    const existingIdentityId = identity.status === "found" ? identity.id : null
 
     // The reset token travelled through this inbox, so whoever holds it owns
-    // the address. Two cases replace the identity rather than update it, which
-    // ends every session an earlier identity holds:
-    //  - the row is UNCLAIMED (security review 2026-11-25, C1/M2): an identity
-    //    on it was minted outside the app — a direct Supabase signup, or an
-    //    earlier claim attempt that failed half-way — and the person completing
-    //    it must accept the terms themselves;
-    //  - the row is claimed but its address was never proven (H1): someone
-    //    registered the address first, without the inbox, and must not keep a
-    //    session once the inbox owner takes the account back.
+    // the address. An UNCLAIMED row (security review 2026-11-25, C1/M2) — or
+    // one with no identity at all — is completed as the person's account, with
+    // their own terms; an identity on it minted outside the app is replaced.
+    // A claimed row whose address was never proven also has its identity
+    // replaced (H1): lib/auth/password-reset.ts.
     if (!rowIsClaimed(row) || !existingIdentityId) {
-        return claimRow({ row, email, token, password, language, termsAccepted: payload.termsAccepted === true, existingIdentityId })
+        return claimRow({ row, email, token, password, language, termsAccepted: parsed.data.termsAccepted === true, existingIdentityId })
     }
-    if (!row.emailVerified) {
-        const replaced = await replaceIdentity({ row, email, password, language, existingIdentityId })
-        if (!replaced.success) return replaced
-    } else {
-        const { error } = await createAdminClient().auth.admin.updateUserById(existingIdentityId, { password })
-        if (error) {
-            // Supabase's message is English and names the auth server's rule;
-            // the reader gets the localized generic line, the cause goes to the log.
-            console.error("[resetPasswordWithToken] password update failed", error)
-            return { success: false, error: authErr(language, "Η ενημέρωση του κωδικού απέτυχε. Δοκιμάστε ξανά.", "Could not update the password. Please try again.") }
-        }
-    }
-
-    if (!row.emailVerified) {
-        await db.user.update({ where: { id: row.id }, data: { emailVerified: new Date() } })
+    const reset = await resetClaimedAccountPassword({ row, email, password, language, existingIdentityId })
+    if (!reset.success) {
+        return { success: false, error: authErr(language, "Η ενημέρωση του κωδικού απέτυχε. Δοκιμάστε ξανά.", "Could not update the password. Please try again.") }
     }
     await consumePasswordResetToken(email, token)
-    return { success: true }
-}
-
-type ResetRow = {
-    id: string
-    name: string | null
-    roles: string
-    emailVerified: Date | null
-    aiProcessingConsentVersion: string | null
-    termsVersionAccepted: string | null
-}
-
-/**
- * Give the row a fresh auth identity with the password the inbox owner chose.
- * An earlier identity is DELETED first — deleting is what revokes its
- * sessions and refresh tokens; changing its password would not.
- */
-async function replaceIdentity(params: {
-    row: ResetRow
-    email: string
-    password: string
-    language: "el" | "en"
-    existingIdentityId: string | null
-}): Promise<{ success: true } | { success: false; error: string }> {
-    const { row, email, password, language, existingIdentityId } = params
-    const admin = createAdminClient()
-    const failed = { success: false as const, error: authErr(language, "Η ενημέρωση του κωδικού απέτυχε. Δοκιμάστε ξανά.", "Could not update the password. Please try again.") }
-    if (existingIdentityId) {
-        const { error: deleteError } = await admin.auth.admin.deleteUser(existingIdentityId)
-        if (deleteError) {
-            console.error("[resetPasswordWithToken] earlier identity could not be removed", { code: deleteError.code, status: deleteError.status })
-            return failed
-        }
-    }
-    const { error: createError } = await admin.auth.admin.createUser({
-        email: normalizeEmail(email),
-        password,
-        // The emailed token is the confirmation.
-        email_confirm: true,
-        app_metadata: { roles: row.roles },
-        user_metadata: { role: getPrimaryRole(row.roles), language, ...(row.name ? { full_name: row.name } : {}) },
-    })
-    if (createError) {
-        console.error("[resetPasswordWithToken] auth user creation failed", { code: createError.code, status: createError.status })
-        return failed
-    }
     return { success: true }
 }
 
@@ -667,7 +611,9 @@ async function claimRow(params: {
     }
 
     const replaced = await replaceIdentity({ row, email, password, language, existingIdentityId })
-    if (!replaced.success) return replaced
+    if (!replaced.success) {
+        return { success: false, error: authErr(language, "Η ενημέρωση του κωδικού απέτυχε. Δοκιμάστε ξανά.", "Could not update the password. Please try again.") }
+    }
 
     // The claim is written LAST among the steps that can fail, so a failure
     // above leaves the row unclaimed and the retry starts over.
@@ -712,10 +658,7 @@ export async function claimAccountFromSession(input: { termsAccepted?: unknown; 
             await supabase.auth.signOut().catch(() => null)
             return { success: true as const, code: "LINK_SENT" as const }
         }
-        const resetToken = await generatePasswordResetToken(address)
-        const link = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(address)}&claim=1${language === "en" ? "&lang=en" : ""}`
-        const template = getPasswordResetTemplate(language, link)
-        await sendEmail({ to: address, subject: template.subject, html: template.html }).catch(() => null)
+        await sendClaimLink(address, language)
         await supabase.auth.signOut().catch(() => null)
         return { success: true as const, code: "LINK_SENT" as const }
     }
@@ -727,17 +670,3 @@ export async function claimAccountFromSession(input: { termsAccepted?: unknown; 
     return { success: true as const, redirectTo: getPostLoginRedirectByRole(getPrimaryRole(row.roles)) }
 }
 
-export async function updateUserPassword(password: string) {
-    const supabase = await createClient()
-
-    try {
-        const { error } = await supabase.auth.updateUser({ password })
-        if (error) {
-            console.error("[updateUserPassword] password update failed", error)
-            return { success: false, error: "Failed to update password" }
-        }
-        return { success: true }
-    } catch {
-        return { success: false, error: "Failed to update password" }
-    }
-}

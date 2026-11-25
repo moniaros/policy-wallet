@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
-import { readFileSync, existsSync } from "node:fs"
+import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { globSync } from "glob"
-import { FILTERED, redactSensitiveQueryParams, scrubBreadcrumb, scrubEvent, scrubText } from "@/lib/observability/sentry-scrub"
+import { FILTERED, SENSITIVE_PATH_SEGMENTS, redactSensitiveQueryParams, scrubBreadcrumb, scrubEvent, scrubText } from "@/lib/observability/sentry-scrub"
 import { emailDomain, emailFingerprint, redactEmails } from "@/lib/observability/pii"
 
 /**
@@ -151,6 +151,38 @@ describe("no link token or address reaches the error tracker inside a URL", () =
         const weirdEvent: any = { request: { url: 5, query_string: 9, headers: "x" }, breadcrumbs: [null, 3], spans: [null] }
         expect(() => scrubEvent(weirdEvent)).not.toThrow()
         expect(scrubEvent(weirdEvent)).toBe(weirdEvent)
+    })
+})
+
+describe("a credential in the URL PATH is filtered too (security review 2026-11-25, L1)", () => {
+    it("the invite token, raw or quoted inside another URL", () => {
+        expect(redactSensitiveQueryParams("https://www.policywallet.gr/invite/3f9a0c1d2e4b5a6978c0d1e2f3a4b5c6")).toBe(`https://www.policywallet.gr/invite/${FILTERED}`)
+        expect(redactSensitiveQueryParams("/auth/signin?callbackUrl=%2Finvite%2F3f9a0c1d2e4b5a69")).toBe(`/auth/signin?callbackUrl=%2Finvite%2F${FILTERED}`)
+        expect(redactSensitiveQueryParams("/invite/abc?x=1#y")).toBe(`/invite/${FILTERED}?x=1#y`)
+        // Hex tokens start with any of 0-9a-f — including the letters of «Filtered».
+        for (const token of ["deadbeef00112233", "e3b0c44298fc1c14", "f00d", "Filtered1"]) {
+            expect(redactSensitiveQueryParams(`/invite/${token}`), token).toBe(`/invite/${FILTERED}`)
+        }
+        // Idempotent: a second pass leaves the marker alone.
+        expect(redactSensitiveQueryParams(`/invite/${FILTERED}`)).toBe(`/invite/${FILTERED}`)
+    })
+
+    it("leaves look-alike paths alone", () => {
+        for (const path of ["/api/v1/invites/inv_123", "/invite", "/invite/", "/agent/invite-history"]) {
+            expect(redactSensitiveQueryParams(path)).toBe(path)
+        }
+    })
+
+    it("knows every route whose segment is a token — enumerated from the app tree", () => {
+        // A dynamic segment named like a credential, e.g. app/(public)/invite/[token].
+        const routes = (readdirSync("app", { recursive: true, withFileTypes: true }) as Array<{ name: string; parentPath?: string; path?: string; isDirectory(): boolean }>)
+            .filter((d) => d.isDirectory() && /^\[(token|code|secret|key|shareToken|linkToken)\]$/.test(d.name))
+            .map((d) => `${(d.parentPath ?? d.path ?? "").replace(/\\/g, "/")}/${d.name}`)
+        expect(routes.length, "the glob sees the invite route at all").toBeGreaterThan(0)
+        for (const route of routes) {
+            const parent = route.split("/").slice(-2, -1)[0]
+            expect(SENSITIVE_PATH_SEGMENTS as readonly string[], `${route}: add "${parent}" to SENSITIVE_PATH_SEGMENTS`).toContain(parent)
+        }
     })
 })
 

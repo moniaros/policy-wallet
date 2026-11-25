@@ -126,8 +126,21 @@ const SENSITIVE_QUERY_PARAM_PATTERN = new RegExp(
  * Everything else in the string is left exactly as it was.
  */
 export function redactSensitiveQueryParams(value: string): string {
-    return value.replace(SENSITIVE_QUERY_PARAM_PATTERN, `$1${FILTERED}`)
+    return value.replace(SENSITIVE_QUERY_PARAM_PATTERN, `$1${FILTERED}`).replace(SENSITIVE_PATH_SEGMENT_PATTERN, `$1${FILTERED}`)
 }
+
+/**
+ * Route segments that ARE a credential: the invite link `/invite/<token>`
+ * (app/(public)/invite/[token]). Whoever holds that URL holds the invite, so
+ * it leaves the browser only with the token replaced (security review
+ * 2026-11-25, L1). Enumerated from the app tree by
+ * tests/unit/sentry-pii-scrub.test.ts, which fails on a new `[token]` route.
+ */
+export const SENSITIVE_PATH_SEGMENTS = ["invite"] as const
+const SENSITIVE_PATH_SEGMENT_PATTERN = new RegExp(
+    `((?:^|/|%2F)(?:${SENSITIVE_PATH_SEGMENTS.join("|")})(?:/|%2F))(?!\\[Filtered\\])[^/?#&\\s"'<>%]+`,
+    "gi",
+)
 
 const SENSITIVE_PARAM_NAMES = new Set<string>(SENSITIVE_QUERY_PARAMS)
 

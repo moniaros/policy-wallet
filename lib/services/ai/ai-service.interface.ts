@@ -57,19 +57,6 @@ export interface GapDefinitionForAI {
 }
 
 /**
- * Verified policy metadata extracted by AI
- */
-export interface VerifiedPolicyMetadata {
-    insurerName?: string
-    policyNumber?: string
-    lineOfBusiness?: string
-    startDate?: string
-    endDate?: string
-    premiumAmount?: number
-    coverageSummary?: string
-}
-
-/**
  * What the model may say about a coverage gap.
  *
  * It may EXPLAIN. It may not DECIDE.
@@ -102,12 +89,18 @@ export interface AIGapResult {
 }
 
 /**
- * Complete gap analysis response from AI
+ * The gap step's whole answer: prose, keyed by slug, for gaps the rules have
+ * ALREADY decided (lib/gaps/gap-prose-request.ts).
+ *
+ * This used to carry `verifiedMetadata` and a full `acordData` (the Gemini
+ * schema also asked for `exclusions` and `extractionConfidence`). Nothing read
+ * any of them — persistence reads `gapResults` and nothing else, and the
+ * extraction step owns metadata and acordData — but the model was asked for all
+ * of it on every deep run, and the ACORD schema it had to be shown for that was
+ * ~7k input tokens (platform-costs-2026-11-25 B3/B5). Removed, not ignored.
  */
 export interface AIGapAnalysisResponse {
-    verifiedMetadata: VerifiedPolicyMetadata
     gapResults: AIGapResult[]
-    acordData?: any
     usage?: AITokenUsage
 }
 
@@ -153,6 +146,13 @@ export interface AIPolicyExtractionResponse {
         requiresReview: boolean
     }
     acordData?: any // ACORD-compliant structured data extracted from document
+    /**
+     * Set when the model was SHOWN only one branch family's ACORD sections (a
+     * line-of-business hint narrowed the schema — acord-sections.ts, B5). A
+     * result whose detected line belongs to another family must not be cached
+     * (`extractionCoversItsScope`). Absent: the full schema was shown.
+     */
+    acordSchemaScope?: BranchFamily | null
     usage?: AITokenUsage
 }
 

@@ -1,0 +1,25 @@
+// PROBE for tests/unit/family-visibility-single-source.test.ts.
+//
+// A second surface composing "what the family shares with me" by hand — the
+// exact shape /wallet used inline before journeys audit B9, which the home
+// never mirrored, so the two disagreed about one person's policies. Not
+// compiled: the guard reads it as text, and must flag BOTH shapes (the
+// membership read by member, and the non-private filter). Copied into app/,
+// the guard's "no file composes the set outside the source" test turns red.
+
+import { db } from "@/lib/db"
+
+export async function sharedPolicyBadgeCount(userId: string) {
+    const memberships = await db.walletMembership.findMany({
+        where: { memberUserId: userId, status: "active" },
+        select: { walletOwnerUserId: true },
+    })
+    if (memberships.length === 0) return 0
+    return db.policy.count({
+        where: {
+            ownerUserId: { in: memberships.map((m) => m.walletOwnerUserId) },
+            status: { not: "deleted" },
+            privateToOwner: false,
+        },
+    })
+}

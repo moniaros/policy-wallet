@@ -261,57 +261,17 @@ export class MockAIService implements IAIService {
             }
         }))
 
-        const response = {
-            verifiedMetadata: {
-                insurerName: metadata.insurerName,
-                policyNumber: metadata.policyNumber,
-                lineOfBusiness: metadata.lineOfBusiness,
-                startDate: metadata.startDate.toISOString().split('T')[0],
-                endDate: metadata.endDate.toISOString().split('T')[0],
-                premiumAmount: metadata.premiumAmount || 0,
-                coverageSummary: metadata.coverageSummary || 'Mock coverage summary'
-            },
+        // Prose and usage only — the real providers return nothing else either
+        // (AIGapAnalysisResponse).
+        return {
             gapResults,
-            acordData: {
-                acordStandard: 'V1.0',
-                policy: {
-                    number: metadata.policyNumber,
-                    type: metadata.lineOfBusiness
-                },
-                vehicle: {},
-                coverages: [],
-                exclusions: ['Damage during illegal activity']
-            }
-        }
-        const enriched = enrichExtractionPayload({
-            insurerName: response.verifiedMetadata.insurerName,
-            policyNumber: response.verifiedMetadata.policyNumber,
-            lineOfBusiness: response.verifiedMetadata.lineOfBusiness,
-            startDate: response.verifiedMetadata.startDate,
-            endDate: response.verifiedMetadata.endDate,
-            premiumAmount: response.verifiedMetadata.premiumAmount,
-            exclusions: response.acordData.exclusions,
-            extractionConfidence: {
-                overall: 86,
-                fields: {
-                    insurerName: 95,
-                    policyNumber: 93,
-                    lineOfBusiness: 90,
-                    startDate: 80,
-                    endDate: 80,
-                    premiumAmount: 78,
-                }
+            usage: {
+                inputTokens: 3200,
+                outputTokens: 1100,
+                totalTokens: 4300,
+                model: options?.modelOverride || 'gemini-2.0-flash-exp'
             },
-            acordData: response.acordData
-        }, undefined, 'mock')
-        response.acordData = enriched.acordData
-        ;(response as any).usage = {
-            inputTokens: 3200,
-            outputTokens: 1100,
-            totalTokens: 4300,
-            model: options?.modelOverride || 'gemini-2.0-flash-exp'
         }
-        return response
     }
 
     async analyzePolicyClarity(

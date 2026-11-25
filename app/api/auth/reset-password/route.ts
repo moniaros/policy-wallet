@@ -1,24 +1,31 @@
 import { z } from "zod"
-import { NextResponse } from "next/server"
-import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js"
-import { createHash } from "crypto"
+import { NextResponse, after } from "next/server"
+import { createHash, randomInt, randomUUID } from "crypto"
 import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { sendEmail } from "@/lib/email/email-service"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
+import { sendClaimLink } from "@/lib/auth/claim-email"
+import { existingIdentityFor, passwordFitsAuthProvider, resetClaimedAccountPassword, RESET_ROW_SELECT } from "@/lib/auth/password-reset"
 
 const OTP_IDENTIFIER_PREFIX = "password_reset_otp:"
+
+const languageSchema = z.enum(["el", "en"]).optional().default("el")
 
 const requestOtpSchema = z.object({
     action: z.literal("request_otp"),
     email: z.string().trim().email().transform((value) => value.toLowerCase()),
+    language: languageSchema,
 })
 
 const resetWithOtpSchema = z.object({
     action: z.literal("reset_with_otp"),
     email: z.string().trim().email().transform((value) => value.toLowerCase()),
     otp: z.string().trim().regex(/^\d{6}$/),
-    password: z.string().min(8).max(128),
+    // At most what the auth provider can store (lib/auth/password-reset.ts).
+    password: z.string().min(8).max(128).refine(passwordFitsAuthProvider),
+    language: languageSchema,
 })
 
 const bodySchema = z.union([requestOtpSchema, resetWithOtpSchema])
@@ -27,60 +34,76 @@ function getOtpIdentifier(email: string) {
     return `${OTP_IDENTIFIER_PREFIX}${email}`
 }
 
-function hashOtp(otp: string): string {
-    return createHash("sha256").update(otp).digest("hex")
+/**
+ * Wrong guesses are counted PER ADDRESS in the database, across every IP,
+ * instance and code (security review of #422, H-2): the limiter below is per
+ * (IP, address) and per instance, and a code stayed live after a wrong guess,
+ * so a spread of IPs could walk the 10^6 space. Five wrong guesses in the
+ * window clear every live code for the address.
+ */
+const OTP_FAILURE_PREFIX = "password_reset_otp_failure:"
+const OTP_MAX_WRONG_GUESSES = 5
+const OTP_FAILURE_WINDOW_MS = 15 * 60 * 1000
+
+/**
+ * Salted with the address: the token column is unique across ALL rows, so a
+ * bare hash of a 6-digit code collided whenever two addresses drew the same
+ * code — and a hash shared across addresses is a lookup table.
+ */
+function hashOtp(identifier: string, otp: string): string {
+    return createHash("sha256").update(`${identifier}:${otp}`).digest("hex")
 }
 
 function generateOtpCode() {
-    return Math.floor(100000 + Math.random() * 900000).toString()
+    return randomInt(0, 1_000_000).toString().padStart(6, "0")
 }
 
-async function findSupabaseUserIdByEmail(email: string): Promise<string | null> {
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    if (!serviceRoleKey || !supabaseUrl) return null
+async function recentWrongGuesses(email: string): Promise<number> {
+    return db.verificationToken.count({
+        where: { identifier: `${OTP_FAILURE_PREFIX}${email}`, expires: { gt: new Date() } },
+    })
+}
 
-    const adminClient = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
+async function recordWrongGuess(email: string): Promise<number> {
+    await db.verificationToken.create({
+        data: {
+            identifier: `${OTP_FAILURE_PREFIX}${email}`,
+            token: `${OTP_FAILURE_PREFIX}${randomUUID()}`,
+            expires: new Date(Date.now() + OTP_FAILURE_WINDOW_MS),
         },
     })
-
-    const normalizedEmail = email.toLowerCase()
-    const perPage = 200
-    let page = 1
-
-    while (true) {
-        const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage })
-        if (error || !data?.users) return null
-
-        const user = data.users.find((item) => item.email?.toLowerCase() === normalizedEmail)
-        if (user?.id) return user.id
-
-        if (data.users.length < perPage) break
-        page += 1
-    }
-
-    return null
+    return recentWrongGuesses(email)
 }
 
-async function sendResetOtpEmail(email: string, otp: string) {
+/** One answer for every address — known, unclaimed or unknown (review of #422, M-1). */
+function otpRequestAccepted() {
+    return NextResponse.json({
+        success: true,
+        code: "otp_sent",
+        message: "Αν το email υπάρχει, θα λάβετε κωδικό OTP.",
+    })
+}
+
+/** The code, in the reader's language (journeys audit B12: it was Greek-only). */
+async function sendResetOtpEmail(email: string, otp: string, language: "el" | "en") {
+    const el = language === "el"
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
-        <h2 style="color: #0f172a;">Επαναφορά κωδικού PolicyWallet</h2>
-        <p>Χρησιμοποιήστε τον παρακάτω κωδικό OTP για να ορίσετε νέο κωδικό:</p>
+        <h2 style="color: #0f172a;">${el ? "Επαναφορά κωδικού PolicyWallet" : "Reset your PolicyWallet password"}</h2>
+        <p>${el ? "Χρησιμοποιήστε τον παρακάτω κωδικό OTP για να ορίσετε νέο κωδικό:" : "Use this one-time code to set a new password:"}</p>
         <div style="margin: 20px 0; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #0f172a;">${otp}</div>
-        <p>Ο κωδικός ισχύει για 10 λεπτά.</p>
-        <p style="color: #64748b; font-size: 12px;">Αν δεν ζητήσατε επαναφορά, αγνοήστε αυτό το email.</p>
+        <p>${el ? "Ο κωδικός ισχύει για 10 λεπτά." : "The code is valid for 10 minutes."}</p>
+        <p style="color: #64748b; font-size: 12px;">${el ? "Αν δεν ζητήσατε επαναφορά, αγνοήστε αυτό το email." : "If you did not ask for a reset, ignore this email."}</p>
       </div>
     `
 
-    const text = `Κωδικός OTP επαναφοράς PolicyWallet: ${otp}. Ισχύει για 10 λεπτά.`
+    const text = el
+        ? `Κωδικός OTP επαναφοράς PolicyWallet: ${otp}. Ισχύει για 10 λεπτά.`
+        : `PolicyWallet password reset code: ${otp}. Valid for 10 minutes.`
 
     return sendEmail({
         to: email,
-        subject: "Κωδικός επαναφοράς κωδικού - PolicyWallet",
+        subject: el ? "Κωδικός επαναφοράς κωδικού - PolicyWallet" : "Your password reset code - PolicyWallet",
         html,
         text,
     })
@@ -104,67 +127,68 @@ export async function POST(req: Request) {
         const rate = await rateLimit(`auth:otp-reset-request:${ip}:${parsedBody.email}`, 5, 15 * 60 * 1000)
         if (!rate.success) return rate.error!
 
-        try {
-            const existingUser = await db.user.findUnique({
-                where: { email: normalizeEmail(parsedBody.email) },
-                select: { id: true },
-            })
-
-            if (!existingUser) {
-                return NextResponse.json({
-                    success: true,
-                    code: "otp_sent",
-                    message: "Αν το email υπάρχει, θα λάβετε κωδικό OTP.",
+        const email = parsedBody.email
+        const language = parsedBody.language
+        // The work — and the mail — happen AFTER the answer, so neither the body
+        // nor the time it takes tells a known address from an unknown one or an
+        // advisor's unclaimed customer from an account (review of #422, M-1).
+        after(async () => {
+            try {
+                const existingUser = await db.user.findUnique({
+                    where: { email: normalizeEmail(email) },
+                    select: { id: true, termsVersionAccepted: true },
                 })
+                if (!existingUser) return
+                if (!rowIsClaimed(existingUser)) {
+                    // An account nobody has completed (lib/auth/account-claim.ts):
+                    // a code could only set a password; completing it needs the
+                    // person's own terms, which the claim link asks for.
+                    await sendClaimLink(email, language)
+                    return
+                }
+                const otp = generateOtpCode()
+                const identifier = getOtpIdentifier(email)
+                const token = hashOtp(identifier, otp)
+                await db.verificationToken.create({
+                    data: { identifier, token, expires: new Date(Date.now() + 10 * 60 * 1000) },
+                })
+                // One live code per address: the newest. Concurrent requests
+                // each left a live code, multiplying a guesser's odds (H-2).
+                await db.verificationToken.deleteMany({ where: { identifier, token: { not: token } } })
+                const sent = await sendResetOtpEmail(email, otp, language)
+                if (!sent.success) console.error("[reset-password] code mail not sent", { code: "otp_send_failed" })
+            } catch (error) {
+                console.error("[reset-password] request_otp failed", { name: error instanceof Error ? error.name : "unknown" })
             }
-
-            const otp = generateOtpCode()
-            const identifier = getOtpIdentifier(parsedBody.email)
-            const expires = new Date(Date.now() + 10 * 60 * 1000)
-
-            await db.verificationToken.deleteMany({ where: { identifier } })
-            await db.verificationToken.create({
-                data: {
-                    identifier,
-                    token: hashOtp(otp),
-                    expires,
-                },
-            })
-
-            const sent = await sendResetOtpEmail(parsedBody.email, otp)
-            if (!sent.success) {
-                return NextResponse.json(
-                    { success: false, code: "otp_send_failed", message: "Αποτυχία αποστολής OTP. Παρακαλώ δοκιμάστε ξανά." },
-                    { status: 500 }
-                )
-            }
-
-            return NextResponse.json({
-                success: true,
-                code: "otp_sent",
-                message: "Στάλθηκε κωδικός OTP στο email σας.",
-            })
-        } catch (error) {
-            console.error("request_otp failed", error)
-            return NextResponse.json(
-                { success: false, code: "otp_send_failed", message: "Παρουσιάστηκε σφάλμα κατά την αποστολή OTP." },
-                { status: 500 }
-            )
-        }
+        })
+        return otpRequestAccepted()
     }
 
     const resetRate = await rateLimit(`auth:otp-reset-submit:${ip}:${parsedBody.email}`, 8, 15 * 60 * 1000)
     if (!resetRate.success) return resetRate.error!
 
     const identifier = getOtpIdentifier(parsedBody.email)
+    if ((await recentWrongGuesses(parsedBody.email)) >= OTP_MAX_WRONG_GUESSES) {
+        await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
+        return NextResponse.json(
+            { success: false, code: "otp_expired", message: "Ο κωδικός OTP έληξε. Ζητήστε νέο κωδικό." },
+            { status: 400 }
+        )
+    }
     const record = await db.verificationToken.findFirst({
         where: {
             identifier,
-            token: hashOtp(parsedBody.otp),
+            token: hashOtp(identifier, parsedBody.otp),
         },
     })
 
     if (!record) {
+        // Counted per address in the database; the fifth wrong guess in the
+        // window clears every live code for it (review of #422, H-2).
+        const wrong = await recordWrongGuess(parsedBody.email).catch(() => OTP_MAX_WRONG_GUESSES)
+        if (wrong >= OTP_MAX_WRONG_GUESSES) {
+            await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
+        }
         return NextResponse.json(
             { success: false, code: "otp_invalid", message: "Ο κωδικός OTP δεν είναι έγκυρος." },
             { status: 400 }
@@ -179,42 +203,50 @@ export async function POST(req: Request) {
         )
     }
 
-    const supabaseUserId = await findSupabaseUserIdByEmail(parsedBody.email)
-    if (!supabaseUserId) {
+    // The code travelled through the inbox. The same rules as the emailed
+    // link (lib/auth/password-reset.ts): a claimed row's password is set — and
+    // its identity REPLACED when the address was never proven, so whoever
+    // registered it first loses every session (security review 2026-11-25, H1).
+    // An unclaimed row is completed only through the claim link, which asks
+    // for the person's own terms.
+    const row = await db.user.findUnique({ where: { email: normalizeEmail(parsedBody.email) }, select: RESET_ROW_SELECT })
+    if (!row) {
         return NextResponse.json(
             { success: false, code: "account_not_found", message: "Δεν βρέθηκε λογαριασμός για αυτό το email." },
             { status: 400 }
         )
     }
-
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    if (!serviceRoleKey || !supabaseUrl) {
+    const identity = await existingIdentityFor(parsedBody.email)
+    if (identity.status === "unavailable") {
         return NextResponse.json(
             { success: false, code: "service_unavailable", message: "Η υπηρεσία επαναφοράς δεν είναι διαθέσιμη." },
             { status: 503 }
         )
     }
+    if (!rowIsClaimed(row) || identity.status === "absent") {
+        await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
+        await sendClaimLink(parsedBody.email, parsedBody.language)
+        return NextResponse.json(
+            { success: false, code: "claim_link_sent", message: "Στάλθηκε σύνδεσμος για την ολοκλήρωση του λογαριασμού." },
+            { status: 409 }
+        )
+    }
 
-    const adminClient = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
-        },
-    })
-
-    const { error: updateError } = await adminClient.auth.admin.updateUserById(supabaseUserId, {
+    const reset = await resetClaimedAccountPassword({
+        row,
+        email: parsedBody.email,
         password: parsedBody.password,
+        language: parsedBody.language,
+        existingIdentityId: identity.id,
     })
-
-    if (updateError) {
+    if (!reset.success) {
         return NextResponse.json(
             { success: false, code: "update_failed", message: "Αποτυχία ενημέρωσης κωδικού. Δοκιμάστε ξανά." },
             { status: 500 }
         )
     }
 
-    await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
+    await db.verificationToken.deleteMany({ where: { identifier: { in: [identifier, `${OTP_FAILURE_PREFIX}${parsedBody.email}`] } } }).catch(() => { })
 
     return NextResponse.json({
         success: true,

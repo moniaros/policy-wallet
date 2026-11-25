@@ -602,6 +602,9 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
                         // The document gate refused or held the file before
                         // anything was stored: a failed upload, with the code.
                         else if (phase === "rejected") track.trackUpload(language, "failed", map, errorCode ?? "document_rejected")
+                        // The session ended mid-upload (B11): a failed attempt
+                        // with its reason, so it is not read as a broken uploader.
+                        else if (phase === "signed_out") track.trackUpload(language, "failed", map, errorCode ?? "session_expired")
                     }}
                     onUploaded={(_policyId, outcome) => void onUploaded(outcome)}
                     onLater={async () => {

@@ -419,6 +419,10 @@ const ACTION_EXEMPT: Record<string, string> = {
     "requestRenewalQuote": "owner-scoped read (ownerUserId = session)",
     "retryPolicyAnalysis": "owner-scoped read (ownerUserId = session)",
     "triggerOnboardingAnalysis": "owner-scoped read (ownerUserId = session)",
+    "getOnboardingAnalysisStatus":
+        "owner-scoped read (ownerUserId = session) — the onboarding screen's poll of the run " +
+        "triggerOnboardingAnalysis enqueued (journeys audit B13); its one write is the reap of the " +
+        "caller's OWN stale run, through lib/services/analysis/reap-own-stale-runs.ts",
 
     // Self-scoped: authority is the caller's own row, not a policy.
     "getPolicyShares": "lists grants the caller GRANTED (granterUserId = session)",

@@ -136,9 +136,12 @@ describe('buildClarityPrompt', () => {
             expect(prompt).toContain('transparency')
             expect(prompt).toContain('checksTotal')
             expect(prompt).toContain('Ελληνικά')
-            // The orchestrator merges clarity acordData over extraction's —
-            // the model must be told WHERE to put fine-print findings.
-            expect(prompt).toContain('finePrintClauses, perksAndBenefits, and notableConditions arrays in acordData')
+            // Persistence takes exactly these two arrays from clarity's
+            // acordData (acord-sections.ts, B5) — the model must be told WHERE
+            // to put fine-print findings, and not asked for perksAndBenefits,
+            // which the extraction's copy always replaced.
+            expect(prompt).toContain('finePrintClauses and notableConditions arrays in acordData')
+            expect(prompt).not.toContain('perksAndBenefits')
         }
     })
 })

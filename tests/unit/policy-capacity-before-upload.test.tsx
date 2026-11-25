@@ -88,7 +88,11 @@ describe("the onboarding action refuses before it reads the file (B4)", () => {
     it("asks the limit first and answers with a code", async () => {
         vi.resetModules()
         vi.doUnmock("@/app/onboarding/actions")
-        vi.doMock("@/lib/auth-helpers", () => ({ getAuthenticatedUser: vi.fn(async () => ({ dbUser: { id: "u1", preferredLanguage: "el" } })) }))
+        vi.doMock("@/lib/auth-helpers", () => ({
+            getAuthenticatedUser: vi.fn(async () => ({ dbUser: { id: "u1", preferredLanguage: "el" } })),
+            // B11: the upload action answers an ended session instead of redirecting.
+            getAuthenticatedUserOrNull: vi.fn(async () => ({ dbUser: { id: "u1", preferredLanguage: "el" } })),
+        }))
         vi.doMock("@/lib/db", () => ({ db: {} }))
         vi.doMock("@/lib/services/policy.service", () => ({ PolicyService: vi.fn() }))
         vi.doMock("@/lib/ingestion/ingest-policy-document", () => ({ DocumentGateError: class extends Error {} }))

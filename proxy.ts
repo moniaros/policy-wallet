@@ -505,7 +505,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+    // Static media, fonts and the Sentry browser tunnel never reach the proxy:
+    // each request it runs costs an invocation and, with a session cookie, a
+    // Supabase Auth round trip, and none of these is a page whose access depends
+    // on who is asking (platform-costs audit 2026-11-25, B9). Pages and API
+    // routes are matched exactly as before.
     matcher: [
-        "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|manifest.json|monitoring|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|mp4|webm|woff2?|ttf|otf)$).*)",
     ],
 }

@@ -97,6 +97,13 @@ beforeEach(() => {
     } as any)
 })
 
+describe('createPolicy with no session (journeys audit B11)', () => {
+    it('returns SESSION_EXPIRED instead of throwing a message production would redact', async () => {
+        vi.mocked(getAuthenticatedUserOrNull).mockResolvedValue(null as any)
+        expect(await createPolicy(validFormData())).toEqual({ error: "SESSION_EXPIRED" })
+    })
+})
+
 describe('createPolicy at the policy cap', () => {
     it('returns the structured POLICY_LIMIT_REACHED code instead of throwing', async () => {
         canUserAddPolicy.mockResolvedValue({ allowed: false })

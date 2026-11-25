@@ -11,6 +11,7 @@
 
 import { generateObject } from "ai"
 import { withTimeoutAndRetry, parseUsage } from "@/lib/services/ai/shared-utils"
+import { geminiThinkingOptions } from "@/lib/services/ai/thinking-level"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { z } from "zod"
 import { env } from "@/lib/env"
@@ -170,6 +171,8 @@ Preserve insurance terminology accurately (e.g., ασφαλιστήριο = poli
 Return exactly the same number of translations in the same order.
 Keep translations concise — do not add explanations.`,
         prompt: `Translate these ${texts.length} Greek insurance texts to English:\n\n${texts.map((t, i) => `[${i}] ${t}`).join("\n")}`,
+        // Unset by default: no thinking config is sent (thinking-level.ts, B4).
+        ...geminiThinkingOptions("translation"),
         }),
         'Gemini batch translation'
     )

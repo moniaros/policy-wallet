@@ -31,6 +31,9 @@ function VerifyEmailContent() {
     // An advisor-created row being claimed: the address is now verified and
     // the account is completed by choosing a password (journeys audit A1).
     const [setPasswordPath, setSetPasswordPath] = useState<string | null>(null)
+    // A claimed account whose address was never proven: confirmed only from a
+    // session that is that account (review of #422, M-3).
+    const [signInPath, setSignInPath] = useState<string | null>(null)
 
     useEffect(() => {
         if (!token || !email) {
@@ -48,6 +51,7 @@ function VerifyEmailContent() {
             .then((result) => {
                 if (result.success) {
                     if ("setPasswordPath" in result && result.setPasswordPath) setSetPasswordPath(result.setPasswordPath)
+                    if ("needsSession" in result && result.needsSession && "signInPath" in result) setSignInPath(result.signInPath)
                     setStatus("success")
                     trackLandingEvent("email_verified", {
                         source: "verify_email_page",
@@ -77,7 +81,22 @@ function VerifyEmailContent() {
                     </div>
                 )}
 
-                {status === "success" && setPasswordPath && (
+                {status === "success" && signInPath && (
+                    <div className="py-g-2" data-verify-needs-session>
+                        <h1 className="text-g-display-md font-bold text-fg-primary">{dict.auth.claim.confirmBySessionTitle}</h1>
+                        <p className="mt-g-3 text-g-body text-fg-secondary">{dict.auth.claim.confirmBySessionBody}</p>
+                        <Link href={signInPath} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                            {dict.auth.claim.confirmBySessionSignIn}
+                        </Link>
+                        {setPasswordPath ? (
+                            <Link href={setPasswordPath} className={`mt-g-4 ${AUTH_LINK_CLASS}`}>
+                                {dict.auth.claim.confirmBySessionSetPassword}
+                            </Link>
+                        ) : null}
+                    </div>
+                )}
+
+                {status === "success" && !signInPath && setPasswordPath && (
                     <div className="py-g-2" data-claim-set-password>
                         <div className="mx-auto mb-g-6 flex size-20 items-center justify-center rounded-g-pill bg-state-covered-fill">
                             <Check aria-hidden className="size-10 text-state-covered" strokeWidth={2.5} />
@@ -90,7 +109,7 @@ function VerifyEmailContent() {
                     </div>
                 )}
 
-                {status === "success" && !setPasswordPath && (
+                {status === "success" && !signInPath && !setPasswordPath && (
                     <div className="py-g-2">
                         <div className="mx-auto mb-g-6 flex size-20 items-center justify-center rounded-g-pill bg-state-covered-fill">
                             <Check aria-hidden className="size-10 text-state-covered" strokeWidth={2.5} />

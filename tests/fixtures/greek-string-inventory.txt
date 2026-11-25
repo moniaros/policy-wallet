@@ -19,9 +19,9 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4404
-# inline entries: 5099 across 247 files
-# ternary entries: 286 across 45 files
+# bundle entries: 4420
+# inline entries: 5095 across 247 files
+# ternary entries: 292 across 46 files
 # call entries: 1086 across 82 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -591,6 +591,8 @@ bundle	analysis.steps.persistence_and_finalize	"Αποθήκευση αποτε�
 bundle	analysis.steps.plain_language_translation	"Δημιουργία απλής σύνοψης"
 bundle	analysis.steps.savings_detection	"Εντοπισμός ευκαιριών εξοικονόμησης"
 bundle	analysis.title	"ΑΝΑΛΥΣΗ ΑΣΦΑΛΙΣΤΙΚΩΝ ΚΕΝΩΝ"
+bundle	analysis.translationDeferred	"Εμφανίζεται στα ελληνικά"
+bundle	analysis.translationDeferredHint	"Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά."
 bundle	analysis.translationIncomplete	"Η μετάφραση δεν ολοκληρώθηκε"
 bundle	analysis.translationIncompleteHint	"Κάποιο κείμενο δεν μεταφράστηκε — τα αποτελέσματα ενδέχεται να εμφανίζονται στην πρωτότυπη γλώσσα."
 bundle	analysis.unassessedHint	"Δεν έχουν οριστεί ακόμη έλεγχοι για αυτόν τον τύπο ασφαλιστηρίου, οπότε τίποτα δεν ελέγχθηκε. Δεν πρόκειται για αποτέλεσμα ελέγχου."
@@ -686,6 +688,10 @@ bundle	auth.checkEmailCorrect	"Βεβαιωθείτε ότι η διεύθυνσ
 bundle	auth.checkInbox	"Ελέγξτε τα εισερχόμενά σας"
 bundle	auth.checkSpam	"Ελέγξτε τον φάκελο spam ή ανεπιθύμητης αλληλογραφίας"
 bundle	auth.claim.accountReady	"Ο λογαριασμός σας είναι έτοιμος. Συνδεθείτε με τον νέο κωδικό."
+bundle	auth.claim.confirmBySessionBody	"Η διεύθυνση επιβεβαιώνεται από τον λογαριασμό που τη χρησιμοποιεί. Συνδεθείτε και θα επιστρέψετε εδώ."
+bundle	auth.claim.confirmBySessionSetPassword	"Δεν θυμάστε τον κωδικό; Ορίστε νέο"
+bundle	auth.claim.confirmBySessionSignIn	"Σύνδεση"
+bundle	auth.claim.confirmBySessionTitle	"Συνδεθείτε για να ολοκληρωθεί η επιβεβαίωση"
 bundle	auth.claim.emailBody	"Ζητήθηκε λογαριασμός PolicyWallet με αυτή τη διεύθυνση email. Πατήστε τον σύνδεσμο για να επιβεβαιώσετε ότι η διεύθυνση είναι δική σας και να ορίσετε κωδικό."
 bundle	auth.claim.emailCta	"Επιβεβαίωση email"
 bundle	auth.claim.emailHeading	"Ολοκληρώστε τη δημιουργία του λογαριασμού σας"
@@ -733,6 +739,7 @@ bundle	auth.sendMagicLink	"Αποστολή συνδέσμου σύνδεσης"
 bundle	auth.signIn	"Σύνδεση"
 bundle	auth.signInPage.accountNotVerified	"Ο λογαριασμός δεν έχει επιβεβαιωθεί."
 bundle	auth.signInPage.backHome	"Αρχική"
+bundle	auth.signInPage.claimLinkSent	"Σας στείλαμε σύνδεσμο για να ολοκληρώσετε τον λογαριασμό σας. Ανοίξτε τον για να ορίσετε κωδικό."
 bundle	auth.signInPage.closeLabel	"Κλείσιμο"
 bundle	auth.signInPage.confirmPassword	"Επιβεβαίωση"
 bundle	auth.signInPage.createAccount	"Δημιουργία λογαριασμού"
@@ -1563,6 +1570,10 @@ bundle	dashboard.home.severityHigh	"υψηλά"
 bundle	dashboard.home.severityLow	"χαμηλά"
 bundle	dashboard.home.severityMedium	"μέτρια"
 bundle	dashboard.home.severityNote	"Οι προτεραιότητες βασίζονται στο προφίλ σας και στα κενά που εντοπίστηκαν — δεν αποτελούν οριστική αξιολόγηση κινδύνου."
+bundle	dashboard.home.sharedWithYouCountMany	"{count} ασφαλιστήρια"
+bundle	dashboard.home.sharedWithYouCountOne	"1 ασφαλιστήριο"
+bundle	dashboard.home.sharedWithYouLead	"Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας."
+bundle	dashboard.home.sharedWithYouTitle	"Μοιρασμένα μαζί σας"
 bundle	dashboard.home.subtitle	"Όλη η εικόνα σε ένα μέρος. Περισσότερη σιγουριά για το σήμερα και το αύριο."
 bundle	dashboard.home.title	"Η ασφαλιστική σας εικόνα"
 bundle	dashboard.home.totalAnnualPremium	"Συνολικό ετήσιο ασφάλιστρο"
@@ -1855,6 +1866,7 @@ bundle	invite.uploadDesc	"Ανεβάζετε ασφαλιστήρια στο π�
 bundle	invite.uploadOnly	"Μόνο μεταφόρτωση"
 bundle	nav.account	"Λογαριασμός"
 bundle	nav.activity	"Δραστηριότητα"
+bundle	nav.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	nav.admin	"Διαχείριση"
 bundle	nav.advisorBook	"Το χαρτοφυλάκιό σας"
 bundle	nav.agentShort	"Σύμβουλος"
@@ -2215,6 +2227,8 @@ bundle	onboarding.protectionProfile.upload.later	"Δεν το έχω πρόχε�
 bundle	onboarding.protectionProfile.upload.laterNote	"Θα σας το θυμίσουμε. Η εικόνα σας σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.limitsNeedFullAnalysis	"Θα δούμε ποιες καλύψεις υπάρχουν· η ανάγνωση των ορίων είναι μέρος της πλήρους ανάλυσης."
 bundle	onboarding.protectionProfile.upload.seePicture	"Δείτε την εικόνα σας"
+bundle	onboarding.protectionProfile.upload.sessionExpired	"Η σύνδεση έληξε — συνδεθείτε ξανά"
+bundle	onboarding.protectionProfile.upload.signIn	"Σύνδεση"
 bundle	onboarding.protectionProfile.upload.startingFrom	"Ξεκινάμε από"
 bundle	onboarding.protectionProfile.upload.status.completed	"Το διαβάσαμε. Η εικόνα σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.status.failed	"Δεν καταφέραμε να το διαβάσουμε. Μπορείτε να δοκιμάσετε ξανά από το πορτοφόλι σας."
@@ -3651,6 +3665,8 @@ bundle	wallet.errors.questionFailed	"Η επεξεργασία της ερώτη
 bundle	wallet.errors.questionTooLong	"Η ερώτηση είναι πολύ μεγάλη. Συντομεύστε την και δοκιμάστε ξανά."
 bundle	wallet.errors.rateLimited	"Στέλνετε ερωτήσεις πολύ γρήγορα. Περιμένετε λίγο και δοκιμάστε ξανά."
 bundle	wallet.errors.revokeFailed	"Η ανάκληση πρόσβασης απέτυχε."
+bundle	wallet.errors.sessionExpired	"Η σύνδεσή σας έληξε. Συνδεθείτε ξανά για να συνεχίσετε — το αρχείο θα χρειαστεί να το επιλέξετε ξανά."
+bundle	wallet.errors.sessionExpiredCta	"Σύνδεση"
 bundle	wallet.errors.shareFailed	"Η κοινοποίηση ασφαλιστηρίου απέτυχε."
 bundle	wallet.errors.tokenLimit	"Έχετε φτάσει το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα."
 bundle	wallet.errors.unauthorized	"Δεν έχετε εξουσιοδότηση για αυτή την ενέργεια."
@@ -9374,14 +9390,10 @@ inline	lib/services/timeline/service.ts	""
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(c.notes.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(c.pillarName.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(clarity.plainLanguageSummary.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(f.clause.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(f.impact.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.evidence.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.explanation.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.recommendation.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.suggestion.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(h.description.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(h.name.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(p.action.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(p.reason.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(s.action.el)
@@ -9539,6 +9551,12 @@ ternary	app/(protected)/wallet/actions.ts	` του ασφαλιστηρίου ${
 ternary	app/(protected)/wallet/actions.ts	`Εύρημα: ${gap.definition.title}.`
 ternary	app/(protected)/wallet/actions.ts	`Λήξη: ${formatDate(lifecycle.endDate, "el")}.`
 ternary	app/(protected)/wallet/actions.ts	`Φτάσατε το μηνιαίο όριο αναλύσεων (${manualGate.used}/${manualGate.limit}). Αναβαθμίστε το πλάνο σας.`
+ternary	app/api/auth/reset-password/route.ts	"Αν δεν ζητήσατε επαναφορά, αγνοήστε αυτό το email."
+ternary	app/api/auth/reset-password/route.ts	"Επαναφορά κωδικού PolicyWallet"
+ternary	app/api/auth/reset-password/route.ts	"Κωδικός επαναφοράς κωδικού - PolicyWallet"
+ternary	app/api/auth/reset-password/route.ts	"Ο κωδικός ισχύει για 10 λεπτά."
+ternary	app/api/auth/reset-password/route.ts	"Χρησιμοποιήστε τον παρακάτω κωδικό OTP για να ορίσετε νέο κωδικό:"
+ternary	app/api/auth/reset-password/route.ts	`Κωδικός OTP επαναφοράς PolicyWallet: ${otp}. Ισχύει για 10 λεπτά.`
 ternary	app/api/v1/feedback/route.ts	"Βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	"Δεν βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	` και το σχόλιό σας: ${comment}`

@@ -96,10 +96,12 @@ const callers = files.filter((file) => listUsersCalls(readFileSync(join(ROOT, fi
 describe("Supabase listUsers is always paginated", () => {
     it("enumerates the real universe — an empty scan is a broken guard", () => {
         expect(files.length).toBeGreaterThan(500)
-        // The helper and the two hand-paginated callers that are allowed to exist.
+        // The helper and the one hand-paginated caller that is allowed to exist.
+        // (The emailed-code reset route paged by hand too until it moved onto
+        // the shared helper through lib/auth/password-reset.ts.)
         expect(callers).toContain(HELPER)
         expect(callers).toContain("lib/services/gdpr-erasure.service.ts")
-        expect(callers).toContain("app/api/auth/reset-password/route.ts")
+        expect(callers).not.toContain("app/api/auth/reset-password/route.ts")
     })
 
     it("no file outside lib/supabase/admin.ts reads a single page", () => {

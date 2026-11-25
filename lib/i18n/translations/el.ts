@@ -263,6 +263,8 @@ export const el = {
         skipToContent: 'Μετάβαση στο περιεχόμενο',
         primaryNavigation: 'Κύρια πλοήγηση',
         bottomNavigation: 'Γρήγορη πλοήγηση',
+        // B15: the phone bar's add action — its accessible name (the control is a «+»).
+        addPolicy: 'Προσθήκη ασφαλιστηρίου',
         recommendations: 'Ενέργειες',
         reminders: 'Υπενθυμίσεις',
         profile: 'Προφίλ',
@@ -291,6 +293,7 @@ export const el = {
             otpSentIfExists: 'Αν το email υπάρχει, θα λάβετε κωδικό OTP.',
             otpInvalid: 'Ο κωδικός OTP δεν είναι έγκυρος.',
             otpExpired: 'Ο κωδικός OTP έληξε. Ζητήστε νέο κωδικό.',
+            claimLinkSent: 'Σας στείλαμε σύνδεσμο για να ολοκληρώσετε τον λογαριασμό σας. Ανοίξτε τον για να ορίσετε κωδικό.',
             resetUnavailable: 'Η υπηρεσία επαναφοράς δεν είναι διαθέσιμη.',
             verificationEmailSent: 'Στάλθηκε email επιβεβαίωσης.',
             otpRequestFailed: 'Σφάλμα αποστολής OTP.',
@@ -401,6 +404,10 @@ export const el = {
             sessionLinkSentBody: 'Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να ορίσετε κωδικό και να ολοκληρώσετε τον λογαριασμό.',
             sessionSignInLink: 'Σύνδεση με άλλον λογαριασμό',
             sessionFailed: 'Δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
+            confirmBySessionTitle: 'Συνδεθείτε για να ολοκληρωθεί η επιβεβαίωση',
+            confirmBySessionBody: 'Η διεύθυνση επιβεβαιώνεται από τον λογαριασμό που τη χρησιμοποιεί. Συνδεθείτε και θα επιστρέψετε εδώ.',
+            confirmBySessionSignIn: 'Σύνδεση',
+            confirmBySessionSetPassword: 'Δεν θυμάστε τον κωδικό; Ορίστε νέο',
         },
         signupErrors: {
             accountExists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε για να συνεχίσετε.',
@@ -1492,6 +1499,8 @@ export const el = {
         },
         errors: {
             unauthorized: 'Δεν έχετε εξουσιοδότηση για αυτή την ενέργεια.',
+            sessionExpired: 'Η σύνδεσή σας έληξε. Συνδεθείτε ξανά για να συνεχίσετε — το αρχείο θα χρειαστεί να το επιλέξετε ξανά.',
+            sessionExpiredCta: 'Σύνδεση',
             policyNotFound: 'Το ασφαλιστήριο δεν βρέθηκε.',
             noActiveAgent: 'Δεν βρέθηκε ενεργός σύμβουλος.',
             limitReached: 'Έχετε φτάσει το όριο χρήσης για αυτή την ενέργεια.',
@@ -2700,6 +2709,8 @@ export const el = {
         gapCheckIncompleteHint: 'Το βήμα εντοπισμού κενών απέτυχε κατά την ανάλυση. Επαναλάβετε τα ελλείποντα τμήματα για έλεγχο κάλυψης.',
         translationIncomplete: 'Η μετάφραση δεν ολοκληρώθηκε',
         translationIncompleteHint: 'Κάποιο κείμενο δεν μεταφράστηκε — τα αποτελέσματα ενδέχεται να εμφανίζονται στην πρωτότυπη γλώσσα.',
+        translationDeferred: 'Εμφανίζεται στα ελληνικά',
+        translationDeferredHint: 'Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά.',
         gapDetected: 'Εντοπίστηκε ασφαλιστικό κενό',
         recommendation: 'Πρόταση κάλυψης',
         analysisComplete: 'Η ανάλυση ολοκληρώθηκε. Βρέθηκαν ',
@@ -2948,6 +2959,12 @@ export const el = {
             heroEmptyTitle: 'Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας',
             heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε και θα σας εξηγήσουμε απλά τι αναφέρει.',
             heroEmptyCta: 'Προσθέστε το πρώτο σας ασφαλιστήριο',
+            // B9: what family wallets share with this person. The lead states
+            // the page's own scope — the figures around it are their own rows.
+            sharedWithYouTitle: 'Μοιρασμένα μαζί σας',
+            sharedWithYouLead: 'Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.',
+            sharedWithYouCountOne: '1 ασφαλιστήριο',
+            sharedWithYouCountMany: '{count} ασφαλιστήρια',
             // Regulated not-advice wording (IDD, Ν. 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
             // protection score that also used it was removed in Aug 2026.
@@ -5197,6 +5214,10 @@ export const el = {
                 gateConfirm: 'Επιβεβαίωση και συνέχεια',
                 gateAnother: 'Ανεβάστε άλλο έγγραφο',
                 uploadFailed: 'Δεν ανέβηκε το αρχείο. Δοκιμάστε ξανά.',
+                // B11: the session ended mid-upload. Said as that, with a
+                // way back here — never the generic «failed», never a redirect.
+                sessionExpired: 'Η σύνδεση έληξε — συνδεθείτε ξανά',
+                signIn: 'Σύνδεση',
                 seePicture: 'Δείτε την εικόνα σας',
             },
             advisor: {

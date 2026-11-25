@@ -1,0 +1,23 @@
+"use server"
+
+// PROBE for tests/unit/server-actions-never-run-analysis-inline.test.ts.
+//
+// The onboarding shape before journeys audit B13: a server action that runs
+// the whole AI pipeline inside its own request, on a route with no explicit
+// time budget. A platform cut leaves the run `running` with a dead executor.
+// Not compiled — the guard reads it as text and must flag BOTH calls: the
+// create-and-execute, and a bare executeRun outside any after() callback.
+// Copied into app/ as a *-actions.ts file, the guard turns red.
+
+import { PolicyAnalysisOrchestratorService } from "@/lib/services/analysis/policy-analysis-orchestrator.service"
+
+export async function analyseFirstPolicy(policyId: string, userId: string) {
+    const orchestrator = new PolicyAnalysisOrchestratorService()
+    const result = await orchestrator.createAndExecuteRun(policyId, userId, "el")
+    return { status: result?.status ?? "failed" }
+}
+
+export async function resumeRun(runId: string) {
+    const orchestrator = new PolicyAnalysisOrchestratorService()
+    await orchestrator.executeRun(runId, "el")
+}

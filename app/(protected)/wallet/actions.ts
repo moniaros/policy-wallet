@@ -91,7 +91,11 @@ export async function createPolicy(formData: FormData) {
     // The session's row through the one resolver, which refuses a row nobody
     // has claimed (security review 2026-11-25, C1).
     const auth = await getAuthenticatedUserOrNull()
-    if (!auth) throw new Error("Unauthorized")
+    // A structured code, not a throw: production redacts a thrown server-action
+    // message to a digest, so the client could only say «η προσθήκη απέτυχε»
+    // and a retry failed the same way (journeys audit B11). The session ended —
+    // the person signs in again and comes back to the same page.
+    if (!auth) return { error: "SESSION_EXPIRED" as const }
     const dbUser = auth.dbUser
 
     const userId = dbUser.id

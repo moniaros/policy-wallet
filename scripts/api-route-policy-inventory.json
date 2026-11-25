@@ -741,25 +741,6 @@
       }
     },
     {
-      "route": "v1/collaboration/events/route.ts",
-      "methods": [
-        "GET"
-      ],
-      "policy": {
-        "auth": {
-          "mode": "user"
-        },
-        "rateLimit": {
-          "required": false,
-          "profile": "none"
-        },
-        "validation": {
-          "required": false,
-          "profile": "optional"
-        }
-      }
-    },
-    {
       "route": "v1/collaboration/proposals/[id]/route.ts",
       "methods": [
         "GET",

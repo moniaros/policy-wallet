@@ -81,15 +81,26 @@ export function resolveProtectionOnboardingState(
 
 /**
  * The dashboard's one-time redirect. True only for a policyholder who has
- * nothing yet — no completed profile, no skip on record, no policy, and no
- * legacy onboarding completion (accounts from before the protection profile
- * are never bounced into it).
+ * nothing yet — no completed profile, no skip on record, no policy they can
+ * see, and no legacy onboarding completion (accounts from before the
+ * protection profile are never bounced into it).
+ *
+ * "A policy they can see" is BOTH counts, and the type makes the caller state
+ * both. With only the owned count, a family member who holds nothing of their
+ * own — but sees the family's policies in /wallet — was sent here as a
+ * newcomer with nothing, then shown an empty home (journeys audit
+ * 2026-11-25, B9). `sharedPolicyCount` comes from
+ * lib/wallet/family-visibility.ts, the set /wallet lists.
  */
 export function shouldEnterProtectionOnboarding(input: {
     completedAt: Date | null
     skippedAt: Date | null
-    policyCount: number
+    /** The person's own policies (status ≠ deleted). */
+    ownedPolicyCount: number
+    /** Policies other wallets share with them (countFamilySharedPolicies). */
+    sharedPolicyCount: number
     legacyCompleted: boolean
 }): boolean {
-    return input.policyCount === 0 && !input.completedAt && !input.skippedAt && !input.legacyCompleted
+    const visible = input.ownedPolicyCount + input.sharedPolicyCount
+    return visible === 0 && !input.completedAt && !input.skippedAt && !input.legacyCompleted
 }

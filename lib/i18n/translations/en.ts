@@ -256,6 +256,7 @@ export const en: TranslationKeys = {
         skipToContent: 'Skip to content',
         primaryNavigation: 'Primary navigation',
         bottomNavigation: 'Quick navigation',
+        addPolicy: 'Add a policy',
         recommendations: 'Actions',
         reminders: 'Reminders',
         profile: 'Profile',
@@ -284,6 +285,7 @@ export const en: TranslationKeys = {
             otpSentIfExists: 'If the email exists, you will receive an OTP code.',
             otpInvalid: 'The OTP code is not valid.',
             otpExpired: 'The OTP code has expired. Request a new one.',
+            claimLinkSent: 'We sent you a link to complete your account. Open it to set a password.',
             resetUnavailable: 'The reset service is temporarily unavailable.',
             verificationEmailSent: 'Verification email sent.',
             otpRequestFailed: 'OTP request failed.',
@@ -391,6 +393,10 @@ export const en: TranslationKeys = {
             sessionLinkSentBody: 'We sent a link to {email}. Open it to set a password and complete the account.',
             sessionSignInLink: 'Sign in with another account',
             sessionFailed: 'That did not go through. Please try again.',
+            confirmBySessionTitle: 'Sign in to finish confirming',
+            confirmBySessionBody: 'An address is confirmed from the account that uses it. Sign in and you will come back here.',
+            confirmBySessionSignIn: 'Sign in',
+            confirmBySessionSetPassword: 'Forgot the password? Set a new one',
         },
         signupErrors: {
             accountExists: 'An account with this email already exists. Sign in to continue.',
@@ -1447,6 +1453,8 @@ export const en: TranslationKeys = {
         },
         errors: {
             unauthorized: 'You are not authorized to perform this action.',
+            sessionExpired: 'Your session has ended. Sign in again to continue — you will need to choose the file again.',
+            sessionExpiredCta: 'Sign in',
             policyNotFound: 'Policy not found.',
             noActiveAgent: 'No active advisor found.',
             limitReached: 'You have reached your usage limit for this action.',
@@ -2609,6 +2617,8 @@ export const en: TranslationKeys = {
         gapCheckIncompleteHint: 'The gap detection step failed during analysis. Retry missing parts to check your coverage.',
         translationIncomplete: 'Translation incomplete',
         translationIncompleteHint: 'Some policy text could not be translated — results may appear in the original language.',
+        translationDeferred: 'Shown in Greek',
+        translationDeferredHint: 'This analysis was written in Greek, the language of the owner\'s account. Analyses run while the owner\'s account language is English are also written in English.',
         gapDetected: 'Coverage Gap Detected',
         recommendation: 'Recommendation',
         analysisComplete: 'Analysis complete. Found ',
@@ -2835,6 +2845,10 @@ export const en: TranslationKeys = {
             heroEmptyTitle: 'Let’s see what your policies cover',
             heroEmptyBody: 'Upload your first policy. We will read it and explain in plain language what it says.',
             heroEmptyCta: 'Add your first policy',
+            sharedWithYouTitle: 'Shared with you',
+            sharedWithYouLead: 'Policies from family wallets you belong to. They are in your wallet; the figures on this page cover your own policies only.',
+            sharedWithYouCountOne: '1 policy',
+            sharedWithYouCountMany: '{count} policies',
             // Regulated not-advice wording (IDD, Law 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
             // protection score that also used it was removed in Aug 2026.
@@ -5042,6 +5056,8 @@ export const en: TranslationKeys = {
                 gateConfirm: 'Confirm and continue',
                 gateAnother: 'Upload another document',
                 uploadFailed: 'The file was not uploaded. Try again.',
+                sessionExpired: 'Your session has expired — please sign in again',
+                signIn: 'Sign in',
                 seePicture: 'See your picture',
             },
             advisor: {

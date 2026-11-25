@@ -24,6 +24,7 @@ import { CoverageComposition } from "@/components/gaps/CoverageComposition"
 import type { Composition } from "@/lib/gaps/composition"
 import { RecordStatusLabel } from "@/components/records/RecordStatusLabel"
 import type { RecordStatusResult } from "@/lib/wallet/record-status"
+import { englishDeferredFor, type EnglishTranslation } from "@/lib/wallet/english-translation"
 
 interface Gap {
     id: string
@@ -59,7 +60,15 @@ interface AnalysisCardProps {
         missingSections?: string[]
         lastFailureCode?: string | null
         lastFailureAt?: string | null
+        englishTranslation?: EnglishTranslation
     } | null
+    /**
+     * Whether the latest run translated its prose to English (B6). Callers
+     * that pass `analysisPipeline` need not set it — it is read from there; the
+     * agent customers page passes it alone, without switching on the
+     * degraded-run UI that `analysisPipeline` drives.
+     */
+    englishTranslation?: EnglishTranslation | null
     /**
      * Deduped, Greek-titled report items (owner wallet view). When absent
      * (agent customers page) the legacy card list renders unchanged.
@@ -100,6 +109,7 @@ export function AnalysisCard({
     policyStatus,
     processingError,
     analysisPipeline,
+    englishTranslation = null,
     report,
     tier,
     trialAnalysisAvailable = null,
@@ -219,6 +229,10 @@ export function AnalysisCard({
     }
 
     const translationWarning = missingArtifacts.includes("translation")
+    // B6: the run left the English side as the Greek text because the owner
+    // reads Greek. Only an English viewer needs telling — and must be, or the
+    // Greek prose below reads as a defect.
+    const englishDeferred = englishDeferredFor(language, englishTranslation ?? analysisPipeline?.englishTranslation)
 
     const backgroundInProgress = policyStatus === "analyzing" && !runId && !analyzing
     const analysisInProgress = analyzing || runStatus === "queued" || runStatus === "running" || backgroundInProgress
@@ -837,6 +851,16 @@ export function AnalysisCard({
                         <p className="text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">{t.analysis.translationIncomplete}:</span>{" "}
                             {t.analysis.translationIncompleteHint}
+                        </p>
+                    </div>
+                </div>
+            )}
+            {englishDeferred && !translationWarning && !analysisInProgress && (
+                <div className="px-6 pt-3">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40">
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                            <span className="font-semibold">{t.analysis.translationDeferred}:</span>{" "}
+                            {t.analysis.translationDeferredHint}
                         </p>
                     </div>
                 </div>

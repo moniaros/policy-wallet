@@ -33,6 +33,8 @@ const S = vi.hoisted(() => ({
     intent: null as any,
     calls: { signUp: [] as any[], signIn: [] as any[], createUser: [] as any[], updateUserById: [] as any[], deleteUser: [] as any[], signOut: 0 },
     failNextUserUpdate: false,
+    failNextCreateUser: false,
+    afterTasks: [] as Array<() => unknown>,
     seq: 0,
 }))
 
@@ -84,6 +86,7 @@ vi.mock("@/lib/db", () => {
         update: async ({ where, data, select }: any) => {
             if (prefix === "user" && S.failNextUserUpdate) {
                 S.failNextUserUpdate = false
+    S.failNextCreateUser = false
                 throw new Error("simulated transient database failure")
             }
             const row = rows().find((r) => match(r, where))
@@ -182,6 +185,10 @@ vi.mock("@/lib/supabase/admin", () => ({
             admin: {
                 createUser: async (p: any) => {
                     S.calls.createUser.push(p)
+                    if (S.failNextCreateUser) {
+                        S.failNextCreateUser = false
+                        return { data: { user: null }, error: { code: "unexpected_failure", status: 500 } }
+                    }
                     if (S.authUsers.some((u) => u.email === p.email)) return { data: { user: null }, error: { code: "email_exists", status: 422 } }
                     const u = { id: `sb-${++S.seq}`, email: p.email, password: p.password, email_confirmed_at: new Date().toISOString(), user_metadata: p.user_metadata ?? {} }
                     S.authUsers.push(u)
@@ -261,7 +268,9 @@ vi.mock("next/headers", () => ({
 }))
 vi.mock("next/server", async (importOriginal) => {
     const actual: any = await importOriginal()
-    return { ...actual, after: () => {} }
+    // after() work is collected and run by flushAfter(), so a test can tell what
+    // happened in the response from what happened behind it.
+    return { ...actual, after: (fn: () => unknown) => { S.afterTasks.push(fn) } }
 })
 vi.mock("next/navigation", () => ({
     redirect: (url: string) => {
@@ -298,6 +307,10 @@ function signupForm(fields: Record<string, string>) {
     return f
 }
 
+async function flushAfter() {
+    while (S.afterTasks.length) await S.afterTasks.shift()!()
+}
+
 async function sessionRow() {
     const { getAuthenticatedUser } = await import("@/lib/auth-helpers")
     return (await getAuthenticatedUser()).dbUser
@@ -311,8 +324,12 @@ beforeEach(() => {
     S.calls = { signUp: [], signIn: [], createUser: [], updateUserById: [], deleteUser: [], signOut: 0 }
     S.amr = []
     S.intent = null
+    S.afterTasks.length = 0
 })
 
+
+/** The one answer signup gives for any address with a row (security review M3). */
+const ACCOUNT_EXISTS_ANSWER = { success: false, code: "ACCOUNT_EXISTS" }
 
 const POLICY = { insurerName: "Ethniki", policyNumber: "HL-778899", lineOfBusiness: "health", startDate: "2026-01-01", endDate: "2027-01-01", premiumAmount: 1200 }
 
@@ -342,7 +359,7 @@ describe("C1 — an identity minted outside the app is not the account", () => {
 
         // The real Maria signing up is sent the claim link, not «account exists».
         S.mail.length = 0
-        expect(await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "owner-pw-1" }))).toEqual({ success: true, verificationPending: true })
+        expect(await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "owner-pw-1" }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         // She claims through her inbox: the squatter's identity is deleted (its sessions with it).
         expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "owner-pw-12")).toEqual({ success: true, claimed: true })
         expect(S.calls.deleteUser).toEqual(["sb-direct"])
@@ -373,7 +390,7 @@ describe("C2 — an invite token is not proof of an inbox", () => {
         const token = S.invites.at(-1).token
         S.session = null
         const { registerUser } = await import("@/app/auth/actions")
-        expect(await registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-chosen-pw-1", token }))).toEqual({ success: true, verificationPending: true })
+        expect(await registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-chosen-pw-1", token }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expect(S.calls.signUp).toEqual([])
         expect(S.calls.signIn).toEqual([])
         expect(S.consent.filter((c) => c.userId === "victim-row")).toHaveLength(0)
@@ -505,5 +522,112 @@ describe("H1 — registering an address first does not let you accept its adviso
         expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "maria-pw-12")).toEqual({ success: true })
         expect(S.calls.deleteUser).toEqual([eveIdentity])
         expect(S.users.find((u) => u.id === eveRow.id).emailVerified).toBeInstanceOf(Date)
+    })
+})
+
+describe("the emailed-code reset follows the same rules (app/api/auth/reset-password)", () => {
+    async function postReset(body: Record<string, unknown>) {
+        const { POST } = await import("@/app/api/auth/reset-password/route")
+        const res = await POST(new Request("https://app.test/api/auth/reset-password", {
+            method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+        }))
+        return { status: res.status, body: await res.json() }
+    }
+
+    it("H1: a code from the inbox replaces the squatter's identity and proves the address", async () => {
+        const auth = await import("@/app/auth/actions")
+        await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-pw-1234" }))
+        const eveIdentity = S.authUsers.find((u) => u.email === VICTIM_EMAIL).id
+        S.mail.length = 0
+        expect((await postReset({ action: "request_otp", email: VICTIM_EMAIL, language: "en" })).body.code).toBe("otp_sent")
+        await flushAfter()
+        const mail = S.mail.at(-1)
+        expect(mail.subject).toMatch(/reset code/i) // the reader's language (journeys audit B12)
+        const otp = /(\d{6})/.exec(mail.text)![1]
+        const done = await postReset({ action: "reset_with_otp", email: VICTIM_EMAIL, otp, password: "maria-pw-12", language: "en" })
+        expect(done.body.code).toBe("password_updated")
+        expect(S.calls.deleteUser).toEqual([eveIdentity])
+        expect(S.authUsers.map((u) => u.password)).toEqual(["maria-pw-12"])
+        expect(S.users.find((u) => u.email === VICTIM_EMAIL).emailVerified).toBeInstanceOf(Date)
+    })
+
+    it("C1: an unclaimed row gets the claim link, never a code that would only set a password", async () => {
+        seedVictimPhantom()
+        S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
+        const asked = await postReset({ action: "request_otp", email: VICTIM_EMAIL })
+        expect(asked.body.code).toBe("otp_sent") // the same answer as any address
+        await flushAfter()
+        expect(S.verificationTokens.some((t) => String(t.identifier).startsWith("password_reset_otp:"))).toBe(false)
+        expect(S.mail.at(-1).html).toContain("claim=1")
+        expect(S.calls.updateUserById).toEqual([])
+        expect(S.calls.deleteUser).toEqual([])
+    })
+
+    it("review of #422, M-1: the answer is the same body for an unknown, an unclaimed and a claimed address", async () => {
+        seedVictimPhantom()
+        S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        const bodies = []
+        for (const email of ["nobody@example.gr", VICTIM_EMAIL, "known@example.gr"]) {
+            const res = await postReset({ action: "request_otp", email })
+            bodies.push(JSON.stringify({ status: res.status, body: res.body }))
+        }
+        expect(new Set(bodies).size).toBe(1)
+        // Nothing was sent while answering — the work runs after the response.
+        expect(S.mail).toHaveLength(0)
+        await flushAfter()
+        expect(S.mail.map((m) => m.to).sort()).toEqual(["known@example.gr", VICTIM_EMAIL].sort())
+    })
+
+    it("review of #422, H-2: five wrong guesses per address — across codes and IPs — clear every live code", async () => {
+        S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        S.authUsers.push({ id: "sb-known", email: "known@example.gr", password: "old-pw-1234", email_confirmed_at: new Date().toISOString() })
+        await postReset({ action: "request_otp", email: "known@example.gr" })
+        await flushAfter()
+        const otp = /(\d{6})/.exec(S.mail.at(-1).text)![1]
+        const wrong = otp === "000000" ? "000001" : "000000"
+        for (let i = 0; i < 5; i++) {
+            expect((await postReset({ action: "reset_with_otp", email: "known@example.gr", otp: wrong, password: "guess-pw-1234" })).body.code).toBe("otp_invalid")
+        }
+        // The real code no longer works: the address is locked out of code resets for the window.
+        const late = await postReset({ action: "reset_with_otp", email: "known@example.gr", otp, password: "owner-pw-1234" })
+        expect(late.body.success).toBe(false)
+        expect(S.authUsers.find((u) => u.email === "known@example.gr").password).toBe("old-pw-1234")
+        expect(S.verificationTokens.filter((t) => String(t.identifier) === "password_reset_otp:known@example.gr")).toHaveLength(0)
+    })
+
+    it("review of #422, H-2: only the newest code is live, and codes are salted per address", async () => {
+        S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        for (let i = 0; i < 3; i++) await postReset({ action: "request_otp", email: "known@example.gr" })
+        await flushAfter()
+        const live = S.verificationTokens.filter((t) => String(t.identifier) === "password_reset_otp:known@example.gr")
+        expect(live).toHaveLength(1)
+        // The stored hash is not the bare code's hash (it is keyed to the address).
+        const otp = /(\d{6})/.exec(S.mail.at(-1).text)![1]
+        const { createHash } = await import("node:crypto")
+        expect(live[0].token).not.toBe(createHash("sha256").update(otp).digest("hex"))
+    })
+
+    it("review of #422, M-2: a reset never leaves a claimed account with no identity", async () => {
+        const auth = await import("@/app/auth/actions")
+        await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-pw-1234" }))
+        const row = S.users.find((u) => u.email === VICTIM_EMAIL)
+        const eveIdentity = S.authUsers.find((u) => u.email === VICTIM_EMAIL).id
+
+        // Too long for the auth provider (bcrypt reads 72 bytes): refused before anything is deleted.
+        await auth.resetPasswordForEmail(VICTIM_EMAIL, "el")
+        let token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+        const greek = "α".repeat(40) // 80 bytes
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: greek })).toMatchObject({ success: false })
+        expect(S.calls.deleteUser).toEqual([])
+
+        // The provider refuses the new identity AFTER the old one was deleted:
+        // the row is unclaimed, so no direct signup for the address can own it.
+        S.failNextCreateUser = true
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: false })
+        expect(S.calls.deleteUser).toEqual([eveIdentity])
+        expect(S.users.find((u) => u.id === row.id).termsVersionAccepted ?? null).toBeNull()
+        S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
+        S.sbUser = S.authUsers.at(-1)
+        await expect(sessionRow()).rejects.toThrow(/NEXT_REDIRECT \/auth\/claim/)
     })
 })

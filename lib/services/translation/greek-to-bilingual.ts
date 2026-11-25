@@ -3,8 +3,10 @@
  *
  * Converts Greek-only AI service outputs to the bilingual LocalizedText format
  * expected by the interface types. Initially sets the English field to the Greek
- * text as a placeholder — the orchestrator later replaces with proper translations
- * via the batch translator.
+ * text as a placeholder — the orchestrator replaces it with proper translations
+ * via the batch translator when the policy's owner reads English, and leaves it
+ * otherwise (B6, Nov 2026: `englishTranslation: "deferred"` on the run). Every
+ * English reader therefore always has text — the placeholder is never empty.
  *
  * This approach allows the AI services to return the correct interface types
  * while generating Greek-only output (saving ~25-35% output tokens).
@@ -194,17 +196,11 @@ export function collectClarityTextsForTranslation(
         push(p.reason.el)
     }
 
-    // finePrintWarnings
-    for (const f of clarity.finePrintWarnings || []) {
-        push(f.clause.el)
-        push(f.impact.el)
-    }
-
-    // hiddenPerks
-    for (const h of clarity.hiddenPerks || []) {
-        push(h.name.el)
-        push(h.description.el)
-    }
+    // finePrintWarnings and hiddenPerks are NOT collected: neither is stored —
+    // not in resultJson, not in acordData.analysis.clarity — and nothing reads
+    // them, so translating them bought English nobody could see (B6). The
+    // fine print a reader sees is acordData.finePrintClauses, which carries
+    // its own {en, el}. rebuild() passes both through untouched.
 
     function rebuild(en: string[]): AIPolicyClarityResponse {
         let i = 0
@@ -230,16 +226,6 @@ export function collectClarityTextsForTranslation(
                 ...p,
                 action: { en: en[i++], el: asGreekText(p.action.el) },
                 reason: { en: en[i++], el: asGreekText(p.reason.el) },
-            })),
-            finePrintWarnings: (clarity.finePrintWarnings || []).map((f) => ({
-                ...f,
-                clause: { en: en[i++], el: asGreekText(f.clause.el) },
-                impact: { en: en[i++], el: asGreekText(f.impact.el) },
-            })),
-            hiddenPerks: (clarity.hiddenPerks || []).map((h) => ({
-                ...h,
-                name: { en: en[i++], el: asGreekText(h.name.el) },
-                description: { en: en[i++], el: asGreekText(h.description.el) },
             })),
         }
     }

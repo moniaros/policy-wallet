@@ -1,0 +1,10 @@
+import { gapProseRequest } from "@/lib/gaps/gap-prose-request"
+
+// The filtered list exists, but only AFTER the call — the model still got
+// whatever `proseDefinitions` held first.
+export async function gapStep(service: any, metadata: any, gapDefinitions: any[], decided: any[]) {
+    let proseDefinitions = gapDefinitions
+    const result = await service.analyzeGaps(null, metadata, proseDefinitions, {})
+    proseDefinitions = gapProseRequest(gapDefinitions, decided)
+    return { result, proseDefinitions }
+}
