@@ -95,7 +95,10 @@ export const el = {
         needHelpLink: 'Κέντρο βοήθειας',
         aiAdviceDisclaimer: 'Οι αναλύσεις AI παρέχουν υποστηρικτική πληροφόρηση και δεν αποτελούν επαγγελματική, νομική ή ασφαλιστική συμβουλή. Συζητήστε κάθε σημαντική απόφαση με τον ασφαλιστικό σας σύμβουλο.',
         aiConsentTitle: 'Συγκατάθεση για ανάλυση με AI',
-        aiConsentBody: 'Για να αναλύσουμε τα ασφαλιστήριά σας, το περιεχόμενο των εγγράφων σας — που ενδέχεται να περιλαμβάνει δεδομένα υγείας — αποστέλλεται σε πάροχο τεχνητής νοημοσύνης για επεξεργασία. Η συγκατάθεσή σας καταγράφεται και μπορείτε να την ανακαλέσετε ανά πάσα στιγμή από τις ρυθμίσεις απορρήτου.',
+        // A7: names the provider and where it may process, at the point of
+        // consent (CLAIMS C41; the full list is /subprocessors).
+        aiConsentBody: 'Για να αναλύσουμε τα ασφαλιστήριά σας, το περιεχόμενο των εγγράφων σας — που ενδέχεται να περιλαμβάνει δεδομένα υγείας — αποστέλλεται για επεξεργασία σε πάροχο τεχνητής νοημοσύνης (κυρίως Google), και εκτός ΕΕ (κυρίως ΗΠΑ). Η συγκατάθεσή σας καταγράφεται και μπορείτε να την ανακαλέσετε ανά πάσα στιγμή από τις ρυθμίσεις απορρήτου.',
+        aiConsentProvidersLink: 'Ποιοι πάροχοι και πού επεξεργάζονται τα δεδομένα',
         aiConsentAccept: 'Συναινώ στην επεξεργασία με AI',
         aiConsentCancel: 'Όχι τώρα',
         aiConsentRequired: 'Απαιτείται συγκατάθεση για επεξεργασία με AI πριν από την ανάλυση.',
@@ -1104,9 +1107,14 @@ export const el = {
             cta: 'Προσθήκη ασφαλιστηρίου',
             supportedCategories: 'Υποστηριζόμενες κατηγορίες',
             headline: 'Το πορτοφόλι σας περιμένει το πρώτο ασφαλιστήριο',
-            benefit: 'Ανεβάστε ένα PDF και η AI εξάγει καλύψεις, κενά και ημερομηνίες ανανέωσης.',
+            // A7 (2026-11-25): gaps come from rules, never from the model, and
+            // most plans get no gap check from a PDF — say only what upload does.
+            benefit: 'Ανεβάστε το ασφαλιστήριό σας σε PDF και διαβάζουμε τα στοιχεία και τις ημερομηνίες του.',
             ctaPrimary: 'Προσθήκη πρώτου ασφαλιστηρίου',
-            trust: 'Κρυπτογράφηση AES-256 \u00b7 Διακομιστές στην ΕΕ \u00b7 GDPR',
+            // What is true at the moment of upload (CLAIMS C39, C40): the files
+            // are stored in the EU; the model provider may process outside it,
+            // which the consent modal states.
+            trust: 'Αποθήκευση αρχείων στην ΕΕ \u00b7 Ανάλυση AI μόνο με τη συγκατάθεσή σας',
             previewLabel: 'Παράδειγμα',
             exampleMotor: 'Ασφάλεια αυτοκινήτου',
             exampleMotorMeta: 'Interamerican \u00b7 ανανέωση 15 Ιουν',
