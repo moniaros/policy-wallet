@@ -2609,6 +2609,8 @@ export const en: TranslationKeys = {
         gapCheckIncompleteHint: 'The gap detection step failed during analysis. Retry missing parts to check your coverage.',
         translationIncomplete: 'Translation incomplete',
         translationIncompleteHint: 'Some policy text could not be translated — results may appear in the original language.',
+        translationDeferred: 'Shown in Greek',
+        translationDeferredHint: 'This analysis was written in Greek, the language of the owner\'s account. Analyses run while the owner\'s account language is English are also written in English.',
         gapDetected: 'Coverage Gap Detected',
         recommendation: 'Recommendation',
         analysisComplete: 'Analysis complete. Found ',

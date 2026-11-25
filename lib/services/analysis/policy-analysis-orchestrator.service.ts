@@ -29,6 +29,7 @@ import type {
     PolicyMetadata,
 } from "@/lib/services/ai/ai-service.interface"
 import { batchTranslateToEnglish } from "@/lib/services/translation/batch-translator"
+import { englishTranslationFor, type EnglishTranslation } from "@/lib/wallet/english-translation"
 import {
     collectClarityTextsForTranslation,
     collectGapTextsForTranslation,
@@ -152,6 +153,12 @@ type PipelineRemediationSummary = {
     retryScope?: "full" | "missing_only"
     retrySourceRunId?: string
     translationFailed?: boolean
+    /**
+     * Whether the English side of the prose was translated in this run
+     * (`eager`) or left as the Greek placeholder because the owner reads Greek
+     * (`deferred`, B6). Absent on runs before Nov 2026: they were all eager.
+     */
+    englishTranslation?: EnglishTranslation
 }
 
 type StepExecutionPayload<T> = {
@@ -2215,49 +2222,68 @@ export class PolicyAnalysisOrchestratorService {
         const finalStatus =
             degradedSteps.size > 0 ? "completed_with_warnings" : ("completed" as const)
 
-        // Batch translate Greek-only AI outputs to bilingual (Greek + English)
-        // This replaces the placeholder English text with proper translations
-        try {
-            const clarityCollection = collectClarityTextsForTranslation(clarityResult)
-            const gapCollection = collectGapTextsForTranslation(gapResult.gapResults)
+        // ── English only when someone reads English (B6) ──────────────────
+        //
+        // The prose is written in Greek; its `en` side is a placeholder holding
+        // the same Greek text (greek-to-bilingual.ts) until this pass replaces
+        // it. The pass used to run on every deep run in a Greek-default
+        // product. It now runs when the policy's OWNER reads English — their
+        // stored preferredLanguage, which the language switch persists.
+        // Otherwise the placeholder stays: every English reader falls back to
+        // it, so nothing renders empty, and the analysis card tells an English
+        // viewer the analysis is shown in Greek (`englishTranslation`).
+        const englishTranslation = await this.englishTranslationForOwner(policy.ownerUserId, runId)
 
-            const allGreekTexts = [...clarityCollection.texts, ...gapCollection.texts]
-            if (allGreekTexts.length > 0) {
-                // Meter the billable translation pass against the run's user.
-                const allEnglish = await batchTranslateToEnglish(allGreekTexts, {
-                    userId: run.userId,
-                    policyId: run.policyId,
-                    onDegraded: () => {
-                        translationFailed = true
-                        missingArtifacts.add("translation")
-                    },
-                })
-                const clarityEnglish = allEnglish.slice(0, clarityCollection.texts.length)
-                const gapEnglish = allEnglish.slice(clarityCollection.texts.length)
+        if (englishTranslation === "eager") {
+            // Batch translate Greek-only AI outputs to bilingual (Greek + English)
+            // This replaces the placeholder English text with proper translations
+            try {
+                const clarityCollection = collectClarityTextsForTranslation(clarityResult)
+                const gapCollection = collectGapTextsForTranslation(gapResult.gapResults)
 
-                clarityResult = {
-                    ...clarityCollection.rebuild(clarityEnglish),
-                    acordData: clarityResult.acordData,
-                    usage: clarityResult.usage,
+                const allGreekTexts = [...clarityCollection.texts, ...gapCollection.texts]
+                if (allGreekTexts.length > 0) {
+                    // Meter the billable translation pass against the run's user.
+                    const allEnglish = await batchTranslateToEnglish(allGreekTexts, {
+                        userId: run.userId,
+                        policyId: run.policyId,
+                        onDegraded: () => {
+                            translationFailed = true
+                            missingArtifacts.add("translation")
+                        },
+                    })
+                    const clarityEnglish = allEnglish.slice(0, clarityCollection.texts.length)
+                    const gapEnglish = allEnglish.slice(clarityCollection.texts.length)
+
+                    clarityResult = {
+                        ...clarityCollection.rebuild(clarityEnglish),
+                        acordData: clarityResult.acordData,
+                        usage: clarityResult.usage,
+                    }
+                    gapResult = {
+                        ...gapResult,
+                        gapResults: gapCollection.rebuild(gapEnglish),
+                    }
+
+                    logger("info", "Batch translation completed for analysis results", {
+                        runId,
+                        textsTranslated: allGreekTexts.length,
+                    })
                 }
-                gapResult = {
-                    ...gapResult,
-                    gapResults: gapCollection.rebuild(gapEnglish),
-                }
-
-                logger("info", "Batch translation completed for analysis results", {
+            } catch (translationError) {
+                logger("warn", "Batch translation failed, using Greek as fallback for English fields", {
                     runId,
-                    textsTranslated: allGreekTexts.length,
+                    error: translationError instanceof Error ? translationError.message : String(translationError),
                 })
+                // M9: Track failure so the UI can show a soft warning
+                translationFailed = true
+                missingArtifacts.add("translation")
             }
-        } catch (translationError) {
-            logger("warn", "Batch translation failed, using Greek as fallback for English fields", {
+        } else {
+            logger("info", "English translation deferred — the policy owner reads Greek", {
                 runId,
-                error: translationError instanceof Error ? translationError.message : String(translationError),
+                policyId: policy.id,
             })
-            // M9: Track failure so the UI can show a soft warning
-            translationFailed = true
-            missingArtifacts.add("translation")
         }
 
         // Captured out of the persistence closure below so the run's resultJson can
@@ -2292,6 +2318,7 @@ export class PolicyAnalysisOrchestratorService {
                         lastFailureCode,
                         lastFailureAt,
                         provider: primaryProvider,
+                        englishTranslation,
                     },
                 })
                 return {
@@ -2327,6 +2354,7 @@ export class PolicyAnalysisOrchestratorService {
             retryScope: options?.retrySourceRunId ? "missing_only" : "full",
             retrySourceRunId: options?.retrySourceRunId,
             translationFailed: translationFailed || undefined,
+            englishTranslation,
         }
 
         const resultJson = {
@@ -3435,6 +3463,29 @@ export class PolicyAnalysisOrchestratorService {
         return { gapResults }
     }
 
+    /**
+     * Does the policy's owner read English? Their stored preferredLanguage —
+     * the language switch persists it (app/api/user/language) — decided by
+     * lib/wallet/english-translation.ts. If it cannot be read, translate as
+     * every run did before B6: a lookup failure must not cost a reader their
+     * English.
+     */
+    private async englishTranslationForOwner(ownerUserId: string, runId: string): Promise<EnglishTranslation> {
+        try {
+            const owner = await db.user.findUnique({
+                where: { id: ownerUserId },
+                select: { preferredLanguage: true },
+            })
+            return englishTranslationFor(owner?.preferredLanguage)
+        } catch (error) {
+            logger("warn", "Owner language unreadable — translating to English as before", {
+                runId,
+                error: error instanceof Error ? error.message : String(error),
+            })
+            return "eager"
+        }
+    }
+
     private async persistAnalysisArtifacts(params: {
         runId: string
         language: "en" | "el"
@@ -3450,6 +3501,7 @@ export class PolicyAnalysisOrchestratorService {
             lastFailureCode: string | null
             lastFailureAt: string | null
             provider: AIServiceType
+            englishTranslation: EnglishTranslation
         }
     }) {
         const {
@@ -3531,6 +3583,9 @@ export class PolicyAnalysisOrchestratorService {
                     lastFailureCode: pipeline.lastFailureCode,
                     lastFailureAt: pipeline.lastFailureAt,
                     completedAt: new Date().toISOString(),
+                    // Read by the analysis card: an English viewer of a
+                    // deferred run is told it is shown in Greek (B6).
+                    englishTranslation: pipeline.englishTranslation,
                 },
             },
         }

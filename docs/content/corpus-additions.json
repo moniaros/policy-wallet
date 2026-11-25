@@ -284,5 +284,7 @@
   "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
   "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
   "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε",
-  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο"
+  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο",
+  "bundle:analysis.translationDeferred::Εμφανίζεται στα ελληνικά",
+  "bundle:analysis.translationDeferredHint::Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά."
 ]

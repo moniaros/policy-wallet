@@ -342,6 +342,8 @@ export default async function AgentPolicyDetailPage({ params }: { params: Promis
                         // Evidence ladder: only an advisor with write access may
                         // confirm an AI-probable gap (probable → confirmed).
                         canConfirmGaps={isAgentRole(dbUser.roles) && access.canWrite}
+                        // B6: an English-reading advisor is told when the run kept the owner's Greek.
+                        englishTranslation={(policy.acordData as any)?.analysis?.pipeline?.englishTranslation ?? null}
                     />
                     </section>
 
