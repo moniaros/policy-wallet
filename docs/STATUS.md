@@ -6,12 +6,12 @@
 ## Done
 - **Policyholder journeys and platform costs reviewed** ([journeys](audits/policyholder-journeys-2026-11-25.md), [costs](audits/platform-costs-2026-11-25.md)) and fixed in #421. Launch-gating, now fixed: account takeover of an agent-created account by signing up first (A1); questionnaire link, signed-in password reset and passkey loop (A8–A10); password reset past the first 50 accounts (A11); an agent writing into a wallet nobody accepted (A12); the paywalled «Ανάλυση κάλυψης» and «not yet» forever (A4, A5); all-clear over an empty wallet (A6); the empty state's AI and «EU servers» claims (A7); «0,00 €» for an unread premium (A17); export without extracted data or documents (A14); win-back mail after a deletion request (A15); Brevo without consent (A16); stale-language uploads (A20); orphaned PDFs on delete (A13); upgrade doors that cannot take money or do not unlock (A2, A3).
 - **AI spend is bounded.** Every extraction sits under a reservation and a durable cap (free/Plus basic extraction, deep extraction count, bulk quick parse, agent scans tied to the plan), a spend breaker, capped pipeline output, failed responses metered, failures not re-bought. Score refresh only for wallets in use; session replays off by default.
-- **Upload-first onboarding**, formal register throughout onboarding, no «Καλώς ήρθατε, walk-17955» greeting, a signed-in 404, one name for the actions page («Ενέργειες»).
+- **Upload-first onboarding**, formal register throughout onboarding, the auth pages and the welcome email (the register guard now also catches singular verb forms), no «Καλώς ήρθατε, walk-17955» greeting, a signed-in 404, one name for the actions page («Ενέργειες»).
 - AI-processing consent version bumped to `2026-11`: the consent text now names the provider and the transfer outside the EU. The gate checks only that a version exists, so no one is re-prompted.
 - Earlier: PW-ASSET-01 Stage 1 (#419), founder skills (#413), `scripts/local-stack.sh`.
 
 ## In progress
-- Nothing building. Follow-ups queued from the audits (not launch-gating): register guard widened to auth pages and emails («Θα δεις», «Ολοκλήρωσε», «Καλώς ήρθες» remain there), empty-home focus, AttentionList caption basis, recommendation notification types, B9/B11/B12, proxy matcher and the Sentry tunnel, a dead SSE route.
+- Nothing building. Follow-ups queued from the audits (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, B9/B11/B12, proxy matcher and the Sentry tunnel, a dead SSE route.
 
 ## Blocked
 - **Both Supabase projects** (production `cquudefwfwrmvpftuhyl`, dev `lzqvtvjggylcujenlelh`): restore is withheld from agents; owner action in the dashboard. Blocks every deploy, the H-012 profile, PW-ASSET-01 Stage 2, and CI's `verify:gap-catalogue`.
