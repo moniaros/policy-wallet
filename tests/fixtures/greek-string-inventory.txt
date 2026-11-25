@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4315
+# bundle entries: 4325
 # inline entries: 5101 across 246 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -513,6 +513,7 @@ bundle	analysis.analyzing	"Ανάλυση..."
 bundle	analysis.errors.agentUpgradeRequired	"Η επανάληψη ανάλυσης απαιτεί πληρωμένο πλάνο συμβούλου"
 bundle	analysis.errors.agentUpgradeRequiredHint	"Η χειροκίνητη επανάληψη της ανάλυσης AI είναι διαθέσιμη στα πλάνα Starter, Pro και Agency. Η αυτόματη ανάλυση κατά τη μεταφόρτωση συνεχίζει να λειτουργεί κανονικά."
 bundle	analysis.errors.auth	"Απέτυχε η ταυτοποίηση προς τον πάροχο AI. Δοκιμάστε σύντομα."
+bundle	analysis.errors.dailyLimit	"Η ανάλυση δεν ξεκίνησε: φτάσατε το ημερήσιο όριο αυτόματης ανάγνωσης. Δοκιμάστε ξανά αύριο."
 bundle	analysis.errors.document	"Το έγγραφο ασφαλιστηρίου δεν μπόρεσε να αναλυθεί. Ανεβάστε το ξανά."
 bundle	analysis.errors.extractionEmpty	"Το έγγραφο διαβάστηκε, αλλά δεν περιέχει στοιχεία ασφαλιστηρίου — ούτε ασφαλιστική εταιρεία, ούτε αριθμό, ούτε περίοδο κάλυψης. Ελέγξτε αν ανεβάσατε το σωστό αρχείο."
 bundle	analysis.errors.generic	"Η ανάλυση απέτυχε. Δοκιμάστε ξανά."
@@ -622,6 +623,7 @@ bundle	apiErrors.policyPerCustomerLimit	"Φτάσατε το όριο ασφαλ
 bundle	apiErrors.profileUpdateFailed	"Η ενημέρωση του προφίλ απέτυχε. Δοκιμάστε ξανά."
 bundle	apiErrors.rateLimited	"Πολλές ενέργειες σε λίγο χρόνο. Περιμένετε λίγο και δοκιμάστε ξανά."
 bundle	apiErrors.relationshipTerminated	"Η σχέση με αυτόν τον πελάτη έχει τερματιστεί. Μόνο ο πελάτης μπορεί να την επανασυνδέσει."
+bundle	apiErrors.scanDailyLimit	"Φτάσατε το ημερήσιο όριο σαρώσεων του πλάνου σας. Δοκιμάστε ξανά αύριο ή συμπληρώστε τα στοιχεία χειροκίνητα."
 bundle	apiErrors.scanFailed	"Η σάρωση του εγγράφου απέτυχε. Δοκιμάστε ξανά ή συμπληρώστε τα στοιχεία χειροκίνητα."
 bundle	apiErrors.scanRateLimited	"Πολλές σαρώσεις σε λίγο χρόνο. Περιμένετε λίγο και δοκιμάστε ξανά."
 bundle	apiErrors.unauthorized	"Πρέπει να συνδεθείτε ξανά για να συνεχίσετε."
@@ -3316,6 +3318,9 @@ bundle	wallet.batchUpload.failures.DUPLICATE_DOCUMENT.title	"Το έγγραφο
 bundle	wallet.batchUpload.failures.DUPLICATE_POLICY.action	"Δεν χρειάζεται να το ανεβάσετε ξανά."
 bundle	wallet.batchUpload.failures.DUPLICATE_POLICY.detail	"Το ασφαλιστήριο έχει ήδη προστεθεί στο πορτοφόλι."
 bundle	wallet.batchUpload.failures.DUPLICATE_POLICY.title	"Το ασφαλιστήριο υπάρχει ήδη."
+bundle	wallet.batchUpload.failures.EXTRACTION_LIMIT_REACHED.action	"Προσθέστε το ασφαλιστήριο χειροκίνητα ή δοκιμάστε ξανά αργότερα."
+bundle	wallet.batchUpload.failures.EXTRACTION_LIMIT_REACHED.detail	"Η αυτόματη ανάγνωση με AI έχει μηνιαίο όριο, που ακολουθεί και τις θέσεις ασφαλιστηρίων που σας απομένουν στο πλάνο. Το έγγραφο δεν διαβάστηκε."
+bundle	wallet.batchUpload.failures.EXTRACTION_LIMIT_REACHED.title	"Φτάσατε το όριο αυτόματης ανάγνωσης."
 bundle	wallet.batchUpload.failures.FILE_EMPTY.action	"Ελέγξτε ότι αποθηκεύτηκε σωστά και ανεβάστε το ξανά."
 bundle	wallet.batchUpload.failures.FILE_EMPTY.detail	"Το αρχείο που ανεβάσατε δεν περιέχει δεδομένα."
 bundle	wallet.batchUpload.failures.FILE_EMPTY.title	"Το αρχείο είναι κενό."
@@ -3559,6 +3564,7 @@ bundle	wallet.emptyState.trust	"Κρυπτογράφηση AES-256 · Διακο
 bundle	wallet.endDate	"Ημερομηνία λήξης"
 bundle	wallet.ends	"Λήξη"
 bundle	wallet.errors.addFailed	"Η προσθήκη ασφαλιστηρίου απέτυχε."
+bundle	wallet.errors.aiDailyLimit	"Φτάσατε το ημερήσιο όριο αυτόματης ανάγνωσης εγγράφων. Δοκιμάστε ξανά αύριο."
 bundle	wallet.errors.aiUnavailable	"Η υπηρεσία AI δεν είναι διαθέσιμη προσωρινά. Δοκιμάστε ξανά αργότερα."
 bundle	wallet.errors.analysisFailed	"Η ανάλυση απέτυχε. Δοκιμάστε ξανά."
 bundle	wallet.errors.copyFailed	"Η αντιγραφή απέτυχε."
@@ -3999,12 +4005,16 @@ bundle	wallet.review.analysisNotCompletedHint	"Μπορείτε να δοκιμ�
 bundle	wallet.review.analyzing	"Διαβάζουμε το έγγραφό σας..."
 bundle	wallet.review.blockedConsent	"Δεν ξεκίνησε: λείπει η συγκατάθεση για AI"
 bundle	wallet.review.blockedConsentHint	"Το έγγραφό σας αποθηκεύτηκε. Δώστε τη συγκατάθεση επεξεργασίας με τεχνητή νοημοσύνη και δοκιμάστε ξανά."
+bundle	wallet.review.blockedDailyLimit	"Δεν ξεκίνησε: φτάσατε το ημερήσιο όριο ανάγνωσης"
+bundle	wallet.review.blockedDailyLimitHint	"Το έγγραφό σας αποθηκεύτηκε. Η αυτόματη ανάγνωση έχει ημερήσιο όριο· δοκιμάστε ξανά την ανάλυση αύριο."
 bundle	wallet.review.blockedExtractionEmpty	"Δεν βρέθηκαν στοιχεία ασφαλιστηρίου στο έγγραφο"
 bundle	wallet.review.blockedExtractionEmptyHint	"Το έγγραφό σας αποθηκεύτηκε, αλλά δεν αναγνωρίσαμε σε αυτό ασφαλιστική εταιρεία, αριθμό ή περίοδο κάλυψης. Ελέγξτε αν είναι το σωστό αρχείο και ανεβάστε άλλο αν χρειάζεται."
 bundle	wallet.review.blockedNotPermitted	"Δεν έχετε δικαίωμα ανάλυσης σε αυτό το ασφαλιστήριο"
 bundle	wallet.review.blockedNotPermittedHint	"Ζητήστε δικαίωμα επεξεργασίας από τον κάτοχο του ασφαλιστηρίου."
 bundle	wallet.review.blockedTokenLimit	"Δεν ξεκίνησε: εξαντλήθηκε το διαθέσιμο όριο AI"
 bundle	wallet.review.blockedTokenLimitHint	"Το έγγραφό σας αποθηκεύτηκε. Το μηνιαίο όριο ανάλυσης ξαναρχίζει την 1η κάθε μήνα· δοκιμάστε ξανά την ανάλυση τότε."
+bundle	wallet.review.blockedUnavailable	"Δεν ξεκίνησε: η αυτόματη ανάγνωση δεν είναι διαθέσιμη προσωρινά"
+bundle	wallet.review.blockedUnavailableHint	"Το έγγραφό σας αποθηκεύτηκε. Δοκιμάστε ξανά την ανάλυση σε λίγες ώρες."
 bundle	wallet.review.conditionsTitle	"Σημαντικοί όροι"
 bundle	wallet.review.confidenceHigh	"Υψηλή βεβαιότητα"
 bundle	wallet.review.confidenceInvalidated	"Απαιτεί επιβεβαίωση"

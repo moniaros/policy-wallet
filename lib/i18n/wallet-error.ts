@@ -70,6 +70,16 @@ export function mapWalletErrorToMessage(
         return t?.wallet?.errors?.inputRejected || byContext(context, t)
     }
 
+    // The extraction caps (lib/ai-spend/caps.ts, spend-breaker.ts): the
+    // person's daily reading cap, and the platform pausing unpaid AI work.
+    // Before the generic LIMIT / UNAVAILABLE matches — each has its own copy.
+    if (upper.includes("AI_DAILY_LIMIT")) {
+        return t?.wallet?.errors?.aiDailyLimit || byContext(context, t)
+    }
+    if (upper.includes("AI_UNAVAILABLE")) {
+        return t?.analysis?.errors?.unavailable || t?.wallet?.errors?.aiUnavailable || byContext(context, t)
+    }
+
     // Anti-hammering backstop (enforceBillableCallPolicy). Kept before the
     // generic LIMIT checks — "RATE_LIMITED" must not fall through to them.
     if (upper.includes("RATE_LIMITED") || upper.includes("TOO_MANY_REQUESTS")) {

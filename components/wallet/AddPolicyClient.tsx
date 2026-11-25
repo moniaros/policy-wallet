@@ -331,6 +331,12 @@ export function AddPolicyClient({ insurers, types, hasAiConsent }: AddPolicyClie
                 return { title: reviewCopy.blockedConsent, hint: reviewCopy.blockedConsentHint }
             case 'ANALYSIS_NOT_PERMITTED':
                 return { title: reviewCopy.blockedNotPermitted, hint: reviewCopy.blockedNotPermittedHint }
+            // The extraction caps (lib/ai-spend): the daily reading cap, and
+            // the platform pausing unpaid AI work. Both clear on their own.
+            case 'AI_DAILY_LIMIT':
+                return { title: reviewCopy.blockedDailyLimit, hint: reviewCopy.blockedDailyLimitHint }
+            case 'AI_UNAVAILABLE':
+                return { title: reviewCopy.blockedUnavailable, hint: reviewCopy.blockedUnavailableHint }
             // The document was read and is not a policy: kept, and the person
             // is told to check the file (lib/wallet/unread-policy.ts).
             case 'EXTRACTION_EMPTY':
