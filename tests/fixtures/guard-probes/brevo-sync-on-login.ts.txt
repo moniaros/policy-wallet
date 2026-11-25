@@ -1,0 +1,23 @@
+// Probe for tests/unit/brevo-sync-needs-recorded-consent.test.ts (journeys audit A16).
+//
+// The block app/auth/callback/route.ts ran on every OAuth sign-in until
+// Nov 2026: it put the person on the Brevo users (or agents) list with no
+// marketing consent recorded anywhere on that path. The test feeds this file
+// through its check as the callback's path and as an undeclared file; both
+// MUST be flagged.
+
+import { createBrevoContact } from "@/lib/brevo"
+
+export async function afterOAuthLogin(email: string, dbUser: { roles: string } | null) {
+    if (process.env.BREVO_API_KEY && dbUser) {
+        const role = dbUser.roles || "policyholder"
+        const listId = role.includes("agent")
+            ? Number(process.env.BREVO_LIST_ID_AGENTS)
+            : Number(process.env.BREVO_LIST_ID_USERS)
+        await createBrevoContact({
+            email,
+            listIds: !isNaN(listId) && listId > 0 ? [listId] : [],
+            attributes: { ROLE: role.toUpperCase() },
+        }).catch((err) => console.error("Brevo sync failed", err))
+    }
+}
