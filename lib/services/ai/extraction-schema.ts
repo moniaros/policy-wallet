@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { AcordDataSchema } from '@/lib/schemas/acord-data'
 import { WRITE_BRANCH_IDS } from '@/lib/insurance/taxonomy'
+
+import { scopedAcordDataSchema } from './acord-sections'
 
 import { DOCUMENT_KINDS } from './document-kind'
 import { ExtractionSourcesSchema, extractionCitationsEnabled } from './extraction-citations'
@@ -23,8 +24,14 @@ import { ExtractionSourcesSchema, extractionCitationsEnabled } from './extractio
  *
  * Built as a function rather than a constant because the citations block is
  * feature-flagged per request.
+ *
+ * `acordScope` (a line-of-business hint) narrows `acordData` to the hinted
+ * family's sections plus the shared arrays (acord-sections.ts, B5). Pass it
+ * ONLY for the schema SHOWN to a JSON-mode model: validation always uses the
+ * unscoped contract, so a section the model fills anyway is kept, and the
+ * schema-constrained providers (Anthropic, OpenAI) keep the full contract.
  */
-export function buildExtractionSchema() {
+export function buildExtractionSchema(options: { acordScope?: string | null } = {}) {
     return z.object({
         // Asked first, and cheap: one enum on the existing call is what keeps a
         // terms booklet or a blank form from being read as a contract.
@@ -61,7 +68,7 @@ export function buildExtractionSchema() {
             fields: z.record(z.string(), z.number()).describe('Per-field confidence scores 0-100 for: insurerName, policyNumber, lineOfBusiness, startDate, endDate, premiumAmount, issueDate, premiumFrequency, renewalDate'),
         }).optional(),
         ...(extractionCitationsEnabled() ? { extractionSources: ExtractionSourcesSchema } : {}),
-        acordData: AcordDataSchema.optional().describe('Type-specific structured data matching the detected lineOfBusiness'),
+        acordData: scopedAcordDataSchema(options.acordScope).optional().describe('Type-specific structured data matching the detected lineOfBusiness'),
     })
 }
 

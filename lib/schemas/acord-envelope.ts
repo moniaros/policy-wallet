@@ -111,6 +111,12 @@ export const AnalysisPipelineSchema = z.strictObject({
     lastFailureCode: nullableString.optional(),
     lastFailureAt: nullableString.optional(),
     completedAt: nullableString.optional(),
+    /**
+     * `eager`: the run translated its prose to English. `deferred`: the owner
+     * reads Greek, so the English side is the Greek placeholder (B6, Nov 2026).
+     * Absent on earlier runs, which were all eager.
+     */
+    englishTranslation: z.enum(["eager", "deferred"]).optional(),
 })
 
 /**

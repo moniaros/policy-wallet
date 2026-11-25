@@ -291,5 +291,7 @@
   "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια",
   "bundle:onboarding.protectionProfile.upload.sessionExpired::Η σύνδεση έληξε — συνδεθείτε ξανά",
   "bundle:onboarding.protectionProfile.upload.signIn::Σύνδεση",
-  "bundle:nav.addPolicy::Προσθήκη ασφαλιστηρίου"
+  "bundle:nav.addPolicy::Προσθήκη ασφαλιστηρίου",
+  "bundle:analysis.translationDeferred::Εμφανίζεται στα ελληνικά",
+  "bundle:analysis.translationDeferredHint::Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά."
 ]

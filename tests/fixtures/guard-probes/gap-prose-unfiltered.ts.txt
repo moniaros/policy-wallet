@@ -1,0 +1,6 @@
+// gapProseRequest( is mentioned in this comment only, which does not count.
+// The shape the guard exists to catch: the branch's candidate list goes to
+// the model, and the rules decide afterwards.
+export async function gapStep(service: any, metadata: any, gapDefinitions: any[]) {
+    return service.analyzeGaps(null, metadata, gapDefinitions, { structuredContext: undefined })
+}

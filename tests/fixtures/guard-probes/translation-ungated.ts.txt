@@ -1,0 +1,6 @@
+import { batchTranslateToEnglish } from "@/lib/services/translation/batch-translator"
+
+// if (englishTranslation === "eager") { — a gate in a comment does not count.
+export async function translateAll(texts: string[], userId: string) {
+    return batchTranslateToEnglish(texts, { userId })
+}

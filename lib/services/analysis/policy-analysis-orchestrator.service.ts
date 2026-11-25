@@ -11,11 +11,12 @@ import { Prisma } from "@prisma/client"
 import { db } from "@/lib/db"
 import { decideGapsForPolicy, GAP_ENGINE_VERSION } from "@/lib/gap-detection"
 import { planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
+import { gapProseRequest } from "@/lib/gaps/gap-prose-request"
+import { composeAnalysisAcord } from "./analysis-acord"
 import { env } from "@/lib/env"
 import { logger } from "@/lib/logger"
 import { canUserUseTokens, reserveTokens, releaseTokenReservation } from "@/lib/token-tracking"
 import { getAIService, type AIServiceType } from "@/lib/services/ai"
-import { enrichExtractionPayload } from "@/lib/services/ai/extraction-enrichment"
 import { parseDocumentDate } from "@/lib/dates/document-date"
 import { downloadPolicyDocument } from "@/lib/supabase/storage-download"
 import type {
@@ -28,6 +29,7 @@ import type {
     PolicyMetadata,
 } from "@/lib/services/ai/ai-service.interface"
 import { batchTranslateToEnglish } from "@/lib/services/translation/batch-translator"
+import { englishTranslationFor, type EnglishTranslation } from "@/lib/wallet/english-translation"
 import {
     collectClarityTextsForTranslation,
     collectGapTextsForTranslation,
@@ -151,6 +153,12 @@ type PipelineRemediationSummary = {
     retryScope?: "full" | "missing_only"
     retrySourceRunId?: string
     translationFailed?: boolean
+    /**
+     * Whether the English side of the prose was translated in this run
+     * (`eager`) or left as the Greek placeholder because the owner reads Greek
+     * (`deferred`, B6). Absent on runs before Nov 2026: they were all eager.
+     */
+    englishTranslation?: EnglishTranslation
 }
 
 type StepExecutionPayload<T> = {
@@ -383,19 +391,8 @@ function createFallbackClarity(): AIPolicyClarityResponse {
     }
 }
 
-function createFallbackGapAnalysis(metadata: PolicyMetadata): AIGapAnalysisResponse {
-    return {
-        verifiedMetadata: {
-            insurerName: metadata.insurerName,
-            policyNumber: metadata.policyNumber,
-            lineOfBusiness: metadata.lineOfBusiness,
-            startDate: metadata.startDate.toISOString().split("T")[0],
-            endDate: metadata.endDate.toISOString().split("T")[0],
-            premiumAmount: metadata.premiumAmount ?? undefined,
-            coverageSummary: metadata.coverageSummary || undefined,
-        },
-        gapResults: [],
-    }
+function createFallbackGapAnalysis(): AIGapAnalysisResponse {
+    return { gapResults: [] }
 }
 
 export class PolicyAnalysisOrchestratorService {
@@ -1618,18 +1615,7 @@ export class PolicyAnalysisOrchestratorService {
             this.extractStoredClarity(policy.acordData as Record<string, unknown> | null) ||
             createFallbackClarity()
         const storedGapAnalysis =
-            this.extractStoredGapAnalysisFromResult(sourceRunResult) ||
-            createFallbackGapAnalysis(
-                this.buildMetadata(policy, {
-                    insurerName: policy.insurerName,
-                    policyNumber: policy.policyNumber,
-                    lineOfBusiness: policy.lineOfBusiness,
-                    startDate: policy.startDate.toISOString().split("T")[0],
-                    endDate: policy.endDate.toISOString().split("T")[0],
-                    premiumAmount: policy.premiumAmount ? Number(policy.premiumAmount) : 0,
-                    coverageSummary: policy.coverageSummary || "",
-                })
-            )
+            this.extractStoredGapAnalysisFromResult(sourceRunResult) || createFallbackGapAnalysis()
 
         const absorbPayload = <T,>(payload: StepExecutionPayload<T>) => {
             if (payload.usage) {
@@ -2012,66 +1998,110 @@ export class PolicyAnalysisOrchestratorService {
 
         let gapResult: AIGapAnalysisResponse = storedGapAnalysis
         if (shouldRun("gap_detection")) {
+            // ── The rules decide first; the model words only what they decided ──
+            //
+            // This step used to ask for prose on EVERY candidate definition of
+            // the branch, and the rules decided afterwards — so most of what it
+            // bought described gaps that never fired (platform-costs-2026-11-25
+            // B3). The rules read the same acordData persistence will build
+            // (composeAnalysisAcord), so this decision is the one persistence
+            // makes; persistence still decides again and stays the authority.
+            let decidedBeforeProse: Awaited<ReturnType<typeof decideGapsForPolicy>> | null = null
             try {
-                const gapStep = await this.executeStepWithRetry({
-                    runId,
-                    leaseId,
-                    policyId: policy.id,
-                    userId: run.userId,
-                    userRoles,
-                    stepKey: "gap_detection",
-                    estimatedTokens: tokenBudget.byStep.gap_detection,
-                    allowFallbackModel: true,
-                    allowProviderFailover: failoverEnabled,
-                    preferredProvider: primaryProvider,
-                    // Use structured extraction context instead of re-sending the PDF (~50-100K token savings)
-                    includesDocumentContext: false,
-                    capabilityOperation: "analyzeGaps",
-                    documentMimeType: docStep.result.document?.mimeType,
-                    failoverDataAllowed: fullFailoverAllowed,
-                    execute: async ({ modelOverride, provider, service, remediationAttempt, remediationType }) => {
-                        const gapAnalysis = await service.analyzeGaps(
-                            null, // No PDF re-send: use structuredContext instead
-                            metadata,
-                            gapDefinitions,
-                            {
-                                userId: run.userId,
-                                policyId: policy.id,
-                                modelOverride,
-                                provider,
-                                remediationAttempt,
-                                fallbackType:
-                                    remediationType === "provider_failover" ||
-                                    remediationType === "model_fallback"
-                                        ? remediationType
-                                        : undefined,
-                                structuredContext: extractionStep.result,
-                                operatorGuidance: guidanceFor("analyzeGaps"),
-                            }
-                        )
-                        const total = Math.max(gapDefinitions.length, 1)
-                        const checksPassed = Math.min(gapAnalysis.gapResults.length, total)
-                        return {
-                            result: gapAnalysis,
-                            successPct: Math.round((checksPassed / total) * 100),
-                            logMessage: "Gap detection completed",
-                            logJson: {
-                                checked: gapDefinitions.length,
-                                returned: gapAnalysis.gapResults.length,
-                                explained: gapAnalysis.gapResults.length,
-                                provider,
-                            },
-                            usage: gapAnalysis.usage,
-                        }
-                    },
-                })
-                absorbPayload(gapStep)
-                gapResult = gapStep.result
+                decidedBeforeProse = await decideGapsForPolicy(
+                    policy,
+                    composeAnalysisAcord({
+                        existingAcord: policy.acordData,
+                        extraction: extractionStep.result,
+                        clarity: clarityResult,
+                        metadata,
+                        provider: primaryProvider,
+                    }).acordData
+                )
             } catch (error) {
-                if (!(error instanceof OrchestrationError) || !degradedEnabled) {
-                    throw error
+                // Not "nothing fired" — the rules could not run here. Ask for
+                // every candidate as before rather than lose the words.
+                logger("warn", "Gap rules could not run before the prose step — requesting prose for every candidate", {
+                    runId,
+                    policyId: policy.id,
+                    error: error instanceof Error ? error.message : String(error),
+                })
+            }
+            const proseDefinitions = gapProseRequest(gapDefinitions, decidedBeforeProse)
+
+            if (proseDefinitions.length === 0) {
+                // Nothing fired: there is nothing to word, so no model call and
+                // no token reservation. Not a missing artifact — an empty set
+                // of findings is the finding.
+                gapResult = createFallbackGapAnalysis()
+                await createSkippedStep(
+                    "gap_detection",
+                    `No gap rule fired (${gapDefinitions.length} candidate definitions) — no prose requested`
+                )
+            } else {
+                try {
+                    const gapStep = await this.executeStepWithRetry({
+                        runId,
+                        leaseId,
+                        policyId: policy.id,
+                        userId: run.userId,
+                        userRoles,
+                        stepKey: "gap_detection",
+                        estimatedTokens: tokenBudget.byStep.gap_detection,
+                        allowFallbackModel: true,
+                        allowProviderFailover: failoverEnabled,
+                        preferredProvider: primaryProvider,
+                        // Use structured extraction context instead of re-sending the PDF (~50-100K token savings)
+                        includesDocumentContext: false,
+                        capabilityOperation: "analyzeGaps",
+                        documentMimeType: docStep.result.document?.mimeType,
+                        failoverDataAllowed: fullFailoverAllowed,
+                        execute: async ({ modelOverride, provider, service, remediationAttempt, remediationType }) => {
+                            const gapAnalysis = await service.analyzeGaps(
+                                null, // No PDF re-send: use structuredContext instead
+                                metadata,
+                                proseDefinitions,
+                                {
+                                    userId: run.userId,
+                                    policyId: policy.id,
+                                    modelOverride,
+                                    provider,
+                                    remediationAttempt,
+                                    fallbackType:
+                                        remediationType === "provider_failover" ||
+                                        remediationType === "model_fallback"
+                                            ? remediationType
+                                            : undefined,
+                                    structuredContext: extractionStep.result,
+                                    operatorGuidance: guidanceFor("analyzeGaps"),
+                                }
+                            )
+                            const total = Math.max(proseDefinitions.length, 1)
+                            const checksPassed = Math.min(gapAnalysis.gapResults.length, total)
+                            return {
+                                result: gapAnalysis,
+                                successPct: Math.round((checksPassed / total) * 100),
+                                logMessage: "Gap prose written for rule-decided gaps",
+                                logJson: {
+                                    candidates: gapDefinitions.length,
+                                    ruleDecided: decidedBeforeProse?.length ?? null,
+                                    checked: proseDefinitions.length,
+                                    returned: gapAnalysis.gapResults.length,
+                                    explained: gapAnalysis.gapResults.length,
+                                    provider,
+                                },
+                                usage: gapAnalysis.usage,
+                            }
+                        },
+                    })
+                    absorbPayload(gapStep)
+                    gapResult = gapStep.result
+                } catch (error) {
+                    if (!(error instanceof OrchestrationError) || !degradedEnabled) {
+                        throw error
+                    }
+                    markDegraded("gap_detection", error)
                 }
-                markDegraded("gap_detection", error)
             }
         } else if (retryOnlySteps) {
             await createSkippedStep("gap_detection", "Skipped in retry-missing execution")
@@ -2192,49 +2222,68 @@ export class PolicyAnalysisOrchestratorService {
         const finalStatus =
             degradedSteps.size > 0 ? "completed_with_warnings" : ("completed" as const)
 
-        // Batch translate Greek-only AI outputs to bilingual (Greek + English)
-        // This replaces the placeholder English text with proper translations
-        try {
-            const clarityCollection = collectClarityTextsForTranslation(clarityResult)
-            const gapCollection = collectGapTextsForTranslation(gapResult.gapResults)
+        // ── English only when someone reads English (B6) ──────────────────
+        //
+        // The prose is written in Greek; its `en` side is a placeholder holding
+        // the same Greek text (greek-to-bilingual.ts) until this pass replaces
+        // it. The pass used to run on every deep run in a Greek-default
+        // product. It now runs when the policy's OWNER reads English — their
+        // stored preferredLanguage, which the language switch persists.
+        // Otherwise the placeholder stays: every English reader falls back to
+        // it, so nothing renders empty, and the analysis card tells an English
+        // viewer the analysis is shown in Greek (`englishTranslation`).
+        const englishTranslation = await this.englishTranslationForOwner(policy.ownerUserId, runId)
 
-            const allGreekTexts = [...clarityCollection.texts, ...gapCollection.texts]
-            if (allGreekTexts.length > 0) {
-                // Meter the billable translation pass against the run's user.
-                const allEnglish = await batchTranslateToEnglish(allGreekTexts, {
-                    userId: run.userId,
-                    policyId: run.policyId,
-                    onDegraded: () => {
-                        translationFailed = true
-                        missingArtifacts.add("translation")
-                    },
-                })
-                const clarityEnglish = allEnglish.slice(0, clarityCollection.texts.length)
-                const gapEnglish = allEnglish.slice(clarityCollection.texts.length)
+        if (englishTranslation === "eager") {
+            // Batch translate Greek-only AI outputs to bilingual (Greek + English)
+            // This replaces the placeholder English text with proper translations
+            try {
+                const clarityCollection = collectClarityTextsForTranslation(clarityResult)
+                const gapCollection = collectGapTextsForTranslation(gapResult.gapResults)
 
-                clarityResult = {
-                    ...clarityCollection.rebuild(clarityEnglish),
-                    acordData: clarityResult.acordData,
-                    usage: clarityResult.usage,
+                const allGreekTexts = [...clarityCollection.texts, ...gapCollection.texts]
+                if (allGreekTexts.length > 0) {
+                    // Meter the billable translation pass against the run's user.
+                    const allEnglish = await batchTranslateToEnglish(allGreekTexts, {
+                        userId: run.userId,
+                        policyId: run.policyId,
+                        onDegraded: () => {
+                            translationFailed = true
+                            missingArtifacts.add("translation")
+                        },
+                    })
+                    const clarityEnglish = allEnglish.slice(0, clarityCollection.texts.length)
+                    const gapEnglish = allEnglish.slice(clarityCollection.texts.length)
+
+                    clarityResult = {
+                        ...clarityCollection.rebuild(clarityEnglish),
+                        acordData: clarityResult.acordData,
+                        usage: clarityResult.usage,
+                    }
+                    gapResult = {
+                        ...gapResult,
+                        gapResults: gapCollection.rebuild(gapEnglish),
+                    }
+
+                    logger("info", "Batch translation completed for analysis results", {
+                        runId,
+                        textsTranslated: allGreekTexts.length,
+                    })
                 }
-                gapResult = {
-                    ...gapResult,
-                    gapResults: gapCollection.rebuild(gapEnglish),
-                }
-
-                logger("info", "Batch translation completed for analysis results", {
+            } catch (translationError) {
+                logger("warn", "Batch translation failed, using Greek as fallback for English fields", {
                     runId,
-                    textsTranslated: allGreekTexts.length,
+                    error: translationError instanceof Error ? translationError.message : String(translationError),
                 })
+                // M9: Track failure so the UI can show a soft warning
+                translationFailed = true
+                missingArtifacts.add("translation")
             }
-        } catch (translationError) {
-            logger("warn", "Batch translation failed, using Greek as fallback for English fields", {
+        } else {
+            logger("info", "English translation deferred — the policy owner reads Greek", {
                 runId,
-                error: translationError instanceof Error ? translationError.message : String(translationError),
+                policyId: policy.id,
             })
-            // M9: Track failure so the UI can show a soft warning
-            translationFailed = true
-            missingArtifacts.add("translation")
         }
 
         // Captured out of the persistence closure below so the run's resultJson can
@@ -2269,6 +2318,7 @@ export class PolicyAnalysisOrchestratorService {
                         lastFailureCode,
                         lastFailureAt,
                         provider: primaryProvider,
+                        englishTranslation,
                     },
                 })
                 return {
@@ -2304,6 +2354,7 @@ export class PolicyAnalysisOrchestratorService {
             retryScope: options?.retrySourceRunId ? "missing_only" : "full",
             retrySourceRunId: options?.retrySourceRunId,
             translationFailed: translationFailed || undefined,
+            englishTranslation,
         }
 
         const resultJson = {
@@ -3409,10 +3460,29 @@ export class PolicyAnalysisOrchestratorService {
         const gapResults = resultJson?.gapResults
         if (!Array.isArray(gapResults)) return null
 
-        return {
-            verifiedMetadata: (resultJson?.metadata as any) || {},
-            gapResults,
-            acordData: resultJson?.acordData,
+        return { gapResults }
+    }
+
+    /**
+     * Does the policy's owner read English? Their stored preferredLanguage —
+     * the language switch persists it (app/api/user/language) — decided by
+     * lib/wallet/english-translation.ts. If it cannot be read, translate as
+     * every run did before B6: a lookup failure must not cost a reader their
+     * English.
+     */
+    private async englishTranslationForOwner(ownerUserId: string, runId: string): Promise<EnglishTranslation> {
+        try {
+            const owner = await db.user.findUnique({
+                where: { id: ownerUserId },
+                select: { preferredLanguage: true },
+            })
+            return englishTranslationFor(owner?.preferredLanguage)
+        } catch (error) {
+            logger("warn", "Owner language unreadable — translating to English as before", {
+                runId,
+                error: error instanceof Error ? error.message : String(error),
+            })
+            return "eager"
         }
     }
 
@@ -3431,6 +3501,7 @@ export class PolicyAnalysisOrchestratorService {
             lastFailureCode: string | null
             lastFailureAt: string | null
             provider: AIServiceType
+            englishTranslation: EnglishTranslation
         }
     }) {
         const {
@@ -3445,39 +3516,15 @@ export class PolicyAnalysisOrchestratorService {
             pipeline,
         } = params
 
-        const existingAcord = (policy.acordData as Record<string, any> | null) || {}
-        const enriched = enrichExtractionPayload(
-            {
-                insurerName: extraction.insurerName || metadata.insurerName,
-                policyNumber: extraction.policyNumber || metadata.policyNumber,
-                lineOfBusiness: metadata.lineOfBusiness,
-                startDate: extraction.startDate,
-                endDate: extraction.endDate,
-                premiumAmount: extraction.premiumAmount,
-                issueDate: extraction.issueDate,
-                premiumFrequency: extraction.premiumFrequency,
-                renewalDate: extraction.renewalDate,
-                exclusions: clarity.coverageSnapshot.exclusions,
-                // Re-feed the extraction step's confidence so the persisted
-                // acordData keeps the real per-field scores (re-enriching
-                // without this clobbers them with an empty map).
-                extractionConfidence: extraction.extractionMeta
-                    ? {
-                          overall: extraction.extractionMeta.overallConfidence,
-                          requiresReview: extraction.extractionMeta.requiresReview,
-                          fields: extraction.extractionMeta.fieldConfidence,
-                      }
-                    : undefined,
-                acordData: {
-                    ...(extraction.acordData || {}),
-                    ...(clarity.acordData || {}),
-                    // Benefits and their evidence belong to the extraction, not generated clarity prose.
-                    perksAndBenefits: extraction.acordData?.perksAndBenefits,
-                },
-            },
-            existingAcord,
-            pipeline.provider
-        )
+        // The same composer the pre-prose decision used (analysis-acord.ts), so
+        // the rules below read what they read before the gap step.
+        const enriched = composeAnalysisAcord({
+            existingAcord: policy.acordData,
+            extraction,
+            clarity,
+            metadata,
+            provider: pipeline.provider,
+        })
 
         const compactClarity = {
             generatedAt: new Date().toISOString(),
@@ -3536,6 +3583,9 @@ export class PolicyAnalysisOrchestratorService {
                     lastFailureCode: pipeline.lastFailureCode,
                     lastFailureAt: pipeline.lastFailureAt,
                     completedAt: new Date().toISOString(),
+                    // Read by the analysis card: an English viewer of a
+                    // deferred run is told it is shown in Greek (B6).
+                    englishTranslation: pipeline.englishTranslation,
                 },
             },
         }

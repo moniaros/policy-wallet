@@ -1,0 +1,11 @@
+import { batchTranslateToEnglish } from "@/lib/services/translation/batch-translator"
+import { englishTranslationFor } from "@/lib/wallet/english-translation"
+
+export async function translateForOwner(texts: string[], userId: string, ownerLanguage: string) {
+    const englishTranslation = englishTranslationFor(ownerLanguage)
+    if (englishTranslation === "eager") {
+        const shape = { nested: { braces: `${texts.length}` } }
+        return { shape, english: await batchTranslateToEnglish(texts, { userId }) }
+    }
+    return { english: texts }
+}

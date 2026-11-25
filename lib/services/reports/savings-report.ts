@@ -14,6 +14,7 @@ import { excludeUnderReview, provenanceCitation } from "@/lib/gaps/provenance"
 import type { Composition } from "@/lib/gaps/composition"
 import type { RecordStatusResult } from "@/lib/wallet/record-status"
 import type { ProvenanceLine } from "@/lib/gaps/findings-provenance"
+import { englishDeferredFor } from "@/lib/wallet/english-translation"
 
 /** Resolve a dotted i18n key ("dashboard.home.recPriorityCritical") from the store. */
 function resolveReportKey(language: "en" | "el", key: string): string {
@@ -186,6 +187,12 @@ export function generateSavingsReportHtml(
     // Static report labels: this is a client-facing (and agent-branded) document,
     // so every heading must follow `language`, not just the dates + disclaimer.
     const L = (el: string, en: string) => (language === "el" ? el : en)
+    // B6: a run whose owner reads Greek keeps its prose in Greek on the English
+    // side too. An English report says so, rather than presenting Greek
+    // paragraphs under English headings without a word.
+    const englishDeferredBlock = englishDeferredFor(language, resultJson.remediation?.englishTranslation)
+        ? `<div class="section-caveat">${escapeHtml(resolveReportKey(language, "analysis.translationDeferred"))}: ${escapeHtml(resolveReportKey(language, "analysis.translationDeferredHint"))}</div>`
+        : ""
     // B0.3: a client-facing document names the run its findings came from and
     // states a failed latest attempt, with or without findings to list.
     const provenanceBlock = provenance
@@ -327,7 +334,7 @@ ${headerBlock}
   <span class="meta-label">${L("Ασφάλιστρο", "Premium")}</span><span class="meta-value">${metadata.premiumAmount != null ? escapeHtml(formatCurrency(Number(metadata.premiumAmount), language, { currency: "EUR", decimals: 2 })) : "—"}</span>
 </div>
 
-${summary ? `<h2>${L("Σύνοψη", "Summary")}</h2><p style="font-size:14px">${escapeHtml(loc(summary))}</p>` : ""}
+${englishDeferredBlock}${summary ? `<h2>${L("Σύνοψη", "Summary")}</h2><p style="font-size:14px">${escapeHtml(loc(summary))}</p>` : ""}
 
 <h2>${L("Ευκαιρίες Εξοικονόμησης", "Savings Opportunities")}</h2>
 ${savings.length === 0 ? `<p style='font-size:14px;color:#888'>${L("Δεν εντοπίστηκαν ευκαιρίες εξοικονόμησης.", "No savings opportunities identified.")}</p>` : ""}

@@ -31,7 +31,7 @@ import type {
     AIClassificationInput,
     AIDocumentClassification,
 } from "./ai-service.interface"
-import { AcordDataSchema } from "@/lib/schemas/acord-data"
+import { ClarityAcordDataSchema } from "./acord-sections"
 import { enrichExtractionPayload } from "./extraction-enrichment"
 import { buildExtractionSchema } from "./extraction-schema"
 import { matchesAnyPattern, withTimeoutAndRetry, parseUsage as parseUsageShared } from "./shared-utils"
@@ -275,16 +275,8 @@ export class AnthropicAIService implements IAIService {
         if (!this.aiProvider) throw new Error("Anthropic service not available")
         const modelName = options?.modelOverride || env.CLAUDE_MODEL_GAP_ANALYSIS
 
+        // Prose only — the one field persistence reads (AIGapAnalysisResponse).
         const GapAnalysisSchema = z.object({
-            verifiedMetadata: z.object({
-                insurerName: z.string().optional(),
-                policyNumber: z.string().optional(),
-                lineOfBusiness: z.string().optional(),
-                startDate: z.string().optional(),
-                endDate: z.string().optional(),
-                premiumAmount: z.number().optional(),
-                coverageSummary: z.string().optional(),
-            }),
             gapResults: z.array(
                 z.object({
                     slug: z.string(),
@@ -292,7 +284,6 @@ export class AnthropicAIService implements IAIService {
                     suggestion: z.string().describe("Remediation suggestion in Greek"),
                 })
             ),
-            acordData: AcordDataSchema.optional(),
         })
 
         const prompt = buildGapAnalysisPrompt(metadata, gapDefinitions, options?.structuredContext, !!document, options?.operatorGuidance)
@@ -328,9 +319,7 @@ export class AnthropicAIService implements IAIService {
         const object = await validateMetered(meter, result.usage, () => result.object)
 
         return {
-            verifiedMetadata: object.verifiedMetadata,
             gapResults: wrapGapResultsBilingual(object.gapResults),
-            acordData: object.acordData,
             usage: parsedUsage,
         }
     }
@@ -401,7 +390,8 @@ export class AnthropicAIService implements IAIService {
                 phone: z.string().optional(),
                 usageFrequency: z.string().optional(),
             })).default([]),
-            acordData: AcordDataSchema.optional(),
+            // The two arrays persistence takes from clarity (acord-sections.ts, B5).
+            acordData: ClarityAcordDataSchema.optional(),
         })
 
         const prompt = buildClarityPrompt(metadata, checklist, options?.structuredContext, !!document, options?.operatorGuidance)

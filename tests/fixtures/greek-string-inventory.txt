@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4414
-# inline entries: 5099 across 247 files
+# bundle entries: 4416
+# inline entries: 5095 across 247 files
 # ternary entries: 292 across 46 files
 # call entries: 1086 across 82 files
 
@@ -591,6 +591,8 @@ bundle	analysis.steps.persistence_and_finalize	"Αποθήκευση αποτε�
 bundle	analysis.steps.plain_language_translation	"Δημιουργία απλής σύνοψης"
 bundle	analysis.steps.savings_detection	"Εντοπισμός ευκαιριών εξοικονόμησης"
 bundle	analysis.title	"ΑΝΑΛΥΣΗ ΑΣΦΑΛΙΣΤΙΚΩΝ ΚΕΝΩΝ"
+bundle	analysis.translationDeferred	"Εμφανίζεται στα ελληνικά"
+bundle	analysis.translationDeferredHint	"Η ανάλυση γράφτηκε στα ελληνικά, στη γλώσσα του λογαριασμού του κατόχου. Όταν ο λογαριασμός του κατόχου είναι στα αγγλικά, οι αναλύσεις γράφονται και στα αγγλικά."
 bundle	analysis.translationIncomplete	"Η μετάφραση δεν ολοκληρώθηκε"
 bundle	analysis.translationIncompleteHint	"Κάποιο κείμενο δεν μεταφράστηκε — τα αποτελέσματα ενδέχεται να εμφανίζονται στην πρωτότυπη γλώσσα."
 bundle	analysis.unassessedHint	"Δεν έχουν οριστεί ακόμη έλεγχοι για αυτόν τον τύπο ασφαλιστηρίου, οπότε τίποτα δεν ελέγχθηκε. Δεν πρόκειται για αποτέλεσμα ελέγχου."
@@ -9384,14 +9386,10 @@ inline	lib/services/timeline/service.ts	""
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(c.notes.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(c.pillarName.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(clarity.plainLanguageSummary.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(f.clause.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(f.impact.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.evidence.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.explanation.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.recommendation.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(g.suggestion.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(h.description.el)
-inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(h.name.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(p.action.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(p.reason.el)
 inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(s.action.el)
