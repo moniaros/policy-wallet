@@ -294,9 +294,18 @@ export function displayPersonName(
  * The first name for a greeting («Καλώς ήρθατε πίσω, Νίκος!»), or `''` when
  * the stored name is synthetic or absent — the greeting then omits the name
  * entirely rather than greeting "E2E" or "Policyholder".
+ *
+ * Pass the person's `email` where it is known. The policyholder signup form
+ * asks for no name, so registration stores the email's local part in its
+ * place — and a brand-new customer was greeted «Καλώς ήρθατε πίσω,
+ * maria.p84!». A "name" that is only the local part of the address is not a
+ * name the person gave, so it greets no one.
  */
-export function firstNameLabel(value: string | null | undefined): string {
-    return displayPersonName(value).split(/\s+/)[0] || ''
+export function firstNameLabel(value: string | null | undefined, email?: string | null): string {
+    const name = displayPersonName(value)
+    const localPart = (email ?? '').split('@')[0]?.trim().toLowerCase()
+    if (localPart && name.trim().toLowerCase() === localPart) return ''
+    return name.split(/\s+/)[0] || ''
 }
 
 /** Remove fixture identifiers from an already-composed sentence. */

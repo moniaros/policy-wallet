@@ -47,6 +47,11 @@ export interface QuestionScreenProps {
         selected: string | undefined
         onSelect: (value: string) => void
     }
+    /**
+     * A second way forward that is not an answer — the first screen's «Έχετε
+     * ήδη ασφαλιστήριο;» for people who came with a document in hand.
+     */
+    aside?: { title: string; body: string; actionLabel: string; onAction: () => void }
     /** The primary CTA; hidden while a single-select has nothing chosen. */
     cta: { label: string; onClick: () => void; disabled?: boolean; visible: boolean }
     status: "idle" | "saving" | "error"
@@ -61,7 +66,7 @@ export interface QuestionScreenProps {
  * button (single) or a real checkbox (multi). Tap targets 44px throughout.
  */
 export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps>(function QuestionScreen(
-    { kind, kicker, prompt, why, whyLabel, hint, options, selected, onSelect, onToggle, noneLabel, onNone, unsure, subChoice, cta, status, savingLabel, retryLabel, errorText },
+    { kind, kicker, prompt, why, whyLabel, hint, options, selected, onSelect, onToggle, noneLabel, onNone, unsure, subChoice, aside, cta, status, savingLabel, retryLabel, errorText },
     headingRef
 ) {
     const groupId = useId()
@@ -164,6 +169,16 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
             )}
 
             {hint ? <p className="mt-3 text-caption leading-relaxed text-muted-foreground">{hint}</p> : null}
+
+            {aside ? (
+                <div className="pw-subcard mt-5 p-3.5" data-testid="onboarding-upload-first">
+                    <p className="text-body-sm font-semibold text-foreground">{aside.title}</p>
+                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{aside.body}</p>
+                    <button type="button" disabled={saving} onClick={aside.onAction} className="pw-soft-button mt-3 min-h-11">
+                        {aside.actionLabel}
+                    </button>
+                </div>
+            ) : null}
 
             {unsure ? (
                 <div className="mt-3">

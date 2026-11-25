@@ -4623,6 +4623,11 @@ export const en: TranslationKeys = {
             soFar: 'So far',
             welcome: 'Welcome',
             kicker: "Before we look at what you have, let's look at what matters.",
+            uploadFirst: {
+                title: 'Already have a policy?',
+                body: 'You can start with it. The questions stay on your home page for whenever you want them.',
+                action: 'Upload your policy',
+            },
             q: {
                 intent: {
                     prompt: 'What brought you here?',

@@ -313,7 +313,7 @@ export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, p
                 before any content (the same reason SettingsShell dropped it). */}
             <header className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
                 <h1 className="text-h3 font-semibold tracking-tight text-foreground">
-                    {firstNameLabel(user?.name) ? `${t.auth.welcomeBack}, ${firstNameLabel(user?.name)}!` : t.wallet.title}
+                    {firstNameLabel(user?.name, user?.email) ? `${t.auth.welcomeBack}, ${firstNameLabel(user?.name, user?.email)}!` : t.wallet.title}
                 </h1>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.wallet.manageTrack}</p>
             </header>

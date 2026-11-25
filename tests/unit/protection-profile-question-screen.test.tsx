@@ -17,6 +17,32 @@ const base = {
 }
 
 describe("QuestionScreen", () => {
+    it("an aside is a second way forward that is not an answer: its own button, no option pressed", () => {
+        const onAction = vi.fn()
+        const onSelect = vi.fn()
+        render(
+            <QuestionScreen
+                {...base}
+                kind="single"
+                selected={undefined}
+                onSelect={onSelect}
+                status="idle"
+                cta={{ label: "Συνέχεια", onClick: vi.fn(), visible: false }}
+                aside={{ title: "Έχετε ήδη ασφαλιστήριο;", body: "Μπορείτε να ξεκινήσετε από αυτό.", actionLabel: "Ανεβάστε το ασφαλιστήριο", onAction }}
+            />
+        )
+        const button = screen.getByRole("button", { name: "Ανεβάστε το ασφαλιστήριο" })
+        expect(button.className).toMatch(/min-h-11/)
+        fireEvent.click(button)
+        expect(onAction).toHaveBeenCalledTimes(1)
+        expect(onSelect).not.toHaveBeenCalled()
+    })
+
+    it("no aside unless one is given", () => {
+        render(<QuestionScreen {...base} kind="single" selected={undefined} onSelect={vi.fn()} status="idle" cta={{ label: "Συνέχεια", onClick: vi.fn(), visible: false }} />)
+        expect(screen.queryByTestId("onboarding-upload-first")).toBeNull()
+    })
+
     it("single-select: real buttons with aria-pressed, an h1, 44px targets", () => {
         const onSelect = vi.fn()
         const { container } = render(

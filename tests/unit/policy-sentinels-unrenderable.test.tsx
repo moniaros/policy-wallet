@@ -415,6 +415,17 @@ describe('person display names — the primitive', () => {
         expect(isSyntheticPersonName(name)).toBe(false)
         expect(displayPersonName(name)).toBe(name)
         expect(firstNameLabel(name)).toBe(name.split(/\s+/)[0])
+        // …and still greets it when the email is known and differs.
+        expect(firstNameLabel(name, 'someone.else@example.gr')).toBe(name.split(/\s+/)[0])
+    })
+
+    it('greets no one by the local part of their email (signup stores it when no name is given)', () => {
+        expect(firstNameLabel('maria.p84', 'maria.p84@example.gr')).toBe('')
+        expect(firstNameLabel('Maria.P84', 'maria.p84@example.gr')).toBe('')
+        expect(firstNameLabel('walk-1795597941805', 'walk-1795597941805@policywallet.test')).toBe('')
+        // A real name that happens to share a first word with the address is a name.
+        expect(firstNameLabel('Μαρία Παπαδοπούλου', 'maria@example.gr')).toBe('Μαρία')
+        expect(firstNameLabel('maria', null)).toBe('maria')
     })
 
     it('greets by first name, and only for a real name', () => {
