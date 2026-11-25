@@ -14,35 +14,77 @@ export function createAdminClient() {
 }
 
 /**
+ * The outcome of looking an auth user up by email, with "could not tell" kept
+ * apart from "there is none".
+ *
+ * The difference is load-bearing for anything that DECIDES on absence: the
+ * signup claim path (app/auth/actions.ts) treats "no auth user" as "this row
+ * has never been claimed", and a password reset over an unclaimed row creates
+ * the auth user. Reading a listUsers outage or a missing service key as
+ * "absent" would make both of those act on a guess.
+ */
+export type SupabaseAuthUserLookup =
+    | { status: "found"; user: SupabaseAuthUser }
+    | { status: "absent" }
+    | { status: "unavailable" }
+
+const LIST_USERS_PER_PAGE = 200
+// Safety bound: 50 pages * 200 = 10k users.
+const LIST_USERS_MAX_PAGES = 50
+
+/**
  * Resolve a Supabase Auth user by email via the service-role admin API.
  *
  * The GoTrue admin API has no direct email filter, so we page through
  * listUsers(). This deliberately PAGINATES — the older private
- * findSupabaseUserIdByEmail copies (app/auth/actions.ts, app/api/auth/reset-password)
- * only read the first page and silently miss users once the project passes
- * ~50 accounts. Returns the full auth user (id + user_metadata) or null.
+ * findSupabaseUserIdByEmail copies (app/auth/actions.ts, app/api/auth/reset-password,
+ * app/auth/verify-email/actions.ts, app/api/auth/verify) only read the first
+ * page and silently missed users once the project passed ~50 accounts. They
+ * are gone; `tests/unit/supabase-list-users-paginated.test.ts` fails on a new
+ * unpaginated call anywhere in the tree.
  *
  * NOTE: pass the Supabase-auth email, not a Prisma User.id — User.id is a cuid,
  * not the auth user's UUID.
  */
-export async function getSupabaseAuthUserByEmail(
-    email: string
-): Promise<SupabaseAuthUser | null> {
+export async function lookupSupabaseAuthUserByEmail(email: string): Promise<SupabaseAuthUserLookup> {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        return null
+        return { status: "unavailable" }
     }
     const admin = createAdminClient()
     const target = email.trim().toLowerCase()
-    const perPage = 200
-    // Safety bound: 50 pages * 200 = 10k users. Stop early on the last page.
-    for (let page = 1; page <= 50; page++) {
-        const { data, error } = await admin.auth.admin.listUsers({ page, perPage })
-        if (error || !data?.users?.length) return null
-        const match = data.users.find((u) => u.email?.toLowerCase() === target)
-        if (match) return match
-        if (data.users.length < perPage) return null
+    for (let page = 1; page <= LIST_USERS_MAX_PAGES; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: LIST_USERS_PER_PAGE })
+        if (error || !data) return { status: "unavailable" }
+        const users = data.users ?? []
+        const match = users.find((u) => u.email?.toLowerCase() === target)
+        if (match) return { status: "found", user: match }
+        // A short (or empty) page is the last page: the address is not there.
+        if (users.length < LIST_USERS_PER_PAGE) return { status: "absent" }
     }
-    return null
+    // Past the safety bound we have not seen every user, so we cannot say "absent".
+    return { status: "unavailable" }
+}
+
+/** The auth user for `email`, or null when absent OR when the lookup could not run. */
+export async function getSupabaseAuthUserByEmail(
+    email: string
+): Promise<SupabaseAuthUser | null> {
+    const result = await lookupSupabaseAuthUserByEmail(email)
+    return result.status === "found" ? result.user : null
+}
+
+/** Every auth user, page by page — for operator scripts that must see the whole set. */
+export async function listAllSupabaseAuthUsers(): Promise<SupabaseAuthUser[]> {
+    const admin = createAdminClient()
+    const all: SupabaseAuthUser[] = []
+    for (let page = 1; page <= LIST_USERS_MAX_PAGES; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: LIST_USERS_PER_PAGE })
+        if (error) throw new Error(`Supabase auth listUsers failed: ${error.message}`)
+        const users = data?.users ?? []
+        all.push(...users)
+        if (users.length < LIST_USERS_PER_PAGE) return all
+    }
+    throw new Error(`More than ${LIST_USERS_MAX_PAGES * LIST_USERS_PER_PAGE} auth users; raise the bound before relying on this list.`)
 }
 
 /**
