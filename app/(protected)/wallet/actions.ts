@@ -875,6 +875,26 @@ export async function retryPolicyAnalysis(policyId: string) {
         return { error: manualGate.code }
     }
 
+    // The basic extraction a policyholder's retry buys is capped per person
+    // per rolling day (lib/ai-spend/caps.ts). The orchestrator holds the same
+    // cap durably for every way in; checking it here as well means a refused
+    // retry answers at once and never flips the policy to `analyzing`. A
+    // retry of a document already read is served from the stored result and
+    // buys nothing (platform-costs A1).
+    if (!dbUser.roles?.includes("agent")) {
+        const { EXTRACTION_ACTIONS, BASIC_EXTRACTION_DAILY_CAP, DAY_MS } = await import("@/lib/ai-spend/caps")
+        const dailyGate = await enforceBillableCallPolicy({
+            userId: dbUser.id,
+            actionType: EXTRACTION_ACTIONS.basic,
+            redisBucket: `basic-extract-day:${dbUser.id}`,
+            redisLimit: BASIC_EXTRACTION_DAILY_CAP,
+            redisWindowMs: DAY_MS,
+            dbLimit: BASIC_EXTRACTION_DAILY_CAP,
+            dbWindowMs: DAY_MS,
+        })
+        if (!dailyGate.allowed) return { error: "AI_DAILY_LIMIT" }
+    }
+
     // Reset policy status to analyzing
     await db.policy.update({
         where: { id: policyId },

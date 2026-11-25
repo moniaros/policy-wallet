@@ -198,6 +198,12 @@ export function UploadPolicyModal({ isOpen, onClose, onSuccess, presetCustomerId
     const scanErrorCopy = (code: string | null | undefined): string | null => {
         if (code === 'AI_CONSENT_REQUIRED') return t.apiErrors.aiConsentRequired
         if (code === 'AGENT_ATTESTATION_REQUIRED') return t.apiErrors.agentAttestationRequired
+        // The scan's spend bounds (lib/ai-spend): said in the agent's language,
+        // never the raw code the fallback below would otherwise print.
+        if (code === 'SCAN_DAILY_LIMIT') return t.apiErrors.scanDailyLimit
+        if (code === 'SCAN_RATE_LIMITED') return t.apiErrors.scanRateLimited
+        if (code === 'TOKEN_LIMIT_BLOCKED') return t.wallet.errors.tokenLimit
+        if (code === 'AI_UNAVAILABLE') return t.apiErrors.aiNotConfigured
         return null
     }
 

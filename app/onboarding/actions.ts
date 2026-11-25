@@ -359,12 +359,26 @@ export async function triggerOnboardingAnalysis(policyId: string): Promise<{
             const { canRunDeepAnalysis } = await import("@/lib/monetization/feature-gates")
             const entitlements = await resolveUserEntitlements(dbUser.id)
             if (!canRunDeepAnalysis(entitlements.tier)) {
+                // A document already read for the current extraction version is
+                // not read again: extractBasicSummary serves the stored result
+                // before any cap or any byte is touched (platform-costs A1).
                 const basic = await orchestrator.extractBasicSummary(policyId, dbUser.id)
                 // «needs_review» is its own word: the document was read and
                 // is not a policy. Not «completed» — the onboarding said «Το
                 // διαβάσαμε» over an empty extraction until Sept 2026.
                 if (basic.status === "needs_review") {
                     return { success: false, status: "needs_review", error: basic.code }
+                }
+                // The upload's own reading is still running (a re-mounted
+                // screen, a second tap): say so rather than buy another.
+                if (basic.status === "in_progress") {
+                    return { success: true, status: "running" }
+                }
+                // A cap refused it. The policy is kept and stamped with the
+                // code; the screen says why, in Greek, from the same code.
+                if (basic.status === "blocked") {
+                    const { classifyAnalysisFailure } = await import("@/lib/services/policy-discard")
+                    return { success: false, status: "failed", error: classifyAnalysisFailure({ blockedReason: basic.reason }).code }
                 }
                 return {
                     success: basic.status === "completed",

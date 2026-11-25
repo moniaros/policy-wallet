@@ -40,7 +40,17 @@ import {
     setDocumentHash,
 } from "./extraction-cache"
 import { classifyAnalysisFailure, type FailureClass } from "./failure-classifier"
-import { discardFailedPolicy } from "@/lib/services/policy-discard"
+import { discardFailedPolicy, classifyAnalysisFailure as classifyBlockedDisposition } from "@/lib/services/policy-discard"
+import {
+    basicExtractionDailyAllowance,
+    claimBasicExtraction,
+    EXTRACTION_ACTIONS,
+    estimateExtractionTokens,
+    monthlyExtractionAllowance,
+    pageCountFromValidation,
+} from "@/lib/ai-spend/caps"
+import { spendBreakerVerdict } from "@/lib/ai-spend/spend-breaker"
+import { EXTRACTION_MAX_OUTPUT_TOKENS } from "@/lib/services/ai/output-caps"
 import {
     isAnthropicFailoverEnabled,
     isCriticalStep,
@@ -191,6 +201,34 @@ export class OrchestrationError extends Error {
         this.userMessageKey = options.userMessageKey
         this.remediationProviderAttempts = options.remediationProviderAttempts
     }
+}
+
+/**
+ * Whether a failed pipeline attempt earns another WHOLE run attempt.
+ *
+ * A schema failure does not. Inside the attempt the step executor already
+ * gave the document the primary model and one fallback model; a document that
+ * fails the schema on both fails it again on the next run, and each re-run
+ * repeated {primary + fallback} — up to five times, every response billed
+ * (platform-costs A4). The classifier still marks SCHEMA_MISMATCH retryable,
+ * because a PERSON may retry it from the wallet; the loop does not.
+ */
+export function shouldRetryRunAttempt(
+    error: Pick<OrchestrationError, "hardFailure" | "retryable" | "code" | "failureClass">,
+    runAttempt: number
+): boolean {
+    if (error.hardFailure || !error.retryable) return false
+    if (error.failureClass === "schema" || error.code === "SCHEMA_MISMATCH") return false
+    return runAttempt < MAX_RUN_ATTEMPTS
+}
+
+/**
+ * The attempt number an execution starts at. A run still marked `running`
+ * when an executor picks it up was killed mid-attempt — that attempt was
+ * spent, and is persisted as spent by starting at the next number.
+ */
+export function firstRunAttempt(existing: { status: string; runAttempt: number }): number {
+    return existing.status === "running" ? existing.runAttempt + 1 : existing.runAttempt
 }
 
 // One classification, one module: this used to be a stale local copy with the
@@ -379,7 +417,7 @@ export class PolicyAnalysisOrchestratorService {
     async extractBasicSummary(
         policyId: string,
         userId: string
-    ): Promise<{ status: "completed" | "needs_review" | "blocked" | "failed"; reason?: string; code?: string }> {
+    ): Promise<{ status: "completed" | "needs_review" | "blocked" | "failed" | "in_progress"; reason?: string; code?: string }> {
         const policy = await this.loadAuthorizedPolicy(policyId, userId)
 
         // GDPR Art. 9 consent gate — same as the deep pipeline: no document
@@ -401,25 +439,75 @@ export class PolicyAnalysisOrchestratorService {
         }
 
         try {
-            const prepared = await this.prepareDocument(policyId)
             const service = getAIService()
-            // Meter the spend: without userId the provider records no TokenUsage
-            // row, so this free/Starter parse ran entirely off the books.
-            const personalized = preventionPersonalizationEnabled()
-            const cacheVersion = personalized ? await getExtractionCacheVersion() : undefined
-            let extraction = personalized ? await getCachedExtraction(policyId, prepared.documentHash, prepared.documentId, cacheVersion!) : null
+            // THE STORED RESULT FIRST — before the document is read and before
+            // any cap is consulted. Until Nov 2026 this cache ran only under
+            // PREVENTION_PERSONALIZATION_ENABLED (0 in production), so every
+            // retryPolicyAnalysis / triggerOnboardingAnalysis / renewal attach
+            // on a free or Plus policy bought a fresh extraction of a document
+            // already read, with no upper bound (platform-costs A1). The cache
+            // version changes on any prompt, model or env change, so a stored
+            // result is never one the current pipeline would not produce.
+            const cacheVersion = await getExtractionCacheVersion()
+            const source = selectSourceDocument(policy.documents) ?? null
+            let extraction: AIPolicyExtractionResponse | null =
+                source?.documentHash && cacheVersion
+                    ? await getCachedExtraction(policyId, source.documentHash, source.id, cacheVersion)
+                    : null
+            let prepared: Awaited<ReturnType<PolicyAnalysisOrchestratorService["prepareDocument"]>> | null = null
+
             if (!extraction) {
-                const local = prepared.document.localText
-                const estimate = local && !local.requiresVision ? Math.ceil(local.pages.join('').length / 3) + 8000 : 102000
-                const reservation = personalized ? await reserveTokens(userId, estimate) : null
-                if (reservation && !reservation.allowed) return { status: 'blocked', reason: 'quota_required' }
+                // THE CAPS, still before the document is read: the spend
+                // breaker, the per-person daily cap and the monthly count. A
+                // refusal is KEEP-AND-INFORM — the row is stamped with a code
+                // the wallet says in Greek; nothing is discarded.
+                const refusal = await this.basicExtractionRefusal(userId)
+                if (refusal) {
+                    await this.markBasicExtractionBlocked(policyId, policy.acordData, refusal)
+                    return { status: "blocked", reason: refusal }
+                }
+
+                // The tier's token budget — Free 150k, Plus 600k — was never
+                // reserved on this path. The estimate is an upper bound now that
+                // output is capped; the real usage is what gets recorded.
+                const estimate = estimateExtractionTokens(pageCountFromValidation(source?.validationJson), EXTRACTION_MAX_OUTPUT_TOKENS)
+                const reservation = await reserveTokens(userId, estimate)
+                if (reservation && !reservation.allowed) {
+                    const reason = reservation.reason || "insufficient_tokens"
+                    await this.markBasicExtractionBlocked(policyId, policy.acordData, reason)
+                    return { status: "blocked", reason }
+                }
+                const releaseReservation = async () => {
+                    if (reservation?.source !== "subscription") return
+                    try { await releaseTokenReservation(userId, estimate) } catch { /* the reaper clears orphans */ }
+                }
+
+                // One extraction per policy at a time. The claim row is also the
+                // durable count the daily cap reads, written BEFORE the call.
+                const claim = await claimBasicExtraction(userId, policyId, source?.id ?? null)
+                if (!claim.claimed) {
+                    await releaseReservation()
+                    return { status: "in_progress", reason: "extraction_in_flight" }
+                }
                 try {
-                    extraction = await service.extractPolicyData(prepared.document, { userId, policyId, lineOfBusinessHint: policy.lineOfBusiness })
-                    if (personalized) await setCachedExtraction(policyId, prepared.documentHash, extraction, cacheVersion!)
+                    prepared = await this.prepareDocument(policyId)
+                    // Bytes in hand: a legacy row hashed only now may already
+                    // carry a result for this version.
+                    extraction = cacheVersion
+                        ? await getCachedExtraction(policyId, prepared.documentHash, prepared.documentId, cacheVersion)
+                        : null
+                    if (!extraction) {
+                        // Meter the spend: without userId the provider records no
+                        // TokenUsage row, so this parse ran entirely off the books.
+                        extraction = await service.extractPolicyData(prepared.document, { userId, policyId, lineOfBusinessHint: policy.lineOfBusiness })
+                        await setCachedExtraction(policyId, prepared.documentHash, extraction, cacheVersion)
+                    }
                 } finally {
-                    if (reservation?.source === 'subscription') await releaseTokenReservation(userId, estimate)
+                    await releaseReservation()
+                    await claim.release()
                 }
             }
+            const documentId = prepared?.documentId ?? source!.id
             const metadata = this.buildMetadata(policy, extraction)
 
             // NOTHING WAS READ, SO NOTHING BECOMES ACTIVE. A one-line PDF with
@@ -453,7 +541,10 @@ export class PolicyAnalysisOrchestratorService {
             // trusted extraction envelope, without inventing a deep-analysis run.
             // Replacing the perk array also replaces indexed evidence; old
             // evidence must never move to a newly extracted array position.
-            const benefitComposition = preventionPersonalizationEnabled() ? await this.composeBenefitDocuments(policyId, userId, prepared, extraction, null) : null
+            // Composition reads the documents themselves; on the stored-result
+            // path nothing was read yet, so it loads them here (flag-gated, 0 in
+            // production).
+            const benefitComposition = preventionPersonalizationEnabled() ? await this.composeBenefitDocuments(policyId, userId, prepared ?? await this.prepareDocument(policyId), extraction, null) : null
             const basicAcord = {
                 ...((policy.acordData as Record<string, unknown>) || {}),
                 ...(extraction.acordData || {}),
@@ -461,7 +552,7 @@ export class PolicyAnalysisOrchestratorService {
                 extraction: {
                     ...(extraction.acordData?.extraction || {}),
                     sources: extraction.acordData?.extraction?.sources ?? {},
-                    documentId: prepared.documentId,
+                    documentId,
                     analysisRunId: null,
                     benefitComposition,
                 },
@@ -541,6 +632,125 @@ export class PolicyAnalysisOrchestratorService {
             })
             return { status: "failed", reason: "extraction_failed" }
         }
+    }
+
+    /**
+     * Why a basic extraction may not be bought right now, or null. Checked in
+     * order of breadth: the platform-wide spend breaker (A8), the person's
+     * rolling-24h cap (A1), the tier's monthly extraction count (A6). All read
+     * counts and a cached sum — none reads the document.
+     */
+    private async basicExtractionRefusal(userId: string): Promise<string | null> {
+        let tier: string | null = null
+        try {
+            tier = (await resolveUserEntitlements(userId))?.tier ?? null
+        } catch (error) {
+            logger("warn", "Entitlements unavailable for the extraction caps — tier-free checks only", {
+                userId,
+                error: error instanceof Error ? error.message : String(error),
+            })
+        }
+        if (tier && (await spendBreakerVerdict(tier)).shed) return "ai_capacity_paused"
+        if (!(await basicExtractionDailyAllowance(userId)).allowed) return "ai_daily_limit"
+        if (!(await monthlyExtractionAllowance(userId, tier)).allowed) return "monthly_limit_reached"
+        return null
+    }
+
+    /**
+     * The deep pipeline's extraction, on a cache miss, against the same bounds
+     * as the basic one — throws a BLOCKED OrchestrationError (keep-and-inform)
+     * when refused, else writes the POLICY_DEEP_EXTRACTION row the monthly
+     * count reads.
+     *
+     *  - Policyholders: the tier's monthly extraction COUNT (A6). Family's
+     *    token budget is counted in tokens, and at the production extraction
+     *    rate it allowed ~€25 a month against €5–7 of net revenue; the count
+     *    bounds the expensive unit itself.
+     *  - Agents: the published analysis count already bounds their runs
+     *    (canAgentRunAnalysis); only the spend breaker applies, and only to
+     *    Agent Free.
+     */
+    private async admitDeepExtraction(userId: string, userRoles: string | null | undefined, policyId: string, runId: string): Promise<void> {
+        const isAgent = (userRoles || "").split(",").map((r) => r.trim()).includes("agent")
+        let tier: string | null = null
+        try {
+            tier = isAgent
+                ? (await resolveAgentEntitlements(userId))?.tier ?? null
+                : (await resolveUserEntitlements(userId))?.tier ?? null
+        } catch (error) {
+            logger("warn", "Entitlements unavailable for the deep extraction caps — admitting", {
+                userId,
+                error: error instanceof Error ? error.message : String(error),
+            })
+        }
+        if (tier && (await spendBreakerVerdict(tier)).shed) {
+            throw new OrchestrationError("AI work paused by the spend breaker", {
+                code: "AI_UNAVAILABLE",
+                hardFailure: true,
+                retryable: true,
+                blockedReason: "ai_capacity_paused",
+                userMessageKey: "analysis.errors.unavailable",
+            })
+        }
+        if (!isAgent && !(await monthlyExtractionAllowance(userId, tier)).allowed) {
+            throw new OrchestrationError("Monthly extraction count reached", {
+                code: "TOKEN_LIMIT_BLOCKED",
+                hardFailure: true,
+                retryable: true,
+                blockedReason: "monthly_limit_reached",
+                failureClass: "token",
+                userMessageKey: "analysis.errors.tokenLimit",
+            })
+        }
+        if (isAgent) return
+        try {
+            await db.activityLog.create({
+                data: {
+                    adminUserId: userId,
+                    // No email, no customer identifiers in the row (GDPR audit M3).
+                    adminEmail: "",
+                    actionType: EXTRACTION_ACTIONS.deep,
+                    description: "Deep analysis extraction (cache miss)",
+                    metadata: { policyId, runId },
+                },
+            })
+        } catch (error) {
+            // Never fail the analysis on a logging error — but say so.
+            logger("warn", "POLICY_DEEP_EXTRACTION audit row failed", {
+                runId,
+                error: error instanceof Error ? error.message : String(error),
+            })
+        }
+    }
+
+    /**
+     * KEEP-AND-INFORM for a basic extraction a cap refused: the policy and its
+     * document stay; the row carries the code the wallet renders in Greek
+     * (AI_DAILY_LIMIT, TOKEN_LIMIT_BLOCKED, AI_UNAVAILABLE). Stamped here, not
+     * only by the caller, because the onboarding screen calls this method
+     * directly — without the stamp its policy stayed `analyzing` for ever.
+     */
+    private async markBasicExtractionBlocked(policyId: string, storedAcordData: unknown, reason: string): Promise<void> {
+        const { code, retryable } = classifyBlockedDisposition({ blockedReason: reason })
+        await db.policy.update({
+            where: { id: policyId },
+            data: {
+                status: "action_needed",
+                acordData: {
+                    ...(((storedAcordData as Record<string, unknown> | null) ?? {}) as Record<string, unknown>),
+                    processingError: {
+                        message: reason,
+                        code,
+                        occurredAt: new Date().toISOString(),
+                        retryable,
+                    },
+                } as any,
+            },
+        })
+        await db.policyDocument.updateMany({
+            where: { policyId, processingStatus: "processing" },
+            data: { processingStatus: "failed" },
+        })
     }
 
     /**
@@ -1143,7 +1353,22 @@ export class PolicyAnalysisOrchestratorService {
         try {
             await this.heartbeatRunLease(runId, leaseId)
 
-            for (let runAttempt = existing.runAttempt; runAttempt <= MAX_RUN_ATTEMPTS; runAttempt++) {
+            // A run found `running` here was killed mid-attempt (the platform's
+            // maxDuration); its lease expired and QStash redelivered it. That
+            // attempt was spent — it counts. Resuming at the SAME number let up
+            // to six deliveries each re-run attempt 1 (platform-costs A4).
+            const startAttempt = firstRunAttempt(existing)
+            if (startAttempt > MAX_RUN_ATTEMPTS) {
+                lastError = new OrchestrationError("Run attempts exhausted by killed executions", {
+                    code: "RUN_ATTEMPTS_EXHAUSTED",
+                    hardFailure: true,
+                    // The automatic ladder is spent; a person may still retry.
+                    retryable: true,
+                })
+                await this.failRun(runId, "failed", lastError, leaseId)
+            }
+
+            for (let runAttempt = startAttempt; runAttempt <= MAX_RUN_ATTEMPTS; runAttempt++) {
                 await this.heartbeatRunLease(runId, leaseId)
 
                 const updatedToRunning = await db.policyAnalysisRun.updateMany({
@@ -1195,11 +1420,7 @@ export class PolicyAnalysisOrchestratorService {
                         break
                     }
 
-                    if (
-                        orchestrationError.hardFailure ||
-                        !orchestrationError.retryable ||
-                        runAttempt >= MAX_RUN_ATTEMPTS
-                    ) {
+                    if (!shouldRetryRunAttempt(orchestrationError, runAttempt)) {
                         await this.failRun(runId, "failed", orchestrationError, leaseId)
                         break
                     }
@@ -1521,6 +1742,10 @@ export class PolicyAnalysisOrchestratorService {
             }
             stepScores.push(extractionStep.successPct)
         } else {
+            // A cache miss buys an extraction: the month's count (A6) and the
+            // spend breaker (A8) are asked first, and the audit row the count
+            // reads is written before the call.
+            await this.admitDeepExtraction(run.userId, userRoles, policy.id, runId)
             extractionStep = await this.executeStepWithRetry({
                 runId,
                 leaseId,

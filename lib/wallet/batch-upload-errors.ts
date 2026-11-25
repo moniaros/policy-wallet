@@ -108,8 +108,15 @@ export const BATCH_FAILURE_SPECS = {
      * this stays auto-retryable as the belt to that braces.
      */
     BATCH_THROTTLED: { stage: 'quota', retryable: true, autoRetry: true, severity: 'warning' },
-    /** The 30/day billable-call backstop. Will not clear inside this session. */
+    /** The former 30/day billable-call backstop; legacy RATE_LIMITED still maps here. */
     DAILY_LIMIT_REACHED: { stage: 'quota', retryable: false, autoRetry: false, severity: 'warning' },
+    /**
+     * The 30-day quick-parse cap tied to the policy places left on the plan
+     * (lib/ai-spend/caps.ts extractRouteWindowCap), or the month's extraction
+     * count. Decided BEFORE the document is read. Will not clear inside this
+     * session.
+     */
+    EXTRACTION_LIMIT_REACHED: { stage: 'quota', retryable: false, autoRetry: false, severity: 'warning' },
     POLICY_LIMIT_REACHED: { stage: 'quota', retryable: false, autoRetry: false, severity: 'upgrade' },
     // Not retryable by re-uploading: the user must grant AI-processing consent
     // first. Retrying the same file without consent would fail identically.

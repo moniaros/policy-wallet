@@ -10,6 +10,7 @@ import { triggerOnboardingAnalysis, uploadOnboardingPolicy } from "@/app/onboard
 import type { TranslationKeys } from "@/lib/i18n/translations/el"
 import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
 import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
+import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
 
 export type UploadLabels = TranslationKeys["onboarding"]["protectionProfile"]["upload"]
 export type UploadPhase = "idle" | "uploading" | "reading" | "queued" | "completed" | "needs_review" | "failed" | "rejected" | "limit"
@@ -33,6 +34,13 @@ export type UploadGateVerdict = {
  * with nothing on the map.
  */
 export type UploadOutcome = "completed" | "queued" | "needs_review"
+
+/**
+ * Keep-and-inform codes the reading can stop on: the document is kept and the
+ * person is told WHY, in their language, never the generic «failed». The caps
+ * live in lib/ai-spend; the codes are policy-discard's dispositions.
+ */
+const KEEP_AND_INFORM_CODES = new Set(["AI_DAILY_LIMIT", "TOKEN_LIMIT_BLOCKED", "AI_UNAVAILABLE", "AI_CONSENT_REQUIRED"])
 
 /**
  * The reframed first upload: not «upload a policy» but «now let's see what
@@ -71,6 +79,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
     const [aiConsent, setAiConsent] = useState(hasAiConsent)
     const [consentOpen, setConsentOpen] = useState(false)
     const [policyId, setPolicyId] = useState<string | null>(null)
+    const [stopCode, setStopCode] = useState<string | null>(null)
     const pendingRef = useRef<File | null>(null)
     const [capacity, setCapacity] = useState<PolicyCapacity | null>(policyCapacity)
     const planFull = capacityState(capacity)?.kind === "full"
@@ -132,6 +141,8 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         try {
             move("reading")
             const analysis = await triggerOnboardingAnalysis(id).catch(() => ({ status: "queued" as const }))
+            const code = analysis.status === "failed" && "error" in analysis ? analysis.error ?? null : null
+            setStopCode(code && KEEP_AND_INFORM_CODES.has(code) ? code : null)
             if (analysis.status === "needs_review") {
                 // The chosen file is spent: the CTA waits for another one.
                 setFile(null)
@@ -160,7 +171,11 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         queued: labels.status.queued,
         completed: labels.status.completed,
         needs_review: labels.status.needsReview,
-        failed: phase === "failed" && !policyId ? labels.uploadFailed : labels.status.failed,
+        failed: phase === "failed" && !policyId
+            ? labels.uploadFailed
+            : stopCode
+              ? mapWalletErrorToMessage(stopCode, t, "analysis")
+              : labels.status.failed,
     }
     const inFlight = phase === "uploading" || phase === "reading"
     const done = phase === "queued" || phase === "completed"

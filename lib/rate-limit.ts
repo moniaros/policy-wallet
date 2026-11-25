@@ -30,7 +30,12 @@ function getLimiter(limit: number, durationMs: number): Ratelimit | null {
         limiter = new Ratelimit({
             redis,
             limiter: Ratelimit.slidingWindow(limit, `${durationMs} ms`),
-            analytics: true,
+            // Off: analytics writes extra Redis commands on EVERY limit call
+            // (a per-identifier counter nobody reads — no dashboard consumes
+            // it). Every cost cap in this repo routes through here, so the
+            // analytics write would be paid on each guarded request once
+            // Upstash is provisioned (docs/audits/platform-costs-2026-11-25.md A7).
+            analytics: false,
             prefix: `@pw/rl:${cacheKey}`,
         })
         limiterCache.set(cacheKey, limiter)

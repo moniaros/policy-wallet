@@ -1,0 +1,28 @@
+// Probe for tests/unit/extraction-spend-bounds.test.ts. Never compiled; read as
+// text. The guard must name exactly: unboundedProbe (both findings),
+// lateCapProbe (cap after the call), reservedOnlyProbe (no durable cap).
+
+export async function boundedProbe(userId: string, document: any) {
+    const used = await countActionsSince(userId, ['POLICY_BASIC_EXTRACTION'], new Date(0))
+    if (used !== null && used >= 10) return null
+    const reservation = await reserveTokens(userId, 38_000)
+    if (!reservation.allowed) return null
+    return aiService.extractPolicyData(document, { userId })
+}
+
+export async function unboundedProbe(userId: string, document: any) {
+    // "reserveTokens(" in a comment is not a reservation.
+    return aiService.extractPolicyData(document, { userId })
+}
+
+export async function lateCapProbe(userId: string, document: any) {
+    const reservation = await reserveTokens(userId, 38_000)
+    const result = await aiService.extractPolicyData(document, { userId })
+    await enforceBillableCallPolicy({ userId, actionType: 'X', redisBucket: 'b', redisLimit: 1, redisWindowMs: 1, dbLimit: 1, dbWindowMs: 1 })
+    return result
+}
+
+export const reservedOnlyProbe = async (userId: string, document: any) => {
+    await reserveTokens(userId, 38_000)
+    return aiService.extractPolicyData(document, { userId })
+}
