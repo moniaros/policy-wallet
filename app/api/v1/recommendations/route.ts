@@ -16,7 +16,14 @@ import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
  *
  * Query params:
  *   ?refresh=true    — Re-run gap engine before returning results
- *   ?ai_insights=true — Include AI-generated risk insights (requires refresh)
+ *
+ * No model is reached from here. `?ai_insights=true` used to run the gap
+ * engine's AI risk profile — a billable call with no token gate and no durable
+ * cap (Family has unlimited `gapAnalysisPerDay`), reachable 20×/min per
+ * instance, and rendered by NOTHING in the product. The parameter is gone, not
+ * gated: a spend path with no consumer is pure exposure
+ * (docs/audits/platform-costs-2026-11-25.md A5). The refresh is the
+ * deterministic engine only.
  */
 export const GET = withApiGuard(
     {
@@ -32,7 +39,6 @@ export const GET = withApiGuard(
         const userId = auth!.dbUser.id
         const url = new URL(req.url)
         const refresh = url.searchParams.get("refresh") === "true"
-        const includeAi = url.searchParams.get("ai_insights") === "true"
 
         if (refresh) {
             // H6: Gate refresh behind subscription check — gap engine bypasses the orchestrator token gate
@@ -53,14 +59,11 @@ export const GET = withApiGuard(
                 )
             }
 
-            const result = await runGapEngine(userId, {
-                includeAiInsights: includeAi,
-            })
+            const result = await runGapEngine(userId)
             return createApiResponse({
                 recommendations: result.recommendations,
                 total: result.recommendations.length,
                 syncStats: result.syncStats,
-                aiInsights: result.aiInsights,
             })
         }
 
