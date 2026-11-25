@@ -110,16 +110,20 @@ describe('PolicyAnalysisOrchestratorService.reapStaleRuns', () => {
 
         expect(summary).toEqual({ staleCandidates: 1, reaped: 1, discarded: 0 })
 
-        // Scan is bounded and only looks at running runs past the grace cutoff.
+        // Scan is bounded and looks at two kinds of stale run: running past the
+        // lease grace, and queued with no lease that no executor ever started.
         const findArgs = runFindMany.mock.calls[0]![0]
-        expect(findArgs.where.status).toBe('running')
-        expect(findArgs.where.executionLeaseExpiresAt.lt).toBeInstanceOf(Date)
+        const [runningArm, queuedArm] = findArgs.where.OR
+        expect(runningArm.status).toBe('running')
+        expect(runningArm.executionLeaseExpiresAt.lt).toBeInstanceOf(Date)
+        expect(queuedArm).toMatchObject({ status: 'queued', executionLeaseId: null })
+        expect(queuedArm.createdAt.lt).toBeInstanceOf(Date)
         expect(findArgs.take).toBe(50)
 
         // Guarded fail with failRun-parity fields (remediationSummary carries
-        // the i18n key the UI reads).
+        // the i18n key the UI reads) — by the SAME stale rule as the scan.
         const runArgs = txRunUpdateMany.mock.calls[0]![0]
-        expect(runArgs.where).toMatchObject({ id: 'run-1', status: 'running' })
+        expect(runArgs.where).toMatchObject({ id: 'run-1', OR: findArgs.where.OR })
         expect(runArgs.data).toMatchObject({ status: 'failed', failureCode: 'LEASE_EXPIRED' })
         expect(runArgs.data.remediationSummary.finalUserMessageKey).toBe('analysis.errors.generic')
 
@@ -143,6 +147,22 @@ describe('PolicyAnalysisOrchestratorService.reapStaleRuns', () => {
             where: { policyId: 'policy-1', processingStatus: 'processing' },
             data: { processingStatus: 'failed' },
         })
+    })
+
+    it('a queued run is abandoned only after the long queued grace, never while a delivery may still come (journeys audit B13)', async () => {
+        const before = Date.now()
+        await service.reapStaleRuns({ graceMs: 5 * 60 * 1000 })
+        const queuedArm = runFindMany.mock.calls[0]![0].where.OR[1]
+        const ageMs = before - queuedArm.createdAt.lt.getTime()
+        // 30 minutes by default: far past any queue redelivery, far short of the daily cron.
+        expect(ageMs).toBeGreaterThanOrEqual(30 * 60 * 1000 - 50)
+        expect(ageMs).toBeLessThan(31 * 60 * 1000)
+
+        runFindMany.mockClear()
+        await service.reapStaleRuns({ queuedGraceMs: 10 * 60 * 1000, policyIds: ['policy-9'] })
+        const scoped = runFindMany.mock.calls[0]![0].where
+        expect(scoped.policyId).toEqual({ in: ['policy-9'] })
+        expect(Date.now() - scoped.OR[1].createdAt.lt.getTime()).toBeLessThan(11 * 60 * 1000)
     })
 
     it('skips a run that a redelivery resumed between the scan and the guarded update', async () => {
