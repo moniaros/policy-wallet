@@ -16,8 +16,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  *   - no token / a token for another address / a spent token → no Supabase
  *     sign-up (which, under autoconfirm, IS a session), no password sign-in,
  *     no auth user, no write to the row; a claim link goes to the inbox;
- *   - control: a live invite sent to THIS address still adopts and signs in —
- *     the test can tell the two apart, so its green means something;
+ *   - a live invite sent to THIS address proves nothing either: the app hands
+ *     invite links to whoever CREATES the invite (security review 2026-11-25,
+ *     C2 — this file asserted the opposite as its "control" until then);
+ *   - a row is a person's account once CLAIMED (terms recorded on one of the
+ *     app's own paths), whatever Supabase holds for the address (C1);
  *   - an address someone already uses is a sign-in, said in the reader's
  *     language (A18), never the provider's English;
  *   - the claim completes only through the inbox: verification → a reset
@@ -36,11 +39,12 @@ const adminMock = vi.hoisted(() => ({
     lookup: vi.fn(),
     createUser: vi.fn(),
     updateUserById: vi.fn(),
+    deleteUser: vi.fn(),
 }))
 vi.mock("@/lib/supabase/admin", () => ({
     lookupSupabaseAuthUserByEmail: (...a: unknown[]) => adminMock.lookup(...a),
     getSupabaseAuthUserByEmail: vi.fn(async () => null),
-    createAdminClient: () => ({ auth: { admin: { createUser: adminMock.createUser, updateUserById: adminMock.updateUserById } } }),
+    createAdminClient: () => ({ auth: { admin: { createUser: adminMock.createUser, updateUserById: adminMock.updateUserById, deleteUser: adminMock.deleteUser } } }),
 }))
 
 const dbMock = vi.hoisted(() => ({
@@ -108,7 +112,10 @@ const PHANTOM_ROW = {
     emailVerified: null,
     lastActiveAt: null,
     aiProcessingConsentVersion: "agent-attested:v1:agent-9",
+    termsVersionAccepted: null,
 }
+/** A person's account: claimed on one of the app's own paths. */
+const CLAIMED_ROW = { ...PHANTOM_ROW, termsVersionAccepted: "GR-GA-2026.10.22", aiProcessingConsentVersion: null }
 
 function signupForm(overrides: Record<string, string> = {}) {
     const form = new FormData()
@@ -146,6 +153,9 @@ beforeEach(() => {
     supabaseMock.signInWithPassword.mockResolvedValue({ error: null })
     dbMock.userUpdate.mockResolvedValue({ id: PHANTOM_ROW.id })
     dbMock.verificationDelete.mockResolvedValue({})
+    adminMock.createUser.mockResolvedValue({ data: { user: { id: "sb-claimed" } }, error: null })
+    adminMock.deleteUser.mockResolvedValue({ data: {}, error: null })
+    adminMock.updateUserById.mockResolvedValue({ error: null })
 })
 
 describe("guard: signup over a phantom without token or verification creates no session", () => {
@@ -178,17 +188,16 @@ describe("guard: signup over a phantom without token or verification creates no 
         expectNoSessionAndNoWrite()
     })
 
-    it("control: a live invite sent to THIS address adopts the row and signs in", async () => {
+    it("a live invite sent to THIS address proves nothing either (security review C2)", async () => {
+        // Any signed-in account could mint an invite for any address through
+        // POST /api/v1/invites and read the token back; with it, this form
+        // adopted the row, set the submitter's password and signed them in.
         dbMock.inviteFindUnique.mockResolvedValue({ inviteeEmail: "Maria@Example.gr", consumedAt: null, expiresAt: new Date(Date.now() + 86_400_000) })
         const result = await registerUser(signupForm({ token: "tok-good" }))
-
-        expect(result).toMatchObject({ success: true })
-        expect(result).toHaveProperty("redirect")
-        expect(supabaseMock.signUp).toHaveBeenCalledTimes(1)
-        expect(supabaseMock.signInWithPassword).toHaveBeenCalledTimes(1)
-        expect(applyInviteRedemption).toHaveBeenCalledWith("tok-good", PHANTOM_ROW.id)
-        // Agent-attested consent is cleared on activation — the person decides.
-        expect(dbMock.userUpdate.mock.calls[0][0]).toMatchObject({ data: { aiProcessingConsentVersion: null } })
+        expect(result).toEqual({ success: true, verificationPending: true })
+        expectNoSessionAndNoWrite()
+        // The claim link still goes to the inbox — the real person finishes there.
+        expect((sendEmail.mock.calls as unknown as Array<[{ to: string }]>)[0][0].to).toBe(PHANTOM_EMAIL)
     })
 
     it("a brand-new address is unaffected: signs up and in as before", async () => {
@@ -202,21 +211,25 @@ describe("guard: signup over a phantom without token or verification creates no 
 })
 
 describe("an address someone already uses is a sign-in, in the reader's language (A18)", () => {
-    it("an auth identity exists → ACCOUNT_EXISTS, no sign-up attempted", async () => {
-        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-1" } })
+    it("a claimed account → ACCOUNT_EXISTS, no sign-up attempted", async () => {
+        dbMock.userFindUnique.mockResolvedValue(CLAIMED_ROW)
         const greek = await registerUser(signupForm())
         expect(greek).toMatchObject({ success: false, code: "ACCOUNT_EXISTS" })
         expect((greek as { error: string }).error).toMatch(/Υπάρχει ήδη λογαριασμός/)
         const english = await registerUser(signupForm({ language: "en" }))
         expect((english as { error: string }).error).toMatch(/^An account with this email already exists/)
         expect(supabaseMock.signUp).not.toHaveBeenCalled()
+        // The claim marker decides, so an auth outage cannot flip the answer.
+        expect(adminMock.lookup).not.toHaveBeenCalled()
     })
 
-    it("a row someone has used (lastActiveAt) → ACCOUNT_EXISTS even with no auth lookup available", async () => {
-        adminMock.lookup.mockResolvedValue({ status: "unavailable" })
-        dbMock.userFindUnique.mockResolvedValue({ ...PHANTOM_ROW, lastActiveAt: new Date() })
-        expect(await registerUser(signupForm())).toMatchObject({ success: false, code: "ACCOUNT_EXISTS" })
-        expect(supabaseMock.signUp).not.toHaveBeenCalled()
+    it("an identity minted OUTSIDE the app over an unclaimed row is not an account (security review C1)", async () => {
+        // A direct call to Supabase with the public anon key creates one for any
+        // address. The real person signing up gets the claim link, not
+        // «account exists» — which would have left them only a reset to try.
+        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-squatter" } })
+        expect(await registerUser(signupForm())).toEqual({ success: true, verificationPending: true })
+        expectNoSessionAndNoWrite()
     })
 
     it("Supabase's own refusal is never returned raw", async () => {
@@ -247,12 +260,22 @@ describe("the claim completes only through the inbox", () => {
         expect(adminMock.createUser).not.toHaveBeenCalled()
     })
 
-    it("for an existing auth user the link only confirms the address (paginated lookup, A11)", async () => {
+    it("for a CLAIMED account the link only confirms the address (paginated lookup, A11)", async () => {
+        dbMock.userFindUnique.mockResolvedValue(CLAIMED_ROW)
         dbMock.verificationFindFirst.mockResolvedValue({ identifier: PHANTOM_EMAIL, token: "verify-token", expires: new Date(Date.now() + 60_000) })
         adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-77" } })
         const result = await verifyEmailToken("verify-token", PHANTOM_EMAIL, "el")
         expect(result).toEqual({ success: true })
         expect(adminMock.updateUserById).toHaveBeenCalledWith("sb-77", { email_confirm: true })
+    })
+
+    it("an unclaimed row still leads to the password step when an identity exists (security review C1)", async () => {
+        dbMock.verificationFindFirst.mockResolvedValue({ identifier: PHANTOM_EMAIL, token: "verify-token", expires: new Date(Date.now() + 60_000) })
+        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-squatter" } })
+        const result = await verifyEmailToken("verify-token", PHANTOM_EMAIL, "el")
+        expect((result as { setPasswordPath?: string }).setPasswordPath).toContain("&claim=1")
+        // Never confirms an identity someone minted outside the app.
+        expect(adminMock.updateUserById).not.toHaveBeenCalled()
     })
 
     it("the password step refuses to complete the account without the person's own terms acceptance", async () => {
@@ -277,12 +300,55 @@ describe("the claim completes only through the inbox", () => {
         expect(tokensMock.consumePasswordResetToken).toHaveBeenCalledWith(PHANTOM_EMAIL, "reset-token")
     })
 
-    it("an ordinary reset of an existing account sets the password, paginated lookup and all (A11)", async () => {
+    it("an ordinary reset of a claimed, proven account sets the password, paginated lookup and all (A11)", async () => {
+        dbMock.userFindUnique.mockResolvedValue({ ...CLAIMED_ROW, emailVerified: new Date("2026-10-01") })
         adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-5" } })
-        adminMock.updateUserById.mockResolvedValue({ error: null })
         expect(await resetPasswordWithToken({ email: PHANTOM_EMAIL, token: "reset-token", password: "new-password-1" })).toEqual({ success: true })
         expect(adminMock.updateUserById).toHaveBeenCalledWith("sb-5", { password: "new-password-1" })
         expect(adminMock.createUser).not.toHaveBeenCalled()
+        expect(adminMock.deleteUser).not.toHaveBeenCalled()
+    })
+
+    it("an unclaimed row with an identity minted outside the app: the inbox owner REPLACES it and accepts the terms (security review C1, M2)", async () => {
+        // A squatter's identity (or an identity a half-finished earlier claim
+        // created) must not survive with its sessions; and the person
+        // completing the row accepts the terms themselves — the old "found"
+        // branch set a password and recorded nothing, attestation intact.
+        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-squatter" } })
+        const refused = await resetPasswordWithToken({ email: PHANTOM_EMAIL, token: "reset-token", password: "owner-chosen-pw", language: "el" })
+        expect(refused).toMatchObject({ success: false, code: "TERMS_REQUIRED" })
+        expect(adminMock.deleteUser).not.toHaveBeenCalled()
+        expect(adminMock.updateUserById).not.toHaveBeenCalled()
+
+        const result = await resetPasswordWithToken({ email: PHANTOM_EMAIL, token: "reset-token", password: "owner-chosen-pw", language: "el", termsAccepted: true })
+        expect(result).toEqual({ success: true, claimed: true })
+        expect(adminMock.deleteUser).toHaveBeenCalledWith("sb-squatter")
+        expect(adminMock.deleteUser.mock.invocationCallOrder[0]).toBeLessThan(adminMock.createUser.mock.invocationCallOrder[0])
+        expect(adminMock.updateUserById).not.toHaveBeenCalled()
+        const update = dbMock.userUpdate.mock.calls[0][0] as { data: Record<string, unknown> }
+        expect(update.data.termsVersionAccepted).toEqual(expect.any(String))
+        expect(update.data.aiProcessingConsentVersion).toBeNull()
+        expect(tokensMock.consumePasswordResetToken).toHaveBeenCalledWith(PHANTOM_EMAIL, "reset-token")
+    })
+
+    it("a claimed account whose address was never proven: the reset replaces the identity, ending a squatter's sessions (security review H1)", async () => {
+        dbMock.userFindUnique.mockResolvedValue({ ...CLAIMED_ROW, emailVerified: null })
+        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-registered-first" } })
+        expect(await resetPasswordWithToken({ email: PHANTOM_EMAIL, token: "reset-token", password: "owner-chosen-pw" })).toEqual({ success: true })
+        expect(adminMock.deleteUser).toHaveBeenCalledWith("sb-registered-first")
+        expect(adminMock.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: PHANTOM_EMAIL, password: "owner-chosen-pw", email_confirm: true }))
+        // The emailed token proved the inbox.
+        expect(dbMock.userUpdate).toHaveBeenCalledWith({ where: { id: PHANTOM_ROW.id }, data: { emailVerified: expect.any(Date) } })
+    })
+
+    it("a failed identity replacement claims nothing and spends no token", async () => {
+        adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-squatter" } })
+        adminMock.deleteUser.mockResolvedValue({ data: null, error: { code: "unexpected_failure", status: 500 } })
+        const result = await resetPasswordWithToken({ email: PHANTOM_EMAIL, token: "reset-token", password: "owner-chosen-pw", termsAccepted: true })
+        expect(result).toMatchObject({ success: false })
+        expect(adminMock.createUser).not.toHaveBeenCalled()
+        expect(dbMock.userUpdate).not.toHaveBeenCalled()
+        expect(tokensMock.consumePasswordResetToken).not.toHaveBeenCalled()
     })
 })
 

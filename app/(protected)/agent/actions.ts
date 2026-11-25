@@ -4,7 +4,8 @@ import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } fr
 
 
 import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
-import { rowIsActivatedAccount } from "@/lib/auth/account-claim"
+import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
+import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -970,10 +971,14 @@ export async function addCustomerManually(data: {
             if (input.policy) {
                 const owner = await tx.user.findUnique({
                     where: { id: relationship.policyholderUserId },
-                    select: { id: true, emailVerified: true, lastActiveAt: true },
+                    select: { id: true, termsVersionAccepted: true },
                 })
-                // A row created in this transaction is a fresh placeholder.
-                policyRefused = owner !== null && (await rowIsActivatedAccount(owner))
+                // A claimed account waits for the person to accept. An
+                // unclaimed placeholder takes policies only from the advisor
+                // who created it — not from a second advisor who attached to
+                // it by email (security review 2026-11-25, C3). A row created in
+                // this transaction is this advisor's own fresh placeholder.
+                policyRefused = owner === null || rowIsClaimed(owner) || !(await isPlaceholderCreator(tx, agentId, owner.id))
             }
             if (input.policy && !policyRefused) {
                 const created = await tx.policy.create({
@@ -1089,9 +1094,13 @@ export async function addPolicyForCustomer(data: {
         if (relationship.status !== "active") {
             const owner = await db.user.findUnique({
                 where: { id: customerId },
-                select: { id: true, emailVerified: true, lastActiveAt: true },
+                select: { id: true, termsVersionAccepted: true },
             })
-            if (!owner || (await rowIsActivatedAccount(owner))) {
+            // Claimed = a person's account (lib/auth/account-claim.ts), which the
+            // old password/emailVerified/lastActiveAt heuristic misread both
+            // ways (review M5). An unclaimed placeholder takes policies only
+            // from the advisor who created it (review C3).
+            if (!owner || rowIsClaimed(owner) || !(await isPlaceholderCreator(db, agentId, customerId))) {
                 return { success: false, error: "RELATIONSHIP_NOT_ACCEPTED" }
             }
         }
@@ -1274,18 +1283,16 @@ export async function addPolicyForCustomer(data: {
         if (input.attestedAiConsent) {
             const owner = await db.user.findUnique({
                 where: { id: customerId },
-                select: { aiProcessingConsentVersion: true, emailVerified: true, lastActiveAt: true },
+                select: { aiProcessingConsentVersion: true, termsVersionAccepted: true },
             })
-            // "Unactivated" MUST match the canonical activation check
-            // (customer.service isActivatedAccount): password OR emailVerified
-            // OR lastActiveAt. `password` is always null for real users (Supabase
-            // holds the credential), so without lastActiveAt this collapsed to
-            // "email-unverified" — letting an agent attest consent for a real,
-            // logged-in account and run AI over their policy without genuine
-            // consent (GDPR). A user who has EVER been active is a live account
-            // and must be asked directly.
-            const ownerHasPassword = owner ? await hasPasswordCredential(db, customerId) : false
-            const isUnactivated = owner && !ownerHasPassword && !owner.emailVerified && !owner.lastActiveAt
+            // An advisor attests only for a placeholder nobody has claimed —
+            // never for a person's account, who must be asked directly (GDPR) —
+            // and only the advisor who created it. "Claimed" is the explicit
+            // marker (lib/auth/account-claim.ts): the old password/
+            // emailVerified/lastActiveAt heuristic read a fresh real account,
+            // which has none of the three until its first page view, as a
+            // placeholder (security review 2026-11-25, M5).
+            const isUnactivated = owner !== null && !rowIsClaimed(owner) && (await isPlaceholderCreator(db, agentId, customerId))
             if (owner && !owner.aiProcessingConsentVersion && isUnactivated) {
                 const { AGENT_ATTESTED_CONSENT_PREFIX } = await import("@/lib/ai-consent")
                 await db.user.update({
@@ -2254,14 +2261,20 @@ export async function updateCustomerContact(data: { customerId: string; email: s
 
         const customer = await db.user.findUnique({
             where: { id: customerId },
-            select: { id: true, email: true, emailVerified: true, lastActiveAt: true },
+            select: { id: true, email: true, contactEmailMissing: true, termsVersionAccepted: true },
         })
         if (!customer) return { success: false as const, error: "CUSTOMER_ACCESS_DENIED" }
-        // Same "activated" rule as the consent attestation (addPolicyForCustomer
-        // step 6): a password, a verified email OR any activity means a live
-        // account, whose contact details only its owner may change.
-        const customerHasPassword = await hasPasswordCredential(db, customerId)
-        if (!isPhantomCustomer({ hasPassword: customerHasPassword, emailVerified: customer.emailVerified }) || customer.lastActiveAt) {
+        // A person's account: only its owner changes its address.
+        if (rowIsClaimed(customer)) {
+            return { success: false as const, error: "CUSTOMER_ACCOUNT_OWNED" }
+        }
+        // This action ADDS an address to a customer who had none. It never
+        // re-points a real one: the address is what every proof of ownership is
+        // about, so moving it let any advisor who attached to a placeholder by
+        // email redirect the claim link to their own inbox and take the row
+        // (security review 2026-11-25, C3). And only the advisor who created
+        // the placeholder may give it an address.
+        if (!customer.contactEmailMissing || !isSyntheticNoEmailAddress(customer.email) || !(await isPlaceholderCreator(db, agentId, customerId))) {
             return { success: false as const, error: "CUSTOMER_ACCOUNT_OWNED" }
         }
 
@@ -2273,6 +2286,11 @@ export async function updateCustomerContact(data: { customerId: string; email: s
         await db.user.update({
             where: { id: customerId },
             data: { email, contactEmailMissing: false },
+        })
+        // No link minted for either address may outlive the change: a token is
+        // proof of the inbox it was sent to, and the row's inbox just changed.
+        await db.verificationToken.deleteMany({
+            where: { identifier: { in: [customer.email, email, getPasswordResetIdentifier(customer.email), getPasswordResetIdentifier(email)] } },
         })
         await db.activityLog.create({
             data: {

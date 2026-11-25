@@ -188,6 +188,9 @@ export const SIGNED_IN_AUTH_PATHS = [
     "/auth/forgot-password",
     "/auth/reset-password",
     "/auth/step-up",
+    // A session over a row nobody has claimed is sent here to complete it
+    // (lib/auth-helpers.ts; security review 2026-11-25, C1).
+    "/auth/claim",
 ] as const
 
 export function isSignedInAuthPath(pathname: string): boolean {

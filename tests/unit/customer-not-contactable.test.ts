@@ -55,6 +55,7 @@ const inviteCreate = vi.fn()
 const policyFindUnique = vi.fn()
 const grantFindFirst = vi.fn()
 const activityCreate = vi.fn()
+const tokenDeleteMany = vi.fn(async (..._a: unknown[]) => ({ count: 0 }))
 vi.mock("@/lib/db", () => ({
     db: {
         user: {
@@ -72,6 +73,7 @@ vi.mock("@/lib/db", () => ({
         policy: { findUnique: (...a: unknown[]) => policyFindUnique(...a), findFirst: vi.fn(async () => null) },
         accessGrant: { findFirst: (...a: unknown[]) => grantFindFirst(...a) },
         activityLog: { create: (...a: unknown[]) => activityCreate(...a) },
+        verificationToken: { deleteMany: (...a: unknown[]) => tokenDeleteMany(...a) },
         $transaction: vi.fn(),
     },
 }))
@@ -82,9 +84,17 @@ import { syntheticNoEmailAddress } from "@/lib/identity/synthetic-email"
 
 const AGENT = { dbUser: { id: "agent-1", roles: "agent", name: "Agent A", email: "a@x.gr", preferredLanguage: "el" } } as any
 const SYNTHETIC = syntheticNoEmailAddress("123456783")
-const PHANTOM: { id: string; email: string; password: string | null; emailVerified: Date | null; lastActiveAt: Date | null } = {
-    id: "cust-1", email: SYNTHETIC, password: null, emailVerified: null, lastActiveAt: null,
+const PHANTOM: { id: string; email: string; contactEmailMissing: boolean; termsVersionAccepted: string | null } = {
+    id: "cust-1", email: SYNTHETIC, contactEmailMissing: true, termsVersionAccepted: null,
 }
+/**
+ * The two customerRelationship.findFirst reads: this advisor's own relationship
+ * (by agent + customer), and the row's FIRST relationship (isPlaceholderCreator,
+ * ordered by createdAt) — which says who created the placeholder.
+ */
+const relationships = (own: { id: string; status: string } | null, creator = "agent-1") =>
+    relFindFirst.mockImplementation(async (args: any) =>
+        args?.orderBy ? { agentUserId: creator, status: "pending_activation" } : own)
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -152,7 +162,7 @@ describe("updateCustomerContact — a real address for a customer who had none",
         userFindUnique.mockImplementation(async (args: any) => (args.where.id ? phantom : null))
 
     it("replaces the synthetic address, clears the flag, and leaves a trace", async () => {
-        relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation" })
+        relationships({ id: "rel-1", status: "pending_activation" })
         phantomByIdNobodyByEmail()
 
         const res = await updateCustomerContact({ customerId: "cust-1", email: " Nikos@X.GR " })
@@ -165,28 +175,49 @@ describe("updateCustomerContact — a real address for a customer who had none",
         expect(activityCreate).toHaveBeenCalledWith(expect.objectContaining({
             data: expect.objectContaining({ actionType: "CUSTOMER_CONTACT_EMAIL_ADDED", targetUserId: "cust-1" }),
         }))
+        // No verify or reset link minted for either address outlives the change.
+        expect(tokenDeleteMany).toHaveBeenCalledWith({
+            where: { identifier: { in: [SYNTHETIC, "nikos@x.gr", `password_reset:${SYNTHETIC}`, "password_reset:nikos@x.gr"] } },
+        })
+    })
+
+    it("never RE-POINTS a real address — only adds one where there was none (security review 2026-11-25, C3)", async () => {
+        // A second advisor attached to Maria's placeholder by email moved its
+        // address to their own inbox, then claimed the row through the reset link.
+        relationships({ id: "rel-1", status: "pending_activation" })
+        phantomByIdNobodyByEmail({ ...PHANTOM, email: "maria@example.gr", contactEmailMissing: false })
+        expect(await updateCustomerContact({ customerId: "cust-1", email: "inbox@mallory.example" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
+        // A synthetic address whose flag was already cleared is not "had none" either.
+        phantomByIdNobodyByEmail({ ...PHANTOM, contactEmailMissing: false })
+        expect(await updateCustomerContact({ customerId: "cust-1", email: "inbox@mallory.example" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
+        expect(userUpdate).not.toHaveBeenCalled()
+    })
+
+    it("only the advisor who created the placeholder may give it an address", async () => {
+        relationships({ id: "rel-2", status: "pending_activation" }, "agent-who-created-it")
+        phantomByIdNobodyByEmail()
+        expect(await updateCustomerContact({ customerId: "cust-1", email: "nikos@x.gr" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
+        expect(userUpdate).not.toHaveBeenCalled()
     })
 
     it("refuses without a living relationship", async () => {
-        relFindFirst.mockResolvedValue({ id: "rel-1", status: "terminated" })
+        relationships({ id: "rel-1", status: "terminated" })
         phantomByIdNobodyByEmail()
         expect(await updateCustomerContact({ customerId: "cust-1", email: "nikos@x.gr" })).toEqual({ success: false, error: "CUSTOMER_ACCESS_DENIED" })
-        relFindFirst.mockResolvedValue(null)
+        relationships(null)
         expect(await updateCustomerContact({ customerId: "cust-1", email: "nikos@x.gr" })).toEqual({ success: false, error: "CUSTOMER_ACCESS_DENIED" })
         expect(userUpdate).not.toHaveBeenCalled()
     })
 
-    it("refuses an activated account — its address is the customer's own", async () => {
-        relFindFirst.mockResolvedValue({ id: "rel-1", status: "active" })
-        phantomByIdNobodyByEmail({ ...PHANTOM, emailVerified: new Date("2026-01-01") })
-        expect(await updateCustomerContact({ customerId: "cust-1", email: "nikos@x.gr" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
-        phantomByIdNobodyByEmail({ ...PHANTOM, lastActiveAt: new Date("2026-01-01") })
+    it("refuses a claimed account — its address is the customer's own", async () => {
+        relationships({ id: "rel-1", status: "active" })
+        phantomByIdNobodyByEmail({ ...PHANTOM, termsVersionAccepted: "GR-GA-2026.10.22" })
         expect(await updateCustomerContact({ customerId: "cust-1", email: "nikos@x.gr" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
         expect(userUpdate).not.toHaveBeenCalled()
     })
 
     it("refuses an address that already keys another account", async () => {
-        relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation" })
+        relationships({ id: "rel-1", status: "pending_activation" })
         userFindUnique.mockImplementation(async (args: any) => (args.where.id ? PHANTOM : { id: "someone-else" }))
         expect(await updateCustomerContact({ customerId: "cust-1", email: "taken@x.gr" })).toEqual({ success: false, error: "EMAIL_IN_USE" })
         expect(userUpdate).not.toHaveBeenCalled()

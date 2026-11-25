@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 import { generatePasswordResetToken } from "@/lib/tokens"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
 
 // Bilingual: these errors are shown VERBATIM on the verify-email page
 // (result.error), so on the Greek-default app they must be localised at source —
@@ -55,28 +56,31 @@ export async function verifyEmailToken(token: string, email: string, language: "
             data: { emailVerified: new Date() }
         })
 
-        // 3. Update Supabase Auth user (best effort) — found through the
-        // PAGINATED lookup. The bare listUsers() this replaced read one page, so
-        // past ~50 accounts the confirmation silently never reached Supabase (A11).
+        // 3. An UNCLAIMED row (lib/auth/account-claim.ts) is completed by the
+        // person who owns the inbox: the link they just followed is the proof,
+        // and the account is finished with a password THEY choose and the terms
+        // THEY accept, through a reset token minted for this address. That holds
+        // whether or not an auth identity already exists — one minted outside the
+        // app is replaced there, not confirmed here (security review 2026-11-25, C1).
         let setPasswordPath: string | undefined
-        try {
-            const lookup = await lookupSupabaseAuthUserByEmail(verificationToken.identifier)
-            if (lookup.status === "found") {
-                await createAdminClient().auth.admin.updateUserById(lookup.user.id, { email_confirm: true })
-            } else if (lookup.status === "absent") {
-                // No auth identity: this is an advisor-created row being claimed
-                // by the person who owns the inbox (journeys audit A1 — the signup
-                // form created nothing for it). The link they just followed is
-                // the proof; the account is completed with a password THEY choose,
-                // through a reset token minted for this address. Nothing the
-                // signup form submitted — and no password — is carried over.
-                const resetToken = await generatePasswordResetToken(dbUser.email)
-                setPasswordPath = `/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(dbUser.email)}&claim=1${language === "en" ? "&lang=en" : ""}`
-            } else {
-                console.warn("Supabase auth lookup unavailable. Skipping Supabase email confirmation.")
+        if (!rowIsClaimed(dbUser)) {
+            const resetToken = await generatePasswordResetToken(dbUser.email)
+            setPasswordPath = `/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(dbUser.email)}&claim=1${language === "en" ? "&lang=en" : ""}`
+        } else {
+            // A claimed account: mirror the confirmation onto its identity (best
+            // effort) — found through the PAGINATED lookup. The bare listUsers()
+            // this replaced read one page, so past ~50 accounts the confirmation
+            // silently never reached Supabase (A11).
+            try {
+                const lookup = await lookupSupabaseAuthUserByEmail(verificationToken.identifier)
+                if (lookup.status === "found") {
+                    await createAdminClient().auth.admin.updateUserById(lookup.user.id, { email_confirm: true })
+                } else if (lookup.status === "unavailable") {
+                    console.warn("Supabase auth lookup unavailable. Skipping Supabase email confirmation.")
+                }
+            } catch (adminError) {
+                console.warn("Non-critical: Failed to update Supabase verification status:", adminError)
             }
-        } catch (adminError) {
-            console.warn("Non-critical: Failed to update Supabase verification status:", adminError)
         }
 
         // 4. Delete the used token

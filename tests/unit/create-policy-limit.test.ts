@@ -77,6 +77,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/ingestion/ingest-policy-document', () => ({ ingestPolicyDocument: vi.fn() }))
 
 import { createPolicy } from '@/app/(protected)/wallet/actions'
+import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 
 function validFormData() {
     const fd = new FormData()
@@ -90,8 +91,10 @@ function validFormData() {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    getUser.mockResolvedValue({ data: { user: { id: 'sb-1', email: 'user@example.test', user_metadata: {} } } })
-    userFindUnique.mockResolvedValue({ id: 'db-user-1' })
+    vi.mocked(getAuthenticatedUserOrNull).mockResolvedValue({
+        supabaseUser: { id: 'sb-1', email: 'user@example.test', user_metadata: {} },
+        dbUser: { id: 'db-user-1', email: 'user@example.test', preferredLanguage: 'el' },
+    } as any)
 })
 
 describe('createPolicy at the policy cap', () => {

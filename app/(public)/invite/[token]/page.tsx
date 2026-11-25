@@ -3,7 +3,7 @@ import { redeemInvite } from "@/app/auth/actions"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
-import { rowIsActivatedAccount } from "@/lib/auth/account-claim"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
 import { getSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -16,18 +16,18 @@ export const metadata: Metadata = {
 }
 
 /**
- * Can the invitee sign in already? A row someone has used as their own, or an
- * auth identity for the address. An advisor-created placeholder has neither.
+ * Can the invitee sign in already? A claimed row (lib/auth/account-claim.ts),
+ * or an auth identity for the address. An advisor-created placeholder has neither.
  */
 async function inviteeHasAccount(inviteeEmail: string): Promise<boolean> {
     const email = normalizeEmail(inviteeEmail)
     if (!email) return false
     const row = await db.user.findUnique({
         where: { email },
-        select: { id: true, emailVerified: true, lastActiveAt: true },
+        select: { id: true, termsVersionAccepted: true },
     })
     if (!row) return false
-    if (await rowIsActivatedAccount(row)) return true
+    if (rowIsClaimed(row)) return true
     return (await getSupabaseAuthUserByEmail(email)) !== null
 }
 
@@ -83,7 +83,9 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
     // Supabase's English "User already registered", and the signup page's
     // sign-in link dropped the return path, so the invite was never redeemed.
     // An advisor-created row nobody has claimed is not an account — that
-    // person signs up with the token, which is their proof of the address.
+    // person goes to signup, which mails the claim link to the address (the
+    // token is NOT proof of it: security review 2026-11-25, C2), and accepts
+    // the invite here once signed in.
     if (!isClientAgent) {
         if (await inviteeHasAccount(invite.inviteeEmail)) {
             redirect(`/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`)

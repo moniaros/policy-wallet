@@ -60,7 +60,7 @@ const tx = {
 
 vi.mock('@/lib/db', () => ({
     db: {
-        user: { findUnique: vi.fn() },
+        user: { findUnique: vi.fn(), update: vi.fn(async (_a?: any) => ({})) },
         subscription: { findMany: vi.fn(async () => []) },
         policyDocument: { findMany: vi.fn(async () => []) },
         $transaction: vi.fn(async (cb: any, _opts?: any) => cb(tx)),
@@ -282,6 +282,22 @@ describe('eraseUserData — external systems, ordered for retry safety', () => {
         const summary = await eraseUserData('user-1')
         expect(mockListUsers).not.toHaveBeenCalled()
         expect(summary.authUserDeleted).toBe(false)
+    })
+
+    it('unclaims the row BEFORE the auth identity goes, so a half-finished erasure opens to no one (security review 2026-11-25, C1)', async () => {
+        // The storage step after the auth deletion can throw and is retried;
+        // until the final anonymisation the row keeps its address. Claimed and
+        // identity-less, anyone registering that address at Supabase would
+        // sign straight into it.
+        mockDocsFind.mockResolvedValue([{ id: 'doc-1', fileUrl: 'https://x/storage/v1/object/public/policies/a.pdf' }] as any)
+        mockDeleteFile.mockResolvedValue(false)
+        await expect(eraseUserData('user-1')).rejects.toThrow(/Storage deletion failed/)
+        const unclaim = vi.mocked(db.user.update).mock.calls.findIndex((c: any[]) => c[0]?.data && 'termsVersionAccepted' in c[0].data && c[0].data.termsVersionAccepted === null)
+        expect(unclaim).toBeGreaterThanOrEqual(0)
+        const unclaimOrder = vi.mocked(db.user.update).mock.invocationCallOrder[unclaim]
+        expect(mockAuthDeleteUser).toHaveBeenCalled()
+        expect(unclaimOrder).toBeLessThan(mockAuthDeleteUser.mock.invocationCallOrder[0])
+        expect(mockTransaction).not.toHaveBeenCalled()
     })
 
     it('a failed auth deletion aborts before the DB transaction', async () => {

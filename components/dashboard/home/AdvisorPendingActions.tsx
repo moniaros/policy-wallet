@@ -33,6 +33,8 @@ export function AdvisorPendingActions({ relationshipId, className }: { relations
             if (result.success) {
                 toast.success(choice === "accept" ? copy.advisorAccepted : copy.advisorDeclined)
                 router.refresh()
+            } else if ("error" in result && result.error === "EMAIL_NOT_VERIFIED") {
+                toast.error(copy.advisorAcceptNeedsVerifiedEmail)
             } else {
                 toast.error(copy.advisorDecisionFailed)
             }

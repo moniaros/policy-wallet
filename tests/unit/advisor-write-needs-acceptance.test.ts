@@ -11,11 +11,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  * a free account's three slots; the person's own upload then hit the limit.
  *
  * Asserted:
- *   - pending + a live account (lastActiveAt / emailVerified) → refused before
- *     any write, through addPolicyForCustomer AND addCustomerManually's first
- *     policy;
- *   - pending + an advisor-created placeholder (all activation signals null) →
- *     still allowed (nobody to ask; the invite is how they accept);
+ *   - pending + a person's account (claimed: lib/auth/account-claim.ts) →
+ *     refused before any write, through addPolicyForCustomer AND
+ *     addCustomerManually's first policy;
+ *   - pending + an advisor-created placeholder nobody has claimed → still
+ *     allowed for the advisor who created it (nobody to ask; the invite is how
+ *     they accept), and for no other advisor (security review 2026-11-25, C3);
+ *   - acceptance needs an address the app has seen proven (H1);
  *   - accepted (`active`) + a live account → allowed;
  *   - the owner's quota does not count policies written by an advisor they
  *     have not accepted;
@@ -23,6 +25,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  */
 
 vi.mock("@/lib/auth-helpers", () => ({ getAuthenticatedUserOrNull: vi.fn() }))
+const resendVerificationEmail = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({ success: true })))
+vi.mock("@/app/auth/actions", () => ({ resendVerificationEmail }))
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ success: true })) }))
 const mockCreateCustomer = vi.fn()
 vi.mock("@/lib/services/customer.service", () => ({
@@ -93,15 +97,25 @@ import { canUserAddPolicy } from "@/lib/subscription-limits"
 import { notWrittenBy, unacceptedAdvisorIds } from "@/lib/policy-quota"
 
 const AGENT = { dbUser: { id: "agent-1", roles: "agent", name: "Agent A", email: "a@x.gr", preferredLanguage: "el" } } as any
-const CUSTOMER_SESSION = { dbUser: { id: "cust-1", roles: "policyholder", name: "Μαρία", email: "m@x.gr" } } as any
+const CUSTOMER_SESSION = { dbUser: { id: "cust-1", roles: "policyholder", name: "Μαρία", email: "m@x.gr", emailVerified: new Date("2026-11-01"), preferredLanguage: "el" } } as any
 const POLICY = {
     insurerName: "Allianz", policyNumber: "P-1", lineOfBusiness: "motor",
     startDate: "2026-01-01", endDate: "2027-01-01", premiumAmount: 500,
 }
-/** What createCustomer leaves for an address nobody has used: every activation signal null. */
-const PLACEHOLDER = { id: "cust-1", emailVerified: null, lastActiveAt: null }
-/** Someone who signs in and uses the product: getAuthenticatedUser stamps lastActiveAt. */
-const LIVE_ACCOUNT = { id: "cust-1", emailVerified: null, lastActiveAt: new Date("2026-11-20") }
+/** What createCustomer leaves for an address nobody has used: never claimed (lib/auth/account-claim.ts). */
+const PLACEHOLDER = { id: "cust-1", termsVersionAccepted: null }
+/** A person's account: every path that creates or claims one records the terms. */
+const LIVE_ACCOUNT = { id: "cust-1", termsVersionAccepted: "GR-GA-2026.10.22" }
+
+/**
+ * customerRelationship.findFirst answers two reads: this advisor's own
+ * relationship, and the row's FIRST relationship (isPlaceholderCreator, ordered
+ * by createdAt), which names the advisor who created the placeholder.
+ */
+const relationships = (own: Record<string, unknown> | null, creator = "agent-1") =>
+    db.relFindFirst.mockImplementation(async (args: any) =>
+        args?.orderBy ? { agentUserId: creator, status: "pending_activation" } : own)
+let txCreator = "agent-1"
 
 const txPolicyCreate = vi.fn(async () => ({ id: "pol-1", policyNumber: "P-1" }))
 let txUserRow: unknown = null
@@ -113,17 +127,19 @@ beforeEach(() => {
     db.policyFindFirst.mockResolvedValue(null)
     db.relUpdate.mockResolvedValue({})
     txUserRow = null
+    txCreator = "agent-1"
     db.transaction.mockImplementation(async (fn: any) => fn({
         policy: { create: txPolicyCreate },
         accessGrant: { findFirst: vi.fn(async () => null), create: vi.fn(async () => ({})) },
         user: { findUnique: vi.fn(async () => txUserRow) },
+        customerRelationship: { findFirst: vi.fn(async () => ({ agentUserId: txCreator, status: "pending_activation" })) },
     }))
     mockCreateCustomer.mockResolvedValue({ policyholderUserId: "cust-1" })
 })
 
 describe("addPolicyForCustomer needs the person's acceptance when there is a person", () => {
     it("pending relationship + a live account → RELATIONSHIP_NOT_ACCEPTED, nothing written", async () => {
-        db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation" })
+        relationships({ id: "rel-1", status: "pending_activation" })
         db.userFindUnique.mockResolvedValue(LIVE_ACCOUNT)
         const res = await addPolicyForCustomer({ customerId: "cust-1", policy: POLICY })
         expect(res).toEqual({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED" })
@@ -131,21 +147,31 @@ describe("addPolicyForCustomer needs the person's acceptance when there is a per
         expect(txPolicyCreate).not.toHaveBeenCalled()
     })
 
-    it("an email-verified account counts as live too", async () => {
-        db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation" })
-        db.userFindUnique.mockResolvedValue({ ...PLACEHOLDER, emailVerified: new Date() })
+    it("a fresh account counts as live before its first page view (security review M5)", async () => {
+        // The old heuristic needed a password, a verified address or a page
+        // view; a person who signed up and stopped at the confirmation page had
+        // none of the three and read as a placeholder.
+        relationships({ id: "rel-1", status: "pending_activation" })
+        db.userFindUnique.mockResolvedValue({ id: "cust-1", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: null, lastActiveAt: null })
         expect(await addPolicyForCustomer({ customerId: "cust-1", policy: POLICY })).toEqual({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED" })
     })
 
-    it("control: pending + an advisor-created placeholder → still written", async () => {
-        db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation" })
+    it("a placeholder takes policies only from the advisor who created it (security review C3)", async () => {
+        relationships({ id: "rel-9", status: "pending_activation" }, "the-advisor-who-created-it")
+        db.userFindUnique.mockResolvedValue(PLACEHOLDER)
+        expect(await addPolicyForCustomer({ customerId: "cust-1", policy: POLICY })).toEqual({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED" })
+        expect(txPolicyCreate).not.toHaveBeenCalled()
+    })
+
+    it("control: pending + this advisor's own placeholder → still written", async () => {
+        relationships({ id: "rel-1", status: "pending_activation" })
         db.userFindUnique.mockResolvedValue(PLACEHOLDER)
         await addPolicyForCustomer({ customerId: "cust-1", policy: POLICY })
         expect(txPolicyCreate).toHaveBeenCalledTimes(1)
     })
 
     it("control: an ACCEPTED relationship + a live account → written", async () => {
-        db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "active" })
+        relationships({ id: "rel-1", status: "active" })
         db.userFindUnique.mockResolvedValue(LIVE_ACCOUNT)
         await addPolicyForCustomer({ customerId: "cust-1", policy: POLICY })
         expect(txPolicyCreate).toHaveBeenCalledTimes(1)
@@ -167,6 +193,14 @@ describe("addCustomerManually's first policy follows the same rule", () => {
         const res = await addCustomerManually(INPUT)
         expect(res).toMatchObject({ success: true, customerId: "cust-1", policyId: "pol-1" })
         expect(txPolicyCreate).toHaveBeenCalledTimes(1)
+    })
+
+    it("someone else's placeholder: the request stands, the policy is not written (security review C3)", async () => {
+        txUserRow = PLACEHOLDER
+        txCreator = "the-advisor-who-created-it"
+        const res = await addCustomerManually(INPUT)
+        expect(res).toEqual({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED", customerId: "cust-1" })
+        expect(txPolicyCreate).not.toHaveBeenCalled()
     })
 })
 
@@ -210,6 +244,17 @@ describe("the policyholder can accept a pending request", () => {
             data: { status: "active", activationStatus: "activated" },
         })
         expect(announce).toHaveBeenCalledWith(expect.objectContaining({ customerUserId: "cust-1", advisorUserId: "agent-1" }))
+    })
+
+    it("an address nobody has proven cannot accept: the link goes out, nothing is written (security review H1)", async () => {
+        // Registering an address needs no inbox (autoconfirm). A squatter who
+        // accepted the advisor would receive the real person's documents.
+        vi.mocked(getAuthenticatedUserOrNull).mockResolvedValue({ dbUser: { ...CUSTOMER_SESSION.dbUser, emailVerified: null } } as any)
+        db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation", agentUserId: "agent-1" })
+        expect(await acceptAdvisorRelationship("rel-1")).toEqual({ success: false, error: "EMAIL_NOT_VERIFIED" })
+        expect(resendVerificationEmail).toHaveBeenCalledWith("m@x.gr", "el")
+        expect(db.relUpdateMany).not.toHaveBeenCalled()
+        expect(announce).not.toHaveBeenCalled()
     })
 
     it("someone else's relationship is NOT_FOUND; an ended one is not revived; anonymous is refused", async () => {

@@ -57,6 +57,7 @@ vi.mock("@/lib/db", () => ({
 }))
 
 import { createPolicy } from "@/app/(protected)/wallet/actions"
+import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 
 function uploadForm() {
     const fd = new FormData()
@@ -78,22 +79,29 @@ beforeEach(() => {
 })
 
 describe("createPolicy's notification language comes from the DB row (A20)", () => {
+    // The session's row comes from the claim-aware resolver (security review
+    // 2026-11-25, C1), which returns the WHOLE row — preferredLanguage included.
+    const session = (preferredLanguage: string, metadata: Record<string, unknown> = {}) =>
+        vi.mocked(getAuthenticatedUserOrNull).mockResolvedValue({
+            supabaseUser: { id: "sb-1", email: "m@example.gr", user_metadata: metadata },
+            dbUser: { id: "db-1", email: "m@example.gr", preferredLanguage },
+        } as any)
+
     it("metadata says nothing → Greek from preferredLanguage, not the old English fallback", async () => {
-        getUser.mockResolvedValue({ data: { user: { id: "sb-1", email: "m@example.gr", user_metadata: {} } } })
-        userFindUnique.mockResolvedValue({ id: "db-1", preferredLanguage: "el" })
+        session("el")
         expect(await languageOfDeferredAnalysis()).toBe("el")
     })
 
     it("a language switched in the app wins over the signup-time metadata", async () => {
-        getUser.mockResolvedValue({ data: { user: { id: "sb-1", email: "m@example.gr", user_metadata: { language: "el" } } } })
-        userFindUnique.mockResolvedValue({ id: "db-1", preferredLanguage: "en" })
+        session("en", { language: "el" })
         expect(await languageOfDeferredAnalysis()).toBe("en")
     })
 
-    it("reads the column it relies on", async () => {
-        getUser.mockResolvedValue({ data: { user: { id: "sb-1", email: "m@example.gr", user_metadata: {} } } })
-        userFindUnique.mockResolvedValue({ id: "db-1", preferredLanguage: "el" })
+    it("resolves the session through the claim-aware resolver, never a lookup by email of its own", async () => {
+        session("el")
         await languageOfDeferredAnalysis()
-        expect(userFindUnique.mock.calls[0][0]).toMatchObject({ select: { id: true, preferredLanguage: true } })
+        expect(getAuthenticatedUserOrNull).toHaveBeenCalled()
+        expect(userFindUnique).not.toHaveBeenCalled()
+        expect(getUser).not.toHaveBeenCalled()
     })
 })

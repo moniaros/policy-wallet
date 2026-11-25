@@ -160,10 +160,23 @@ export async function terminateRelationshipAsAgent(relationshipId: string): Prom
  */
 export async function acceptAdvisorRelationship(
     relationshipId: string
-): Promise<{ success: true } | { success: false; error: "UNAUTHORIZED" | "NOT_FOUND" | "NOT_PENDING" }> {
+): Promise<{ success: true } | { success: false; error: "UNAUTHORIZED" | "NOT_FOUND" | "NOT_PENDING" | "EMAIL_NOT_VERIFIED" }> {
     const auth = await getAuthenticatedUserOrNull()
     if (!auth) return { success: false, error: "UNAUTHORIZED" }
     if (typeof relationshipId !== "string" || relationshipId.length === 0) return { success: false, error: "NOT_FOUND" }
+
+    // Accepting opens this account to an advisor's documents, so it needs an
+    // address the APP has seen proven — its own emailed link, an emailed
+    // sign-in, or a provider that verified it. A password does not prove an
+    // inbox: with autoconfirm on, anyone can register an address before its
+    // owner does, then accept the advisor who adds the real person and receive
+    // their policies (security review 2026-11-25, H1). Refused, the person gets
+    // the link that proves it.
+    if (!auth.dbUser.emailVerified) {
+        const { resendVerificationEmail } = await import("@/app/auth/actions")
+        await resendVerificationEmail(auth.dbUser.email, auth.dbUser.preferredLanguage === "en" ? "en" : "el").catch(() => null)
+        return { success: false, error: "EMAIL_NOT_VERIFIED" }
+    }
 
     // Ownership scope in the where clause — an id alone never suffices.
     const relationship = await db.customerRelationship.findFirst({

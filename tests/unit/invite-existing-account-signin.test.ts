@@ -69,18 +69,18 @@ describe.each([
     })
 
     it("an account someone uses → sign in, then back here to accept", async () => {
-        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: new Date() })
+        db.userFindUnique.mockResolvedValue({ id: "u1", termsVersionAccepted: "GR-GA-2026.10.22" })
         expect(await landing()).toBe(SIGNIN)
     })
 
     it("an auth identity with no other signal → sign in too", async () => {
-        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: null })
+        db.userFindUnique.mockResolvedValue({ id: "u1", termsVersionAccepted: null })
         getSupabaseAuthUserByEmail.mockResolvedValue({ id: "sb-1" })
         expect(await landing()).toBe(SIGNIN)
     })
 
-    it("an advisor-created placeholder → signup with the token (the token is the proof)", async () => {
-        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: null })
+    it("an advisor-created placeholder → signup, which mails the claim link (the token is not proof of the inbox)", async () => {
+        db.userFindUnique.mockResolvedValue({ id: "u1", termsVersionAccepted: null })
         expect(await landing()).toBe(SIGNUP)
     })
 

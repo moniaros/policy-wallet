@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from "uuid"
 
 const PASSWORD_RESET_IDENTIFIER_PREFIX = "password_reset:"
 
-function getPasswordResetIdentifier(email: string) {
+export function getPasswordResetIdentifier(email: string) {
     return `${PASSWORD_RESET_IDENTIFIER_PREFIX}${email.trim().toLowerCase()}`
 }
 

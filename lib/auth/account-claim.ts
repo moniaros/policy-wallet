@@ -1,55 +1,167 @@
 /**
- * Who may take over an existing `User` row (journeys audit 2026-11-25, A1).
+ * Whose account is a `User` row? (journeys audit A1; security review
+ * 2026-11-25, C1–C3, H1, M1, M2, M5 — docs/audits/access-changes-security-review-2026-11-25.md)
  *
  * An advisor who adds a customer by email creates a password-less row and can
  * attach policies to it (lib/services/customer.service.ts createCustomer,
- * addPolicyForCustomer). Until Nov 2026 `registerUser` adopted that row for
- * whoever signed up first with the address — rewrote its name, roles and
- * language and signed the visitor in — with nothing proving the visitor owned
- * the inbox. Supabase "Confirm email" is off in production and the app's own
- * verification gate defaults off, so the visitor landed in a wallet holding
- * someone else's insurance documents.
+ * addPolicyForCustomer). Supabase "Confirm email" is off in production and the
+ * app's own verification gate defaults off, so ANY identity carrying the
+ * address — a signup form, a direct call to Supabase with the public anon key,
+ * an OAuth provider that does not vouch for the address — used to be bound to
+ * that row by email alone and landed in a wallet holding someone else's
+ * insurance documents.
  *
- * A row is now adopted only on PROOF that the person holds the address:
- *   - an invite that was emailed to that very address (`inviteProvesAddress`),
- *   - an OAuth identity whose provider confirmed the address, or a magic link
- *     (app/auth/callback/route.ts), or
- *   - the verification link this module's callers send, followed by choosing a
- *     password through the emailed reset token (app/auth/verify-email/actions.ts
- *     → app/auth/actions.ts resetPasswordWithToken).
- * Anything else creates no auth user, no session and no write over the row.
+ * The rule now:
+ *
+ *  1. A row is CLAIMED once a person, on one of the app's own paths, accepted
+ *     the terms on it (`termsVersionAccepted`). Every such path writes it:
+ *     a fresh signup (`registerUser`, the OAuth callback's new-row branch), and
+ *     the claim of an existing row, which happens ONLY on proof of the inbox —
+ *     the emailed reset/claim token (`resetPasswordWithToken`), or an identity
+ *     the provider vouches for / an emailed sign-in link (`addressProvenBy`).
+ *     An advisor cannot write it, and nothing a model returns can.
+ *  2. A session reaches a row only when the row is claimed
+ *     (`lib/auth-helpers.ts`). An unclaimed row's session is sent to
+ *     /auth/claim, which completes the claim on proof or mails the link.
+ *  3. "Has a person ever used this account" — for the advisor's writes, the
+ *     AI-consent attestation and the contact edit — is the same marker
+ *     (`rowIsClaimed`). The old heuristic (password ∨ emailVerified ∨
+ *     lastActiveAt) misread a fresh real account as a placeholder and a
+ *     half-claimed placeholder as an account (review M5).
+ *  4. An invite token is NOT proof of an inbox: the app hands invite links to
+ *     the person who creates the invite (review C2).
+ *
+ * The structural fix — binding a row to its identity id (`User.authUserId`)
+ * — needs a migration and waits for the database (docs/STATUS.md).
  */
 
 import { db } from "@/lib/db"
+import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
-import { hasPasswordCredential, isActivatedAccount } from "@/lib/services/credential-signals"
+import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
+import { AGENT_ATTESTED_CONSENT_PREFIX } from "@/lib/ai-consent"
 
-/**
- * True only for a live, unconsumed invite that was sent to `email`. The token
- * travelled through that inbox, so presenting it is proof of the address — a
- * token for a DIFFERENT address proves nothing about this one.
- */
-export async function inviteProvesAddress(token: string | null | undefined, email: string): Promise<boolean> {
-    const trimmed = token?.trim()
-    const address = normalizeEmail(email)
-    if (!trimmed || !address) return false
-    const invite = await db.invite.findUnique({
-        where: { token: trimmed },
-        select: { inviteeEmail: true, consumedAt: true, expiresAt: true },
-    })
-    if (!invite || invite.consumedAt || invite.expiresAt < new Date()) return false
-    return normalizeEmail(invite.inviteeEmail) === address
+/** The column that says a person — not an advisor — accepted the terms on this row. */
+export type ClaimSignal = { termsVersionAccepted: string | null }
+
+/** True once a person claimed the row through one of the app's own paths (see the header). */
+export function rowIsClaimed(row: ClaimSignal | null | undefined): boolean {
+    return typeof row?.termsVersionAccepted === "string" && row.termsVersionAccepted.trim().length > 0
 }
 
-/** Has a person ever used this row as their own account (vs an advisor-created placeholder)? */
-export async function rowIsActivatedAccount(user: {
-    id: string
-    emailVerified: Date | null
-    lastActiveAt: Date | null
-}): Promise<boolean> {
-    return isActivatedAccount({
-        hasPassword: await hasPasswordCredential(db, user.id),
-        emailVerified: user.emailVerified,
-        lastActiveAt: user.lastActiveAt,
+/** Sign-in methods whose link or code travelled through the inbox itself. */
+const EMAILED_METHODS = new Set(["otp", "magiclink", "recovery", "email_change"])
+
+type IdentityLike = {
+    provider?: string | null
+    identity_data?: Record<string, unknown> | null
+}
+
+/**
+ * Does this session prove that the person holds `email`?
+ *  - an emailed sign-in link or code established the session (`amr`), or
+ *  - an OAuth identity on it carries the same address AND the provider says
+ *    it verified that address (`identity_data.email_verified === true`).
+ * Supabase's `email_confirmed_at` is NOT read: under autoconfirm it is
+ * stamped on every identity, so it proves nothing (review M1).
+ *
+ * `amr` must come from a token the auth server issued or verified — the code
+ * exchange's session, or `auth.getClaims()` — never a decoded cookie.
+ */
+export function addressProvenBy(params: {
+    email: string
+    identities?: readonly IdentityLike[] | null
+    amr?: unknown
+}): boolean {
+    const address = normalizeEmail(params.email)
+    if (!address) return false
+
+    const methods = Array.isArray(params.amr)
+        ? params.amr.map((entry) => (typeof entry === "string" ? entry : (entry as { method?: unknown })?.method)).filter((m): m is string => typeof m === "string")
+        : []
+    if (methods.some((m) => EMAILED_METHODS.has(m))) return true
+
+    return (params.identities ?? []).some((identity) => {
+        if (!identity || identity.provider === "email" || identity.provider === "phone") return false
+        const data = identity.identity_data ?? {}
+        const verified = data.email_verified === true || data.email_verified === "true"
+        const identityEmail = typeof data.email === "string" ? normalizeEmail(data.email) : ""
+        return verified && identityEmail === address
     })
+}
+
+/**
+ * May this advisor write into an UNCLAIMED placeholder? Only the advisor whose
+ * relationship created it — the earliest relationship on the row — while that
+ * relationship stands. Any other advisor can attach to a placeholder by email
+ * (createCustomer makes a pending request), and must not fill or re-address a
+ * person's future wallet (review C3).
+ */
+export async function isPlaceholderCreator(
+    client: { customerRelationship: { findFirst: typeof db.customerRelationship.findFirst } },
+    agentUserId: string,
+    policyholderUserId: string
+): Promise<boolean> {
+    const first = await client.customerRelationship.findFirst({
+        where: { policyholderUserId },
+        orderBy: { createdAt: "asc" },
+        select: { agentUserId: true, status: true },
+    })
+    if (!first || first.agentUserId !== agentUserId) return false
+    return !(ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(first.status)
+}
+
+/**
+ * The write that makes a row a person's account: their terms and privacy
+ * acceptance, the address proven, and an advisor's AI attestation — which
+ * stood in for a person who had no account — removed so they decide
+ * first-hand. The ONE place a claim is written: the emailed claim
+ * (resetPasswordWithToken), /auth/claim, and the OAuth callback.
+ *
+ * Callers establish proof of the inbox BEFORE calling; this records it.
+ */
+export async function writeClaim(params: {
+    userId: string
+    aiProcessingConsentVersion: string | null
+    emailVerified: Date | null
+    language: "el" | "en"
+    source: "signup_claim" | "session_claim" | "oauth_claim"
+    /** The terms version the person was shown; defaults to the current one. */
+    termsVersion?: string
+    ipAddress: string | null
+    userAgent: string | null
+}): Promise<void> {
+    const acceptedAt = new Date()
+    const termsVersion = params.termsVersion || LEGAL_POLICY_VERSIONS.terms
+    const attested = typeof params.aiProcessingConsentVersion === "string" && params.aiProcessingConsentVersion.startsWith(AGENT_ATTESTED_CONSENT_PREFIX)
+    await db.user.update({
+        where: { id: params.userId },
+        data: {
+            emailVerified: params.emailVerified ?? acceptedAt,
+            preferredLanguage: params.language,
+            ...(attested ? { aiProcessingConsentVersion: null } : {}),
+            termsVersionAccepted: termsVersion,
+            privacyVersionAccepted: LEGAL_POLICY_VERSIONS.privacy,
+            consentLocale: params.language,
+            consentUpdatedAt: acceptedAt,
+        },
+    })
+    try {
+        await db.consentAudit.createMany({
+            data: (["terms", "privacy"] as const).map((consentType) => ({
+                userId: params.userId,
+                consentType,
+                policyVersion: consentType === "terms" ? termsVersion : LEGAL_POLICY_VERSIONS.privacy,
+                locale: params.language,
+                source: params.source,
+                accepted: true,
+                acceptedAt,
+                ipAddress: params.ipAddress,
+                userAgent: params.userAgent,
+            })),
+        })
+    } catch (consentError) {
+        // The claim stands on the row's own stamps; the audit trail is logged.
+        console.error("ACCOUNT_CLAIM_CONSENT_RECORD_FAILED:", consentError)
+    }
 }

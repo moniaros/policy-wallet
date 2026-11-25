@@ -11,7 +11,6 @@ import { INSURANCE_BRANCHES, normalizeBranch } from "@/lib/insurance/taxonomy"
 import { lineOfBusinessEnum } from "@/lib/validations/policy"
 import { z } from "zod"
 
-import { createClient } from "@/lib/supabase/server"
 import { logger } from "@/lib/logger"
 import { uploadFile, deleteFile } from "@/lib/storage"
 import { sanitizeDisplayName, MAX_DOCUMENTS_PER_POLICY } from "@/lib/security/file-upload"
@@ -89,23 +88,11 @@ const PolicySchema = z.object({
 )
 
 export async function createPolicy(formData: FormData) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user?.id) throw new Error("Unauthorized")
-
-    // We need to map Supabase User ID to our local DB User ID
-    // Assumption: We synced them properly or use email as lookup if IDs differ.
-    // If IDs are synced (ideal), then user.id is correct.
-    // If not, we might need: const dbUser = await db.user.findUnique({ where: { email: user.email } })
-    // For now, let's assume sync or db lookup by email for safety if ID mismatch is possible.
-
-    // Safer approach: Lookup by email to get the integer/UUID ID used in public.User table if it differs.
-    // But earlier we used db.user.create without specifying ID, so it generated a UUID.
-    // And we didn't force Supabase ID. 
-    // Let's rely on email for robust linking.
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true, preferredLanguage: true } })
-    if (!dbUser) throw new Error("User record not found")
+    // The session's row through the one resolver, which refuses a row nobody
+    // has claimed (security review 2026-11-25, C1).
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) throw new Error("Unauthorized")
+    const dbUser = auth.dbUser
 
     const userId = dbUser.id
     const canAdd = await canUserAddPolicy(userId)
@@ -242,7 +229,7 @@ export async function createPolicy(formData: FormData) {
     await (db as any).activityLog.create({
         data: {
             adminUserId: userId,
-            adminEmail: user.email || "unknown",
+            adminEmail: auth.dbUser.email || "unknown",
             actionType: "POLICY_CREATED",
             description: `Created policy ${policy.policyNumber} for ${policy.insurerName}`,
             metadata: {
@@ -282,9 +269,8 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
           stepsTotal: number
       }
 > {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
 
     const rows = await db.$queryRaw<
         Array<{
@@ -305,14 +291,13 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
                  WHERE s.analysis_run_id = r.analysis_run_id
                    AND s.status IN ('completed', 'skipped')) AS steps_completed
         FROM policies p
-        JOIN users u ON u.user_id = p.owner_user_id
         LEFT JOIN LATERAL (
             SELECT pr.analysis_run_id, pr.status
             FROM policy_analysis_runs pr
             WHERE pr.policy_id = p.policy_id
             ORDER BY pr.created_at DESC LIMIT 1
         ) r ON true
-        WHERE p.policy_id = ${policyId} AND u.email = ${user.email}
+        WHERE p.policy_id = ${policyId} AND p.owner_user_id = ${auth.dbUser.id}
     `
 
     const row = rows[0]
@@ -329,13 +314,9 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
 }
 
 export async function getPolicyReviewData(policyId: string) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
-
-    // Use email-based lookup to match the local DB user ID (same as createPolicy)
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true } })
-    if (!dbUser) return { error: "User not found" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
+    const dbUser = auth.dbUser
 
     const policy = await db.policy.findFirst({
         where: { id: policyId, ownerUserId: dbUser.id },
@@ -851,12 +832,9 @@ export async function requestRenewalQuote(policyId: string) {
 }
 
 export async function retryPolicyAnalysis(policyId: string) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
-
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true, roles: true, preferredLanguage: true } })
-    if (!dbUser) return { error: "User not found" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
+    const dbUser = auth.dbUser
 
     const policy = await db.policy.findFirst({
         where: { id: policyId, ownerUserId: dbUser.id },

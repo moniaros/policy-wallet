@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4395
+# bundle entries: 4404
 # inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -693,6 +693,14 @@ bundle	auth.claim.emailIgnore	"Αν δεν το ζητήσατε εσείς, α�
 bundle	auth.claim.emailSubject	"Ολοκληρώστε τη δημιουργία του λογαριασμού σας - PolicyWallet"
 bundle	auth.claim.pendingBody	"Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να επιβεβαιώσετε τη διεύθυνση και να ολοκληρώσετε την εγγραφή."
 bundle	auth.claim.pendingTitle	"Ελέγξτε το email σας"
+bundle	auth.claim.sessionFailed	"Δεν ολοκληρώθηκε. Δοκιμάστε ξανά."
+bundle	auth.claim.sessionLinkSentBody	"Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να ορίσετε κωδικό και να ολοκληρώσετε τον λογαριασμό."
+bundle	auth.claim.sessionProvenBody	"Η διεύθυνση {email} επιβεβαιώθηκε. Για να ανοίξει ο λογαριασμός, αποδεχθείτε τους όρους."
+bundle	auth.claim.sessionProvenCta	"Αποδοχή και συνέχεια"
+bundle	auth.claim.sessionSignInLink	"Σύνδεση με άλλον λογαριασμό"
+bundle	auth.claim.sessionTitle	"Ολοκληρώστε τον λογαριασμό σας"
+bundle	auth.claim.sessionUnprovenBody	"Για να ανοίξει ο λογαριασμός, πρέπει να επιβεβαιωθεί ότι η διεύθυνση {email} είναι δική σας. Θα στείλουμε σύνδεσμο σε αυτή τη διεύθυνση."
+bundle	auth.claim.sessionUnprovenCta	"Αποστολή συνδέσμου"
 bundle	auth.claim.termsRequired	"Για να ολοκληρωθεί ο λογαριασμός, αποδεχθείτε τους όρους."
 bundle	auth.claim.verifiedBody	"Ορίστε κωδικό για να ολοκληρωθεί ο λογαριασμός σας."
 bundle	auth.claim.verifiedCta	"Ορισμός κωδικού"
@@ -1371,6 +1379,7 @@ bundle	dashboard.greeting.morning	"Καλημέρα"
 bundle	dashboard.home.addNewPolicy	"Προσθέστε νέο ασφαλιστήριο"
 bundle	dashboard.home.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	dashboard.home.advisorAccept	"Αποδοχή"
+bundle	dashboard.home.advisorAcceptNeedsVerifiedEmail	"Για να αποδεχθείτε, επιβεβαιώστε πρώτα τη διεύθυνση email σας. Σας στείλαμε σύνδεσμο."
 bundle	dashboard.home.advisorAccepted	"Η σύνδεση με τον σύμβουλο έγινε αποδεκτή."
 bundle	dashboard.home.advisorConnect	"Σύνδεση με σύμβουλο"
 bundle	dashboard.home.advisorConnectedHint	"Βλέπει μόνο ό,τι του έχετε μοιραστεί."

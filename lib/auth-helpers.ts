@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { redirect } from "next/navigation"
 import { logger } from "@/lib/logger"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
 
 // Request-scoped memo (React cache): a single render tree calls these from the
 // layout, the page, and several server actions/components — each call was a
@@ -32,6 +33,15 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser() 
 
     if (!dbUser) {
         redirect("/auth/signin")
+    }
+
+    // A session reaches a row only once a person claimed it (security review
+    // 2026-11-25, C1). Supabase hands out an identity for any address — the
+    // anon key is public and "Confirm email" is off — so an identity matching
+    // an advisor-created row by email proves nothing about the inbox.
+    // /auth/claim completes the claim on proof, or mails the link.
+    if (!rowIsClaimed(dbUser)) {
+        redirect("/auth/claim")
     }
 
     // Update lastActiveAt — throttle to once per 5 minutes
@@ -66,7 +76,8 @@ export const getAuthenticatedUserOrNull = cache(async function getAuthenticatedU
         where: { email: normalizeEmail(user.email) }
     })
 
-    if (!dbUser) {
+    // Unclaimed rows are nobody's session (see getAuthenticatedUser).
+    if (!dbUser || !rowIsClaimed(dbUser)) {
         return null
     }
 
