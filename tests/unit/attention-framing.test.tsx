@@ -7,7 +7,8 @@ import { AttentionList, type AttentionItem } from '@/components/dashboard/home/A
 const LABELS = {
     kicker: 'Needs your attention',
     viewAll: 'View all',
-    emptyTitle: 'Nothing needs your attention right now',
+    emptyTitle: 'In the {assessed} policies we checked, we found nothing open',
+    emptyTitleOne: 'In the 1 policy we checked, we found nothing open',
     emptyBody: 'Based on the policies and answers we have.',
     priorityNote: 'Priorities are based on your profile — not a definitive risk assessment.',
 }
@@ -23,11 +24,11 @@ const item = (overrides: Partial<AttentionItem> = {}): AttentionItem => ({
     ...overrides,
 })
 
-function renderList(items: AttentionItem[], totalCount = items.length) {
+function renderList(items: AttentionItem[], totalCount = items.length, assessedCount?: number) {
     return render(
         <LanguageProvider>
             <TranslationsProvider>
-                <AttentionList items={items} totalCount={totalCount} language="en" labels={LABELS} />
+                <AttentionList items={items} totalCount={totalCount} assessedCount={assessedCount} language="en" labels={LABELS} />
             </TranslationsProvider>
         </LanguageProvider>
     )
@@ -75,11 +76,18 @@ describe('what needs my attention — framing', () => {
         expect(screen.getByText(LABELS.viewAll)).toBeTruthy()
     })
 
-    it('empty state is positive and states its evidence boundary', () => {
-        renderList([])
-        expect(screen.getByText(LABELS.emptyTitle)).toBeTruthy()
+    it('empty state is positive only over what was assessed, and names that denominator (A6)', () => {
+        renderList([], 0, 2)
+        expect(screen.getByText('In the 2 policies we checked, we found nothing open')).toBeTruthy()
         expect(screen.getByText(/Based on the policies and answers we have/)).toBeTruthy()
         // No qualifier note without findings to qualify.
         expect(screen.queryByText(/not a definitive risk assessment/)).toBeNull()
+    })
+
+    it('empty state says nothing reassuring when nothing was assessed (A6)', () => {
+        const { container } = renderList([], 0, 0)
+        expect(container.textContent).not.toMatch(/found nothing open|Based on the policies/)
+        const unknown = renderList([], 0)
+        expect(unknown.container.textContent).not.toMatch(/found nothing open|Based on the policies/)
     })
 })

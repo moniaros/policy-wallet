@@ -2851,7 +2851,10 @@ export const el = {
             recentChangesViewAll: 'Προβολή όλων',
             recentChangesExplained: 'Μπορούμε να εξηγήσουμε γιατί',
             attentionKicker: 'Χρειάζεται την προσοχή σας',
-            attentionEmptyTitle: 'Τίποτα δεν χρειάζεται την προσοχή σας αυτή τη στιγμή',
+            // A6: an all-clear names what it checked, and renders only when
+            // something was checked (AttentionList, assessedCount > 0).
+            attentionEmptyTitle: 'Στα {assessed} ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό',
+            attentionEmptyTitleOne: 'Στο 1 ασφαλιστήριο που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό',
             attentionEmptyBody: 'Με βάση τα ασφαλιστήρια και τις απαντήσεις που έχουμε. Πείτε μας όταν αλλάξει κάτι και θα το ξανακοιτάξουμε.',
             attentionTimingNow: 'Άμεση ενέργεια',
             attentionTimingWeeks: 'Μέσα σε εβδομάδες',

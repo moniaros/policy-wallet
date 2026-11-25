@@ -380,6 +380,9 @@ export function DashboardScreen({ locale }: { locale: ScreenLocale }) {
                 headingAs="p"
                 items={items}
                 totalCount={2}
+                // The sample portfolio above: three policies, all read.
+                assessedCount={3}
+                policyCount={3}
                 language={locale}
                 tally={
                     <CoverageGapsWidget
@@ -404,6 +407,7 @@ export function DashboardScreen({ locale }: { locale: ScreenLocale }) {
                     kicker: home.attentionKicker,
                     viewAll: home.viewAllActions,
                     emptyTitle: home.attentionEmptyTitle,
+                    emptyTitleOne: home.attentionEmptyTitleOne,
                     emptyBody: home.attentionEmptyBody,
                     priorityNote: home.recPriorityNote,
                 }}

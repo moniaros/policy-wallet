@@ -1131,6 +1131,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             <div id="attention" className="scroll-mt-20">                            <AttentionList
                                 items={attentionItems}
                                 totalCount={activeRecommendations.length}
+                                // A6: no all-clear over nothing assessed, and no card
+                                // at all over an empty wallet.
+                                assessedCount={portfolioInput.assessed}
+                                policyCount={policies.length}
                                 language={lang}
                                 lead={attentionLead}
                                 cta={attentionCta}
@@ -1172,6 +1176,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     kicker: home.attentionKicker,
                                     viewAll: home.viewAllActions,
                                     emptyTitle: home.attentionEmptyTitle,
+                                    emptyTitleOne: home.attentionEmptyTitleOne,
                                     emptyBody: home.attentionEmptyBody,
                                     priorityNote: home.recPriorityNote,
                                 }}
