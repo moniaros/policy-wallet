@@ -174,7 +174,7 @@ export async function acceptAdvisorRelationship(
     // the link that proves it.
     if (!auth.dbUser.emailVerified) {
         const { resendVerificationEmail } = await import("@/app/auth/actions")
-        await resendVerificationEmail(auth.dbUser.email, auth.dbUser.preferredLanguage === "en" ? "en" : "el").catch(() => null)
+        await resendVerificationEmail(auth.dbUser.email, resolveUserLanguage(auth.dbUser.preferredLanguage)).catch(() => null)
         return { success: false, error: "EMAIL_NOT_VERIFIED" }
     }
 
