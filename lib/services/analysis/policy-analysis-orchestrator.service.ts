@@ -1076,15 +1076,6 @@ export class PolicyAnalysisOrchestratorService {
         runIds?: string[]
         failureCode?: string
         failureMessage?: string
-        /**
-         * How long a run may sit `queued` with NO lease — no executor ever
-         * picked it up — before it counts as abandoned. Without a queue, the
-         * enqueuer runs it in `after()`; a function killed before that callback
-         * left the run queued forever, and the policy «analysing» with it
-         * (journeys audit B13). Long on purpose: a queue redelivery must never
-         * be cut short.
-         */
-        queuedGraceMs?: number
     }): Promise<{
         staleCandidates: number
         reaped: number
@@ -1094,13 +1085,6 @@ export class PolicyAnalysisOrchestratorService {
         const graceMs = options?.graceMs ?? 5 * 60 * 1000
         const limit = options?.limit ?? 50
         const cutoff = new Date(Date.now() - graceMs)
-        const queuedCutoff = new Date(Date.now() - (options?.queuedGraceMs ?? 30 * 60 * 1000))
-        // A run is stale when its executor died (running, lease expired) or when
-        // none ever started (queued, no lease, older than the queued grace).
-        const staleArms: Prisma.PolicyAnalysisRunWhereInput[] = [
-            { status: "running", executionLeaseExpiresAt: { lt: cutoff } },
-            { status: "queued", executionLeaseId: null, createdAt: { lt: queuedCutoff } },
-        ]
         const failureCode = options?.failureCode ?? "LEASE_EXPIRED"
         const failureMessage =
             options?.failureMessage ?? "Analysis executor died and the run was never resumed"
@@ -1108,7 +1092,8 @@ export class PolicyAnalysisOrchestratorService {
         const staleWhere: Prisma.PolicyAnalysisRunWhereInput = options?.runIds?.length
             ? { id: { in: options.runIds }, status: { in: ["queued", "running"] } }
             : {
-                OR: staleArms,
+                status: "running",
+                executionLeaseExpiresAt: { lt: cutoff },
                 ...(options?.policyIds?.length ? { policyId: { in: options.policyIds } } : {}),
             }
 
@@ -1131,13 +1116,17 @@ export class PolicyAnalysisOrchestratorService {
                 retryScope: "full",
             }
             const didReap = await db.$transaction(async (tx) => {
-                // Guarded: only reap if the run is STILL stale by the same rule —
-                // a redelivery that resumed it in the meantime has refreshed the
-                // lease (or taken one) and must not be clobbered.
+                // Guarded: only reap if the run is STILL running with the same
+                // expired lease — a redelivery that resumed it in the meantime
+                // has refreshed the lease and must not be clobbered.
                 const failed = await tx.policyAnalysisRun.updateMany({
                     where: options?.runIds?.length
                         ? { id: run.id, status: { in: ["queued", "running"] } }
-                        : { id: run.id, OR: staleArms },
+                        : {
+                            id: run.id,
+                            status: "running",
+                            executionLeaseExpiresAt: { lt: cutoff },
+                        },
                     data: {
                         status: "failed",
                         failureCode,
