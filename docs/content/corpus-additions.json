@@ -283,5 +283,6 @@
   "bundle:dashboard.home.heroEmptyTitle::Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας",
   "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
   "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
-  "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε"
+  "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε",
+  "bundle:wallet.mobileShell.allCaughtUp::Δεν υπάρχει κάτι νέο"
 ]

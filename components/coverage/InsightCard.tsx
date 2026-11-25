@@ -100,7 +100,7 @@ export function InsightCard({ insight, onAction, language = 'el', collapsed = fa
                         <Lock className="mx-auto h-6 w-6 text-muted-foreground" aria-hidden="true" />
                         <p className="text-sm text-muted-foreground">
                             {language === 'el'
-                                ? 'Αναβάθμισε για να δεις ανάλυση και προτεινόμενες ενέργειες.'
+                                ? 'Με αναβάθμιση του πλάνου βλέπετε την πλήρη ανάλυση και τις ενέργειες.'
                                 : 'Upgrade to see the full analysis and recommended actions.'}
                         </p>
                     </div>

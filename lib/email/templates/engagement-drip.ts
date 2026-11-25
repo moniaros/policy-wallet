@@ -11,11 +11,11 @@ export function getWelcomeEmail(language: 'el' | 'en', name?: string): { subject
     const hello = greeting(name, isGreek)
 
     const subject = isGreek
-        ? '🎉 Καλώς ήρθες στο PolicyWallet!'
+        ? '🎉 Καλώς ήρθατε στο PolicyWallet!'
         : '🎉 Welcome to PolicyWallet!'
 
     const content = `
-        <h2>${isGreek ? 'Καλώς ήρθες στο PolicyWallet!' : 'Welcome to PolicyWallet!'}</h2>
+        <h2>${isGreek ? 'Καλώς ήρθατε στο PolicyWallet!' : 'Welcome to PolicyWallet!'}</h2>
         <p>${hello}</p>
         <p>${isGreek
             ? 'Δημιουργήσατε με επιτυχία τον λογαριασμό σας. Τώρα μπορείτε να οργανώσετε όλα τα ασφαλιστήριά σας σε ένα ασφαλές μέρος.'

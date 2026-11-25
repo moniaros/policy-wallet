@@ -67,7 +67,7 @@ function ResetPasswordContent() {
     const copy = {
         title: COPY.setNewPassword[lang],
         subtitle: isGreek
-            ? "Ολοκλήρωσε την επαναφορά με έναν νέο ασφαλή κωδικό."
+            ? "Ολοκληρώστε την επαναφορά με έναν νέο, ασφαλή κωδικό."
             : "Complete your recovery by setting a secure new password.",
         invalidLink: isGreek
             ? "Ο σύνδεσμος επαναφοράς δεν είναι έγκυρος."
@@ -78,7 +78,7 @@ function ResetPasswordContent() {
         submitting: COPY.saving[lang],
         successTitle: COPY.passwordUpdated[lang],
         successBody: isGreek
-            ? "Η επαναφορά ολοκληρώθηκε. Μπορείς να συνδεθείς με τον νέο κωδικό."
+            ? "Η επαναφορά ολοκληρώθηκε. Μπορείτε να συνδεθείτε με τον νέο κωδικό."
             : "Your password was reset. You can now sign in with the new password.",
         backToSignIn: COPY.goToSignIn[lang],
     }

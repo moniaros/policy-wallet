@@ -135,7 +135,7 @@ function SignupConfirmationContent() {
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
         subtitle: t("Ένας γρήγορος έλεγχος και συνεχίζετε στα πρώτα βήματα.", "One quick checkpoint, then continue to onboarding."),
         shellTitle: t("Ρύθμιση πρώτης εμπειρίας", "First-login setup shell"),
-        shellDesc: t("Θα χρειαστεί περίπου 2 λεπτά. Θα δεις AI ανάλυση και υπενθυμίσεις.", "This takes about 2 minutes. You will unlock AI insights and reminders."),
+        shellDesc: t("Περίπου 2 λεπτά. Μετά θα βλέπετε τα ασφαλιστήριά σας και πότε λήγουν.", "This takes about 2 minutes. Then you will see your policies and when they expire."),
         verifyTitle: t("Επαλήθευση email", "Verify your email"),
         verifyDesc: t("Χρησιμοποιήστε τον σύνδεσμο που στείλαμε στα εισερχόμενά σας.", "Use the link we sent to your inbox."),
         checkVerified: t("Έκανα επαλήθευση, συνέχεια", "I verified, continue"),

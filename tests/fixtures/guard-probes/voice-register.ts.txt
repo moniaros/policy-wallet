@@ -6,3 +6,6 @@ export const PROBE = {
 // The object clitic «σε» before a 1st-person-plural verb — singular address that
 // the pronoun list alone does not see (added 2026-09-15, D-V10).
 export const probeClitic = 'Θα σε ρωτήσουμε λίγα ακόμη.'
+// Second-person singular verb forms with no pronoun and no imperative (added
+// 2026-11-25): each line alone must turn the guard red.
+export const probeVerbs = ['Καλώς ήρθες στο PolicyWallet!', 'Θα δεις τις καλύψεις σου.', 'Μπορείς να συνδεθείς τώρα.']

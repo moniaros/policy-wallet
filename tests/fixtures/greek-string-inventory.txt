@@ -1704,7 +1704,7 @@ bundle	help.article.linkCopied	"Ο σύνδεσμος αντιγράφηκε."
 bundle	help.article.linkCopyFailed	"Η αντιγραφή του συνδέσμου απέτυχε."
 bundle	help.article.no	"Όχι"
 bundle	help.article.notFound	"Το άρθρο δεν βρέθηκε"
-bundle	help.article.personalizedHelp	"Θέλεις εξατομικευμένη βοήθεια;"
+bundle	help.article.personalizedHelp	"Θέλετε εξατομικευμένη βοήθεια;"
 bundle	help.article.print	"Εκτύπωση οδηγού"
 bundle	help.article.share	"Κοινοποίηση άρθρου"
 bundle	help.article.supportDescription	"Η ομάδα υποστήριξης μπορεί να σας καθοδηγήσει στο επόμενο βήμα, με βάση το προφίλ και τις καλύψεις σας."
@@ -3288,7 +3288,7 @@ bundle	wallet.addedByAdvisor	"Έγγραφο από τον σύμβουλο"
 bundle	wallet.advisorScreen.call	"Κλήση"
 bundle	wallet.advisorScreen.chat	"Συνομιλία"
 bundle	wallet.advisorScreen.email	"Email"
-bundle	wallet.advisorScreen.noAdvisorDescription	"Μπορείς να κοινοποιήσεις ένα ασφαλιστήριο για να ξεκινήσεις συνεργασία."
+bundle	wallet.advisorScreen.noAdvisorDescription	"Μπορείτε να κοινοποιήσετε ένα ασφαλιστήριο για να ξεκινήσετε συνεργασία."
 bundle	wallet.advisorScreen.noAdvisorTitle	"Δεν έχει οριστεί σύμβουλος"
 bundle	wallet.advisorScreen.recentCommunication	"Πρόσφατη επικοινωνία"
 bundle	wallet.advisorScreen.title	"Ο Σύμβουλός Μου"
@@ -3685,7 +3685,7 @@ bundle	wallet.mobileCard.premium	"Ασφάλιστρο"
 bundle	wallet.mobileCard.renew	"Ανανέωση"
 bundle	wallet.mobileCard.verifiedByAi	"Επαληθεύτηκε από AI"
 bundle	wallet.mobileCard.viewDetails	"Προβολή λεπτομερειών"
-bundle	wallet.mobileShell.allCaughtUp	"Είσαι ενημερωμένος"
+bundle	wallet.mobileShell.allCaughtUp	"Δεν υπάρχει κάτι νέο"
 bundle	wallet.mobileShell.allTasksDone	"Όλες οι εργασίες ολοκληρώθηκαν"
 bundle	wallet.mobileShell.checkLater	"Επιστρέψτε αργότερα για νέες ενέργειες."
 bundle	wallet.mobileShell.coverageDesc	"Δείτε τα κενά και τις προτεραιότητες του χαρτοφυλακίου σας."
@@ -9605,13 +9605,13 @@ ternary	lib/email/templates/engagement-drip.ts	'Ασφαλιστήρια'
 ternary	lib/email/templates/engagement-drip.ts	'Δεν έχει αναλυθεί ακόμη'
 ternary	lib/email/templates/engagement-drip.ts	'Δημιουργήσατε με επιτυχία τον λογαριασμό σας. Τώρα μπορείτε να οργανώσετε όλα τα ασφαλιστήριά σας σε ένα ασφαλές μέρος.'
 ternary	lib/email/templates/engagement-drip.ts	'Η πρώτη σας εβδομάδα!'
-ternary	lib/email/templates/engagement-drip.ts	'Καλώς ήρθες στο PolicyWallet!'
+ternary	lib/email/templates/engagement-drip.ts	'Καλώς ήρθατε στο PolicyWallet!'
 ternary	lib/email/templates/engagement-drip.ts	'Κενά κάλυψης'
 ternary	lib/email/templates/engagement-drip.ts	'Παρατηρήσαμε ότι δεν έχετε ανεβάσει ακόμα κάποιο ασφαλιστήριο. Ανεβάστε ένα και θα σας δείξουμε τι αναφέρει: καλύψεις, ποσά και ημερομηνίες.'
 ternary	lib/email/templates/engagement-drip.ts	'Πώς λειτουργεί:'
 ternary	lib/email/templates/engagement-drip.ts	'Τα ασφαλιστήριά σας δεν έχουν αναλυθεί ακόμη, οπότε δεν γνωρίζουμε αν υπάρχουν κενά κάλυψης.'
 ternary	lib/email/templates/engagement-drip.ts	'Τα πρώτα βήματα:'
-ternary	lib/email/templates/engagement-drip.ts	'🎉 Καλώς ήρθες στο PolicyWallet!'
+ternary	lib/email/templates/engagement-drip.ts	'🎉 Καλώς ήρθατε στο PolicyWallet!'
 ternary	lib/email/templates/engagement-drip.ts	'💡 Μπορείτε να ανεβάσετε ασφαλιστήρια από αυτοκίνητο, σπίτι, υγεία, ζωή — όλα σε ένα μέρος.'
 ternary	lib/email/templates/engagement-drip.ts	'📊 Η εβδομαδιαία σύνοψη κάλυψης'
 ternary	lib/email/templates/engagement-drip.ts	'📎 Ανεβάσατε το πρώτο σας ασφαλιστήριο;'
@@ -10263,11 +10263,11 @@ call	app/auth/signup/confirmation/page.tsx	"Επαναποστολή email"
 call	app/auth/signup/confirmation/page.tsx	"Ετήσια χρέωση"
 call	app/auth/signup/confirmation/page.tsx	"Η συνεδρία έληξε. Συνδεθείτε ξανά για να συνεχίσετε."
 call	app/auth/signup/confirmation/page.tsx	"Θα ενεργοποιηθεί μετά τα πρώτα βήματα."
-call	app/auth/signup/confirmation/page.tsx	"Θα χρειαστεί περίπου 2 λεπτά. Θα δεις AI ανάλυση και υπενθυμίσεις."
 call	app/auth/signup/confirmation/page.tsx	"Μετάβαση σε σύνδεση"
 call	app/auth/signup/confirmation/page.tsx	"Μηνιαία χρέωση"
 call	app/auth/signup/confirmation/page.tsx	"Ο λογαριασμός σας είναι έτοιμος"
 call	app/auth/signup/confirmation/page.tsx	"Παράλειψη προς το παρόν"
+call	app/auth/signup/confirmation/page.tsx	"Περίπου 2 λεπτά. Μετά θα βλέπετε τα ασφαλιστήριά σας και πότε λήγουν."
 call	app/auth/signup/confirmation/page.tsx	"Ρύθμιση πρώτης εμπειρίας"
 call	app/auth/signup/confirmation/page.tsx	"Στάλθηκε νέο email επαλήθευσης."
 call	app/auth/signup/confirmation/page.tsx	"Το email επαληθεύτηκε. Συνεχίζουμε."

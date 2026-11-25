@@ -95,7 +95,12 @@ describe('voice guards (PW-VOICE-01 §7)', () => {
     it('register-guard — no singular address anywhere (H-V01 answered: D-V10)', () => {
         // Only forms that cannot also be a third-person aorist: «ανέβασε» is
         // "upload!" AND "she uploaded", so it is not evidence; «Δες» is.
-        const SINGULAR = /(?<!\p{L})(σου|εσύ|εσένα|Δες|Κάνε|Πάτα|Μπες|Γράψε|Βάλε|Στείλε|Επίλεξε|Ξεκίνα|Μάθε|Βρες|Πάρε|Σύνδεσε|Μοιράσου|Ενεργοποίησέ)(?!\p{L})/u
+        // Second-person singular VERB forms were added 2026-11-25 after «Καλώς
+        // ήρθες», «Θα δεις» and «Ολοκλήρωσε» survived the imperative list on the
+        // welcome email, the signup checkpoint and the reset page. Each one below
+        // has no third-person reading («ολοκλήρωσε» does, so it stays unguarded
+        // and was fixed by hand).
+        const SINGULAR = /(?<!\p{L})(σου|εσύ|εσένα|Δες|Κάνε|Πάτα|Μπες|Γράψε|Βάλε|Στείλε|Επίλεξε|Ξεκίνα|Μάθε|Βρες|Πάρε|Σύνδεσε|Μοιράσου|Ενεργοποίησέ|ήρθες|δεις|έχεις|είσαι|μπορείς|θέλεις|χρειάζεσαι|θα βρεις|θα λάβεις)(?!\p{L})/iu
         // The onboarding allowlist is GONE (D-V10, 2026-09-15): the stage speaks the
         // formal plural like everything else, so the guard covers the whole corpus.
         // The one survivor is the user's own first-person answer, «Δεν είμαι
