@@ -27,6 +27,17 @@ function isoWeekKey(date: Date): string {
     return `${thursday.getUTCFullYear()}-W${String(week).padStart(2, "0")}`
 }
 
+/** A policyholder not seen for this long is dormant: churn-prevention writes to them, the digest does not. */
+export const DIGEST_ACTIVE_WITHIN_MS = 60 * 24 * 60 * 60 * 1000
+
+/**
+ * Nothing to report: no renewal inside the window, no new finding, no unread
+ * message. The open-findings count alone is not news — it was there last week.
+ */
+export function digestHasNews(d: { renewals: number; newGaps: number; unreadMessages: number }): boolean {
+    return d.renewals + d.newGaps + d.unreadMessages > 0
+}
+
 type WeeklyDigestSummary = {
     emailsSent: number
     skipped: number
@@ -56,9 +67,15 @@ export async function runWeeklyDigestJob(): Promise<WeeklyDigestSummary> {
     // sent two digests inside one Athens day, or none.
     const todayStart = startOfAthensDay(now)
 
+    // Only verified, recently active policyholders (platform-costs B7). An
+    // unverified address may not be the person's, and a dormant account is
+    // churn-prevention's audience, not this digest's — every send counts
+    // against the Brevo tier, and the Monday burst alone forced a paid one.
     const users = await db.user.findMany({
         where: {
             roles: { contains: "policyholder" },
+            emailVerified: { not: null },
+            lastActiveAt: { gte: new Date(now.getTime() - DIGEST_ACTIVE_WITHIN_MS) },
         },
         select: {
             id: true,
@@ -191,6 +208,13 @@ export async function runWeeklyDigestJob(): Promise<WeeklyDigestSummary> {
                     createdAt: { gte: oneWeekAgo },
                 },
             })
+
+            // An email that says «nothing happened» is a cost with no
+            // reader-value; skip it before the remaining queries run.
+            if (!digestHasNews({ renewals: renewals.length, newGaps, unreadMessages })) {
+                skipped++
+                continue
+            }
 
             // No score is computed for this email. The digest carried the
             // protection score until Aug 2026 — including a provisional
