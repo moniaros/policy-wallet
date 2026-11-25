@@ -38,6 +38,12 @@ export function mapWalletErrorToMessage(
     const lower = message.toLowerCase()
     const upper = message.toUpperCase()
 
+    // The session ended mid-action (journeys audit B11) — not «you may not do
+    // this», which is what UNAUTHORIZED reads as.
+    if (upper.includes("SESSION_EXPIRED")) {
+        return t?.wallet?.errors?.sessionExpired || t?.apiErrors?.unauthorized || byContext(context, t)
+    }
+
     if (upper.includes("AI_CONSENT_REQUIRED")) {
         return t?.common?.aiConsentRequired || byContext(context, t)
     }

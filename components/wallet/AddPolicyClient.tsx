@@ -205,6 +205,16 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                         document.getElementById("add-policy-gate")?.scrollIntoView({ block: "center", behavior: "smooth" })
                         return
                     }
+                    if (result.error === "SESSION_EXPIRED") {
+                        // Back to this page after signing in (journeys audit B11).
+                        toast.error(mapWalletErrorToMessage(result.error, t, "addPolicy"), {
+                            action: {
+                                label: t.wallet.errors.sessionExpiredCta,
+                                onClick: () => router.push(`/auth/signin?callbackUrl=${encodeURIComponent("/wallet/add")}`),
+                            },
+                        })
+                        return
+                    }
                     toast.error(mapWalletErrorToMessage(result.error, t, "addPolicy"))
                     return
                 }

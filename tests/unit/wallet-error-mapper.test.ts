@@ -21,6 +21,7 @@ const t = {
     },
     errors: {
       unauthorized: 'wallet.unauthorized',
+      sessionExpired: 'wallet.sessionExpired',
       policyNotFound: 'wallet.policyNotFound',
       noActiveAgent: 'wallet.noActiveAgent',
       limitReached: 'wallet.limitReached',
@@ -82,5 +83,12 @@ describe('mapWalletErrorToMessage', () => {
   it('maps copy failures to translated copy error', () => {
     const result = mapWalletErrorToMessage(new Error('failed to copy to clipboard'), t, 'copy')
     expect(result).toBe('wallet.copyFailed')
+  })
+})
+
+describe('a session that ended is not a refusal (journeys audit B11)', () => {
+  it('SESSION_EXPIRED says sign in again, not «you are not authorised»', () => {
+    expect(mapWalletErrorToMessage('SESSION_EXPIRED', t, 'addPolicy')).toBe('wallet.sessionExpired')
+    expect(mapWalletErrorToMessage('UNAUTHORIZED', t, 'addPolicy')).toBe('wallet.unauthorized')
   })
 })
