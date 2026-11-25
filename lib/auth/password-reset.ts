@@ -34,7 +34,19 @@ export type ResetRow = {
     termsVersionAccepted: string | null
 }
 
-export type ResetFailure = { success: false; code: "AUTH_UNAVAILABLE" | "UPDATE_FAILED" }
+export type ResetFailure = { success: false; code: "AUTH_UNAVAILABLE" | "UPDATE_FAILED" | "PASSWORD_TOO_LONG" }
+
+/**
+ * Supabase Auth hashes with bcrypt, which reads at most 72 BYTES. A Greek
+ * passphrase of 37+ letters passes a 128-character form limit and is refused by
+ * the auth server — and a refusal AFTER the old identity was deleted left a
+ * claimed row with no identity at all (review of #422, M-2). Checked before
+ * anything is touched.
+ */
+export const AUTH_PASSWORD_MAX_BYTES = 72
+export function passwordFitsAuthProvider(password: string): boolean {
+    return Buffer.byteLength(password, "utf8") <= AUTH_PASSWORD_MAX_BYTES
+}
 
 /** The identity that holds the address today, if any. */
 export async function existingIdentityFor(email: string): Promise<{ status: "found"; id: string } | { status: "absent" } | { status: "unavailable" }> {
@@ -49,13 +61,14 @@ export async function existingIdentityFor(email: string): Promise<{ status: "fou
  * and refresh tokens; changing its password would not.
  */
 export async function replaceIdentity(params: {
-    row: Pick<ResetRow, "name" | "roles">
+    row: Pick<ResetRow, "id" | "name" | "roles">
     email: string
     password: string
     language: "el" | "en"
     existingIdentityId: string | null
 }): Promise<{ success: true } | ResetFailure> {
     const { row, email, password, language, existingIdentityId } = params
+    if (!passwordFitsAuthProvider(password)) return { success: false, code: "PASSWORD_TOO_LONG" }
     const admin = createAdminClient()
     if (existingIdentityId) {
         const { error: deleteError } = await admin.auth.admin.deleteUser(existingIdentityId)
@@ -74,6 +87,16 @@ export async function replaceIdentity(params: {
     })
     if (createError) {
         console.error("[password-reset] auth user creation failed", { code: createError.code, status: createError.status })
+        if (existingIdentityId) {
+            // The old identity is gone and no new one exists. A CLAIMED row with
+            // no identity is one any direct Supabase signup for the address
+            // would own (sessions bind rows by email), so it is unclaimed — fail
+            // closed: no session reaches it, and the inbox owner completes it
+            // through the claim link, with their own terms (review of #422, M-2).
+            await db.user.update({ where: { id: row.id }, data: { termsVersionAccepted: null } }).catch((error) => {
+                console.error("[password-reset] could not unclaim the identity-less row", { name: error instanceof Error ? error.name : "unknown" })
+            })
+        }
         return { success: false, code: "UPDATE_FAILED" }
     }
     return { success: true }
@@ -92,6 +115,7 @@ export async function resetClaimedAccountPassword(params: {
     existingIdentityId: string
 }): Promise<{ success: true } | ResetFailure> {
     const { row, email, password, language, existingIdentityId } = params
+    if (!passwordFitsAuthProvider(password)) return { success: false, code: "PASSWORD_TOO_LONG" }
     if (!row.emailVerified) {
         const replaced = await replaceIdentity({ row, email, password, language, existingIdentityId })
         if (!replaced.success) return replaced

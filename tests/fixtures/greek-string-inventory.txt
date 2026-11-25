@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4416
+# bundle entries: 4420
 # inline entries: 5095 across 247 files
 # ternary entries: 292 across 46 files
 # call entries: 1086 across 82 files
@@ -688,6 +688,10 @@ bundle	auth.checkEmailCorrect	"Βεβαιωθείτε ότι η διεύθυνσ
 bundle	auth.checkInbox	"Ελέγξτε τα εισερχόμενά σας"
 bundle	auth.checkSpam	"Ελέγξτε τον φάκελο spam ή ανεπιθύμητης αλληλογραφίας"
 bundle	auth.claim.accountReady	"Ο λογαριασμός σας είναι έτοιμος. Συνδεθείτε με τον νέο κωδικό."
+bundle	auth.claim.confirmBySessionBody	"Η διεύθυνση επιβεβαιώνεται από τον λογαριασμό που τη χρησιμοποιεί. Συνδεθείτε και θα επιστρέψετε εδώ."
+bundle	auth.claim.confirmBySessionSetPassword	"Δεν θυμάστε τον κωδικό; Ορίστε νέο"
+bundle	auth.claim.confirmBySessionSignIn	"Σύνδεση"
+bundle	auth.claim.confirmBySessionTitle	"Συνδεθείτε για να ολοκληρωθεί η επιβεβαίωση"
 bundle	auth.claim.emailBody	"Ζητήθηκε λογαριασμός PolicyWallet με αυτή τη διεύθυνση email. Πατήστε τον σύνδεσμο για να επιβεβαιώσετε ότι η διεύθυνση είναι δική σας και να ορίσετε κωδικό."
 bundle	auth.claim.emailCta	"Επιβεβαίωση email"
 bundle	auth.claim.emailHeading	"Ολοκληρώστε τη δημιουργία του λογαριασμού σας"

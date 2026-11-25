@@ -92,7 +92,12 @@ vi.mock("@/lib/invites/redeem-invite", () => ({ applyInviteRedemption }))
 vi.mock("@/lib/notifications/dispatch", () => ({ emit: vi.fn() }))
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => ({ success: true }) }))
 vi.mock("next/headers", () => ({ headers: async () => new Map([["user-agent", "vitest"]]) }))
-vi.mock("next/server", () => ({ after: () => {} }))
+const afterTasks = vi.hoisted(() => [] as Array<() => unknown>)
+vi.mock("next/server", () => ({ after: (fn: () => unknown) => { afterTasks.push(fn) } }))
+/** Run what the action deferred until after its answer. */
+async function flushAfter() {
+    while (afterTasks.length) await afterTasks.shift()!()
+}
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 const authHelpers = vi.hoisted(() => ({ getAuthenticatedUserOrNull: vi.fn() }))
 vi.mock("@/lib/auth-helpers", () => authHelpers)
@@ -152,6 +157,8 @@ function expectNoSessionAndNoWrite() {
 
 beforeEach(() => {
     vi.clearAllMocks()
+    afterTasks.length = 0
+    authHelpers.getAuthenticatedUserOrNull.mockResolvedValue(null)
     dbMock.userFindUnique.mockResolvedValue(PHANTOM_ROW)
     dbMock.queryRaw.mockResolvedValue([]) // password IS NULL — the column is null for every real account too
     dbMock.inviteFindUnique.mockResolvedValue(null)
@@ -172,6 +179,9 @@ describe("guard: signup over a phantom without token or verification creates no 
         expect(result).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expect(result).not.toHaveProperty("redirect")
         expectNoSessionAndNoWrite()
+        // Sent after the answer, so its time tells nothing (review of #422, M-1).
+        expect(sendEmail).not.toHaveBeenCalled()
+        await flushAfter()
         expect(sendEmail).toHaveBeenCalledTimes(1)
         const mail = (sendEmail.mock.calls as unknown as Array<[{ to: string; html: string; subject: string }]>)[0][0]
         expect(mail.to).toBe(PHANTOM_EMAIL)
@@ -204,6 +214,7 @@ describe("guard: signup over a phantom without token or verification creates no 
         expect(result).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expectNoSessionAndNoWrite()
         // The claim link still goes to the inbox — the real person finishes there.
+        await flushAfter()
         expect((sendEmail.mock.calls as unknown as Array<[{ to: string }]>)[0][0].to).toBe(PHANTOM_EMAIL)
     })
 
@@ -225,6 +236,7 @@ describe("signup does not tell an advisor's customer apart from an account (secu
         dbMock.userFindUnique.mockResolvedValue(PHANTOM_ROW)
         const unclaimed = await registerUser(signupForm())
         expect(unclaimed).toEqual(claimed)
+        await flushAfter()
         expect(sendEmail).toHaveBeenCalledTimes(1)
         expect(supabaseMock.signUp).not.toHaveBeenCalled()
     })
@@ -280,13 +292,31 @@ describe("the claim completes only through the inbox", () => {
         expect(adminMock.createUser).not.toHaveBeenCalled()
     })
 
-    it("for a CLAIMED account the link only confirms the address (paginated lookup, A11)", async () => {
+    it("for a CLAIMED account opened in its own session the link confirms the address (paginated lookup, A11)", async () => {
         dbMock.userFindUnique.mockResolvedValue(CLAIMED_ROW)
+        authHelpers.getAuthenticatedUserOrNull.mockResolvedValue({ dbUser: { id: CLAIMED_ROW.id } })
         dbMock.verificationFindFirst.mockResolvedValue({ identifier: PHANTOM_EMAIL, token: "verify-token", expires: new Date(Date.now() + 60_000) })
         adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-77" } })
         const result = await verifyEmailToken("verify-token", PHANTOM_EMAIL, "el")
         expect(result).toEqual({ success: true })
         expect(adminMock.updateUserById).toHaveBeenCalledWith("sb-77", { email_confirm: true })
+    })
+
+    it("review of #422, M-3: anyone else's click certifies nothing — sign in, or set a new password", async () => {
+        // Someone registered the address first (no inbox needed); the owner —
+        // or a mail scanner — opens the verify link in a browser with no session.
+        dbMock.userFindUnique.mockResolvedValue(CLAIMED_ROW)
+        dbMock.verificationFindFirst.mockResolvedValue({ identifier: PHANTOM_EMAIL, token: "verify-token", expires: new Date(Date.now() + 60_000) })
+        const result = await verifyEmailToken("verify-token", PHANTOM_EMAIL, "el")
+        expect(result).toMatchObject({ success: true, needsSession: true })
+        expect((result as { signInPath: string }).signInPath).toMatch(/^\/auth\/signin\?callbackUrl=%2Fauth%2Fverify-email%3Ftoken%3Dverify-token/)
+        expect((result as { setPasswordPath: string }).setPasswordPath).toContain("/auth/reset-password?token=reset-token")
+        expect(dbMock.userUpdate).not.toHaveBeenCalled()
+        expect(dbMock.verificationDelete).not.toHaveBeenCalled() // kept for the return trip
+        // Another account's session is no better.
+        authHelpers.getAuthenticatedUserOrNull.mockResolvedValue({ dbUser: { id: "someone-else" } })
+        expect(await verifyEmailToken("verify-token", PHANTOM_EMAIL, "el")).toMatchObject({ needsSession: true })
+        expect(dbMock.userUpdate).not.toHaveBeenCalled()
     })
 
     it("an unclaimed row still leads to the password step when an identity exists (security review C1)", async () => {

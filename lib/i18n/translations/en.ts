@@ -393,6 +393,10 @@ export const en: TranslationKeys = {
             sessionLinkSentBody: 'We sent a link to {email}. Open it to set a password and complete the account.',
             sessionSignInLink: 'Sign in with another account',
             sessionFailed: 'That did not go through. Please try again.',
+            confirmBySessionTitle: 'Sign in to finish confirming',
+            confirmBySessionBody: 'An address is confirmed from the account that uses it. Sign in and you will come back here.',
+            confirmBySessionSignIn: 'Sign in',
+            confirmBySessionSetPassword: 'Forgot the password? Set a new one',
         },
         signupErrors: {
             accountExists: 'An account with this email already exists. Sign in to continue.',

@@ -26,8 +26,9 @@ import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { signupAllowedFor } from "@/lib/auth/registration-gate"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
-import { existingIdentityFor, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
+import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
+import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
 import { getPostLoginRedirectByRole, getPrimaryRole } from "@/lib/auth/role-routing"
 
@@ -232,10 +233,18 @@ export async function registerUser(formData: FormData) {
             // link. Create NOTHING — no auth user (so no password the submitter
             // chose can ever open this row), no session, no write to the row.
             if (!rowIsClaimed(existingUser)) {
-                const verificationToken = await generateVerificationToken(authEmail)
-                const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
-                const template = getClaimVerificationTemplate(language, confirmLink)
-                await sendEmail({ to: authEmail, subject: template.subject, html: template.html })
+                // After the answer, so the time it takes does not tell an
+                // unclaimed row from a claimed one (review of #422, M-1), and
+                // bounded per address so a typist cannot flood the owner's inbox
+                // or keep replacing their live link (L-4).
+                after(async () => {
+                    const limit = await rateLimit(`auth:claim-mail:${authEmail}`, 3, 15 * 60 * 1000)
+                    if (!limit.success) return
+                    const verificationToken = await generateVerificationToken(authEmail)
+                    const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
+                    const template = getClaimVerificationTemplate(language, confirmLink)
+                    await sendEmail({ to: authEmail, subject: template.subject, html: template.html }).catch(() => null)
+                })
             }
             // ONE answer for every address that has a row, claimed or not: «an
             // account exists, sign in», with the code the form turns into a
@@ -439,7 +448,8 @@ export async function resendVerificationEmail(email: string, language: "el" | "e
 
         if (!result.success) {
             // The provider's own message is English and names its internals.
-            console.error("[resendVerificationEmail] send failed", { error: result.error })
+            // The provider quotes the recipient; the log keeps the cause, not the address.
+            console.error("[resendVerificationEmail] send failed", { error: redactEmails(String(result.error ?? "")) })
             return { success: false, error: authErr(language, "Αποτυχία επαναποστολής email επιβεβαίωσης.", "Failed to resend verification email.") }
         }
         return { success: true }
@@ -483,7 +493,7 @@ export async function resetPasswordForEmail(email: string, language: "el" | "en"
         })
 
         if (!result.success) {
-            console.error("[resetPasswordForEmail] send failed", { error: result.error })
+            console.error("[resetPasswordForEmail] send failed", { error: redactEmails(String(result.error ?? "")) })
             return { success: false, error: authErr(language, "Αποτυχία αποστολής email επαναφοράς κωδικού.", "Failed to send password reset email.") }
         }
 
@@ -530,6 +540,9 @@ export async function resetPasswordWithToken(payload: {
 
     if (password.length < 8) {
         return { success: false, error: authErr(language, "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.", "Password must be at least 8 characters.") }
+    }
+    if (!passwordFitsAuthProvider(password)) {
+        return { success: false, error: authErr(language, "Ο κωδικός είναι πολύ μεγάλος. Χρησιμοποιήστε έως 36 ελληνικούς ή 72 λατινικούς χαρακτήρες.", "The password is too long. Use up to 72 Latin or 36 Greek characters.") }
     }
 
     const tokenValidation = await validatePasswordResetToken(email, token)

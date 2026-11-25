@@ -404,6 +404,10 @@ export const el = {
             sessionLinkSentBody: 'Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να ορίσετε κωδικό και να ολοκληρώσετε τον λογαριασμό.',
             sessionSignInLink: 'Σύνδεση με άλλον λογαριασμό',
             sessionFailed: 'Δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
+            confirmBySessionTitle: 'Συνδεθείτε για να ολοκληρωθεί η επιβεβαίωση',
+            confirmBySessionBody: 'Η διεύθυνση επιβεβαιώνεται από τον λογαριασμό που τη χρησιμοποιεί. Συνδεθείτε και θα επιστρέψετε εδώ.',
+            confirmBySessionSignIn: 'Σύνδεση',
+            confirmBySessionSetPassword: 'Δεν θυμάστε τον κωδικό; Ορίστε νέο',
         },
         signupErrors: {
             accountExists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε για να συνεχίσετε.',

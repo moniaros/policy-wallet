@@ -5,6 +5,7 @@ import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 import { generatePasswordResetToken } from "@/lib/tokens"
 import { rowIsClaimed } from "@/lib/auth/account-claim"
+import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 
 // Bilingual: these errors are shown VERBATIM on the verify-email page
 // (result.error), so on the Greek-default app they must be localised at source —
@@ -52,6 +53,29 @@ export async function verifyEmailToken(token: string, email: string, language: "
 
         if (!dbUser) {
             return { success: false, error: vErr(language, "Ο χρήστης δεν βρέθηκε", "User not found") }
+        }
+
+        // A claimed account whose address was never proven: the link proves the
+        // INBOX, not whoever holds the account. Someone who registered the
+        // address first (autoconfirm needs no inbox) would otherwise be
+        // certified by the real owner's click — or a mail scanner's page load —
+        // and could then accept the owner's advisor (review of #422, M-3).
+        // So the stamp lands only for a session that already IS this account.
+        // Anyone else signs in and comes back, or sets a new password, which
+        // replaces the identity and ends every other session
+        // (lib/auth/password-reset.ts). The token is left for that return trip.
+        if (rowIsClaimed(dbUser) && !dbUser.emailVerified) {
+            const session = await getAuthenticatedUserOrNull()
+            if (session?.dbUser.id !== dbUser.id) {
+                const returnTo = `/auth/verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}${language === "en" ? "&lang=en" : ""}`
+                const resetToken = await generatePasswordResetToken(dbUser.email)
+                return {
+                    success: true,
+                    needsSession: true as const,
+                    signInPath: `/auth/signin?callbackUrl=${encodeURIComponent(returnTo)}`,
+                    setPasswordPath: `/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(dbUser.email)}${language === "en" ? "&lang=en" : ""}`,
+                }
+            }
         }
 
         await db.user.update({

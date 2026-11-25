@@ -13,6 +13,7 @@ import { getTranslations } from "@/lib/i18n"
 import { generatePasswordResetToken } from "@/lib/tokens"
 import { sendEmail } from "@/lib/email/email-service"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { rateLimit } from "@/lib/rate-limit"
 
 function appUrl(): string {
     return process.env.NEXTAUTH_URL || "http://localhost:3000"
@@ -40,6 +41,10 @@ export function getClaimVerificationTemplate(language: "el" | "en", confirmLink:
  */
 export async function sendClaimLink(email: string, language: "el" | "en"): Promise<{ success: boolean }> {
     const address = normalizeEmail(email)
+    // Bounded per address: every door that meets an unclaimed row mails this,
+    // and each mail replaces the owner's live link (review of #422, L-4).
+    const limit = await rateLimit(`auth:claim-mail:${address}`, 3, 15 * 60 * 1000)
+    if (!limit.success) return { success: false }
     const resetToken = await generatePasswordResetToken(address)
     const link = `${appUrl()}/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(address)}&claim=1${language === "en" ? "&lang=en" : ""}`
     const template = getClaimVerificationTemplate(language, link)
