@@ -65,6 +65,16 @@ export function AiConsentModal({ isOpen, onClose, onConsented, source = "ai_cons
                     <div>
                         <h2 id="ai-consent-title" className="text-lg font-bold text-slate-900 dark:text-white">{t.common.aiConsentTitle}</h2>
                         <p id="ai-consent-body" className="mt-2 text-sm text-slate-600 dark:text-slate-300">{t.common.aiConsentBody}</p>
+                        {/* The provider list with each one's processing location,
+                            reachable at the point of consent (A7). */}
+                        <a
+                            href="/subprocessors"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-2 dark:text-mint"
+                        >
+                            {t.common.aiConsentProvidersLink}
+                        </a>
                     </div>
                 </div>
 

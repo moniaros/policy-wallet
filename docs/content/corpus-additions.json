@@ -278,5 +278,10 @@
   "bundle:dashboard.home.quickActionRecommendations::Δείτε τις ενέργειες",
   "bundle:protection.improve.recommendationsCount::{n} ενέργειες",
   "bundle:protection.improve.recommendationsCountOne::1 ενέργεια",
-  "bundle:dashboard.home.preventiveCta::Δείτε τις ενέργειες"
+  "bundle:dashboard.home.preventiveCta::Δείτε τις ενέργειες",
+  "bundle:dashboard.home.attentionEmptyTitle::Στα {assessed} ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό",
+  "bundle:dashboard.home.heroEmptyTitle::Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας",
+  "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
+  "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
+  "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε"
 ]

@@ -205,9 +205,18 @@ export function PolicyTable({
                                     </td>
 
                                     <td className="px-4 py-2.5 text-right">
-                                        <span className="text-body-sm font-semibold tabular-nums text-foreground" data-fact="policy.premium" data-fact-subject={policy.id}>
-                                            {summary.premiumDisplay}
-                                        </span>
+                                        {summary.premiumDisplay !== null ? (
+                                            <span className="text-body-sm font-semibold tabular-nums text-foreground" data-fact="policy.premium" data-fact-subject={policy.id}>
+                                                {summary.premiumDisplay}
+                                            </span>
+                                        ) : (
+                                            // A17: an unread premium is a reading that failed, said so in
+                                            // the unreadable-value voice — never «0,00 €». The row opens
+                                            // the policy, where the source document is one tap away.
+                                            <span className="text-caption italic text-muted-foreground" data-premium-unread>
+                                                {t.wallet.premiumNotRead}
+                                            </span>
+                                        )}
                                     </td>
 
                                     <td className="px-4 py-2.5">

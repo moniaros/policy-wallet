@@ -3,6 +3,7 @@ import { policyRowIdentity } from "./policy-identity"
 import type { Policy } from "@/components/wallet/types"
 import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
 import { resolveLocale } from "@/lib/i18n/format"
+import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 
 type Lang = "el" | "en"
 
@@ -20,7 +21,13 @@ export type DocumentPolicySummary = {
     insurerLine: string
     policyNumber: string
     coverageTypeLabel: string
-    premiumDisplay: string
+    /**
+     * The formatted premium, or null when none was READ (A17): the upload path
+     * stores 0 for an unread premium, and `?? 0` printed it as «0,00 €». The
+     * cell renders `wallet.premiumNotRead` for null — the premium-footprint
+     * rule (`hasRecordedPremium`: null, non-numeric or ≤ 0 is "not recorded").
+     */
+    premiumDisplay: string | null
     /** null when no trustworthy end date exists — hide, don't render "-". */
     expiryDisplay: string | null
     status: DocumentStatus
@@ -70,14 +77,26 @@ export function getDocumentPolicySummary(
 
     const coverageTypeRaw = compactText(policyTypeLabel)
 
-    const premiumAmount = toNumber((policy.acordData as any)?.policy?.premium?.amount) ?? toNumber(policy.premiumAmount) ?? 0
+    // Recorded = a positive number, from the envelope first, then the column.
+    // Zero is what the upload path stores when nothing was read, so it is
+    // "not read", never a premium of 0,00 €.
+    const envelopePremium = toNumber((policy.acordData as any)?.policy?.premium?.amount)
+    const premiumAmount =
+        envelopePremium !== null && envelopePremium > 0
+            ? envelopePremium
+            : hasRecordedPremium(policy)
+                ? Number(policy.premiumAmount)
+                : null
     const premiumCurrency = compactText((policy.acordData as any)?.policy?.currency) || policy.premiumCurrency || "EUR"
-    const premiumDisplay = new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: premiumCurrency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(premiumAmount)
+    const premiumDisplay =
+        premiumAmount === null
+            ? null
+            : new Intl.NumberFormat(locale, {
+                  style: "currency",
+                  currency: premiumCurrency,
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+              }).format(premiumAmount)
 
     // ONE call resolves the real end date (latest renewal-history end →
     // extracted envelope → column; an envelope value that exists but cannot be

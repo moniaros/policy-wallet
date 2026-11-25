@@ -1,0 +1,19 @@
+// PROBE (green) — tests/unit/all-clear-honesty.test.ts, the attention-list arm.
+// Both props passed, nested JSX in a prop (its own `/>` must not end the scan),
+// and a commented-out unscoped call that the scanner must ignore.
+import { AttentionList } from "@/components/dashboard/home/AttentionList"
+
+export function Home({ items, counts, policies }: { items: never[]; counts: { assessed: number }; policies: unknown[] }) {
+    // <AttentionList items={items} totalCount={0} language="el" labels={{}} />
+    return (
+        <AttentionList
+            items={items}
+            totalCount={0}
+            tally={<CoverageGapsWidget variant="embedded" counts={{ legislative: 0 }} />}
+            assessedCount={counts.assessed}
+            policyCount={policies.length}
+            language="el"
+            labels={{ kicker: "k", viewAll: "v", emptyTitle: "Στα {assessed} ασφαλιστήρια που ελέγξαμε", emptyBody: "b", priorityNote: "n" }}
+        />
+    )
+}

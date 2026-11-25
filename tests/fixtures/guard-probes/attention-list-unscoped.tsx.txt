@@ -1,0 +1,20 @@
+// PROBE (red) — tests/unit/all-clear-honesty.test.ts, the attention-list arm.
+// The shape that shipped until 2026-11-25 (A6): the card rendered its empty
+// state with no idea whether anything had been assessed. Two call sites, the
+// second half-fixed: both must be reported.
+import { AttentionList } from "@/components/dashboard/home/AttentionList"
+
+export function Home({ items, home }: { items: never[]; home: Record<string, string> }) {
+    return (
+        <section>
+            <AttentionList
+                items={items}
+                totalCount={0}
+                language="el"
+                tally={<CoverageGapsWidget variant="embedded" counts={{ legislative: 0 }} labels={{ kicker: "k" }} />}
+                labels={{ kicker: home.attentionKicker, viewAll: "v", emptyTitle: home.attentionEmptyTitle, emptyBody: "b", priorityNote: "n" }}
+            />
+            <AttentionList items={items} totalCount={0} language="el" assessedCount={2} labels={{ kicker: "k", viewAll: "v", emptyTitle: "t", emptyBody: "b", priorityNote: "n" }} />
+        </section>
+    )
+}

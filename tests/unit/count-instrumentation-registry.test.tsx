@@ -314,6 +314,10 @@ describe("§2.8: one portfolio renders one set of numbers across surfaces", () =
             expired: 5,
             expiringSoon: 5,
             neverAnalysed: 2,
+            // A4: no plan was named, so nothing is outside one; both
+            // never-analysed rows are still to be analysed.
+            notInPlan: 0,
+            analysisPending: 2,
             analysisFailed: 0,
             // B1.5: the fixture's branches are all authored, so nothing is
             // unassessed and the 27 analysed rows are the assessed denominator.

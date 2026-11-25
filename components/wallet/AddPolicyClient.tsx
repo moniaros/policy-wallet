@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useTransition, useEffect, useRef, useCallback } from "react"
+import React, { useState, useTransition, useRef, useCallback } from "react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -8,6 +8,7 @@ import { createPolicy, getPolicyAnalysisStatus, getPolicyReviewData, retryPolicy
 import { getBranchIcon } from "@/lib/insurance/branch-icons"
 import { formatCurrency, formatDate } from "@/lib/i18n/format"
 import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
+import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AiConsentModal } from "@/components/ui/AiConsentModal"
@@ -54,6 +55,14 @@ interface AddPolicyClientProps {
      * advisor» instead (B3). Absent = assume there is, as before.
      */
     hasAdvisor?: boolean
+    /**
+     * Whether the deep analysis can run for this person (`deepAnalysisAvailableFor`,
+     * the orchestrator's own inputs). False: the success screen's primary door is
+     * the policy, never a paywalled «Κατανόηση ασφαλιστηρίου» (A5).
+     */
+    deepAnalysisAvailable: boolean
+    /** The plan that includes the deep check, by display name (`deepAnalysisPlanName`). */
+    deepAnalysisPlan: string
 }
 
 type Phase = 'form' | 'reviewing'
@@ -83,15 +92,7 @@ function fill(template: string, vars: Record<string, string>): string {
     return template.replace(/\{(\w+)\}/g, (_m, key: string) => vars[key] ?? '')
 }
 
-/** Spec v2 §10.2 step 3: which of the four reading stages the clock says we are in. */
-function analyzingStepIndex(elapsed: number): number {
-    if (elapsed < 5) return 0
-    if (elapsed < 15) return 1
-    if (elapsed < 40) return 2
-    return 3
-}
-
-export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true }: AddPolicyClientProps) {
+export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true, deepAnalysisAvailable, deepAnalysisPlan }: AddPolicyClientProps) {
     const { t, language } = useLanguage()
     const locale = language === 'el' ? 'el' : 'en'
     const router = useRouter()
@@ -100,9 +101,6 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
     // Spec v2 §10.2 step 1: the type is a tile, not a <select>. A hidden input
     // carries it in the same FormData the gate's «change type» resubmits.
     const [selectedBranch, setSelectedBranch] = useState<string>('')
-    // Re-render once a second while the reading screen is up, so the step
-    // list advances with the clock rather than only when a poll returns.
-    const [, setTick] = useState(0)
     const [analysing, setAnalysing] = useState(false)
     const [analysisUpgradeOpen, setAnalysisUpgradeOpen] = useState(false)
     // Inline field errors. These were toast-only: the message named a problem
@@ -314,12 +312,6 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
         enabled: phase === 'reviewing' && Boolean(createdPolicyId) && !reviewData && !discarded,
     })
 
-    useEffect(() => {
-        if (phase !== 'reviewing' || reviewData || discarded) return
-        const timer = setInterval(() => setTick((n) => n + 1), 1000)
-        return () => clearInterval(timer)
-    }, [phase, reviewData, discarded])
-
     /** Step 5 «Analyse coverage»: the deep run, then the policy page. */
     const analyseCoverage = async () => {
         if (!createdPolicyId || analysing) return
@@ -365,9 +357,30 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
     })()
 
     // ─────────────────── POST-UPLOAD PROCESSING SCREEN ───────────────────
-    if (phase === 'reviewing') {
-        const elapsedSecs = (Date.now() - pollingStartRef.current) / 1000
+    // With a live advisor relationship the policy can be shared; without one,
+    // «share» led nowhere, so the same slot offers connecting one (B3). Used
+    // on both success paths (deep analysis in the plan, or not — A5).
+    const advisorAction = hasAdvisor ? (
+        <button
+            type="button"
+            onClick={() => router.push(`/wallet/${createdPolicyId}#agent`)}
+            className="pw-soft-button w-full"
+        >
+            <Share2 className="w-4 h-4" />
+            {t.wallet.shareWithAgent}
+        </button>
+    ) : (
+        <button
+            type="button"
+            onClick={() => router.push("/agent")}
+            className="pw-soft-button w-full"
+        >
+            <UserPlus className="w-4 h-4" />
+            {t.wallet.connectAdvisor}
+        </button>
+    )
 
+    if (phase === 'reviewing') {
         return (
             <div className="min-h-screen bg-background pb-20">
             {/* Every top-level branch needs the heading: the component returns
@@ -518,17 +531,21 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                     </div>
                                 </div>
 
-                                {/* Spec v2 §10.2 step 3: a branded, stepped reading state — not a blank spinner. */}
+                                {/* Spec v2 §10.2 step 3: a stepped reading state — not a blank
+                                    spinner — and every step is a FACT. This screen exists only
+                                    after createPolicy stored the document (step 1 done), and
+                                    shows while the polled status is still «analyzing» (step 2
+                                    active). The coverage and insights steps used to tick on a
+                                    5/15/40-second clock whatever the server did (A5). */}
                                 <ol className="space-y-2" aria-label={reviewCopy.analyzing}>
-                                    {[reviewCopy.stepUploading, reviewCopy.stepExtracting, reviewCopy.stepAnalyzing, reviewCopy.stepGenerating].map((label, i) => {
-                                        const current = analyzingStepIndex(elapsedSecs)
-                                        const state = i < current ? 'done' : i === current ? 'active' : 'todo'
+                                    {[reviewCopy.stepUploading, reviewCopy.stepExtracting].map((label, i) => {
+                                        const done = i === 0
                                         return (
-                                            <li key={label} className="flex items-center gap-3 text-sm" aria-current={state === 'active' ? 'step' : undefined}>
-                                                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${state === 'done' ? 'bg-primary text-primary-foreground' : state === 'active' ? 'bg-primary-soft text-primary dark:text-mint' : 'bg-muted text-muted-foreground'}`} aria-hidden="true">
-                                                    {state === 'done' ? <Check className="h-3.5 w-3.5" /> : state === 'active' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span className="text-caption">{i + 1}</span>}
+                                            <li key={label} className="flex items-center gap-3 text-sm" aria-current={done ? undefined : 'step'}>
+                                                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${done ? 'bg-primary text-primary-foreground' : 'bg-primary-soft text-primary dark:text-mint'}`} aria-hidden="true">
+                                                    {done ? <Check className="h-3.5 w-3.5" /> : <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                                                 </span>
-                                                <span className={state === 'todo' ? 'text-muted-foreground' : 'text-foreground'}>{label}</span>
+                                                <span className="text-foreground">{label}</span>
                                             </li>
                                         )
                                     })}
@@ -581,7 +598,8 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                         [reviewCopy.policyType, (t.policyTypes as Record<string, string>)[reviewData.lineOfBusiness] ?? reviewData.lineOfBusiness],
                                         [t.wallet.policyNumber, displayPolicyNumber(reviewData.policyNumber)],
                                         [reviewCopy.period, reviewData.startDate && reviewData.endDate ? `${formatDate(reviewData.startDate, locale)} – ${formatDate(reviewData.endDate, locale)}` : null],
-                                        [reviewCopy.premium, reviewData.premiumAmount !== null ? formatCurrency(reviewData.premiumAmount, locale, { currency: reviewData.premiumCurrency, decimals: 2 }) : null],
+                                        // A17: an unread premium is stored as 0 — «Δεν βρέθηκε στο έγγραφο», never «0,00 €».
+                                        [reviewCopy.premium, hasRecordedPremium(reviewData) ? formatCurrency(Number(reviewData.premiumAmount), locale, { currency: reviewData.premiumCurrency, decimals: 2 }) : null],
                                     ] as Array<[string, string | null | undefined]>).map(([label, value]) => (
                                         <div key={label} className="min-w-0">
                                             <dt className="text-caption uppercase tracking-wide text-muted-foreground">{label}</dt>
@@ -598,53 +616,57 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                     {reviewCopy.edit}
                                 </button>
 
-                                <div className="flex flex-col gap-3 pt-2">
-                                    <button
-                                        type="button"
-                                        onClick={analyseCoverage}
-                                        disabled={analysing}
-                                        className="pw-primary-button w-full uppercase tracking-widest"
-                                    >
-                                        {analysing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
-                                        {t.dashboard.runAnalysis}
-                                    </button>
-                                    {hasAdvisor ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => router.push(`/wallet/${createdPolicyId}#agent`)}
-                                            className="pw-soft-button w-full"
-                                        >
-                                            <Share2 className="w-4 h-4" />
-                                            {t.wallet.shareWithAgent}
-                                        </button>
-                                    ) : (
-                                        // No advisor relationship: sharing would go
-                                        // nowhere, so offer the way to connect one (B3).
-                                        <button
-                                            type="button"
-                                            onClick={() => router.push("/agent")}
-                                            className="pw-soft-button w-full"
-                                        >
-                                            <UserPlus className="w-4 h-4" />
-                                            {t.wallet.connectAdvisor}
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={() => router.push(`/wallet/${createdPolicyId}`)}
-                                        className="text-xs text-muted-foreground hover:text-foreground underline transition-colors"
-                                    >
-                                        {reviewCopy.viewPolicy}
-                                    </button>
-                                </div>
+                                {deepAnalysisAvailable ? (
+                                    <>
+                                        <div className="flex flex-col gap-3 pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={analyseCoverage}
+                                                disabled={analysing}
+                                                className="pw-primary-button w-full uppercase tracking-widest"
+                                            >
+                                                {analysing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
+                                                {t.dashboard.runAnalysis}
+                                            </button>
+                                            {advisorAction}
+                                            <button
+                                                type="button"
+                                                onClick={() => router.push(`/wallet/${createdPolicyId}`)}
+                                                className="text-xs text-muted-foreground hover:text-foreground underline transition-colors"
+                                            >
+                                                {reviewCopy.viewPolicy}
+                                            </button>
+                                        </div>
 
-                                <UpgradeModal
-                                    isOpen={analysisUpgradeOpen}
-                                    onClose={() => setAnalysisUpgradeOpen(false)}
-                                    featureKey="full_ai_policy_analysis"
-                                    triggerSource="wallet_add_policy_success"
-                                    returnTo={`/wallet/${createdPolicyId}`}
-                                />
+                                        <UpgradeModal
+                                            isOpen={analysisUpgradeOpen}
+                                            onClose={() => setAnalysisUpgradeOpen(false)}
+                                            featureKey="full_ai_policy_analysis"
+                                            triggerSource="wallet_add_policy_success"
+                                            returnTo={`/wallet/${createdPolicyId}`}
+                                        />
+                                    </>
+                                ) : (
+                                    /* A5: on a plan without the deep check, the first action
+                                       after the first upload is the policy that was just read
+                                       — not a paywalled «Κατανόηση ασφαλιστηρίου» that wrote a
+                                       blocked run per click and opened a checkout. Where the
+                                       check lives is stated, not sold. */
+                                    <div className="flex flex-col gap-3 pt-2" data-deep-analysis="not_in_plan">
+                                        <p className="text-sm leading-relaxed text-muted-foreground">
+                                            {reviewCopy.deepAnalysisNotInPlan.replace('{plan}', deepAnalysisPlan)}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => router.push(`/wallet/${createdPolicyId}`)}
+                                            className="pw-primary-button w-full"
+                                        >
+                                            <FileText className="w-5 h-5" />
+                                            {reviewCopy.viewPolicy}
+                                        </button>
+                                        {advisorAction}
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>

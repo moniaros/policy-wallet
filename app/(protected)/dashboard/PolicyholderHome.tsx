@@ -40,6 +40,7 @@ import { Bell, Lightbulb, ShieldAlert, Upload } from "lucide-react"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
+import { isMarkedNotRenewed } from "@/lib/wallet/lifecycle-note"
 import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed } from "@/lib/wallet/premium-footprint"
 import { premiumExclusionParts } from "@/lib/wallet/premium-exclusion-note"
 import { deriveRenewalChecklist } from "@/lib/wallet/renewal-outlook"
@@ -83,6 +84,7 @@ import { CheckupNudgeCard } from "@/components/dashboard/home/CheckupNudgeCard"
 import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-benefit"
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
+import { deepAnalysisAvailableFor, deepAnalysisPlanName, resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
 
 /**
  * Calendar days until a date, in Athens.
@@ -284,6 +286,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             .catch(() => [] as Array<{ id: string; policyId: string; status: string; createdAt: Date; finishedAt: Date | null; attemptedRules: unknown }>),
     ])
     const isFreeTier = entitlements.tier === "free"
+    // Whether the deep check can run here at all (A4): the rows, the facts,
+    // the tally and the map say «not in this plan» rather than «not yet».
+    const deepAnalysisAvailable = deepAnalysisAvailableFor({ tier: entitlements.tier, roles: dbUser.roles })
+    const deepAnalysisPlan = deepAnalysisPlanName()
 
     // ── Layer 1: the first stage of onboarding ───────────────────────────
     // Entered ONCE: a new customer with no policies, no completed profile and
@@ -437,12 +443,13 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // One importable derivation (derivePortfolioCounts) instead of five inline
     // filters, so the count-consistency guard can assert the hero, the wallet
     // tiles and the risk watch count the same portfolio.
-    const portfolioInput = derivePortfolioCounts(policies, now)
+    const portfolioInput = derivePortfolioCounts(policies, now, { deepAnalysisAvailable })
     const factLabel: Record<string, [string, string]> = {
         total: [home.factTotalOne, home.factTotalMany],
         expired: [home.factExpiredOne, home.factExpiredMany],
         expiringSoon: [home.factExpiringOne, home.factExpiringMany],
         neverAnalysed: [home.factNeverAnalysedOne, home.factNeverAnalysedMany],
+        notInPlan: [home.factNotInPlanOne, home.factNotInPlanMany],
         analysisFailed: [home.factFailedOne, home.factFailedMany],
         // B1.5: policies whose branch has no authored check — never counted as assessed.
         unassessed: [home.factUnassessedOne, home.factUnassessedMany],
@@ -460,7 +467,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         // The unassessed fact carries its reason as the cell's note (visible from lg,
         // read by screen readers everywhere), not inside the count's own words.
         const note = kind === 'unassessed' ? home.factUnassessedWhy : undefined
-        return { kind, count, label: count === 1 ? one : many.replace('{count}', String(count)), note }
+        // A4: the not-in-plan fact names, the same way, where the check lives.
+        const planNote = kind === 'notInPlan' ? home.factNotInPlanWhy.replace('{plan}', deepAnalysisPlan) : undefined
+        return { kind, count, label: count === 1 ? one : many.replace('{count}', String(count)), note: note ?? planNote }
     })
 
     // The monitor still needs the newest assessment version (for its risks
@@ -827,6 +836,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         coverHeldElsewhere: Array.isArray(profile?.coverHeldElsewhere)
             ? (profile.coverHeldElsewhere as unknown[]).filter((x): x is string => typeof x === "string")
             : [],
+        deepAnalysisAvailable,
         now,
     })
     const coverageMapEntries = coverageStatus.rows.map((row) => {
@@ -959,7 +969,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // wallet. Null on an empty wallet, where the hero's invitation is the one
     // primary and a second ask would be one too many.
     const flow = policyholderFlowCopy(lang)
-    const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired')
+    // B2: a policy the owner marked «δεν ανανεώθηκε» no longer holds the page's
+    // one primary action; it stays expired everywhere else.
+    const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired' && !isMarkedNotRenewed(p))
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
     const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical")
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
@@ -998,7 +1010,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
                 <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
                 <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
-                <p className="mt-2 text-caption text-muted-foreground">{policy.lastAnalyzedAt ? flow.analysisState : experience.analysisPending}</p>
+                <p className="mt-2 text-caption text-muted-foreground">{experience.analysisRow[resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })].replace('{plan}', deepAnalysisPlan)}</p>
                 <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
             </Link>
         </li>
@@ -1010,7 +1022,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
         cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}#dates`, how: null,
     } : endedPolicies.length ? {
-        id: "renewal", title: flow.expiredTitle, body: flow.expiredBody.replace('{count}', String(endedPolicies.length)),
+        id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
         cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}#dates`, how: null,
     } : firstOpenSetup ? {
         id: firstOpenSetup.id, title: home.nextStepTitle, body: firstOpenSetup.description ?? "",
@@ -1136,6 +1148,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             <div id="attention" className="scroll-mt-20">                            <AttentionList
                                 items={attentionItems}
                                 totalCount={activeRecommendations.length}
+                                // A6: no all-clear over nothing assessed, and no card
+                                // at all over an empty wallet.
+                                assessedCount={portfolioInput.assessed}
+                                policyCount={policies.length}
                                 language={lang}
                                 lead={attentionLead}
                                 cta={attentionCta}
@@ -1156,7 +1172,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                             noGapsAmongAssessedMany: home.noGapsAmongAssessedMany,
                                             assessmentExcludedOne: home.assessmentExcludedOne,
                                             assessmentExcludedMany: home.assessmentExcludedMany,
-                                            noGapsNothingAssessed: home.noGapsNothingAssessed,
+                                            noGapsNothingAssessed: deepAnalysisAvailable ? home.noGapsNothingAssessed : home.noGapsNotInPlan,
                                             provenance: {
                                                 legislative: t.provenance.legislative,
                                                 contractual: t.provenance.contractual,
@@ -1177,6 +1193,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     kicker: home.attentionKicker,
                                     viewAll: home.viewAllActions,
                                     emptyTitle: home.attentionEmptyTitle,
+                                    emptyTitleOne: home.attentionEmptyTitleOne,
                                     emptyBody: home.attentionEmptyBody,
                                     priorityNote: home.recPriorityNote,
                                 }}

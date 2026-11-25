@@ -25,6 +25,9 @@ const GATES = [
     "lib/services/analysis/policy-analysis-orchestrator.service.ts",
     "app/onboarding/actions.ts",
     "lib/services/policy.service.ts",
+    // runPolicyAnalysis refuses a tier-blocked request BEFORE createRun, so a
+    // plan refusal writes no blocked run row (journeys audit 2026-11-25, A5).
+    "app/(protected)/wallet/actions.ts",
 ]
 
 /** `tier !== "pro"`, `'free' === x.tier`, `tier == "plus"` … on one line. */

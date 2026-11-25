@@ -30,6 +30,9 @@ const FACT_HREF: Record<string, string> = {
     expired: "/wallet?status=expired",
     expiringSoon: "#renewals",
     neverAnalysed: "/wallet?status=unanalysed",
+    // The same wallet filter (no lastAnalyzedAt): on a plan without the deep
+    // check, these ARE the unanalysed policies.
+    notInPlan: "/wallet?status=unanalysed",
     analysisFailed: "/wallet?status=failed",
     unassessed: "/protection?lens=branch",
     premiumNoAmount: "/wallet",
@@ -40,6 +43,7 @@ const KIND_COUNT_KEY: Record<string, string> = {
     expired: "portfolio.expiredCount",
     expiringSoon: "portfolio.expiringCount",
     neverAnalysed: "portfolio.neverAnalysedCount",
+    notInPlan: "portfolio.notInPlanCount",
     analysisFailed: "portfolio.failedCount",
     unassessed: "portfolio.unassessedCount",
 }
@@ -53,6 +57,7 @@ const KIND_ICON: Record<string, LucideIcon> = {
     expired: CalendarX2,
     expiringSoon: Clock3,
     neverAnalysed: FileSearch,
+    notInPlan: FileSearch,
     analysisFailed: TriangleAlert,
     unassessed: ShieldQuestion,
 }
