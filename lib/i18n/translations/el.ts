@@ -454,6 +454,9 @@ export const el = {
         expiresIn: 'Λήγει σε',
         days: 'ημέρες',
         annualPremium: 'Ετήσιο ασφάλιστρο',
+        // A17: a premium that was never read (stored 0 or empty) — said so,
+        // never formatted as «0,00 €» (hasRecordedPremium).
+        premiumNotRead: 'Δεν διαβάστηκε το ασφάλιστρο',
         coverageHighlights: 'Κύριες καλύψεις',
         summary: 'Σύνοψη',
         summaryFallback: 'Δεν παρέχεται σύνοψη για αυτό το ασφαλιστήριο. Η ανάλυση AI θα συμπληρώσει αυτήν την ενότητα μόλις επεξεργαστεί το έγγραφό σας.',

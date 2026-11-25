@@ -69,6 +69,7 @@ import { resolveClaimsContact } from "@/lib/wallet/claims-contact"
 import { deriveInsuredNames } from "@/lib/wallet/insured-people"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { selectSourceDocument } from "@/lib/wallet/renewal-chain"
+import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 // Trigger J: savings-report export (Pro). Bilingual copy kept as a pair map
 // so the changed-file i18n lint stays clean.
 const EXPORT_COPY = {
@@ -267,10 +268,16 @@ export function PolicyDetailsClient({
     const getInsurerName = () => policy.acordData?.policy?.insurerName || policy.insurerName
     const getPolicyNumber = () => policy.acordData?.policy?.policyNumber || policy.policyNumber
     const getCoverageType = () => policy.acordData?.policy?.lineOfBusiness || policy.lineOfBusiness
-    const getPremiumAmount = () => {
-        const extractedPremium = policy.acordData?.policy?.premium?.amount
-        if (extractedPremium) return Number(extractedPremium)
-        return Number(policy.premiumAmount?.toString() || 0)
+    /**
+     * The premium that was READ, or undefined. `|| 0` used to turn "not read"
+     * into a premium of zero (A17); the upload path stores 0 for an unread
+     * premium, so zero and below are "not recorded" (hasRecordedPremium), and
+     * the card says so instead of hiding the tile or formatting «0,00 €».
+     */
+    const getPremiumAmount = (): number | undefined => {
+        const extractedPremium = Number(policy.acordData?.policy?.premium?.amount)
+        if (Number.isFinite(extractedPremium) && extractedPremium > 0) return extractedPremium
+        return hasRecordedPremium(policy) ? Number(policy.premiumAmount) : undefined
     }
     const getPremiumCurrency = () => policy.acordData?.policy?.currency || policy.premiumCurrency || "EUR"
 
@@ -1200,6 +1207,11 @@ export function PolicyDetailsClient({
                                     premiumAmount={getPremiumAmount()}
                                     premiumCurrency={getPremiumCurrency()}
                                     premiumFrequency={premiumFrequency}
+                                    premiumUnread={{
+                                        label: t.wallet.premiumNotRead,
+                                        documentCta: detailsCopy.valueUnreadableCta,
+                                        documentHref: firstDocumentHref ?? null,
+                                    }}
                                     // The head owns status, expiry and the countdown.
                                     // This card renders the PERIOD and what is paid.
                                     suppressStatusAndCountdown

@@ -58,6 +58,13 @@ interface KeyDatesCardProps {
     premiumCurrency?: string
     premiumFrequency?: string | null
     /**
+     * A17: what to say when no premium was READ (absent or ≤ 0 — the upload path
+     * stores 0 for "not read"). Rendered in the unreadable-value voice with the
+     * source document beside it (lib/wallet/unreadable-value.ts). Absent → the
+     * tile is omitted, as before.
+     */
+    premiumUnread?: { label: string; documentCta: string; documentHref: string | null }
+    /**
      * The page head now states the status and the countdown, once. This card
      * used to state both again — a second status chip and a «ΛΗΓΕΙ ΣΕ N ημέρες»
      * tile — which is how the page came to carry the same fact three times.
@@ -115,9 +122,11 @@ export function KeyDatesCard({
     premiumAmount,
     premiumCurrency,
     premiumFrequency,
+    premiumUnread,
     suppressStatusAndCountdown = false,
     copy,
 }: KeyDatesCardProps) {
+    const premiumRecorded = typeof premiumAmount === "number" && premiumAmount > 0
     const citedSource = dateSources?.renewalDate ?? dateSources?.endDate
     const start = parsePolicyDate(startDate)
     const end = parsePolicyDate(endDate)
@@ -194,7 +203,29 @@ export function KeyDatesCard({
                 )}
                 {/* What you pay — a term of this period, relocated out of the
                     hero, where it was a large number competing with identity. */}
-                {typeof premiumAmount === "number" && premiumAmount > 0 && (
+                {/* A17: nothing was read — say so, in the unreadable-value voice,
+                    and point at the document, the only place the figure exists. */}
+                {!premiumRecorded && premiumUnread && (
+                    <div className="pw-subcard px-4 py-3" data-premium-unread>
+                        <p className="mb-1 text-caption font-medium text-muted-foreground">
+                            {copy.annualPremium || copy.premiumLabel}
+                        </p>
+                        <p className="text-sm italic text-muted-foreground">
+                            {premiumUnread.label}
+                            {premiumUnread.documentHref && (
+                                <a
+                                    href={premiumUnread.documentHref}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="ml-2 inline-flex min-h-11 items-center align-middle text-caption font-semibold not-italic text-primary underline underline-offset-2 dark:text-mint"
+                                >
+                                    {premiumUnread.documentCta}
+                                </a>
+                            )}
+                        </p>
+                    </div>
+                )}
+                {premiumRecorded && typeof premiumAmount === "number" && (
                     <div className="pw-subcard px-4 py-3" data-fact="policy.premiumAmount" data-fact-value={`${premiumAmount} ${premiumCurrency || "EUR"}`}>
                         <p className="mb-1 text-caption font-medium text-muted-foreground">
                             {premiumFrequency && premiumFrequency !== "annual" && copy.premiumFrequencies?.[premiumFrequency]

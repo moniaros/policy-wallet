@@ -447,6 +447,7 @@ export const en: TranslationKeys = {
         expiresIn: 'Expires in',
         days: 'days',
         annualPremium: 'Annual Premium',
+        premiumNotRead: 'The premium was not read',
         coverageHighlights: 'Coverage Highlights',
         summary: "Policy Summary",
         summaryFallback: "No summary available for this policy.",
