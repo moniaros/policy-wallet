@@ -19,9 +19,9 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4404
+# bundle entries: 4407
 # inline entries: 5099 across 247 files
-# ternary entries: 286 across 45 files
+# ternary entries: 292 across 46 files
 # call entries: 1086 across 82 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -733,6 +733,7 @@ bundle	auth.sendMagicLink	"Αποστολή συνδέσμου σύνδεσης"
 bundle	auth.signIn	"Σύνδεση"
 bundle	auth.signInPage.accountNotVerified	"Ο λογαριασμός δεν έχει επιβεβαιωθεί."
 bundle	auth.signInPage.backHome	"Αρχική"
+bundle	auth.signInPage.claimLinkSent	"Σας στείλαμε σύνδεσμο για να ολοκληρώσετε τον λογαριασμό σας. Ανοίξτε τον για να ορίσετε κωδικό."
 bundle	auth.signInPage.closeLabel	"Κλείσιμο"
 bundle	auth.signInPage.confirmPassword	"Επιβεβαίωση"
 bundle	auth.signInPage.createAccount	"Δημιουργία λογαριασμού"
@@ -3651,6 +3652,8 @@ bundle	wallet.errors.questionFailed	"Η επεξεργασία της ερώτη
 bundle	wallet.errors.questionTooLong	"Η ερώτηση είναι πολύ μεγάλη. Συντομεύστε την και δοκιμάστε ξανά."
 bundle	wallet.errors.rateLimited	"Στέλνετε ερωτήσεις πολύ γρήγορα. Περιμένετε λίγο και δοκιμάστε ξανά."
 bundle	wallet.errors.revokeFailed	"Η ανάκληση πρόσβασης απέτυχε."
+bundle	wallet.errors.sessionExpired	"Η σύνδεσή σας έληξε. Συνδεθείτε ξανά για να συνεχίσετε — το αρχείο θα χρειαστεί να το επιλέξετε ξανά."
+bundle	wallet.errors.sessionExpiredCta	"Σύνδεση"
 bundle	wallet.errors.shareFailed	"Η κοινοποίηση ασφαλιστηρίου απέτυχε."
 bundle	wallet.errors.tokenLimit	"Έχετε φτάσει το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα."
 bundle	wallet.errors.unauthorized	"Δεν έχετε εξουσιοδότηση για αυτή την ενέργεια."
@@ -9539,6 +9542,12 @@ ternary	app/(protected)/wallet/actions.ts	` του ασφαλιστηρίου ${
 ternary	app/(protected)/wallet/actions.ts	`Εύρημα: ${gap.definition.title}.`
 ternary	app/(protected)/wallet/actions.ts	`Λήξη: ${formatDate(lifecycle.endDate, "el")}.`
 ternary	app/(protected)/wallet/actions.ts	`Φτάσατε το μηνιαίο όριο αναλύσεων (${manualGate.used}/${manualGate.limit}). Αναβαθμίστε το πλάνο σας.`
+ternary	app/api/auth/reset-password/route.ts	"Αν δεν ζητήσατε επαναφορά, αγνοήστε αυτό το email."
+ternary	app/api/auth/reset-password/route.ts	"Επαναφορά κωδικού PolicyWallet"
+ternary	app/api/auth/reset-password/route.ts	"Κωδικός επαναφοράς κωδικού - PolicyWallet"
+ternary	app/api/auth/reset-password/route.ts	"Ο κωδικός ισχύει για 10 λεπτά."
+ternary	app/api/auth/reset-password/route.ts	"Χρησιμοποιήστε τον παρακάτω κωδικό OTP για να ορίσετε νέο κωδικό:"
+ternary	app/api/auth/reset-password/route.ts	`Κωδικός OTP επαναφοράς PolicyWallet: ${otp}. Ισχύει για 10 λεπτά.`
 ternary	app/api/v1/feedback/route.ts	"Βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	"Δεν βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	` και το σχόλιό σας: ${comment}`

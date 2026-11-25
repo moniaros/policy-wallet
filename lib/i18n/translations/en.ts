@@ -284,6 +284,7 @@ export const en: TranslationKeys = {
             otpSentIfExists: 'If the email exists, you will receive an OTP code.',
             otpInvalid: 'The OTP code is not valid.',
             otpExpired: 'The OTP code has expired. Request a new one.',
+            claimLinkSent: 'We sent you a link to complete your account. Open it to set a password.',
             resetUnavailable: 'The reset service is temporarily unavailable.',
             verificationEmailSent: 'Verification email sent.',
             otpRequestFailed: 'OTP request failed.',
@@ -1447,6 +1448,8 @@ export const en: TranslationKeys = {
         },
         errors: {
             unauthorized: 'You are not authorized to perform this action.',
+            sessionExpired: 'Your session has ended. Sign in again to continue — you will need to choose the file again.',
+            sessionExpiredCta: 'Sign in',
             policyNotFound: 'Policy not found.',
             noActiveAgent: 'No active advisor found.',
             limitReached: 'You have reached your usage limit for this action.',
