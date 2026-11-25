@@ -69,5 +69,10 @@ export function notificationDbMock() {
         policyholderProfile: {
             findUnique: vi.fn(async () => null),
         },
+        // An open account-deletion request withholds every non-transactional
+        // send (lib/notifications/deletion-pending.ts). Null = none open.
+        deletionRequest: {
+            findFirst: vi.fn(async (_args?: unknown) => null as { id: string } | null),
+        },
     }
 }
