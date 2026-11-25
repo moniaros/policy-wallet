@@ -274,5 +274,10 @@
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Αναζήτηση όρου",
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Αποτελέσματα",
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Δεν βρέθηκε όρος. Δοκιμάστε άλλη λέξη ή επιλέξτε «Όλοι οι όροι».",
-  "call:app/(public)/lexiko/GlossaryIndexClient.tsx::π.χ. δήλωση ζημιάς"
+  "call:app/(public)/lexiko/GlossaryIndexClient.tsx::π.χ. δήλωση ζημιάς",
+  "bundle:dashboard.home.attentionEmptyTitle::Στα {assessed} ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό",
+  "bundle:dashboard.home.heroEmptyTitle::Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας",
+  "bundle:wallet.emptyState.trust::Αποθήκευση αρχείων στην ΕΕ · Ανάλυση AI μόνο με τη συγκατάθεσή σας",
+  "bundle:wallet.review.stepExtracting::Ανάγνωση του εγγράφου…",
+  "bundle:wallet.review.stepUploading::Το έγγραφο ανέβηκε"
 ]
