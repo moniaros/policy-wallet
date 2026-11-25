@@ -39,6 +39,30 @@ export async function hasPasswordCredential(db: RawQueryClient, userId: string):
     return present.has(userId)
 }
 
+/** What says a person, not an advisor, is behind an account. */
+export type ActivationSignals = {
+    /** Credential PRESENCE (`passwordPresence`) — never the hash. */
+    hasPassword: boolean
+    emailVerified: Date | null
+    lastActiveAt: Date | null
+}
+
+/**
+ * The canonical activation check: has anyone ever USED this account as their
+ * own? `password` is null for every real user (Supabase holds the credential),
+ * so a check on password + emailVerified alone collapses to "email unverified"
+ * under Supabase autoconfirm and reads a real, signed-in account as an
+ * advisor-created placeholder. `lastActiveAt` is written on the first
+ * authenticated page view (lib/auth-helpers.ts), which a placeholder never has.
+ *
+ * Callers: the agent's write into a customer account (addPolicyForCustomer),
+ * the AI-consent attestation, and the signup / invite paths that must tell an
+ * existing account apart from an unclaimed row.
+ */
+export function isActivatedAccount(signals: ActivationSignals): boolean {
+    return signals.hasPassword || signals.emailVerified != null || signals.lastActiveAt != null
+}
+
 /**
  * Attach `hasPassword` to rows that carry a user id, from one presence query.
  * `idOf` names where the user id lives on the row (defaults to `row.id`).

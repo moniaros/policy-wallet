@@ -19,7 +19,7 @@ import { AUTH_LINK_CLASS, AUTH_PRIMARY_LINK_CLASS } from "@/components/auth/Form
 function VerifyEmailContent() {
     const searchParams = useSearchParams()
     const router = useRouter()
-    const { language } = useLanguage()
+    const { language, t: dict } = useLanguage()
     // Internal auth links must carry the pinned language; a bare href
     // dropped an English visitor onto the Greek sign-in page.
     const authLocale: "el" | "en" = language === "el" ? "el" : "en"
@@ -28,6 +28,9 @@ function VerifyEmailContent() {
     const email = searchParams.get("email")
     const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
     const [message, setMessage] = useState("")
+    // An advisor-created row being claimed: the address is now verified and
+    // the account is completed by choosing a password (journeys audit A1).
+    const [setPasswordPath, setSetPasswordPath] = useState<string | null>(null)
 
     useEffect(() => {
         if (!token || !email) {
@@ -44,6 +47,7 @@ function VerifyEmailContent() {
         verifyEmailToken(token, email, language === "el" ? "el" : "en")
             .then((result) => {
                 if (result.success) {
+                    if ("setPasswordPath" in result && result.setPasswordPath) setSetPasswordPath(result.setPasswordPath)
                     setStatus("success")
                     trackLandingEvent("email_verified", {
                         source: "verify_email_page",
@@ -73,7 +77,20 @@ function VerifyEmailContent() {
                     </div>
                 )}
 
-                {status === "success" && (
+                {status === "success" && setPasswordPath && (
+                    <div className="py-g-2" data-claim-set-password>
+                        <div className="mx-auto mb-g-6 flex size-20 items-center justify-center rounded-g-pill bg-state-covered-fill">
+                            <Check aria-hidden className="size-10 text-state-covered" strokeWidth={2.5} />
+                        </div>
+                        <h1 className="text-g-display-md font-bold text-fg-primary">{dict.auth.claim.verifiedTitle}</h1>
+                        <p className="mt-g-3 text-g-body text-fg-secondary">{dict.auth.claim.verifiedBody}</p>
+                        <Link href={setPasswordPath} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                            {dict.auth.claim.verifiedCta}
+                        </Link>
+                    </div>
+                )}
+
+                {status === "success" && !setPasswordPath && (
                     <div className="py-g-2">
                         <div className="mx-auto mb-g-6 flex size-20 items-center justify-center rounded-g-pill bg-state-covered-fill">
                             <Check aria-hidden className="size-10 text-state-covered" strokeWidth={2.5} />

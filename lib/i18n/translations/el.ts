@@ -128,6 +128,8 @@ export const el = {
         policyPerCustomerLimit: 'Φτάσατε το όριο ασφαλιστηρίων ανά πελάτη του πλάνου σας ({current}/{limit}).',
         relationshipTerminated: 'Η σχέση με αυτόν τον πελάτη έχει τερματιστεί. Μόνο ο πελάτης μπορεί να την επανασυνδέσει.',
         customerAccessDenied: 'Δεν έχετε πρόσβαση σε αυτόν τον πελάτη.',
+        // A12: a real person's wallet takes an advisor's write only after they accept.
+        relationshipNotAccepted: 'Ο πελάτης δεν έχει αποδεχτεί ακόμη τη σύνδεση μαζί σας. Ασφαλιστήρια στο πορτοφόλι του προστίθενται αφού την αποδεχτεί.',
         customerExists: 'Ο πελάτης υπάρχει ήδη στη λίστα σας.',
         addCustomerFailed: 'Η προσθήκη του πελάτη απέτυχε. Δοκιμάστε ξανά.',
         addPolicyFailed: 'Η προσθήκη του ασφαλιστηρίου απέτυχε. Δοκιμάστε ξανά.',
@@ -348,6 +350,31 @@ export const el = {
         createAccount: 'Δημιουργία λογαριασμού',
         alreadyHaveAccount: 'Έχετε ήδη λογαριασμό;',
         passwordRequirements: 'Τουλάχιστον 6 χαρακτήρες',
+        // Journeys audit A1: an address an advisor already registered is
+        // claimed by proving the inbox — the verification link, then a password
+        // chosen through the emailed reset link. A18: signup errors in the
+        // reader's language, never the provider's English.
+        claim: {
+            emailSubject: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας - PolicyWallet',
+            emailHeading: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας',
+            emailBody: 'Ζητήθηκε λογαριασμός PolicyWallet με αυτή τη διεύθυνση email. Πατήστε τον σύνδεσμο για να επιβεβαιώσετε ότι η διεύθυνση είναι δική σας και να ορίσετε κωδικό.',
+            emailIgnore: 'Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Δεν θα δημιουργηθεί λογαριασμός.',
+            emailCta: 'Επιβεβαίωση email',
+            pendingTitle: 'Ελέγξτε το email σας',
+            pendingBody: 'Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να επιβεβαιώσετε τη διεύθυνση και να ολοκληρώσετε την εγγραφή.',
+            verifiedTitle: 'Το email επιβεβαιώθηκε',
+            verifiedBody: 'Ορίστε κωδικό για να ολοκληρωθεί ο λογαριασμός σας.',
+            verifiedCta: 'Ορισμός κωδικού',
+            termsRequired: 'Για να ολοκληρωθεί ο λογαριασμός, αποδεχθείτε τους όρους.',
+            accountReady: 'Ο λογαριασμός σας είναι έτοιμος. Συνδεθείτε με τον νέο κωδικό.',
+        },
+        signupErrors: {
+            accountExists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε για να συνεχίσετε.',
+            weakPassword: 'Ο κωδικός δεν είναι αρκετά ισχυρός. Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες.',
+            rateLimited: 'Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά.',
+            failed: 'Η εγγραφή απέτυχε. Δοκιμάστε ξανά.',
+            signInInstead: 'Σύνδεση',
+        },
     },
 
     // Wallet
@@ -2834,6 +2861,14 @@ export const el = {
             agentStatus: 'Κατάσταση συμβούλου',
             agentConnected: 'Συνδεδεμένος: {name}',
             noAgent: 'Δεν υπάρχει σύνδεση συμβούλου.',
+            // A12: a relationship the person has not accepted is never «connected».
+            agentPending: 'Ο/Η {name} ζήτησε να σας συνδέσει ως πελάτη.',
+            advisorPendingHint: 'Δεν έχετε αποδεχτεί ακόμη αυτή τη σύνδεση.',
+            advisorAccept: 'Αποδοχή',
+            advisorDecline: 'Απόρριψη',
+            advisorAccepted: 'Η σύνδεση με τον σύμβουλο έγινε αποδεκτή.',
+            advisorDeclined: 'Η σύνδεση απορρίφθηκε.',
+            advisorDecisionFailed: 'Η ενέργεια δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
             lifeEventKicker: 'Άλλαξε κάτι;',
             lifeEventBody: 'Νέο σπίτι, παιδί, νέα δουλειά — οι αλλαγές της ζωής μετακινούν την προστασία σας. Πείτε μας και θα την επανεκτιμήσουμε.',
             lifeEventCta: 'Δηλώστε μια αλλαγή',
