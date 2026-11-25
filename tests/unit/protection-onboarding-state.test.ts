@@ -34,12 +34,17 @@ describe("protection onboarding — resume", () => {
 })
 
 describe("the dashboard's one-time redirect", () => {
-    const base = { completedAt: null, skippedAt: null, policyCount: 0, legacyCompleted: false }
+    const base = { completedAt: null, skippedAt: null, ownedPolicyCount: 0, sharedPolicyCount: 0, legacyCompleted: false }
     it("only a brand-new policyholder with nothing is sent in", () => {
         expect(shouldEnterProtectionOnboarding(base)).toBe(true)
-        expect(shouldEnterProtectionOnboarding({ ...base, policyCount: 1 })).toBe(false)
+        expect(shouldEnterProtectionOnboarding({ ...base, ownedPolicyCount: 1 })).toBe(false)
         expect(shouldEnterProtectionOnboarding({ ...base, completedAt: new Date() })).toBe(false)
         expect(shouldEnterProtectionOnboarding({ ...base, skippedAt: new Date() })).toBe(false)
         expect(shouldEnterProtectionOnboarding({ ...base, legacyCompleted: true })).toBe(false)
+    })
+
+    it("a family member who holds nothing of their own but sees the family's policies is not a newcomer (B9)", () => {
+        expect(shouldEnterProtectionOnboarding({ ...base, sharedPolicyCount: 3 })).toBe(false)
+        expect(shouldEnterProtectionOnboarding({ ...base, ownedPolicyCount: 0, sharedPolicyCount: 1 })).toBe(false)
     })
 })

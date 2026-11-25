@@ -235,6 +235,15 @@ New fact key: `policy.familyOwner` *(subject-scoped by policy id)* — on a wall
 to a family wallet the viewer is a member of, whose it is. Rendered only on rows the membership
 arm of `computePolicyAccess` would let the viewer open.
 
+### Additions ratified 2026-11-25 (journeys audit B9 — family members on the home)
+
+New count key: `family.sharedPolicyCount` *(subject-scoped by the wallet's position in the
+viewer's membership list — never the owner's user id)* — on the home's «Μοιρασμένα μαζί σας» row,
+how many policies one family wallet shares with the viewer. Counted by
+`lib/wallet/family-visibility.ts`, the same set `/wallet` lists, so the two surfaces cannot
+disagree. Deliberately NOT a `portfolio.*` key: the home's portfolio figures stay the viewer's own
+rows (V2_SPEC_ROADMAP_STATUS §3, "§13 family dashboard merging").
+
 ### Additions ratified 2026-09-23 (spec-v2 Phase 4 — wellness)
 
 New fact keys: `wellness.checkupStatus` *(subject-scoped by policy id)* — the status the person

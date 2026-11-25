@@ -10,7 +10,7 @@ import { CommandSearch, type CommandSearchItem, type CommandSearchLabels } from 
 import { ThemeToggle } from '../ThemeToggle'
 import { PolicyWalletLogo } from '@/components/branding/Logo'
 import { InstallPrompt } from "@/components/pwa/InstallPrompt"
-import { HeartPulse, Users, Lightbulb, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, X } from 'lucide-react'
+import { HeartPulse, Users, Lightbulb, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, Plus, X } from 'lucide-react'
 import { LocaleToggle } from "@/components/ui/LocaleToggle"
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useDialog } from '@/hooks/useDialog'
@@ -143,6 +143,34 @@ const getBottomNavItems = (role: UserRole['role'], t: any): BottomNavItem[] => {
     return []
 }
 
+/** Where the phone bar's add button leads: the one add-a-policy page. */
+export const BOTTOM_NAV_ADD_HREF = '/wallet/add'
+
+/**
+ * Journeys audit 2026-11-25, B15 — the policyholder's phone bar had no way to
+ * add a policy, the product's primary input; the upload sat two taps (and a
+ * menu) deep. The bar now carries a «+» that floats above the pill's right
+ * end, on every policyholder page below lg.
+ *
+ * Why not a sixth tab, and why no tab was removed: «Πορτοφόλι» at 11px Inter
+ * is 58.6px wide and a fifth of the pill at 320px is 58.4px — the bar is
+ * already full at the narrowest phone, so a sixth labelled slot clips every
+ * label there. The audit's alternative, replacing «Πρόληψη», rests on no
+ * evidence about that tab; prevention stays one tap away. The «+» lives INSIDE
+ * the nav landmark, so it is standing navigation (the duplicate-action
+ * metric's `nav-overlap`, reported, not a repeated content offer beside the
+ * home's own add doors).
+ *
+ * Not rendered where the page already owns that corner or that action: on
+ * /wallet the page's own add button (with its manual / document / batch menu)
+ * sits in exactly this spot, and on /wallet/add the person is already adding.
+ */
+export function showsBottomNavAdd(role: UserRole['role'], pathname: string): boolean {
+    if (role !== 'policyholder') return false
+    if (pathname === '/wallet') return false
+    return !routeMatches(pathname, BOTTOM_NAV_ADD_HREF)
+}
+
 /**
  * The authenticated app's chrome. Direction A (2026-09-03): a flat cool-slate
  * canvas, a white sidebar with grouped navigation and a bar for the active
@@ -233,6 +261,7 @@ export function AppShell({
 
     const bottomNavItems = getBottomNavItems(currentRole.role, t)
     const hasBottomNav = bottomNavItems.length > 0
+    const showAddAction = hasBottomNav && showsBottomNavAdd(currentRole.role, pathname)
     // The policyholder nav carries sign-out as a row (Γενικά → Αποσύνδεση); the
     // drawer footer's red button then says the same thing twice on one screen.
     // Roles whose nav has no such row (agent, admin) keep the footer button.
@@ -484,7 +513,9 @@ export function AppShell({
                 {/* `pw-bottom-nav-reserve`, not `pb-24`: the reservation has to include
                     env(safe-area-inset-bottom) or the bar covers the last 15px of
                     every page on a notched iPhone. See app/globals.css. */}
-                <main id="main-content" className={`lg:pl-64 xl:pl-72 lg:pb-0 ${hasBottomNav ? 'pw-bottom-nav-reserve lg:!pb-0' : ''}`}>
+                {/* With the bar's «+» above it, the reservation grows by the button
+                    (pw-bottom-add-reserve) so a page's last line can scroll clear of it. */}
+                <main id="main-content" className={`lg:pl-64 xl:pl-72 lg:pb-0 ${hasBottomNav ? 'pw-bottom-nav-reserve lg:!pb-0' : ''}${showAddAction ? ' pw-bottom-add-reserve' : ''}`}>
                     {/* No min-height: the root above already spans the viewport; a
                         second 100vh floor here sat UNDER the 64px top bar and added
                         exactly that much empty canvas to every short page. */}
@@ -510,7 +541,7 @@ export function AppShell({
                            the page stays tappable either side of the pill. */
                         className="pw-above-consent lg:hidden fixed bottom-0 left-0 right-0 z-40 flex justify-center px-2 sm:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pointer-events-none"
                     >
-                        <div className="pointer-events-auto flex w-full max-w-md items-stretch rounded-2xl bg-foreground p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
+                        <div className="pointer-events-auto relative flex w-full max-w-md items-stretch rounded-2xl bg-foreground p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
                             {bottomNavItems.map((item) => {
                                 const Icon = item.icon
                                 const isActive = !item.opensDrawer && routeMatches(pathname, item.href)
@@ -571,6 +602,22 @@ export function AppShell({
                                     </Tag>
                                 )
                             })}
+                            {showAddAction && (
+                                /* B15: the add action, floating above the pill's right
+                                   end (absolute, so the five tabs keep their width).
+                                   It rides the pill, so it inherits the bar's consent
+                                   offset and safe area; an open install card publishes
+                                   its clearance and the button lifts above it. */
+                                <Link
+                                    href={BOTTOM_NAV_ADD_HREF}
+                                    onClick={() => handleNavigate(BOTTOM_NAV_ADD_HREF, 'mobile_nav', 'add')}
+                                    aria-label={t.nav.addPolicy}
+                                    data-testid="bottom-nav-add-policy"
+                                    className="absolute bottom-full right-1.5 mb-[calc(0.75rem+var(--pw-install-prompt-clearance,0px))] grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:bg-primary-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                                >
+                                    <Plus className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
+                                </Link>
+                            )}
                         </div>
                     </nav>
                 )}

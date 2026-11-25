@@ -85,6 +85,9 @@ import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { deepAnalysisAvailableFor, deepAnalysisPlanName, resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
+import { countFamilySharedPolicies } from "@/lib/wallet/family-visibility"
+import { SharedWithYouCard } from "@/components/dashboard/home/SharedWithYouCard"
+import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
 
 /**
  * Calendar days until a date, in Athens.
@@ -142,10 +145,19 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const home = t.dashboard.home
     const experience = t.policyholderExperience
 
+    // The one write this render makes, and it is a repair, not a computation:
+    // a run of the person's OWN whose executor died (a platform timeout during
+    // the onboarding reading, a killed function) is reaped here, exactly as
+    // /wallet does, so the policy reads «δεν ολοκληρώθηκε» with a retry instead
+    // of «αναλύεται» until the daily cron (journeys audit B13). Before the batch
+    // so every read below sees the repaired state. One indexed query, then a
+    // no-op, while nothing is analysing; it never throws.
+    await reapOwnStaleRuns(dbUser.id)
+
     // One parallel batch for every independent read, all keyed on the same user
-    // id with no ordering dependencies. This page is READ-ONLY: never call
+    // id with no ordering dependencies. Otherwise this page is READ-ONLY: never call
     // getProtectionScore / runGapEngine / refreshProtectionScore here — a GET
-    // render must not write, and freshness is the cron / upload pipeline's job.
+    // render must not compute, and freshness is the cron / upload pipeline's job.
     const [
         policies,
         customerRelationship,
@@ -163,6 +175,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         protectionProfileRow,
         attentionBundle,
         analysisRuns,
+        sharedWithYou,
     ] = await Promise.all([
         db.policy.findMany({
             // status ≠ deleted: a soft-deleted row (the API's DELETE path) is
@@ -284,6 +297,11 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 select: { id: true, policyId: true, status: true, createdAt: true, finishedAt: true, attemptedRules: true },
             })
             .catch(() => [] as Array<{ id: string; policyId: string; status: string; createdAt: Date; finishedAt: Date | null; attemptedRules: unknown }>),
+        // B9: what family wallets share with this person — the SAME set /wallet
+        // lists (lib/wallet/family-visibility.ts). Null when it could not be
+        // read: unknown is not zero, and the onboarding decision below is not
+        // made on a guess.
+        countFamilySharedPolicies(dbUser.id).catch(() => null),
     ])
     const isFreeTier = entitlements.tier === "free"
     // Whether the deep check can run here at all (A4): the rows, the facts,
@@ -294,14 +312,18 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // ── Layer 1: the first stage of onboarding ───────────────────────────
     // Entered ONCE: a new customer with no policies, no completed profile and
     // no skip is sent to it. Every screen there carries a visible skip, and a
-    // skip is remembered here — nobody is sent twice.
+    // skip is remembered here — nobody is sent twice. "No policies" means none
+    // they can SEE: a family member who holds nothing of their own but whose
+    // wallet lists the family's policies is not a newcomer with nothing (B9).
     const legacyOnboardingCompleted =
         ((profile?.preferences ?? {}) as Record<string, unknown>).onboardingCompleted === true
     if (
+        sharedWithYou !== null &&
         shouldEnterProtectionOnboarding({
             completedAt: protectionProfileRow?.completedAt ?? null,
             skippedAt: protectionProfileRow?.skippedAt ?? null,
-            policyCount: policies.length,
+            ownedPolicyCount: policies.length,
+            sharedPolicyCount: sharedWithYou.total,
             legacyCompleted: legacyOnboardingCompleted,
         })
     ) {
@@ -1121,6 +1143,18 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             </ul>
                             <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>
                         </section> : null}
+                        {/* B9: what family wallets share — after the person's own
+                            policies, and FIRST when they hold none, above the
+                            invitation to add their own. */}
+                        <SharedWithYouCard
+                            wallets={sharedWithYou?.wallets ?? []}
+                            labels={{
+                                title: home.sharedWithYouTitle,
+                                lead: home.sharedWithYouLead,
+                                countOne: home.sharedWithYouCountOne,
+                                countMany: home.sharedWithYouCountMany,
+                            }}
+                        />
                         {!hasPolicies && <div id="overview">                            <ProtectionStatusHero
                                 hasPolicies={hasPolicies}
                                 facts={facts}

@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4407
+# bundle entries: 4414
 # inline entries: 5099 across 247 files
 # ternary entries: 292 across 46 files
 # call entries: 1086 across 82 files
@@ -1564,6 +1564,10 @@ bundle	dashboard.home.severityHigh	"υψηλά"
 bundle	dashboard.home.severityLow	"χαμηλά"
 bundle	dashboard.home.severityMedium	"μέτρια"
 bundle	dashboard.home.severityNote	"Οι προτεραιότητες βασίζονται στο προφίλ σας και στα κενά που εντοπίστηκαν — δεν αποτελούν οριστική αξιολόγηση κινδύνου."
+bundle	dashboard.home.sharedWithYouCountMany	"{count} ασφαλιστήρια"
+bundle	dashboard.home.sharedWithYouCountOne	"1 ασφαλιστήριο"
+bundle	dashboard.home.sharedWithYouLead	"Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας."
+bundle	dashboard.home.sharedWithYouTitle	"Μοιρασμένα μαζί σας"
 bundle	dashboard.home.subtitle	"Όλη η εικόνα σε ένα μέρος. Περισσότερη σιγουριά για το σήμερα και το αύριο."
 bundle	dashboard.home.title	"Η ασφαλιστική σας εικόνα"
 bundle	dashboard.home.totalAnnualPremium	"Συνολικό ετήσιο ασφάλιστρο"
@@ -1856,6 +1860,7 @@ bundle	invite.uploadDesc	"Ανεβάζετε ασφαλιστήρια στο π�
 bundle	invite.uploadOnly	"Μόνο μεταφόρτωση"
 bundle	nav.account	"Λογαριασμός"
 bundle	nav.activity	"Δραστηριότητα"
+bundle	nav.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	nav.admin	"Διαχείριση"
 bundle	nav.advisorBook	"Το χαρτοφυλάκιό σας"
 bundle	nav.agentShort	"Σύμβουλος"
@@ -2216,6 +2221,8 @@ bundle	onboarding.protectionProfile.upload.later	"Δεν το έχω πρόχε�
 bundle	onboarding.protectionProfile.upload.laterNote	"Θα σας το θυμίσουμε. Η εικόνα σας σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.limitsNeedFullAnalysis	"Θα δούμε ποιες καλύψεις υπάρχουν· η ανάγνωση των ορίων είναι μέρος της πλήρους ανάλυσης."
 bundle	onboarding.protectionProfile.upload.seePicture	"Δείτε την εικόνα σας"
+bundle	onboarding.protectionProfile.upload.sessionExpired	"Η σύνδεση έληξε — συνδεθείτε ξανά"
+bundle	onboarding.protectionProfile.upload.signIn	"Σύνδεση"
 bundle	onboarding.protectionProfile.upload.startingFrom	"Ξεκινάμε από"
 bundle	onboarding.protectionProfile.upload.status.completed	"Το διαβάσαμε. Η εικόνα σας περιμένει στην αρχική."
 bundle	onboarding.protectionProfile.upload.status.failed	"Δεν καταφέραμε να το διαβάσουμε. Μπορείτε να δοκιμάσετε ξανά από το πορτοφόλι σας."

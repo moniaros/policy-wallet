@@ -263,6 +263,8 @@ export const el = {
         skipToContent: 'Μετάβαση στο περιεχόμενο',
         primaryNavigation: 'Κύρια πλοήγηση',
         bottomNavigation: 'Γρήγορη πλοήγηση',
+        // B15: the phone bar's add action — its accessible name (the control is a «+»).
+        addPolicy: 'Προσθήκη ασφαλιστηρίου',
         recommendations: 'Ενέργειες',
         reminders: 'Υπενθυμίσεις',
         profile: 'Προφίλ',
@@ -2951,6 +2953,12 @@ export const el = {
             heroEmptyTitle: 'Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας',
             heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε και θα σας εξηγήσουμε απλά τι αναφέρει.',
             heroEmptyCta: 'Προσθέστε το πρώτο σας ασφαλιστήριο',
+            // B9: what family wallets share with this person. The lead states
+            // the page's own scope — the figures around it are their own rows.
+            sharedWithYouTitle: 'Μοιρασμένα μαζί σας',
+            sharedWithYouLead: 'Ασφαλιστήρια από οικογενειακά πορτοφόλια στα οποία συμμετέχετε. Βρίσκονται στο πορτοφόλι σας· τα στοιχεία αυτής της σελίδας αφορούν μόνο τα δικά σας.',
+            sharedWithYouCountOne: '1 ασφαλιστήριο',
+            sharedWithYouCountMany: '{count} ασφαλιστήρια',
             // Regulated not-advice wording (IDD, Ν. 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
             // protection score that also used it was removed in Aug 2026.
@@ -5200,6 +5208,10 @@ export const el = {
                 gateConfirm: 'Επιβεβαίωση και συνέχεια',
                 gateAnother: 'Ανεβάστε άλλο έγγραφο',
                 uploadFailed: 'Δεν ανέβηκε το αρχείο. Δοκιμάστε ξανά.',
+                // B11: the session ended mid-upload. Said as that, with a
+                // way back here — never the generic «failed», never a redirect.
+                sessionExpired: 'Η σύνδεση έληξε — συνδεθείτε ξανά',
+                signIn: 'Σύνδεση',
                 seePicture: 'Δείτε την εικόνα σας',
             },
             advisor: {
