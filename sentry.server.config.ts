@@ -1,7 +1,7 @@
 // Sentry initialization for the server runtime (see instrumentation.ts).
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 import * as Sentry from "@sentry/nextjs";
-import { scrubEvent, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
+import { scrubEvent, scrubBreadcrumb, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
 Sentry.init({
   dsn: resolveSentryDsn(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)
@@ -36,4 +36,9 @@ Sentry.init({
   // an upstream provider quotes back in an error message sails straight past
   // it into a searchable third-party index.
   beforeSend: scrubEvent,
+  // Transactions quote the same request URL (a pageload of a verify link
+  // carries its token), and breadcrumbs quote every URL navigated or fetched.
+  // Query values for token/email/code are filtered on all three paths.
+  beforeSendTransaction: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
 });

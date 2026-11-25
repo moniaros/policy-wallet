@@ -13,10 +13,19 @@
  * than a hash. Call sites that want a correlatable fingerprint compute it
  * themselves, where crypto is available and the value is actually useful.
  *
- * Scope is deliberately narrow — messages, tag values, and exception messages.
- * Stack traces and breadcrumbs are left alone: rewriting them would corrupt the
- * one thing an error report exists to preserve, and `sendDefaultPii: false`
- * already keeps headers, cookies and IPs out.
+ * Scope is deliberately narrow — messages, tag values, and exception messages
+ * get the full `scrubText` pass. Stack traces are left alone: rewriting them
+ * would corrupt the one thing an error report exists to preserve, and
+ * `sendDefaultPii: false` already keeps cookies and IPs out.
+ *
+ * URLs get ONE narrower pass, because `sendDefaultPii: false` does not touch
+ * them (security review 2026-11-25, L1). The claim, verify and reset links
+ * carry `token=` and `email=` in the query string, and a browser event's
+ * `request.url`, its Referer, and every navigation/fetch breadcrumb quote the
+ * URL whole. Only the VALUES of the parameters in `SENSITIVE_QUERY_PARAMS` are
+ * replaced; the path, the other parameters and the breadcrumb trail survive,
+ * because they are the diagnosis. `scrubBreadcrumb` is wired as
+ * `beforeBreadcrumb` so the trail is clean before Session Replay sees it too.
  */
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
@@ -88,6 +97,113 @@ export function scrubText(value: string): string {
 }
 
 /**
+ * Query parameters whose VALUE is a credential or an address. `token` and
+ * `email` are what the claim / verify / reset links carry; `code` is the
+ * OAuth/PKCE exchange code on `/auth/callback`; the two Supabase tokens arrive
+ * in the URL FRAGMENT on an implicit-flow redirect, which is why `#` counts as
+ * a parameter boundary below.
+ */
+export const SENSITIVE_QUERY_PARAMS = ["token", "email", "code", "access_token", "refresh_token"] as const
+
+/** Sentry's own marker for a value it removed. */
+export const FILTERED = "[Filtered]"
+
+/**
+ * `name=value` for a sensitive name, at a parameter boundary: the start of the
+ * string (a bare query string), `?`, `&`, `#` — or their percent-encoded forms,
+ * so a link quoted inside another URL (`?callbackUrl=%2Fauth%2Freset-password
+ * %3Ftoken%3D…`) is caught as well. The boundary is what keeps `mytoken=` and
+ * `postcode=` intact. The value runs to the next separator, whitespace or quote.
+ */
+const SENSITIVE_QUERY_PARAM_PATTERN = new RegExp(
+    `((?:^|[?&#]|%3F|%26|%23)(?:${SENSITIVE_QUERY_PARAMS.join("|")})(?:=|%3D))(?:(?!%26|%23)[^&#\\s"'<>])+`,
+    "gi",
+)
+
+/**
+ * Replace the values of the sensitive query parameters in any URL-ish string —
+ * an absolute URL, a path with a query, a bare query string, a fragment.
+ * Everything else in the string is left exactly as it was.
+ */
+export function redactSensitiveQueryParams(value: string): string {
+    return value.replace(SENSITIVE_QUERY_PARAM_PATTERN, `$1${FILTERED}`)
+}
+
+const SENSITIVE_PARAM_NAMES = new Set<string>(SENSITIVE_QUERY_PARAMS)
+
+function isSensitiveParamName(name: unknown): boolean {
+    return typeof name === "string" && SENSITIVE_PARAM_NAMES.has(name.toLowerCase())
+}
+
+/**
+ * `request.query_string` comes in all three of Sentry's shapes: a string, an
+ * object, or an array of `[key, value]` pairs.
+ */
+function scrubQueryString(query: unknown): unknown {
+    if (typeof query === "string") return redactSensitiveQueryParams(query)
+    if (Array.isArray(query)) {
+        return query.map((pair) =>
+            Array.isArray(pair) && pair.length >= 2 && isSensitiveParamName(pair[0]) ? [pair[0], FILTERED] : pair,
+        )
+    }
+    if (query && typeof query === "object") {
+        const out: Record<string, unknown> = {}
+        for (const [key, value] of Object.entries(query)) {
+            out[key] = isSensitiveParamName(key) ? FILTERED : value
+        }
+        return out
+    }
+    return query
+}
+
+/**
+ * Every top-level string in a breadcrumb's or span's `data`. The URL lives
+ * under different keys per source — `url` (fetch/xhr), `from`/`to`
+ * (navigation), `http.query`/`http.fragment` (Node http) — and the pattern
+ * only ever rewrites a sensitive `name=value`, so a non-URL string passes
+ * through untouched.
+ */
+function scrubUrlishData(data: unknown): void {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return
+    const record = data as Record<string, unknown>
+    for (const [key, value] of Object.entries(record)) {
+        if (typeof value === "string") record[key] = redactSensitiveQueryParams(value)
+    }
+}
+
+/**
+ * Scrub a breadcrumb before the SDK records it. Shaped as a `beforeBreadcrumb`.
+ * Never returns null: a dropped breadcrumb is a hole in the diagnosis, and the
+ * values are what leak, not the crumb.
+ */
+export function scrubBreadcrumb<T extends Record<string, any>>(breadcrumb: T): T {
+    const b = breadcrumb as Record<string, any>
+    try {
+        if (typeof b.message === "string") b.message = redactSensitiveQueryParams(b.message)
+        scrubUrlishData(b.data)
+    } catch {
+        // Never lose a breadcrumb to the scrubber.
+    }
+    return breadcrumb
+}
+
+function scrubRequestUrls(request: unknown): void {
+    if (!request || typeof request !== "object") return
+    const r = request as Record<string, any>
+    if (typeof r.url === "string") r.url = redactSensitiveQueryParams(r.url)
+    if (r.query_string !== undefined) r.query_string = scrubQueryString(r.query_string)
+    if (r.headers && typeof r.headers === "object") {
+        for (const [key, value] of Object.entries(r.headers)) {
+            // The browser SDK reports `document.referrer` here, and a same-origin
+            // referrer is the full previous URL — the verify link included.
+            if (typeof value === "string" && key.toLowerCase() === "referer") {
+                ;(r.headers as Record<string, unknown>)[key] = redactSensitiveQueryParams(value)
+            }
+        }
+    }
+}
+
+/**
  * Scrub an outbound Sentry event in place-ish and return it.
  *
  * Shaped as a `beforeSend` so both runtimes can pass it straight through, and
@@ -96,8 +212,8 @@ export function scrubText(value: string): string {
  */
 export function scrubEvent<T extends Record<string, any>>(event: T): T {
     // The Sentry `Event` type is a large union; this function only ever reaches
-    // for four optional fields and tolerates their absence, so a local `any`
-    // view is honest rather than a bypass.
+    // for a handful of optional fields and tolerates their absence, so a local
+    // `any` view is honest rather than a bypass.
     const e = event as Record<string, any>
     try {
         if (typeof e.message === "string") {
@@ -126,6 +242,32 @@ export function scrubEvent<T extends Record<string, any>>(event: T): T {
         if (e.logentry && typeof e.logentry.message === "string") {
             e.logentry.message = scrubText(e.logentry.message)
         }
+    } catch {
+        // Never lose an error report to the scrubber.
+    }
+
+    // URLs (L1). A separate guard, so a malformed field above cannot leave a
+    // token in the request or the trail below, and vice versa.
+    try {
+        scrubRequestUrls(e.request)
+        if (typeof e.transaction === "string") e.transaction = redactSensitiveQueryParams(e.transaction)
+
+        // Breadcrumbs already passed `beforeBreadcrumb`; scrubbed again here so
+        // an init that forgot to wire it, or a crumb attached to the scope by
+        // hand, still cannot carry a token out.
+        const crumbs = Array.isArray(e.breadcrumbs) ? e.breadcrumbs : e.breadcrumbs?.values
+        if (Array.isArray(crumbs)) {
+            for (const crumb of crumbs) {
+                if (crumb && typeof crumb === "object") scrubBreadcrumb(crumb)
+            }
+        }
+
+        // A transaction event (`beforeSendTransaction`) quotes URLs in its
+        // spans' and its root span's data.
+        if (Array.isArray(e.spans)) {
+            for (const span of e.spans) scrubUrlishData(span?.data)
+        }
+        scrubUrlishData(e.contexts?.trace?.data)
     } catch {
         // Never lose an error report to the scrubber.
     }
