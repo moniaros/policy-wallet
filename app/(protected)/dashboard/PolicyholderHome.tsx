@@ -777,6 +777,11 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
           customerRelationship.agent.email ||
           ""
         : ""
+    // The query above keeps every relationship that has not ENDED, which
+    // includes one the advisor created and the person never accepted
+    // (`pending_activation`, the column default). That one is a request, not a
+    // connection (journeys audit A12).
+    const advisorPending = Boolean(customerRelationship) && customerRelationship!.status !== "active"
 
     // Branch coverage map: tile states from policies + the cached score's
     // expected lines (already fetched above — no extra engine work)
@@ -1244,13 +1249,15 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         <section id="support" aria-labelledby="advisor-card-heading">                            <AdvisorSupportRow
                                 agentConnected={Boolean(customerRelationship)}
                                 agentName={agentName || null}
+                                pendingRelationshipId={advisorPending ? customerRelationship!.id : null}
                                 labels={{
                                     title: home.advisorTitle,
                                     agentStatus: home.agentStatus,
+                                    // A12: a request the person has not accepted is never «Συνδεδεμένος».
                                     agentLine: customerRelationship
-                                        ? home.agentConnected.replace('{name}', agentName)
+                                        ? (advisorPending ? home.agentPending : home.agentConnected).replace('{name}', agentName)
                                         : home.noAgent,
-                                    hint: customerRelationship ? home.advisorConnectedHint : home.advisorNoneHint,
+                                    hint: customerRelationship ? (advisorPending ? home.advisorPendingHint : home.advisorConnectedHint) : home.advisorNoneHint,
                                     cta: customerRelationship ? home.advisorOpen : home.advisorConnect,
                                     helpTitle: home.helpTitle,
                                     helpOpen: home.helpOpen,

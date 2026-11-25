@@ -177,6 +177,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
             user={user}
             agent={agent}
             relationshipId={customerRelationship?.id || null}
+            // Not ended is not accepted: `pending_activation` is the advisor's
+            // request, waiting for this person's decision (journeys audit A12).
+            relationshipPending={Boolean(customerRelationship) && customerRelationship!.status !== "active"}
             sharedPolicies={sharedPolicies}
             // H-B2: the customer's own decision, off unless they turned it on.
             unsharedCountDisclosed={customerRelationship?.unsharedCountDisclosed ?? false}

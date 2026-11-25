@@ -11,6 +11,7 @@ import { EmptyState as SharedEmptyState } from "@/components/ui/EmptyState"
 import { redeemInviteCode } from "@/app/onboarding/actions"
 import { revokeShare } from "@/app/(protected)/wallet/actions"
 import { disconnectFromAgent, inviteAdvisorByEmail, setUnsharedCountDisclosure } from "@/app/(protected)/agent/relationship-actions"
+import { AdvisorPendingActions } from "@/components/dashboard/home/AdvisorPendingActions"
 import { toast } from "sonner"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -64,6 +65,8 @@ interface AgentClientProps {
         branding?: AgentBranding
     }
     relationshipId: string | null
+    /** The advisor's request is still pending: show Αποδοχή / Απόρριψη, never «connected» (A12). */
+    relationshipPending?: boolean
     sharedPolicies?: SharedPolicyLedgerItem[]
     /**
      * Whether this customer has chosen to let the advisor know that policies
@@ -361,10 +364,11 @@ export function AgentClient({
     user,
     agent,
     relationshipId,
+    relationshipPending = false,
     sharedPolicies = [],
     unsharedCountDisclosed = false,
 }: AgentClientProps) {
-    const { language } = useLanguage()
+    const { language, t } = useLanguage()
     const router = useRouter()
     const [activeTab, setActiveTab] = useState<Tab>(initialTab)
     const TAB_IDS: Tab[] = ["overview", "messages", "documents", "proposals"]
@@ -583,6 +587,16 @@ export function AgentClient({
             <div className="max-w-3xl">
             <h1 className="text-h3 font-semibold tracking-tight text-foreground">{pick(PAGE_COPY.kicker, language)}</h1>
             <div className="mt-5">
+
+                {relationshipPending && relationshipId && (
+                    <section className="pw-card pw-pad mb-4" data-advisor-pending aria-live="polite">
+                        <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                            {t.dashboard.home.agentPending.replace("{name}", agent.name)}
+                        </p>
+                        <p className="mt-1 text-caption leading-snug text-muted-foreground">{t.dashboard.home.advisorPendingHint}</p>
+                        <AdvisorPendingActions relationshipId={relationshipId} className="mt-3" />
+                    </section>
+                )}
 
                 {/* Tabs — real tablist semantics via useTabs (role tab/tabpanel,
                     roving tabindex, arrow keys). */}

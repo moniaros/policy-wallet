@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { withApiGuard } from "@/lib/api-guard"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
+import { notWrittenBy, unacceptedAdvisorIds } from "@/lib/policy-quota"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
@@ -68,8 +69,10 @@ export const POST = withApiGuard(
             const entitlements = await resolveUserEntitlements(userId)
             const policyLimit = entitlements.limits.policies
             if (policyLimit !== null) {
+                // The same count every quota gate applies (A12): an unaccepted
+                // advisor's writes are not the owner's to pay for.
                 const currentCount = await db.policy.count({
-                    where: { ownerUserId: userId, status: { not: "deleted" } },
+                    where: { ownerUserId: userId, status: { not: "deleted" }, ...notWrittenBy(await unacceptedAdvisorIds(userId)) },
                 })
                 const remaining = Math.max(policyLimit - currentCount, 0)
                 if (policies.length > remaining) {
