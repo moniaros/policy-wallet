@@ -122,3 +122,7 @@ ds-bundle/
 **/*serviceAccount*.json
 *.p12
 *.pfx
+
+# Git worktrees Claude Code creates for parallel agents — full repo copies,
+# never content of this one.
+.claude/worktrees/
