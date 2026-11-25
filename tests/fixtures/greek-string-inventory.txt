@@ -2174,7 +2174,7 @@ bundle	onboarding.protectionProfile.upload.status.uploading	"Ανεβάζουμ�
 bundle	onboarding.protectionProfile.upload.title	"Τώρα ας δούμε τι έχετε ήδη"
 bundle	onboarding.protectionProfile.upload.uploadFailed	"Δεν ανέβηκε το αρχείο. Δοκιμάστε ξανά."
 bundle	onboarding.protectionProfile.uploadFirst.action	"Ανεβάστε το ασφαλιστήριο"
-bundle	onboarding.protectionProfile.uploadFirst.body	"Μπορείτε να ξεκινήσετε από αυτό. Οι ερωτήσεις μένουν στην αρχική σελίδα για όποτε θελήσετε."
+bundle	onboarding.protectionProfile.uploadFirst.body	"Μπορείτε να ξεκινήσετε από αυτό. Τις ερωτήσεις θα τις βρείτε στην αρχική σελίδα, για αργότερα."
 bundle	onboarding.protectionProfile.uploadFirst.title	"Έχετε ήδη ασφαλιστήριο;"
 bundle	onboarding.protectionProfile.welcome	"Καλώς ήρθατε"
 bundle	onboarding.protectionProfile.whyLabel	"Γιατί ρωτάμε"

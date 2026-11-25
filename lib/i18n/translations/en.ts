@@ -4632,7 +4632,7 @@ export const en: TranslationKeys = {
             kicker: "Before we look at what you have, let's look at what matters.",
             uploadFirst: {
                 title: 'Already have a policy?',
-                body: 'You can start with it. The questions stay on your home page for whenever you want them.',
+                body: 'You can start with it. You will find the questions on your home page, for later.',
                 action: 'Upload your policy',
             },
             q: {
