@@ -290,5 +290,6 @@
   "bundle:dashboard.home.sharedWithYouCountOne::1 ασφαλιστήριο",
   "bundle:dashboard.home.sharedWithYouCountMany::{count} ασφαλιστήρια",
   "bundle:onboarding.protectionProfile.upload.sessionExpired::Η σύνδεση έληξε — συνδεθείτε ξανά",
-  "bundle:onboarding.protectionProfile.upload.signIn::Σύνδεση"
+  "bundle:onboarding.protectionProfile.upload.signIn::Σύνδεση",
+  "bundle:nav.addPolicy::Προσθήκη ασφαλιστηρίου"
 ]

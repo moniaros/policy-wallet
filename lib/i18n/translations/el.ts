@@ -263,6 +263,8 @@ export const el = {
         skipToContent: 'Μετάβαση στο περιεχόμενο',
         primaryNavigation: 'Κύρια πλοήγηση',
         bottomNavigation: 'Γρήγορη πλοήγηση',
+        // B15: the phone bar's add action — its accessible name (the control is a «+»).
+        addPolicy: 'Προσθήκη ασφαλιστηρίου',
         recommendations: 'Ενέργειες',
         reminders: 'Υπενθυμίσεις',
         profile: 'Προφίλ',

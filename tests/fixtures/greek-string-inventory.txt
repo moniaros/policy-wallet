@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4410
+# bundle entries: 4411
 # inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -1859,6 +1859,7 @@ bundle	invite.uploadDesc	"Ανεβάζετε ασφαλιστήρια στο π�
 bundle	invite.uploadOnly	"Μόνο μεταφόρτωση"
 bundle	nav.account	"Λογαριασμός"
 bundle	nav.activity	"Δραστηριότητα"
+bundle	nav.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	nav.admin	"Διαχείριση"
 bundle	nav.advisorBook	"Το χαρτοφυλάκιό σας"
 bundle	nav.agentShort	"Σύμβουλος"

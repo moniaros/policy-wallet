@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Download, X, Share } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -90,6 +90,32 @@ export function InstallPrompt() {
         }
     }, [hiddenForRoute])
 
+    // While this card floats above the phone tab bar it publishes how much room
+    // it takes, the way the consent banner publishes --pw-bottom-obstruction:
+    // the bar's add button (AppShell, journeys audit B15) sits in the same
+    // corner and lifts itself clear instead of being painted over.
+    const cardRef = useRef<HTMLDivElement>(null)
+    const visible = showPrompt && !hiddenForRoute
+    useEffect(() => {
+        const root = document.documentElement
+        if (!visible) {
+            root.style.removeProperty("--pw-install-prompt-clearance")
+            return
+        }
+        const measure = () => {
+            const height = cardRef.current?.offsetHeight ?? 0
+            // The card's own height plus the gap it keeps above the bar.
+            root.style.setProperty("--pw-install-prompt-clearance", height > 0 ? `${height + 20}px` : "0px")
+        }
+        measure()
+        const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
+        if (observer && cardRef.current) observer.observe(cardRef.current)
+        return () => {
+            observer?.disconnect()
+            root.style.removeProperty("--pw-install-prompt-clearance")
+        }
+    }, [visible])
+
     const dismissPrompt = () => {
         localStorage.setItem(DISMISS_KEY, String(Date.now()))
         setShowPrompt(false)
@@ -122,6 +148,7 @@ export function InstallPrompt() {
     return (
         <AnimatePresence>
             <motion.div
+                ref={cardRef}
                 initial={{ y: 80, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 80, opacity: 0 }}

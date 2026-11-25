@@ -676,6 +676,18 @@ pre {
     padding-bottom: calc(var(--pw-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* The policyholder bar's add button (journeys audit B15) floats above the
+     pill's right end: a 56px disc plus the 12px it keeps off the pill. Pages
+     under it reserve that too, so the last line of a page can always scroll
+     out from under the button rather than sit behind it. */
+  :root {
+    --pw-bottom-add-h: 4.25rem;
+  }
+
+  .pw-bottom-nav-reserve.pw-bottom-add-reserve {
+    padding-bottom: calc(var(--pw-bottom-nav-h) + var(--pw-bottom-add-h) + env(safe-area-inset-bottom, 0px));
+  }
+
   /* A horizontally SCROLLING row of controls — section anchors, filter chips,
      any strip that is meant to run off the edge and be swiped.
 

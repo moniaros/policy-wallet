@@ -256,6 +256,7 @@ export const en: TranslationKeys = {
         skipToContent: 'Skip to content',
         primaryNavigation: 'Primary navigation',
         bottomNavigation: 'Quick navigation',
+        addPolicy: 'Add a policy',
         recommendations: 'Actions',
         reminders: 'Reminders',
         profile: 'Profile',
