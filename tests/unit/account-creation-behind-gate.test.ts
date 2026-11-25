@@ -75,6 +75,8 @@ const EXEMPT: Record<string, string> = {
         "Same: the service behind the agent's customer intake. The phantom row it writes is what signupAllowedFor reads as proof the address was invited.",
     "lib/auth/registration-gate.ts":
         "The gate itself.",
+    "lib/auth/password-reset.ts":
+        "Replaces the auth identity of an EXISTING row once its inbox is proven by a reset link or code; it never creates a row or a first account. The one caller that completes an unclaimed row (claimRow in app/auth/actions.ts) asks signupAllowedFor before calling it.",
 }
 
 function sourceFiles(dir: string): string[] {
