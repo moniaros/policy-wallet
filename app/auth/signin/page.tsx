@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
 import { resolveAuthEmailIdentifier } from "@/lib/auth/phone-auth"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 import { useDialog } from "@/hooks/useDialog"
 import { authHref, localizeHref } from "@/lib/seo/locale-links"
 
@@ -33,14 +34,6 @@ type ResetStep = "request" | "verify" | "success"
 function isPhoneLike(value: string) {
     const normalized = value.replace(/[^\d+]/g, "")
     return normalized.startsWith("+") || /^\d+$/.test(normalized)
-}
-
-function sanitizeCallbackUrl(callbackUrl: string | null): string | null {
-    if (!callbackUrl) return null
-    const trimmed = callbackUrl.trim()
-    if (!trimmed.startsWith("/")) return null
-    if (trimmed.startsWith("//")) return null
-    return trimmed
 }
 
 export default function SignInPage() {
@@ -123,7 +116,8 @@ export default function SignInPage() {
             if (!verify.ok) throw new Error(`verify ${verify.status}`)
             const { data: session } = await verify.json()
             window.localStorage.setItem("pw_quick_identifier", identifier)
-            const callbackUrl = sanitizeCallbackUrl(new URLSearchParams(window.location.search).get("callbackUrl"))
+            // "" when unusable, so the server-chosen route below takes over.
+            const callbackUrl = safeInternalPath(new URLSearchParams(window.location.search).get("callbackUrl"), "")
             router.refresh()
             router.push(callbackUrl || session?.redirectTo || "/dashboard")
         } catch {
@@ -203,8 +197,9 @@ export default function SignInPage() {
                 window.localStorage.setItem("pw_quick_identifier", identifier)
             }
 
-            const callbackUrl = sanitizeCallbackUrl(
-                new URLSearchParams(window.location.search).get("callbackUrl")
+            const callbackUrl = safeInternalPath(
+                new URLSearchParams(window.location.search).get("callbackUrl"),
+                "",
             )
             const roleRoute = getPostLoginRedirectByRole(String(data.user?.user_metadata?.role || ""))
             router.refresh()

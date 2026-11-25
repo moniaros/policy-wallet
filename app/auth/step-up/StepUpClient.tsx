@@ -6,6 +6,7 @@ import { KeyRound, Loader2 } from "lucide-react"
 import { startAuthentication } from "@simplewebauthn/browser"
 
 import { useLanguage } from "@/contexts/LanguageContext"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 import { signOut } from "@/app/auth/actions"
 
 type State = "asking" | "verifying" | "failed" | "unsupported"
@@ -38,7 +39,9 @@ export function StepUpClient({ callbackUrl }: { callbackUrl: string }) {
                     body: JSON.stringify({ response: assertion }),
                 })
                 if (!verify.ok) throw new Error(`verify ${verify.status}`)
-                router.replace(callbackUrl)
+                // The page already screened it; re-screened here because this
+                // component navigates, and a future caller may not.
+                router.replace(safeInternalPath(callbackUrl, "/dashboard"))
                 router.refresh()
             } catch {
                 if (!cancelled) setState("failed")

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { readFileSync, existsSync } from "node:fs"
 import { globSync } from "glob"
-import { scrubEvent, scrubText } from "@/lib/observability/sentry-scrub"
+import { FILTERED, redactSensitiveQueryParams, scrubBreadcrumb, scrubEvent, scrubText } from "@/lib/observability/sentry-scrub"
 import { emailDomain, emailFingerprint, redactEmails } from "@/lib/observability/pii"
 
 /**
@@ -46,15 +46,125 @@ describe("nothing personal reaches the error tracker", () => {
     })
 })
 
+/**
+ * Security review 2026-11-25, L1. The claim, verify and reset links carry the
+ * token and the address in the query string, and `sendDefaultPii: false` does
+ * nothing for a URL: a browser event's `request.url` and every navigation or
+ * fetch breadcrumb quoted them whole.
+ */
+describe("no link token or address reaches the error tracker inside a URL", () => {
+    const CLAIM = "https://policywallet.gr/auth/reset-password?token=6f1c2a4e-1111-4222-8333-944455556666&email=maria%40example.gr&claim=1"
+
+    it("filters the values of token, email, code, access_token and refresh_token — and nothing else", () => {
+        expect(redactSensitiveQueryParams(CLAIM)).toBe(
+            `https://policywallet.gr/auth/reset-password?token=${FILTERED}&email=${FILTERED}&claim=1`,
+        )
+        expect(redactSensitiveQueryParams("/auth/callback?code=abc123&next=%2Fwallet")).toBe(`/auth/callback?code=${FILTERED}&next=%2Fwallet`)
+        // Supabase's implicit flow puts the session in the FRAGMENT.
+        expect(redactSensitiveQueryParams("/auth/confirm#access_token=eyJ.a.b&refresh_token=t3lrjaccdywa&type=recovery")).toBe(
+            `/auth/confirm#access_token=${FILTERED}&refresh_token=${FILTERED}&type=recovery`,
+        )
+        // A bare query string, and parameter names in another case.
+        expect(redactSensitiveQueryParams("token=abc&Email=x%40y.gr")).toBe(`token=${FILTERED}&Email=${FILTERED}`)
+        // Lookalike names are not parameters we filter.
+        expect(redactSensitiveQueryParams("/x?mytoken=keep&postcode=10558&tokens=keep")).toBe("/x?mytoken=keep&postcode=10558&tokens=keep")
+        // A path without a query is untouched.
+        expect(redactSensitiveQueryParams("/wallet/abc/edit")).toBe("/wallet/abc/edit")
+        // Idempotent.
+        expect(redactSensitiveQueryParams(redactSensitiveQueryParams(CLAIM))).toBe(redactSensitiveQueryParams(CLAIM))
+    })
+
+    it("catches a link quoted, percent-encoded, inside another URL's parameter", () => {
+        const signin = `/auth/signin?callbackUrl=${encodeURIComponent("/auth/verify-email?token=abc-123&email=maria@example.gr")}`
+        const out = redactSensitiveQueryParams(signin)
+        expect(out).not.toContain("abc-123")
+        expect(out).not.toContain("maria")
+        expect(out).toContain("callbackUrl=%2Fauth%2Fverify-email%3Ftoken%3D")
+    })
+
+    it("scrubs request.url, every query_string shape and the Referer", () => {
+        const asString = scrubEvent({
+            request: {
+                url: CLAIM,
+                query_string: "token=6f1c2a4e&email=maria%40example.gr&claim=1",
+                headers: { Referer: "https://policywallet.gr/auth/verify-email?token=zzz&email=a%40b.gr", "User-Agent": "UA" },
+            },
+        } as any)
+        const flat = JSON.stringify(asString)
+        expect(flat).not.toContain("6f1c2a4e")
+        expect(flat).not.toContain("maria")
+        expect(flat).not.toContain("zzz")
+        expect(asString.request.query_string).toBe(`token=${FILTERED}&email=${FILTERED}&claim=1`)
+        expect(asString.request.headers["User-Agent"]).toBe("UA")
+
+        const asObject = scrubEvent({ request: { query_string: { token: "t", email: "e@x.gr", claim: "1" } } } as any)
+        expect(asObject.request.query_string).toEqual({ token: FILTERED, email: FILTERED, claim: "1" })
+
+        const asPairs = scrubEvent({ request: { query_string: [["code", "c"], ["next", "/wallet"]] } } as any)
+        expect(asPairs.request.query_string).toEqual([["code", FILTERED], ["next", "/wallet"]])
+    })
+
+    it("scrubs navigation, fetch/xhr and Node http breadcrumbs, before recording and again on the event", () => {
+        const navigation = scrubBreadcrumb({
+            category: "navigation",
+            data: { from: "/auth/signin", to: "/auth/reset-password?token=abc&email=m%40x.gr&claim=1" },
+        })
+        expect(navigation.data.to).toBe(`/auth/reset-password?token=${FILTERED}&email=${FILTERED}&claim=1`)
+        expect(navigation.data.from).toBe("/auth/signin")
+
+        const fetchCrumb = scrubBreadcrumb({
+            category: "fetch",
+            data: { method: "POST", url: "/api/auth/verify?token=abc", status_code: 200 },
+        })
+        expect(fetchCrumb.data).toEqual({ method: "POST", url: `/api/auth/verify?token=${FILTERED}`, status_code: 200 })
+
+        const http = scrubBreadcrumb({ category: "http", data: { url: "https://x/auth/callback", "http.query": "?code=abc&next=/" } })
+        expect(http.data["http.query"]).toBe(`?code=${FILTERED}&next=/`)
+
+        // Crumbs that reach the event without passing beforeBreadcrumb.
+        const event = scrubEvent({
+            breadcrumbs: [
+                { category: "xhr", data: { url: "/api/x?email=m%40x.gr" } },
+                { category: "navigation", data: { to: "/auth/verify-email?token=leak" } },
+            ],
+        } as any)
+        expect(JSON.stringify(event)).not.toMatch(/leak|m%40x/)
+    })
+
+    it("scrubs the URLs a transaction carries in its request and span data", () => {
+        const tx = scrubEvent({
+            type: "transaction",
+            transaction: "/auth/verify-email",
+            request: { url: "https://policywallet.gr/auth/verify-email?token=tx-leak&email=a%40b.gr" },
+            contexts: { trace: { data: { "url.full": "https://policywallet.gr/auth/verify-email?token=tx-leak" } } },
+            spans: [{ data: { "http.url": "/api/auth/verify-email?token=tx-leak", "http.method": "POST" } }],
+        } as any)
+        expect(JSON.stringify(tx)).not.toContain("tx-leak")
+        expect(tx.spans[0].data["http.method"]).toBe("POST")
+    })
+
+    it("never throws away a breadcrumb or an event over a malformed URL field", () => {
+        const weirdCrumb: any = { message: 7, data: "not-an-object" }
+        expect(() => scrubBreadcrumb(weirdCrumb)).not.toThrow()
+        expect(scrubBreadcrumb(weirdCrumb)).toBe(weirdCrumb)
+
+        const weirdEvent: any = { request: { url: 5, query_string: 9, headers: "x" }, breadcrumbs: [null, 3], spans: [null] }
+        expect(() => scrubEvent(weirdEvent)).not.toThrow()
+        expect(scrubEvent(weirdEvent)).toBe(weirdEvent)
+    })
+})
+
 describe("every live Sentry runtime is wired to the scrubber", () => {
     // Three runtimes, three inits. One of them silently not scrubbing is
     // exactly the shape of the bug this file was written for.
     const CONFIGS = ["sentry.server.config.ts", "sentry.edge.config.ts", "instrumentation-client.ts"]
 
     for (const file of CONFIGS) {
-        it(`${file} sets beforeSend and sendDefaultPii:false`, () => {
+        it(`${file} sets beforeSend, beforeSendTransaction, beforeBreadcrumb and sendDefaultPii:false`, () => {
             const source = readFileSync(file, "utf-8")
             expect(source, `${file} does not scrub outbound events`).toContain("beforeSend: scrubEvent")
+            expect(source, `${file} does not scrub outbound transactions`).toContain("beforeSendTransaction: scrubEvent")
+            expect(source, `${file} records breadcrumbs unscrubbed`).toContain("beforeBreadcrumb: scrubBreadcrumb")
             expect(source).toMatch(/sendDefaultPii:\s*false/)
         })
     }

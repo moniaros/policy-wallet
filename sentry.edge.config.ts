@@ -1,7 +1,7 @@
 // Sentry initialization for the edge runtime (middleware, edge routes).
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 import * as Sentry from "@sentry/nextjs";
-import { scrubEvent, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
+import { scrubEvent, scrubBreadcrumb, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
 Sentry.init({
   dsn: resolveSentryDsn(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)
@@ -29,4 +29,9 @@ Sentry.init({
   // GDPR: no PII to Sentry by default.
   sendDefaultPii: false,
   beforeSend: scrubEvent,
+  // Transactions quote the same request URL (a pageload of a verify link
+  // carries its token), and breadcrumbs quote every URL navigated or fetched.
+  // Query values for token/email/code are filtered on all three paths.
+  beforeSendTransaction: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
 });
