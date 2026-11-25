@@ -1401,6 +1401,9 @@ export const el = {
             shareFailed: 'Η κοινοποίηση ασφαλιστηρίου απέτυχε.',
             revokeFailed: 'Η ανάκληση πρόσβασης απέτυχε.',
             deleteUnauthorized: 'Δεν έχετε δικαίωμα διαγραφής αυτού του ασφαλιστηρίου.',
+            // A document could not be removed from storage, so nothing was
+            // deleted: the policy stays, and with it the way to reach the file.
+            deleteStorageFailed: 'Δεν ήταν δυνατή η διαγραφή ενός εγγράφου, οπότε το ασφαλιστήριο δεν διαγράφηκε. Δοκιμάστε ξανά σε λίγο.',
             addFailed: 'Η προσθήκη ασφαλιστηρίου απέτυχε.',
             updateFailed: 'Η ενημέρωση ασφαλιστηρίου απέτυχε.',
             questionFailed: 'Η επεξεργασία της ερώτησης απέτυχε. Δοκιμάστε ξανά.',
@@ -1764,6 +1767,15 @@ export const el = {
         viewAllNotifications: 'Προβολή όλων των ειδοποιήσεων',
         viewPolicy: 'Προβολή ασφαλιστηρίου',
         alwaysActiveEmail: 'Πάντα ενεργό μέσω email',
+        // The owner's notice that a policy left their wallet. A placeholder
+        // identity is never printed (lib/wallet/policy-identity): without a
+        // readable insurer or number the policy is named by its branch and the
+        // day it was added (lib/wallet/policy-removed-notice.ts).
+        policyRemovedOwner: {
+            named: 'Το ασφαλιστήριο {label} διαγράφηκε από το πορτοφόλι σας.',
+            branch: 'Το ασφαλιστήριο {branch} που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+            unnamed: 'Το ασφαλιστήριο που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+        },
     },
 
     tasks: {

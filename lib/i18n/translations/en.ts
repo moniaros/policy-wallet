@@ -1388,6 +1388,7 @@ export const en: TranslationKeys = {
             shareFailed: 'Failed to share policy.',
             revokeFailed: 'Failed to revoke access.',
             deleteUnauthorized: 'You are not authorized to delete this policy.',
+            deleteStorageFailed: 'A document could not be deleted, so the policy was not deleted. Please try again shortly.',
             addFailed: 'Failed to add policy.',
             updateFailed: 'Failed to update policy.',
             questionFailed: 'Failed to process your question. Please try again.',
@@ -1743,6 +1744,11 @@ export const en: TranslationKeys = {
         viewAllNotifications: 'View all notifications',
         viewPolicy: 'View policy',
         alwaysActiveEmail: 'Always active via email',
+        policyRemovedOwner: {
+            named: 'Policy {label} was removed from your wallet.',
+            branch: 'The {branch} policy you added on {date} was removed from your wallet.',
+            unnamed: 'The policy you added on {date} was removed from your wallet.',
+        },
     },
 
     tasks: {

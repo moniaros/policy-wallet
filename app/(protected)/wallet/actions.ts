@@ -2,6 +2,7 @@
 
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
 import { displayPersonName, policyLabel } from "@/lib/wallet/policy-identity"
+import { policyRemovedOwnerMessage } from "@/lib/wallet/policy-removed-notice"
 import { db } from "@/lib/db"
 import { emit, emitToMany } from "@/lib/notifications/dispatch"
 import { revalidatePath } from "next/cache"
@@ -1504,9 +1505,24 @@ export async function deletePolicy(policyId: string) {
     // Case 1: Owner or managing agent (active "manage" grant) - Full Delete.
     // The owner controls this capability: revoking the manage grant removes it.
     if (access.canDelete) {
-        // 1. Delete physical files
+        // 1. Storage FIRST, and its answer decides whether the row goes. Every
+        //    document object is personal data; deleteFile returns false on a
+        //    storage error, and deleting the row anyway orphaned the object
+        //    where no export or erasure can reach it. On any failure the row is
+        //    KEPT — it is the only thing that still points at the object — the
+        //    rule lib/services/policy-discard.ts follows (journeys audit A13).
+        let storageFailures = 0
         for (const doc of policy.documents) {
-            await deleteFile(doc.fileUrl)
+            const removed = await deleteFile(doc.fileUrl).catch(() => false)
+            if (!removed) storageFailures += 1
+        }
+        if (storageFailures > 0) {
+            logger('error', 'Refusing to delete a policy whose storage objects could not be removed', {
+                policyId,
+                documents: policy.documents.length,
+                storageFailures,
+            })
+            return { error: "STORAGE_DELETE_FAILED" }
         }
 
         // 2. Clean up related data that might not cascade
@@ -1583,10 +1599,9 @@ export async function deletePolicy(policyId: string) {
                 el: "Ένα ασφαλιστήριο διαγράφηκε",
                 en: "A policy was removed",
             },
-            message: {
-                el: `Το ασφαλιστήριο ${policy.policyNumber} (${policy.insurerName}) διαγράφηκε από το πορτοφόλι σας.`,
-                en: `Policy ${policy.policyNumber} (${policy.insurerName}) was removed from your wallet.`,
-            },
+            // Named through policyLabel — never the raw columns, which hold
+            // placeholders on the failed uploads people delete most.
+            message: policyRemovedOwnerMessage(policy),
             // No relatedObject: the policy no longer exists, and a link to a
             // deleted record is a 404 at the worst possible moment.
             dedupeKey: `policy_removed:${policyId}`,

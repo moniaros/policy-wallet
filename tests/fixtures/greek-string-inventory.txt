@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4321
-# inline entries: 5096 across 246 files
+# bundle entries: 4325
+# inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
 
@@ -1878,6 +1878,9 @@ bundle	notifications.markingAllRead	"Σήμανση..."
 bundle	notifications.noNotificationsYet	"Δεν υπάρχουν ειδοποιήσεις ακόμη"
 bundle	notifications.pageSubtitle	"Τι σας έχουμε στείλει πρόσφατα."
 bundle	notifications.pageTitle	"Ειδοποιήσεις"
+bundle	notifications.policyRemovedOwner.branch	"Το ασφαλιστήριο {branch} που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας."
+bundle	notifications.policyRemovedOwner.named	"Το ασφαλιστήριο {label} διαγράφηκε από το πορτοφόλι σας."
+bundle	notifications.policyRemovedOwner.unnamed	"Το ασφαλιστήριο που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας."
 bundle	notifications.preferences	"Προτιμήσεις"
 bundle	notifications.pwaInstallCta	"Εγκατάσταση εφαρμογής"
 bundle	notifications.pwaInstallIos	"Πατήστε Κοινή χρήση και επιλέξτε «Προσθήκη στην αρχική οθόνη»."
@@ -3568,6 +3571,7 @@ bundle	wallet.errors.addFailed	"Η προσθήκη ασφαλιστηρίου �
 bundle	wallet.errors.aiUnavailable	"Η υπηρεσία AI δεν είναι διαθέσιμη προσωρινά. Δοκιμάστε ξανά αργότερα."
 bundle	wallet.errors.analysisFailed	"Η ανάλυση απέτυχε. Δοκιμάστε ξανά."
 bundle	wallet.errors.copyFailed	"Η αντιγραφή απέτυχε."
+bundle	wallet.errors.deleteStorageFailed	"Δεν ήταν δυνατή η διαγραφή ενός εγγράφου, οπότε το ασφαλιστήριο δεν διαγράφηκε. Δοκιμάστε ξανά σε λίγο."
 bundle	wallet.errors.deleteUnauthorized	"Δεν έχετε δικαίωμα διαγραφής αυτού του ασφαλιστηρίου."
 bundle	wallet.errors.generic	"Κάτι πήγε στραβά. Δοκιμάστε ξανά."
 bundle	wallet.errors.inputRejected	"Η ερώτηση δεν ήταν δυνατό να επεξεργαστεί. Διατυπώστε την διαφορετικά και δοκιμάστε ξανά."
@@ -4542,7 +4546,6 @@ inline	app/(protected)/wallet/actions.ts	`${sharer || 'Ένας πελάτης'}
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policy.policyNumber}: ${trimmedReason || "επισημάνθηκε ως λανθασμένο"}`
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policyRef}: το αίτημα καταγράφηκε, αλλά κανένας σύμβουλος δεν έχει πρόσβαση σε αυτό το ασφαλιστήριο.`
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policyRef}: το αίτημα στάλθηκε στον σύμβουλό σας.`
-inline	app/(protected)/wallet/actions.ts	`Το ασφαλιστήριο ${policy.policyNumber} (${policy.insurerName}) διαγράφηκε από το πορτοφόλι σας.`
 inline	app/(protected)/wellness/share-actions.ts	"Ένας πελάτης σας κοινοποίησε την εικόνα υγείας του."
 inline	app/(protected)/wellness/share-actions.ts	"Κοινοποίηση εικόνας υγείας"
 inline	app/(public)/company/CompanyPageClient.tsx	"Δεν είμαστε ασφαλιστική εταιρεία και δεν πουλάμε ασφάλειες. Σας βοηθάμε να οργανώνετε και να καταλαβαίνετε τα ασφαλιστήριά σας."
@@ -9431,6 +9434,10 @@ inline	lib/wallet/gap-report.ts	"Πιθανή συμμετοχή στα έξοδ
 inline	lib/wallet/gap-report.ts	"Πιθανός περιορισμός κάλυψης"
 inline	lib/wallet/gap-report.ts	"Σημείο προσοχής στην κάλυψη"
 inline	lib/wallet/offline-card.ts	branch.label.el
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.branch, { branch: branch.genitiveEl, date: dates.el })
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.named, { label })
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.unnamed, { date: dates.el })
+inline	lib/wallet/policy-removed-notice.ts	formatDate(policy.createdAt, "el")
 inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατοικίας'
 inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατοικίας'
 inline	lib/wallet/policy-review.ts	'Ασφαλισμένη αξία κατοικίας'
