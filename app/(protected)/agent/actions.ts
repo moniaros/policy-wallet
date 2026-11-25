@@ -1387,6 +1387,35 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     if (!agentConsentVersion) return { success: false as const, error: "AI_CONSENT_REQUIRED" }
     if (formData.get("attested") !== "true") return { success: false as const, error: "AGENT_ATTESTATION_REQUIRED" }
 
+    // ── The scan's spend bounds, before the file is read (platform-costs A3) ──
+    // The scan used to be tied to no plan at all: 45 an hour for every agent
+    // tier, Agent Free included — ~32,000 extractions a month on a free
+    // account. It is now a DAILY cap derived from the plan's published
+    // analysis count (lib/ai-spend/caps.ts), counted on the durable audit rows
+    // below; and the platform spend breaker sheds Agent Free first.
+    const scanActorId = authResult.dbUser.id
+    const { agentScanDailyCap, countActionsSince, DAY_MS, EXTRACTION_ACTIONS, estimateExtractionTokens } = await import("@/lib/ai-spend/caps")
+    let scanPlan: { tier: string; aiAnalysesPerMonth: number | null } | null = null
+    try {
+        const { resolveAgentEntitlements } = await import("@/lib/subscription-entitlements")
+        const resolved = await resolveAgentEntitlements(scanActorId)
+        scanPlan = { tier: resolved.tier, aiAnalysesPerMonth: resolved.limits?.aiAnalysesPerMonth ?? null }
+    } catch (planError) {
+        logger("warn", "[agent/actions] scan plan unresolved — applying the unpublished-count cap", {
+            agentId: scanActorId,
+            error: planError instanceof Error ? planError.message : String(planError),
+        })
+    }
+    const { spendBreakerVerdict } = await import("@/lib/ai-spend/spend-breaker")
+    if (scanPlan && (await spendBreakerVerdict(scanPlan.tier)).shed) {
+        return { success: false as const, error: "AI_UNAVAILABLE" }
+    }
+    const scanDailyCap = agentScanDailyCap(scanPlan?.aiAnalysesPerMonth)
+    const scansToday = await countActionsSince(scanActorId, [EXTRACTION_ACTIONS.agentScan], new Date(Date.now() - DAY_MS))
+    if (scansToday !== null && scansToday >= scanDailyCap) {
+        return { success: false as const, error: "SCAN_DAILY_LIMIT" }
+    }
+
     const file = formData.get("file") as File
     if (!file) return { error: "NO_FILE" }
 
@@ -1448,10 +1477,10 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     // outside the analysis-quota gate that addPolicyForCustomer enforces.
     //
     // The Redis 30/hr limiter is per-instance in production (RATELIMIT_ALLOW_LOCAL
-    // with no Upstash), so the scan had no durable cap — STATUS.md flags it as the
-    // live money exposure. enforceBillableCallPolicy adds a DB-backed backstop
-    // (45/hr, instance-independent) that counts the AGENT_POLICY_SCANNED rows this
-    // function writes, closing that hole.
+    // with no Upstash), so it is only the burst line. enforceBillableCallPolicy's
+    // DB backstop is the plan's DAILY cap over the AGENT_POLICY_SCANNED rows this
+    // function writes — re-asked here, after the gate, because concurrent scans
+    // passed the read above together.
     const { enforceBillableCallPolicy } = await import("@/lib/services/ai/guard")
     const scanGate = await enforceBillableCallPolicy({
         userId: authResult.dbUser.id,
@@ -1459,11 +1488,23 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
         redisBucket: `agent-scan:${authResult.dbUser.id}`,
         redisLimit: 30,
         redisWindowMs: 60 * 60 * 1000,
-        dbLimit: 45,
-        dbWindowMs: 60 * 60 * 1000,
+        dbLimit: scanDailyCap,
+        dbWindowMs: DAY_MS,
     })
     if (!scanGate.allowed) {
         return { error: "SCAN_RATE_LIMITED" }
+    }
+
+    // The agent plan's token budget, reserved before the call — the scan was
+    // metered against it but never gated by it (BUDGET-DRAW-SCAN-UPLOAD). Sized
+    // from the gate's page count; released when the call returns, the real
+    // usage recorded (exactly as independent-verification.ts reserves).
+    const { reserveTokens, releaseTokenReservation } = await import("@/lib/token-tracking")
+    const { EXTRACTION_MAX_OUTPUT_TOKENS } = await import("@/lib/services/ai/output-caps")
+    const scanEstimate = estimateExtractionTokens(gateVerdict.evidence?.pageCount ?? null, EXTRACTION_MAX_OUTPUT_TOKENS)
+    const scanReservation = await reserveTokens(scanActorId, scanEstimate)
+    if (scanReservation && !scanReservation.allowed) {
+        return { success: false as const, error: "TOKEN_LIMIT_BLOCKED" }
     }
 
     // Auditable spend, written BEFORE the billable call so every committed
@@ -1510,6 +1551,17 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     } catch (e) {
         await reportActionFailure("parsePolicyPdfWithGemini", e, { agentId: authResult.dbUser.id })
         return { error: "SCAN_FAILED" }
+    } finally {
+        if (scanReservation?.source === "subscription") {
+            try {
+                await releaseTokenReservation(scanActorId, scanEstimate)
+            } catch (releaseError) {
+                logger("warn", "[agent/actions] scan reservation release failed", {
+                    agentId: scanActorId,
+                    error: releaseError instanceof Error ? releaseError.message : String(releaseError),
+                })
+            }
+        }
     }
 }
 
