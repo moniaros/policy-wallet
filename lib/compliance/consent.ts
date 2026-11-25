@@ -10,7 +10,13 @@ export const LEGAL_POLICY_VERSIONS = {
     cookie: "2026-03",
     terms: LEGAL_CONTENT_VERSION,
     privacy: LEGAL_CONTENT_VERSION,
-    ai_processing: "2026-07",
+    // 2026-11: the consent text now names the provider (mainly Google) and the
+    // transfer outside the EU (mainly the USA). The gate itself only asks
+    // whether a version is recorded, so this bump changes what NEW consents
+    // record — the audit row says which text was agreed — and re-prompts no one.
+    // Whether earlier consents must be re-collected is an owner decision
+    // (docs/STATUS.md); with no real users today it costs nothing either way.
+    ai_processing: "2026-11",
 } as const
 
 export type ConsentType = keyof typeof LEGAL_POLICY_VERSIONS

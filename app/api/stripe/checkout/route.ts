@@ -6,6 +6,8 @@ import { withLegacyBillingDeprecationHeaders } from '@/lib/api-deprecation'
 import { rateLimit } from '@/lib/rate-limit'
 import { getSiteOrigin } from '@/lib/seo/site'
 import { TRIAL_DAYS_BY_PLAN } from '@/lib/billing/trial-plans'
+import { publicCheckoutAvailability } from '@/lib/pricing/stripe-mode'
+import { CHECKOUT_UNAVAILABLE_CODE } from '@/lib/pricing/checkout-unavailable-copy'
 
 const stripe = getStripe()
 
@@ -30,6 +32,20 @@ export async function POST(req: NextRequest) {
         if (!limitCheck.success) {
             return deprecated(limitCheck.error || NextResponse.json({ error: "Too many requests" }, { status: 429 }))
         }
+
+        // The same rule as createCheckoutSession: a deployment that cannot take
+        // money must not open a checkout. This route builds its session itself,
+        // so it never passed that door, and a direct POST on a production
+        // deployment with a sandbox key opened a sandbox checkout that charges
+        // nothing (lib/pricing/stripe-mode.ts; journeys audit 2026-11-25, A2).
+        const availability = publicCheckoutAvailability()
+        if (!availability.available) {
+            return deprecated(NextResponse.json(
+                { error: 'Online purchases are paused', code: CHECKOUT_UNAVAILABLE_CODE },
+                { status: 503 }
+            ))
+        }
+
         const body = await req.json()
         const tier = body.tier as 'plus' | 'pro'
 

@@ -10,7 +10,7 @@
 // never applied.
 
 import * as Sentry from "@sentry/nextjs";
-import { scrubEvent, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
+import { scrubEvent, scrubBreadcrumb, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
 Sentry.init({
   dsn: resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN)
@@ -51,8 +51,12 @@ Sentry.init({
   // Enable logs to be sent to Sentry
   enableLogs: true,
 
-  // 10% of sessions replayed, 100% when an error occurs.
-  replaysSessionSampleRate: 0.1,
+  // Every session that hits an error is replayed; ordinary sessions are not,
+  // unless NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE says so. The fixed 10%
+  // replayed anonymous marketing visitors too, through the /monitoring tunnel
+  // (a function invocation each), for research nobody was reading
+  // (platform-costs-2026-11-25 B8). Error replays are the ones that diagnose.
+  replaysSessionSampleRate: Number(process.env.NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE ?? 0),
   replaysOnErrorSampleRate: 1.0,
 
   // GDPR: no PII to Sentry by default.
@@ -84,6 +88,11 @@ Sentry.init({
 
   // Same PII net as the server and edge runtimes.
   beforeSend: scrubEvent,
+  // Transactions quote the same request URL (a pageload of a verify link
+  // carries its token), and breadcrumbs quote every URL navigated or fetched.
+  // Query values for token/email/code are filtered on all three paths.
+  beforeSendTransaction: scrubEvent,
+  beforeBreadcrumb: scrubBreadcrumb,
 });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

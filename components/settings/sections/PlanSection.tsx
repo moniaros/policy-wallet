@@ -20,6 +20,8 @@ import { trackJourneyEvent } from "@/lib/journey/funnel"
 import type { PlanData } from "@/app/(protected)/account/data"
 import type { EntitlementLimits } from "@/types/subscription-entitlements"
 import { resolveLocale } from "@/lib/i18n/format"
+import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
+import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 
 /**
  * Plan, usage and billing.
@@ -49,6 +51,13 @@ export function PlanSection({ data }: { data: PlanData }) {
 
     const [cancelOpen, setCancelOpen] = useState(false)
     const [busy, setBusy] = useState<null | "portal" | "annual" | "upgrade">(null)
+    // Can this deployment take money? The server's answer through the plan
+    // facts, or the door's refusal if it came back anyway. Either way the buy
+    // buttons give way to the pricing card's sentence (journeys audit A2).
+    const { checkout } = usePlanFacts()
+    const [checkoutRefused, setCheckoutRefused] = useState(false)
+    const canBuy = checkout.available && !checkoutRefused
+    const unavailableSentence = checkoutUnavailableSentence(checkout.reason, language)
 
     const locale = resolveLocale(language)
     const formatDate = (iso: string) =>
@@ -97,6 +106,10 @@ export function PlanSection({ data }: { data: PlanData }) {
             return
         }
         setBusy(null)
+        if (isCheckoutUnavailable(result)) {
+            setCheckoutRefused(true)
+            return
+        }
         toast.error(("error" in result && result.error) || t.errors.somethingWentWrong)
     }
 
@@ -114,6 +127,10 @@ export function PlanSection({ data }: { data: PlanData }) {
             return
         }
         setBusy(null)
+        if (isCheckoutUnavailable(result)) {
+            setCheckoutRefused(true)
+            return
+        }
         toast.error(("error" in result && result.error) || t.errors.somethingWentWrong)
     }
 
@@ -213,22 +230,31 @@ export function PlanSection({ data }: { data: PlanData }) {
                         <p className="mt-1 text-caption text-muted-foreground">
                             {formatPrice(data.upgradeTarget.monthlyEur)} {copy.perMonth} · {copy.upgradeHint}
                         </p>
-                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                            <button
-                                type="button"
-                                onClick={handleUpgrade}
-                                disabled={busy !== null || storeManaged}
-                                className="pw-primary-button pw-btn-sm disabled:opacity-60"
+                        {canBuy ? (
+                            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                                <button
+                                    type="button"
+                                    onClick={handleUpgrade}
+                                    disabled={busy !== null || storeManaged}
+                                    className="pw-primary-button pw-btn-sm disabled:opacity-60"
+                                >
+                                    {busy === "upgrade" && (
+                                        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                                    )}
+                                    {copy.upgradeTo} {data.upgradeTarget.displayName}
+                                </button>
+                                <Link href="/upgrade" className="pw-soft-button">
+                                    {copy.upgradeCta}
+                                </Link>
+                            </div>
+                        ) : (
+                            <p
+                                data-checkout-unavailable={checkout.reason ?? "refused"}
+                                className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-caption leading-snug text-muted-foreground"
                             >
-                                {busy === "upgrade" && (
-                                    <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-                                )}
-                                {copy.upgradeTo} {data.upgradeTarget.displayName}
-                            </button>
-                            <Link href="/upgrade" className="pw-soft-button">
-                                {copy.upgradeCta}
-                            </Link>
-                        </div>
+                                {unavailableSentence}
+                            </p>
+                        )}
                     </div>
                 )}
             </SettingsSection>
@@ -305,8 +331,8 @@ export function PlanSection({ data }: { data: PlanData }) {
                             <SettingRow
                                 label={copy.switchToAnnual}
                                 value={`${formatPrice(data.plan.annualEur)} ${copy.perYear}`}
-                                hint={copy.switchToAnnualDesc}
-                                action={
+                                hint={canBuy ? copy.switchToAnnualDesc : unavailableSentence}
+                                action={canBuy ? (
                                     <button
                                         type="button"
                                         onClick={handleAnnual}
@@ -318,7 +344,7 @@ export function PlanSection({ data }: { data: PlanData }) {
                                         )}
                                         {copy.switchToAnnual}
                                     </button>
-                                }
+                                ) : undefined}
                             />
                         )}
 

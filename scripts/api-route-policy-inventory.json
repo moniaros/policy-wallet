@@ -2209,7 +2209,8 @@
           "required": false,
           "profile": "optional"
         }
-      }
+      },
+      "note": "Reaches no model. The ai_insights parameter (an ungated AI risk-profile call with no UI consumer) was removed: docs/audits/platform-costs-2026-11-25.md A5."
     },
     {
       "route": "v1/risk-profile/route.ts",

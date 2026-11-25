@@ -11,9 +11,16 @@ import { formatEur } from '@/lib/pricing/pricing-view-model'
 import { DEFAULT_ENTITLEMENT_LIMITS } from '@/lib/pricing/plan-defaults'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { trackJourneyEvent } from '@/lib/journey/funnel'
+import { checkoutUnavailableSentence } from '@/lib/pricing/checkout-unavailable-copy'
 
 interface PricingComparisonProps {
     currentPlanId?: string
+    /**
+     * The door refused with CHECKOUT_UNAVAILABLE although the plan facts said
+     * it could take money (no provider, or the deployment changed under an
+     * open tab). Treated exactly like `checkout.available === false`.
+     */
+    checkoutRefused?: boolean
     /** The selected billing period is authoritative — checkout must honour it. */
     onSelectPlan: (planId: string, billingPeriod: 'monthly' | 'annual') => void
     loadingPlanId?: string | null
@@ -36,14 +43,14 @@ interface PlanTier {
     features: Array<{ name: string; included: boolean }>
 }
 
-export function PricingComparison({ currentPlanId, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
+export function PricingComparison({ currentPlanId, checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
     const { language } = useLanguage()
     const copy = subscriptionCopy
     const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly')
 
     // Live admin-managed prices/caps (PlanFactsProvider); the subscription-copy
     // literals below act only as the render fallback inside usePlanFacts.
-    const { tierPricing, freePolicyLimit, plusPolicyLimit } = usePlanFacts()
+    const { tierPricing, freePolicyLimit, plusPolicyLimit, checkout } = usePlanFacts()
     const starterFacts = tierPricing('plus')
     const plusFacts = tierPricing('pro')
     const proTrialDays = plusFacts.trialDays
@@ -270,6 +277,17 @@ export function PricingComparison({ currentPlanId, onSelectPlan, loadingPlanId }
                                 return trial ? <p className="mb-3 text-center text-xs text-muted-foreground">{trial[language]}</p> : null
                             })()}
 
+                            {/* A paid plan this deployment cannot sell keeps its price
+                                and loses its button, exactly like the public pricing card
+                                (lib/pricing/stripe-mode.ts; journeys audit A2). */}
+                            {!isNeutral && (!checkout.available || checkoutRefused) ? (
+                                <p
+                                    data-checkout-unavailable={checkout.reason ?? 'refused'}
+                                    className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
+                                >
+                                    {checkoutUnavailableSentence(checkout.reason, language)}
+                                </p>
+                            ) : (
                             <button
                                 onClick={() => selectPlan(tier.id)}
                                 disabled={isNeutral || !!loadingPlanId}
@@ -292,6 +310,7 @@ export function PricingComparison({ currentPlanId, onSelectPlan, loadingPlanId }
                                                 ? copy.trial.cta[language].replace('{days}', String(proTrialDays))
                                                 : copy.cta.upgrade[language])}
                             </button>
+                            )}
                         </motion.div>
                     )
                 })}

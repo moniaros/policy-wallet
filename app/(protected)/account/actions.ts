@@ -12,6 +12,8 @@ import { getSiteOrigin } from "@/lib/seo/site"
 import { NOTIFICATION_PREFERENCE_GROUPS } from "@/lib/notifications/preference-registry"
 import { preferenceRowsForStream } from "@/lib/notifications/preference-channels"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { CHECKOUT_UNAVAILABLE_CODE, checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 
 /**
  * Start a paid upgrade. ALWAYS goes through Stripe Checkout — the old
@@ -32,6 +34,19 @@ export async function upgradeSubscription(
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: acctErr("el", "Μη εξουσιοδοτημένη πρόσβαση", "Unauthorized") }
     const language: "el" | "en" = resolveUserLanguage(authResult.dbUser.preferredLanguage)
+
+    // This deployment cannot take money (lib/pricing/stripe-mode.ts): say so in
+    // the pricing card's own words, with a code the page can branch on. Asked
+    // FIRST — before the plan lookup — because no plan changes the answer, and
+    // the generic «Αποτυχία έναρξης της πληρωμής» it used to fall through to
+    // invited a retry that cannot succeed (journeys audit 2026-11-25, A2).
+    const checkout = publicCheckoutAvailability()
+    if (!checkout.available) {
+        return {
+            code: CHECKOUT_UNAVAILABLE_CODE,
+            error: checkoutUnavailableSentence(checkout.reason, language),
+        }
+    }
 
     const plan = await db.plan.findUnique({ where: { id: planId } })
     if (!plan) return { error: acctErr(language, "Το πρόγραμμα δεν βρέθηκε", "Plan not found") }
@@ -63,6 +78,13 @@ export async function upgradeSubscription(
         })
         return { url: checkout.url }
     } catch (error) {
+        // The door's own refusal (a race with the check above): same sentence.
+        if (error instanceof Error && error.message === CHECKOUT_UNAVAILABLE_CODE) {
+            return {
+                code: CHECKOUT_UNAVAILABLE_CODE,
+                error: checkoutUnavailableSentence(publicCheckoutAvailability().reason, language),
+            }
+        }
         logger('error', 'Stripe checkout creation failed', { error })
         return { error: acctErr(language, "Αποτυχία έναρξης της πληρωμής", "Failed to initialize payment") }
     }

@@ -26,8 +26,8 @@ GEMINI_API_KEY=AIzaSy...
 # Brevo (Email Marketing / CRM)
 BREVO_API_KEY=xkeysib-...
 SENDER_EMAIL=noreply@policywallet.gr
-BREVO_LIST_ID_USERS=2   # ID of the list for policyholders
-BREVO_LIST_ID_AGENTS=3  # ID of the list for agents
+# BREVO_LIST_ID_USERS / BREVO_LIST_ID_AGENTS are no longer read: sign-in no longer
+# adds accounts to a Brevo list without a recorded consent (journeys audit A16).
 
 # Payments (Stripe)
 STRIPE_SECRET_KEY=sk_test_...

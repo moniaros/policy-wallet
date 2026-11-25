@@ -1,0 +1,16 @@
+// Probe for tests/unit/deletion-pending-suppresses-marketing.test.ts — a send path
+// that calls the transport entry point for a marketing event and never asks
+// whether the person has an open account-deletion request. The guard must flag it.
+import { deliver } from "@/lib/notifications/channels"
+
+export async function sendWinBack(userId: string, email: string) {
+    return deliver("email", {
+        userId,
+        email,
+        title: "Σας περιμένουμε",
+        message: "Επιστρέψτε στο πορτοφόλι σας.",
+        language: "el",
+        relatedObjectType: null,
+        relatedObjectId: null,
+    })
+}

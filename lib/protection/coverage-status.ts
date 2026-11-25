@@ -48,6 +48,8 @@ export type NotCheckedReason =
     | "unauthored"
     | "no_coverage_checks"
     | "never_analysed"
+    /** No completed deep run, and the owner's plan cannot run one (A4, 2026-11-25) — never "not yet". */
+    | "not_in_plan"
     | "unread"
     | "stale_failed"
     | "stale_blocked"
@@ -96,6 +98,13 @@ export interface CoverageStatusInput {
     expectedLines: readonly string[] | null
     /** `policyholderProfile.coverHeldElsewhere` — lines the person declared they hold outside the wallet. */
     coverHeldElsewhere: readonly string[]
+    /**
+     * Whether the owner's plan can run the deep check (`deepAnalysisAvailableFor`).
+     * `false` turns «not read yet» into «not in this plan» for a policy with no
+     * completed run; absent means available — a caller that does not say is
+     * never told its policies sit outside a plan.
+     */
+    deepAnalysisAvailable?: boolean
     now?: Date
 }
 
@@ -215,6 +224,8 @@ interface PolicyFacts {
     underReviewCoverageRows: number
     recordingRows: number
     lastCheckedAt: Date | null
+    /** A deep run on this policy has completed at least once. */
+    hasCompletedRun: boolean
 }
 
 function policyFacts(policy: CoverageStatusPolicy, input: CoverageStatusInput, now: Date): PolicyFacts {
@@ -275,6 +286,7 @@ function policyFacts(policy: CoverageStatusPolicy, input: CoverageStatusInput, n
         underReviewCoverageRows: coverageRows.length - classifiedCoverageRows,
         recordingRows,
         lastCheckedAt: laterOf(provenance.findingsAt, toDate(lastCompleted?.finishedAt ?? lastCompleted?.createdAt ?? null)),
+        hasCompletedRun: lastCompleted !== null,
     }
 }
 
@@ -284,6 +296,17 @@ const NOT_CHECKED_BY_PROVENANCE: Partial<Record<FindingsProvenanceState, NotChec
     stale_failed: "stale_failed",
     stale_blocked: "stale_blocked",
     in_progress: "in_progress",
+}
+
+/**
+ * «Not read yet» / «the check failed» are untrue on a plan that cannot run the
+ * check: nothing is coming, and nothing failed — a refused attempt is the plan's
+ * refusal. Only a policy with NO completed run is reworded; one an advisor's run
+ * already read keeps its own provenance.
+ */
+function planAware(reason: NotCheckedReason, f: PolicyFacts, input: CoverageStatusInput): NotCheckedReason {
+    if (input.deepAnalysisAvailable !== false || f.hasCompletedRun) return reason
+    return reason === "never_analysed" || reason === "none_after_failure" ? "not_in_plan" : reason
 }
 
 // ── The derivation ────────────────────────────────────────────────────────────
@@ -372,8 +395,8 @@ export function deriveCoverageStatus(input: CoverageStatusInput): CoverageStatus
         if (inForce.every((f) => f.coverageChecks === 0)) return decided("not_checked", null, "no_coverage_checks")
         for (const f of inForce) {
             const reason = NOT_CHECKED_BY_PROVENANCE[f.provenance]
-            if (reason) return decided("not_checked", null, reason)
-            if (f.composition.kind === "no_run") return decided("not_checked", null, "never_analysed")
+            if (reason) return decided("not_checked", null, planAware(reason, f, input))
+            if (f.composition.kind === "no_run") return decided("not_checked", null, planAware("never_analysed", f, input))
             if (f.composition.kind === "pre_plan") return decided("not_checked", null, "pre_plan")
             if (f.composition.kind === "unauthored") return decided("not_checked", null, "unauthored")
         }

@@ -265,4 +265,16 @@ describe("skipProtectionProfile", () => {
         expect(res).toEqual({ redirectTo: "/dashboard" })
         expect(state.row?.skippedAt).toBeInstanceOf(Date)
     })
+
+    it("«Ανεβάστε το ασφαλιστήριο» records the same skip and goes to the uploader", async () => {
+        const res = await skipProtectionProfile("upload")
+        expect(res).toEqual({ redirectTo: "/wallet/add" })
+        expect(state.row?.skippedAt).toBeInstanceOf(Date)
+    })
+
+    it("a public endpoint: any other destination a caller sends is not a path, it is the dashboard", async () => {
+        for (const then of ["/admin", "https://evil.example", "//evil.example", { path: "/admin" }, null]) {
+            expect(await skipProtectionProfile(then)).toEqual({ redirectTo: "/dashboard" })
+        }
+    })
 })

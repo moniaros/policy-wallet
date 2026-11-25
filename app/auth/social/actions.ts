@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { rateLimit } from "@/lib/rate-limit"
 import { getProvider, type SignupRole } from "@/lib/auth/social-providers"
 import { setOAuthIntent } from "@/lib/auth/oauth-intent"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
 
 /**
@@ -45,7 +46,7 @@ export async function startSocialAuth(input: {
     if (!provider || provider.status !== "live" || !provider.roles.includes(role)) {
         return { error: t("Αυτή η μέθοδος σύνδεσης δεν είναι διαθέσιμη.", "This sign-in method is not available.") }
     }
-    const next = typeof input.next === "string" && input.next.startsWith("/") && !input.next.startsWith("//") ? input.next : "/"
+    const next = safeInternalPath(input.next, "/")
 
     await setOAuthIntent({
         role,

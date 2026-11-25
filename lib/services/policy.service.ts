@@ -507,6 +507,10 @@ export class PolicyService extends BaseService {
                     // 'analyzing' forever, with no notification and no way back.
                     const basic = await orchestrator.extractBasicSummary(policyId, userId)
                     if (basic.status === 'completed') return
+                    // Another extraction of this policy is already running (a
+                    // double tap, a retry while the upload's own run is live).
+                    // That run finishes the policy; this one bought nothing.
+                    if (basic.status === 'in_progress') return
 
                     // The document was read and is not a policy. The
                     // orchestrator already stamped the row `action_needed`

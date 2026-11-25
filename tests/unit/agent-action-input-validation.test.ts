@@ -144,8 +144,13 @@ beforeEach(() => {
         policy: { create: vi.fn(async () => ({ id: "pol-1", policyNumber: "P-1" })) },
         accessGrant: { findFirst: vi.fn(async () => null), create: vi.fn(async () => ({})) },
         policyDocument: { create: vi.fn(async () => ({})) },
-        user: { findUnique: vi.fn(async () => null), create: vi.fn(async () => ({ id: "cust-1" })) },
-        customerRelationship: { findUnique: vi.fn(async () => null), create: vi.fn(async () => ({ id: "rel-1", policyholderUserId: "cust-1" })) },
+        user: { findUnique: vi.fn(async () => ({ id: "cust-1", termsVersionAccepted: null })), create: vi.fn(async () => ({ id: "cust-1" })) },
+        customerRelationship: {
+            findUnique: vi.fn(async () => null),
+            create: vi.fn(async () => ({ id: "rel-1", policyholderUserId: "cust-1" })),
+            // isPlaceholderCreator: this advisor's relationship is the row's first.
+            findFirst: vi.fn(async () => ({ agentUserId: "agent-1", status: "pending_activation" })),
+        },
         activityLog: { create: vi.fn(async () => ({})) },
     }))
 })

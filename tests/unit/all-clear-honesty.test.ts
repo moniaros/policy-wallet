@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
+import { createElement } from "react"
+import { render } from "@testing-library/react"
 import { monitorRisk, type MonitoringInputs } from "@/lib/services/risk-dna/monitoring"
 import { el } from "@/lib/i18n/translations/el"
+import { en } from "@/lib/i18n/translations/en"
+import { AttentionList } from "@/components/dashboard/home/AttentionList"
 
 import { getBaseEmailTemplate } from "@/lib/email/templates/base-template"
 import {
@@ -181,6 +185,11 @@ const ALL_CLEAR_CLAIMS: RegExp[] = [
     /πλήρης\s+κάλυψη/iu,
     /fully\s+covered/iu,
     /you(?:'|’)re\s+all\s+set/iu,
+    // The home's attention card (A6, 2026-11-25): «Τίποτα δεν χρειάζεται την
+    // προσοχή σας αυτή τη στιγμή» rendered under a shield over an empty wallet
+    // and over policies nothing had assessed. No pattern above matched it.
+    /τίποτα\s+δεν\s+χρειάζεται/iu,
+    /nothing\s+needs\s+your\s+attention/iu,
 ]
 
 function findAllClearClaims(text: string): string[] {
@@ -529,5 +538,146 @@ describe("no upload surface says the analysis is running unless the action said 
         expect(red[0]).toMatch(/^analysisStarted @ line/)
         expect(red[1]).toMatch(/^inline/)
         expect(unguardedBackgroundClaims(probe("upload-surface-background-guarded.tsx.txt"), keys)).toEqual([])
+    })
+})
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * THE IN-APP ARM — «Χρειάζεται την προσοχή σας» (journeys audit 2026-11-25, A6).
+ *
+ * Same invariant, fifth surface. The home's attention card rendered a shield
+ * and «Τίποτα δεν χρειάζεται την προσοχή σας αυτή τη στιγμή» whenever it had no
+ * items — over an EMPTY wallet, and over policies nothing had ever assessed,
+ * directly beneath its own tally saying «Δεν έχουμε ελέγξει ακόμη κανένα
+ * ασφαλιστήριο». A check that never ran reported the good outcome.
+ *
+ *   - The component is rendered, with the real bundles, in the states that
+ *     matter: empty wallet (no card), nothing assessed or unknown (no
+ *     all-clear), something assessed (an all-clear that NAMES its denominator).
+ *   - The universe of call sites is enumerated from the filesystem — every
+ *     .tsx under app/ and components/ that renders <AttentionList — and each
+ *     must pass `assessedCount` and `policyCount`, without which the component
+ *     cannot know whether its empty state was earned.
+ *   - Both scanners are proven against committed probes.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+function attentionLabels(bundle: typeof el | typeof en) {
+    const home = bundle.dashboard.home
+    return {
+        kicker: home.attentionKicker,
+        viewAll: home.viewAllActions,
+        emptyTitle: home.attentionEmptyTitle,
+        emptyTitleOne: home.attentionEmptyTitleOne,
+        emptyBody: home.attentionEmptyBody,
+        priorityNote: home.recPriorityNote,
+    }
+}
+
+function renderAttention(bundle: typeof el | typeof en, props: { assessedCount?: number; policyCount?: number }) {
+    return render(
+        createElement(AttentionList, {
+            items: [],
+            totalCount: 0,
+            language: bundle === en ? "en" : "el",
+            labels: attentionLabels(bundle),
+            ...props,
+        })
+    )
+}
+
+describe("the attention card earns its empty state", () => {
+    for (const [name, bundle] of [["el", el], ["en", en]] as const) {
+        it(`${name}: an empty wallet renders no card at all`, () => {
+            const { container } = renderAttention(bundle, { policyCount: 0, assessedCount: 0 })
+            expect(container.textContent).toBe("")
+        })
+
+        it(`${name}: policies nothing assessed — no all-clear, no shield`, () => {
+            const { container } = renderAttention(bundle, { policyCount: 3, assessedCount: 0 })
+            const text = container.textContent ?? ""
+            expect(findAllClearClaims(text)).toEqual([])
+            expect(container.querySelector("[data-attention-empty]")).toBeNull()
+            expect(text).not.toContain(bundle.dashboard.home.attentionEmptyBody)
+        })
+
+        it(`${name}: an unknown assessment is treated as none`, () => {
+            const { container } = renderAttention(bundle, { policyCount: 3 })
+            expect(findAllClearClaims(container.textContent ?? "")).toEqual([])
+            expect(container.querySelector("[data-attention-empty]")).toBeNull()
+        })
+
+        it(`${name}: an assessed portfolio's all-clear names its denominator`, () => {
+            const many = renderAttention(bundle, { policyCount: 4, assessedCount: 2 }).container
+            expect(many.querySelector("[data-attention-empty]")?.textContent).toContain("2")
+            expect(many.textContent).not.toContain("{assessed}")
+            const one = renderAttention(bundle, { policyCount: 4, assessedCount: 1 }).container
+            expect(one.querySelector("[data-attention-empty]")?.textContent).toContain(bundle.dashboard.home.attentionEmptyTitleOne)
+        })
+    }
+
+    it("the all-clear copy carries its denominator in both bundles", () => {
+        expect(el.dashboard.home.attentionEmptyTitle).toContain("{assessed}")
+        expect(en.dashboard.home.attentionEmptyTitle).toContain("{assessed}")
+    })
+})
+
+/** The props text of one JSX opening tag, from just after its name to its closing `>` / `/>` at brace depth 0. */
+function jsxPropsAt(source: string, from: number): string {
+    let depth = 0
+    for (let i = from; i < source.length; i++) {
+        const ch = source[i]
+        if (ch === "{") depth++
+        else if (ch === "}") depth--
+        else if (depth === 0 && ch === ">") return source.slice(from, i)
+    }
+    return source.slice(from)
+}
+
+/** Every `<AttentionList` that does not pass both `assessedCount` and `policyCount`. */
+export function attentionListCallsWithoutDenominator(source: string): string[] {
+    const code = stripSourceComments(source)
+    const offenders: string[] = []
+    for (const m of code.matchAll(/<AttentionList\b/g)) {
+        const props = jsxPropsAt(code, m.index! + m[0].length)
+        const missing = ["assessedCount", "policyCount"].filter((prop) => !new RegExp(`\\b${prop}=`).test(props))
+        if (missing.length) offenders.push(`line ${code.slice(0, m.index!).split("\n").length}: missing ${missing.join(", ")}`)
+    }
+    return offenders
+}
+
+describe("every <AttentionList> call site passes what its empty state needs — enumerated from disk", () => {
+    const sites = ["components", "app"]
+        .flatMap((root) => clientComponents(path.join(ROOT, root)))
+        .filter((file) => /<AttentionList\b/.test(stripSourceComments(readFileSync(file, "utf-8"))))
+        .map((file) => path.relative(ROOT, file))
+
+    it("enumerates a real universe", () => {
+        expect(sites).toContain("app/(protected)/dashboard/PolicyholderHome.tsx")
+        expect(sites.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it("each passes assessedCount and policyCount", () => {
+        const offenders = sites.flatMap((file) =>
+            attentionListCallsWithoutDenominator(readFileSync(path.join(ROOT, file), "utf-8")).map((o) => `${file}: ${o}`)
+        )
+        expect(
+            offenders,
+            "An <AttentionList> without assessedCount/policyCount cannot tell an earned empty state from one over " +
+                "nothing (A6) — pass derivePortfolioCounts().assessed and the policy count:\n" + offenders.join("\n")
+        ).toEqual([])
+    })
+
+    it("the call-site scanner is proven against committed probes", () => {
+        const probe = (name: string) => readFileSync(path.join(ROOT, "tests/fixtures/guard-probes", name), "utf-8")
+        const red = attentionListCallsWithoutDenominator(probe("attention-list-unscoped.tsx.txt"))
+        expect(red).toHaveLength(2)
+        expect(red[0]).toMatch(/missing assessedCount, policyCount$/)
+        expect(red[1]).toMatch(/missing policyCount$/)
+        expect(attentionListCallsWithoutDenominator(probe("attention-list-scoped.tsx.txt"))).toEqual([])
+    })
+
+    it("the text matcher is proven against the removed title, and passes the scoped one", () => {
+        const [red, green] = readFileSync(path.join(ROOT, "tests/fixtures/guard-probes", "allclear-attention-unscoped.txt"), "utf-8").split("\n---\n")
+        expect(findAllClearClaims(red).length).toBeGreaterThan(0)
+        expect(findAllClearClaims(green)).toEqual([])
     })
 })

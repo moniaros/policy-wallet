@@ -8,7 +8,11 @@ export default defineConfig({
         environment: 'jsdom',
         globals: true,
         setupFiles: ['./tests/setup.ts'],
-        exclude: ['tests/e2e/**', 'node_modules/**'],
+        // `.claude/**`: Claude Code puts git worktrees under .claude/worktrees/.
+        // Each is a full copy of the repo, so without this a run from the main
+        // checkout also ran every worktree's tests — and `-u` rewrote their
+        // snapshot fixtures from the MAIN checkout's files (2026-11-25).
+        exclude: ['tests/e2e/**', 'node_modules/**', '.claude/**'],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'json', 'html'],

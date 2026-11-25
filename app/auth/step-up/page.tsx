@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
+
 import { StepUpClient } from "./StepUpClient"
 
 export const metadata: Metadata = { title: "Passkey · PolicyWallet" }
@@ -12,7 +14,8 @@ export const metadata: Metadata = { title: "Passkey · PolicyWallet" }
  */
 export default async function StepUpPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {
     const { callbackUrl } = await searchParams
-    // Only a same-origin path may be the return target — never an absolute URL.
-    const target = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard"
+    // Only a same-origin path may be the return target (security review M4:
+    // a prefix check let `/\evil.example` through to an off-site navigation).
+    const target = safeInternalPath(callbackUrl, "/dashboard")
     return <StepUpClient callbackUrl={target} />
 }

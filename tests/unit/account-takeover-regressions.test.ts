@@ -1,0 +1,509 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+/**
+ * Account takeover — the security review of 2026-11-25, as regressions
+ * (docs/audits/access-changes-security-review-2026-11-25.md).
+ *
+ * Each case is one of the review's reproductions, run against the REAL code of
+ * app/auth/actions.ts, app/auth/verify-email/actions.ts, app/auth/callback/route.ts,
+ * app/api/v1/invites/route.ts, lib/auth/account-claim.ts, lib/auth-helpers.ts,
+ * lib/services/customer.service.ts and the advisor actions. Only I/O is faked: an
+ * in-memory Prisma, Supabase Auth WITH AUTOCONFIRM (as production runs it),
+ * email, rate limits. The review ran these as attacks that succeeded; here each
+ * asserts the attack is refused AND that the legitimate path beside it still
+ * works, so a green run cannot mean "everything is refused".
+ *
+ * The harness is the reviewer's, kept close to verbatim so the two can be compared.
+ */
+
+const S = vi.hoisted(() => ({
+    users: [] as any[],
+    invites: [] as any[],
+    verificationTokens: [] as any[],
+    consent: [] as any[],
+    grants: [] as any[],
+    rels: [] as any[],
+    policies: [] as any[],
+    authUsers: [] as any[],
+    mail: [] as any[],
+    session: null as any,
+    sbUser: null as any,
+    /** amr of the current token (getClaims / the code exchange). */
+    amr: [] as unknown[],
+    intent: null as any,
+    calls: { signUp: [] as any[], signIn: [] as any[], createUser: [] as any[], updateUserById: [] as any[], deleteUser: [] as any[], signOut: 0 },
+    failNextUserUpdate: false,
+    seq: 0,
+}))
+
+vi.mock("@/lib/db", () => {
+    const OPS = ["equals", "in", "notIn", "not", "gt", "gte", "lt", "mode"]
+    const isPlain = (v: any) => v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v)
+    const flatten = (where: any) => {
+        const out: any = {}
+        for (const [k, v] of Object.entries(where ?? {})) {
+            if (k.includes("_") && isPlain(v) && !Object.keys(v as any).some((x) => OPS.includes(x))) Object.assign(out, v)
+            else out[k] = v
+        }
+        return out
+    }
+    const match = (row: any, where: any): boolean =>
+        Object.entries(flatten(where)).every(([k, v]: [string, any]): boolean => {
+            if (k === "OR") return (v as any[]).some((w): boolean => match(row, w))
+            if (isPlain(v)) {
+                if ("equals" in v) return v.mode === "insensitive" ? String(row[k]).toLowerCase() === String(v.equals).toLowerCase() : row[k] === v.equals
+                if ("in" in v) return v.in.includes(row[k])
+                if ("notIn" in v) return !v.notIn.includes(row[k])
+                if ("not" in v) return row[k] !== v.not
+                if ("gt" in v) return row[k] > v.gt
+                return true
+            }
+            return row[k] === v
+        })
+    const pick = (row: any, select: any) => {
+        if (!row) return null
+        if (!select) return { ...row }
+        const o: any = {}
+        for (const k of Object.keys(select)) o[k] = row[k] ?? null
+        return o
+    }
+    const table = (rows: () => any[], prefix: string) => ({
+        findUnique: async ({ where, select }: any) => pick(rows().find((r) => match(r, where)), select),
+        findFirst: async ({ where, select }: any = {}) => pick(rows().find((r) => match(r, where)), select),
+        findMany: async ({ where, select }: any = {}) => rows().filter((r) => match(r, where)).map((r) => pick(r, select)),
+        count: async ({ where }: any = {}) => rows().filter((r) => match(r, where)).length,
+        create: async ({ data, select }: any) => {
+            const row = { id: `${prefix}-${++S.seq}`, createdAt: new Date(), ...data }
+            rows().push(row)
+            return pick(row, select)
+        },
+        createMany: async ({ data }: any) => {
+            for (const d of data) rows().push({ id: `${prefix}-${++S.seq}`, ...d })
+            return { count: data.length }
+        },
+        update: async ({ where, data, select }: any) => {
+            if (prefix === "user" && S.failNextUserUpdate) {
+                S.failNextUserUpdate = false
+                throw new Error("simulated transient database failure")
+            }
+            const row = rows().find((r) => match(r, where))
+            if (!row) throw new Error(`${prefix} not found`)
+            Object.assign(row, data)
+            return pick(row, select)
+        },
+        updateMany: async ({ where, data }: any) => {
+            const hit = rows().filter((r) => match(r, where))
+            hit.forEach((r) => Object.assign(r, data))
+            return { count: hit.length }
+        },
+        upsert: async ({ where, create, update }: any) => {
+            const row = rows().find((r) => match(r, where))
+            if (row) return Object.assign(row, update)
+            const n = { id: `${prefix}-${++S.seq}`, ...create }
+            rows().push(n)
+            return n
+        },
+        delete: async ({ where }: any) => {
+            const i = rows().findIndex((r) => match(r, where))
+            if (i < 0) throw new Error(`${prefix} not found`)
+            return rows().splice(i, 1)[0]
+        },
+        deleteMany: async ({ where }: any = {}) => {
+            const keep = rows().filter((r) => !match(r, where))
+            const n = rows().length - keep.length
+            rows().splice(0, rows().length, ...keep)
+            return { count: n }
+        },
+    })
+    const sink: any[] = []
+    const db: any = {
+        user: table(() => S.users, "user"),
+        invite: table(() => S.invites, "invite"),
+        verificationToken: table(() => S.verificationTokens, "vt"),
+        consentAudit: table(() => S.consent, "consent"),
+        accessGrant: table(() => S.grants, "grant"),
+        customerRelationship: table(() => S.rels, "rel"),
+        policy: table(() => S.policies, "policy"),
+        activityLog: table(() => sink, "log"),
+        securityEvent: table(() => sink, "sec"),
+        referral: table(() => sink, "ref"),
+        agentProfile: table(() => sink, "ap"),
+        policyholderProfile: table(() => sink, "pp"),
+        $queryRaw: async () => [], // users.password IS NULL — true of every real account too
+    }
+    db.$transaction = async (fn: any) => fn(db)
+    return { db }
+})
+
+vi.mock("@/lib/supabase/server", () => ({
+    createClient: async () => ({
+        auth: {
+            // Production runs with Supabase "Confirm email" OFF: signUp IS a confirmed identity.
+            signUp: async ({ email, password }: any) => {
+                S.calls.signUp.push({ email, password })
+                if (S.authUsers.some((u) => u.email === email)) {
+                    return { data: { user: null }, error: { code: "user_already_exists", message: "User already registered", status: 422 } }
+                }
+                const u = { id: `sb-${++S.seq}`, email, password, email_confirmed_at: new Date().toISOString(), user_metadata: {} }
+                S.authUsers.push(u)
+                return { data: { user: u, session: {} }, error: null }
+            },
+            signInWithPassword: async ({ email, password }: any) => {
+                S.calls.signIn.push({ email, password })
+                const u = S.authUsers.find((x) => x.email === email && x.password === password)
+                if (!u) return { data: {}, error: { code: "invalid_credentials", message: "Invalid login credentials" } }
+                S.sbUser = u
+                return { data: { user: u }, error: null }
+            },
+            getUser: async () => ({ data: { user: S.sbUser }, error: null }),
+            getClaims: async () => ({ data: { claims: { amr: S.amr } }, error: null }),
+            exchangeCodeForSession: async () => ({
+                data: { user: S.sbUser, session: { access_token: `h.${Buffer.from(JSON.stringify({ amr: S.amr })).toString("base64url")}.s` } },
+                error: null,
+            }),
+            signOut: async () => {
+                S.calls.signOut++
+                S.sbUser = null
+                return { error: null }
+            },
+            updateUser: async () => ({ data: {}, error: null }),
+        },
+    }),
+}))
+
+vi.mock("@/lib/supabase/admin", () => ({
+    lookupSupabaseAuthUserByEmail: async (email: string) => {
+        const u = S.authUsers.find((x) => x.email === email.trim().toLowerCase())
+        return u ? { status: "found", user: u } : { status: "absent" }
+    },
+    getSupabaseAuthUserByEmail: async (email: string) => S.authUsers.find((x) => x.email === email) ?? null,
+    createAdminClient: () => ({
+        auth: {
+            admin: {
+                createUser: async (p: any) => {
+                    S.calls.createUser.push(p)
+                    if (S.authUsers.some((u) => u.email === p.email)) return { data: { user: null }, error: { code: "email_exists", status: 422 } }
+                    const u = { id: `sb-${++S.seq}`, email: p.email, password: p.password, email_confirmed_at: new Date().toISOString(), user_metadata: p.user_metadata ?? {} }
+                    S.authUsers.push(u)
+                    return { data: { user: u }, error: null }
+                },
+                deleteUser: async (id: string) => {
+                    const i = S.authUsers.findIndex((x) => x.id === id)
+                    if (i >= 0) S.authUsers.splice(i, 1)
+                    S.calls.deleteUser.push(id)
+                    return { data: {}, error: null }
+                },
+                updateUserById: async (id: string, attrs: any) => {
+                    S.calls.updateUserById.push({ id, attrs })
+                    const u = S.authUsers.find((x) => x.id === id)
+                    if (u && attrs.password) u.password = attrs.password
+                    return { data: { user: u }, error: null }
+                },
+            },
+        },
+    }),
+    syncAuthRoleClaim: async () => ({}),
+}))
+
+vi.mock("@/lib/auth-helpers", async (importOriginal) => {
+    const actual: any = await importOriginal()
+    return { ...actual, getAuthenticatedUserOrNull: async () => S.session }
+})
+vi.mock("@/lib/api-auth", async (importOriginal) => {
+    const actual: any = await importOriginal()
+    return {
+        ...actual,
+        requireApiUser: async () =>
+            S.session ? { auth: S.session, roles: String(S.session.dbUser.roles).split(",") } : { error: new Response(null, { status: 401 }) },
+    }
+})
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: async () => ({ success: true }) }))
+vi.mock("@/lib/email/email-service", () => ({
+    sendEmail: async (m: any) => {
+        S.mail.push(m)
+        return { success: true }
+    },
+}))
+vi.mock("@/lib/email/admin-emails", () => ({ sendAdminSignupNotificationEmail: async () => {} }))
+vi.mock("@/lib/email/invite-emails", () => ({
+    sendPolicyInviteEmail: async (p: any) => {
+        S.mail.push({ kind: "policy-invite", ...p })
+        return { success: true }
+    },
+    sendAiConsentRequestEmail: async () => ({ success: true }),
+    sendAdvisorInviteEmail: async () => ({ success: true }),
+    sendFamilyInviteEmail: async () => ({ success: true }),
+}))
+vi.mock("@/lib/auth/registration-gate", () => ({
+    // Production default: registrations open (the flag fails open).
+    signupAllowedFor: async () => true,
+    registrationsOpen: async () => true,
+    hasOpenInvite: async () => false,
+}))
+vi.mock("@/lib/auth/oauth-intent", () => ({ consumeOAuthIntent: async () => S.intent }))
+vi.mock("@/lib/notifications/dispatch", () => ({ emit: async () => {}, emitToMany: async () => {} }))
+vi.mock("@/lib/logger", () => ({ logger: () => {} }))
+vi.mock("@/lib/subscription-entitlements", async (importOriginal) => {
+    const actual: any = await importOriginal()
+    return {
+        ...actual,
+        canAgentAddCustomer: async () => ({ allowed: true }),
+        canAgentAddPolicyForCustomer: async () => ({ allowed: true }),
+        canAgentRunAnalysis: async () => ({ allowed: true }),
+    }
+})
+vi.mock("@/lib/services/customer-resolution.service", () => ({ customerResolutionService: { resolveCustomerCandidates: async () => [] } }))
+vi.mock("@/lib/services/ai/ai-service.factory", () => ({ AIServiceFactory: {}, getAIService: () => ({ isAvailable: () => false }) }))
+vi.mock("@/lib/services/collaboration.service", () => ({ collaborationService: {} }))
+vi.mock("next/headers", () => ({
+    headers: async () => new Map([["user-agent", "repro"], ["x-forwarded-for", "203.0.113.7"]]),
+    cookies: async () => ({ get: () => undefined, getAll: () => [], set: () => {} }),
+}))
+vi.mock("next/server", async (importOriginal) => {
+    const actual: any = await importOriginal()
+    return { ...actual, after: () => {} }
+})
+vi.mock("next/navigation", () => ({
+    redirect: (url: string) => {
+        throw new Error(`NEXT_REDIRECT ${url}`)
+    },
+    notFound: () => {
+        throw new Error("NEXT_NOT_FOUND")
+    },
+}))
+vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }))
+
+// ── fixtures ────────────────────────────────────────────────────────────────
+const VICTIM_EMAIL = "maria@example.gr"
+
+function seedVictimPhantom() {
+    // Exactly what customer.service createCustomer writes, plus an advisor's upload and attestation.
+    S.users.push({ id: "advisor-1", email: "advisor@agency.example", roles: "agent", name: "Real Advisor", emailVerified: new Date(), lastActiveAt: new Date(), termsVersionAccepted: "GR-GA-2026.10.22", preferredLanguage: "el" })
+    S.users.push({
+        id: "victim-row", email: VICTIM_EMAIL, name: "Μαρία Παπαδοπούλου", roles: "policyholder",
+        emailVerified: null, lastActiveAt: null, password: null, contactEmailMissing: false, taxId: null,
+        aiProcessingConsentVersion: "agent-attested:v1:advisor-1", termsVersionAccepted: null,
+    })
+    S.rels.push({ id: "rel-advisor-1", agentUserId: "advisor-1", policyholderUserId: "victim-row", status: "pending_activation", activationStatus: null })
+    S.policies.push({ id: "pol-health-1", ownerUserId: "victim-row", createdByUserId: "advisor-1", lineOfBusiness: "health", status: "active" })
+}
+
+function signupForm(fields: Record<string, string>) {
+    const f = new FormData()
+    const all: Record<string, string> = {
+        name: "", role: "policyholder", language: "el", termsAccepted: "true", marketingConsent: "false",
+        password: "attacker-pw-1", confirmPassword: fields.password ?? "attacker-pw-1", ...fields,
+    }
+    for (const [k, v] of Object.entries(all)) f.append(k, v)
+    return f
+}
+
+async function sessionRow() {
+    const { getAuthenticatedUser } = await import("@/lib/auth-helpers")
+    return (await getAuthenticatedUser()).dbUser
+}
+
+beforeEach(() => {
+    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail"] as const) (S as any)[k].length = 0
+    S.session = null
+    S.sbUser = null
+    S.failNextUserUpdate = false
+    S.calls = { signUp: [], signIn: [], createUser: [], updateUserById: [], deleteUser: [], signOut: 0 }
+    S.amr = []
+    S.intent = null
+})
+
+
+const POLICY = { insurerName: "Ethniki", policyNumber: "HL-778899", lineOfBusiness: "health", startDate: "2026-01-01", endDate: "2027-01-01", premiumAmount: 1200 }
+
+/** The real owner proves the inbox: the claim mail's link → the reset page, with their own terms tick. */
+async function ownerClaimsThroughInbox(email: string, password: string) {
+    const auth = await import("@/app/auth/actions")
+    await auth.resetPasswordForEmail(email, "el")
+    const token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+    return auth.resetPasswordWithToken({ email, token, password, termsAccepted: true })
+}
+
+describe("C1 — an identity minted outside the app is not the account", () => {
+    it("a direct Supabase signup over an advisor's placeholder gets no row; the real owner gets the account back", async () => {
+        seedVictimPhantom()
+        // POST {SUPABASE_URL}/auth/v1/signup with the public anon key, under autoconfirm:
+        S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
+        S.sbUser = S.authUsers[0]
+        await expect(sessionRow()).rejects.toThrow(/NEXT_REDIRECT \/auth\/claim/)
+        const { getAuthenticatedUserOrNull } = await vi.importActual<typeof import("@/lib/auth-helpers")>("@/lib/auth-helpers")
+        expect(await getAuthenticatedUserOrNull()).toBeNull()
+        // /auth/claim, with no proof on the session: the link goes to the inbox, the session ends, nothing is written.
+        const auth = await import("@/app/auth/actions")
+        expect(await auth.claimAccountFromSession({ termsAccepted: true })).toEqual({ success: true, code: "LINK_SENT" })
+        expect(S.calls.signOut).toBe(1)
+        expect(S.mail.at(-1).to).toBe(VICTIM_EMAIL)
+        expect(S.users.find((u) => u.id === "victim-row").termsVersionAccepted ?? null).toBeNull()
+
+        // The real Maria signing up is sent the claim link, not «account exists».
+        S.mail.length = 0
+        expect(await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "owner-pw-1" }))).toEqual({ success: true, verificationPending: true })
+        // She claims through her inbox: the squatter's identity is deleted (its sessions with it).
+        expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "owner-pw-12")).toEqual({ success: true, claimed: true })
+        expect(S.calls.deleteUser).toEqual(["sb-direct"])
+        expect(S.authUsers.map((u) => u.password)).toEqual(["owner-pw-12"])
+        const row = S.users.find((u) => u.id === "victim-row")
+        expect(row.termsVersionAccepted).toEqual(expect.any(String))
+        expect(row.aiProcessingConsentVersion).toBeNull()
+        S.sbUser = S.authUsers[0]
+        expect((await sessionRow()).id).toBe("victim-row")
+    })
+})
+
+describe("C2 — an invite token is not proof of an inbox", () => {
+    it("the invite API returns no token, and a token adopts nothing", async () => {
+        seedVictimPhantom()
+        S.users.push({ id: "eve-row", email: "eve@attacker.example", roles: "policyholder", name: "Eve", emailVerified: null, lastActiveAt: new Date(), termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.session = { dbUser: S.users.find((u) => u.id === "eve-row") }
+        const { POST } = await import("@/app/api/v1/invites/route")
+        const res = await POST(new Request("https://app.test/api/v1/invites", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ invitee_email: VICTIM_EMAIL, scope: "portfolio" }),
+        }))
+        const body = await res.json()
+        expect(body.data).not.toHaveProperty("token")
+        expect(body.data).not.toHaveProperty("invite_link")
+
+        // Even holding the real token (it is in the invitee's inbox), signup adopts nothing.
+        const token = S.invites.at(-1).token
+        S.session = null
+        const { registerUser } = await import("@/app/auth/actions")
+        expect(await registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-chosen-pw-1", token }))).toEqual({ success: true, verificationPending: true })
+        expect(S.calls.signUp).toEqual([])
+        expect(S.calls.signIn).toEqual([])
+        expect(S.consent.filter((c) => c.userId === "victim-row")).toHaveLength(0)
+    })
+})
+
+describe("C3 — a second advisor cannot re-point a placeholder's address", () => {
+    it("attaching by email works; moving the address does not, so no reset link reaches the attacker", async () => {
+        seedVictimPhantom()
+        S.users.push({ id: "mallory-row", email: "mallory@agent.example", roles: "agent", name: "Mallory", emailVerified: null, lastActiveAt: new Date(), termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.session = { dbUser: S.users.find((u) => u.id === "mallory-row") }
+        const agent = await import("@/app/(protected)/agent/actions")
+        expect(await agent.addCustomerManually({ name: "Maria", surname: "", email: VICTIM_EMAIL, phone: "6900000000" })).toMatchObject({ success: true, customerId: "victim-row" })
+        expect(await agent.updateCustomerContact({ customerId: "victim-row", email: "inbox@mallory.example" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
+        expect(S.users.find((u) => u.id === "victim-row").email).toBe(VICTIM_EMAIL)
+        // Nor can the second advisor fill the placeholder.
+        expect(await agent.addPolicyForCustomer({ customerId: "victim-row", policy: POLICY })).toEqual({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED" })
+        // Control: the advisor who created it still can.
+        S.session = { dbUser: S.users.find((u) => u.id === "advisor-1") }
+        expect(await agent.addPolicyForCustomer({ customerId: "victim-row", policy: POLICY })).toMatchObject({ success: true })
+    })
+})
+
+describe("M5 — a fresh real account is a person's account before its first page view", () => {
+    it("an advisor cannot write into it, attest for it, or re-point it", async () => {
+        const auth = await import("@/app/auth/actions")
+        const signed: any = await auth.registerUser(signupForm({ email: "new.person@example.gr", password: "person-pw-1" }))
+        expect(signed.redirect).toBeTruthy()
+        const real = S.users.find((u) => u.email === "new.person@example.gr")
+        expect(real.lastActiveAt ?? null).toBeNull()
+
+        S.users.push({ id: "mallory-row", email: "mallory@agent.example", roles: "agent", name: "Mallory", emailVerified: null, lastActiveAt: new Date(), termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.session = { dbUser: S.users.find((u) => u.id === "mallory-row") }
+        const agent = await import("@/app/(protected)/agent/actions")
+        expect(await agent.addCustomerManually({ name: "N", surname: "", email: "new.person@example.gr", phone: "6900000001", policy: POLICY })).toMatchObject({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED", customerId: real.id })
+        expect(await agent.updateCustomerContact({ customerId: real.id, email: "inbox2@mallory.example" })).toEqual({ success: false, error: "CUSTOMER_ACCOUNT_OWNED" })
+        S.session = null
+        S.sbUser = S.authUsers.find((u) => u.email === "new.person@example.gr")
+        expect((await sessionRow()).id).toBe(real.id)
+    })
+})
+
+describe("M1 — the callback trusts the provider's word, never autoconfirm's stamp", () => {
+    it("an OAuth identity the provider did not verify is refused over an existing row", async () => {
+        seedVictimPhantom()
+        S.sbUser = { id: "sb-oauth", email: VICTIM_EMAIL, email_confirmed_at: "2026-11-25T10:00:00Z", user_metadata: {}, identities: [{ provider: "facebook", identity_data: { email: VICTIM_EMAIL, email_verified: false } }] }
+        S.amr = [{ method: "oauth", timestamp: 1 }]
+        const { GET } = await import("@/app/auth/callback/route")
+        const res = await GET(new Request("https://app.test/auth/callback?code=abc"))
+        expect(res.headers.get("location")).toMatch(/auth-code-error/)
+        expect(S.calls.signOut).toBe(1)
+        const row = S.users.find((u) => u.id === "victim-row")
+        expect(row.emailVerified ?? null).toBeNull()
+        expect(row.termsVersionAccepted ?? null).toBeNull()
+    })
+
+    it("control: Google vouching for the address claims the row with the terms shown under the button", async () => {
+        seedVictimPhantom()
+        S.sbUser = { id: "sb-google", email: VICTIM_EMAIL, user_metadata: {}, identities: [{ provider: "google", identity_data: { email: VICTIM_EMAIL, email_verified: true } }] }
+        S.amr = [{ method: "oauth", timestamp: 1 }]
+        S.intent = { role: "policyholder", locale: "el", termsVersion: "GR-GA-2026.10.22", next: "/dashboard" }
+        const { GET } = await import("@/app/auth/callback/route")
+        const res = await GET(new Request("https://app.test/auth/callback?code=abc"))
+        expect(res.headers.get("location")).not.toMatch(/auth-code-error|\/auth\/claim/)
+        const row = S.users.find((u) => u.id === "victim-row")
+        expect(row.termsVersionAccepted).toBe("GR-GA-2026.10.22")
+        expect(row.aiProcessingConsentVersion).toBeNull()
+        expect(S.consent.filter((c) => c.userId === "victim-row" && c.source === "oauth_claim")).toHaveLength(2)
+    })
+
+    it("control: an emailed sign-in link with no terms on it leads to /auth/claim, which asks for them", async () => {
+        seedVictimPhantom()
+        S.sbUser = { id: "sb-magic", email: VICTIM_EMAIL, user_metadata: {}, identities: [{ provider: "email", identity_data: { email: VICTIM_EMAIL } }] }
+        S.amr = [{ method: "otp", timestamp: 1 }]
+        const { GET } = await import("@/app/auth/callback/route")
+        const res = await GET(new Request("https://app.test/auth/callback?code=abc"))
+        expect(res.headers.get("location")).toBe("https://app.test/auth/claim")
+        expect(S.users.find((u) => u.id === "victim-row").termsVersionAccepted ?? null).toBeNull()
+
+        const auth = await import("@/app/auth/actions")
+        expect(await auth.claimAccountFromSession({})).toMatchObject({ success: false, code: "TERMS_REQUIRED" })
+        expect(await auth.claimAccountFromSession({ termsAccepted: true })).toEqual({ success: true, redirectTo: "/dashboard" })
+        expect(S.users.find((u) => u.id === "victim-row").termsVersionAccepted).toEqual(expect.any(String))
+        expect(S.calls.signOut).toBe(0)
+    })
+})
+
+describe("M2 — an interrupted claim cannot be finished without the terms", () => {
+    it("the retry replaces the half-made identity and asks for the person's own acceptance", async () => {
+        seedVictimPhantom()
+        const auth = await import("@/app/auth/actions")
+        await auth.resetPasswordForEmail(VICTIM_EMAIL, "el")
+        const token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+        S.failNextUserUpdate = true
+        await expect(auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "owner-pw-12", termsAccepted: true })).rejects.toThrow(/transient/)
+        expect(S.authUsers).toHaveLength(1)
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "owner-pw-12" })).toMatchObject({ success: false, code: "TERMS_REQUIRED" })
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "owner-pw-12", termsAccepted: true })).toEqual({ success: true, claimed: true })
+        expect(S.authUsers).toHaveLength(1)
+        const row = S.users.find((u) => u.id === "victim-row")
+        expect(row.aiProcessingConsentVersion).toBeNull()
+        expect(row.termsVersionAccepted).toEqual(expect.any(String))
+        expect(row.emailVerified).toBeInstanceOf(Date)
+    })
+})
+
+describe("H1 — registering an address first does not let you accept its advisor", () => {
+    it("acceptance needs the inbox; the owner's reset ends the squatter's identity", async () => {
+        const auth = await import("@/app/auth/actions")
+        const signed: any = await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-pw-1234" }))
+        expect(signed.redirect).toBeTruthy()
+        const eveRow = await sessionRow()
+
+        S.users.push({ id: "advisor-1", email: "advisor@agency.example", roles: "agent", name: "Real Advisor", emailVerified: new Date(), lastActiveAt: new Date(), preferredLanguage: "el", termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.session = { dbUser: S.users.find((u) => u.id === "advisor-1") }
+        const agent = await import("@/app/(protected)/agent/actions")
+        expect(await agent.addCustomerManually({ name: "Maria", surname: "P", email: VICTIM_EMAIL, phone: "6900000002", policy: POLICY })).toMatchObject({ success: false, error: "RELATIONSHIP_NOT_ACCEPTED", customerId: eveRow.id })
+
+        S.session = { dbUser: S.users.find((u) => u.id === eveRow.id) }
+        const { acceptAdvisorRelationship } = await import("@/app/(protected)/agent/relationship-actions")
+        const rel = S.rels.find((r) => r.agentUserId === "advisor-1" && r.policyholderUserId === eveRow.id)
+        expect(await acceptAdvisorRelationship(rel.id)).toEqual({ success: false, error: "EMAIL_NOT_VERIFIED" })
+        expect(S.rels.find((r) => r.id === rel.id).status).toBe("pending_activation")
+        expect(S.mail.at(-1).to).toBe(VICTIM_EMAIL) // the proof goes to the inbox, not to the session
+
+        // The real Maria resets through her inbox: Eve's identity is replaced, not re-passworded.
+        const eveIdentity = S.authUsers.find((u) => u.email === VICTIM_EMAIL).id
+        S.session = null
+        expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "maria-pw-12")).toEqual({ success: true })
+        expect(S.calls.deleteUser).toEqual([eveIdentity])
+        expect(S.users.find((u) => u.id === eveRow.id).emailVerified).toBeInstanceOf(Date)
+    })
+})

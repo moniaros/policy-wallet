@@ -1,0 +1,14 @@
+// Probe for tests/unit/policy-delete-keeps-row-on-storage-failure.test.ts — the two
+// shapes that shipped (the owner's deletePolicy and the admin delete): a storage
+// delete whose true/false answer is thrown away, followed by the row delete that
+// orphans the object. The guard must flag both calls.
+export async function deletePolicy(policyId: string) {
+    const policy = await db.policy.findUnique({ where: { id: policyId }, include: { documents: true } })
+    for (const doc of policy.documents) {
+        await deleteFile(doc.fileUrl)
+    }
+    for (const doc of policy.documents) {
+        if (doc.fileUrl) await deleteFile(doc.fileUrl)
+    }
+    await db.policy.delete({ where: { id: policyId } })
+}

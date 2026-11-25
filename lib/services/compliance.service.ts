@@ -1,6 +1,8 @@
 import { db } from "@/lib/db"
 import { toSubjectQualificationView } from "@/lib/medic/subject-view"
 import { readGapHistory } from "@/lib/gaps/gap-rows"
+import { getSiteOrigin } from "@/lib/seo/site"
+import { DOCUMENT_DOWNLOAD_TERMS, exportPolicyRecord } from "@/lib/services/export-policy-records"
 
 function toIso(value: Date | null | undefined) {
     return value ? value.toISOString() : null
@@ -158,6 +160,11 @@ export async function buildUserDataExportPayload(userId: string) {
                 coverageSummary: true,
                 createdAt: true,
                 updatedAt: true,
+                // What was READ from the documents — insured persons,
+                // beneficiaries, vehicle, coverages and, on health policies,
+                // health data. The bulk of what the product holds about the
+                // person, and absent from the export until Nov 2026 (A14).
+                acordData: true,
                 documents: {
                     select: {
                         id: true,
@@ -630,17 +637,10 @@ export async function buildUserDataExportPayload(userId: string) {
                   }
                 : null,
         },
-        policies: policies.map((policy) => ({
-            ...policy,
-            startDate: toIso(policy.startDate),
-            endDate: toIso(policy.endDate),
-            createdAt: toIso(policy.createdAt),
-            updatedAt: toIso(policy.updatedAt),
-            documents: policy.documents.map((doc) => ({
-                ...doc,
-                uploadedAt: toIso(doc.uploadedAt),
-            })),
-        })),
+        // Each policy with its extracted data and an authorised link to each
+        // document (lib/services/export-policy-records.ts).
+        policies: policies.map((policy) => exportPolicyRecord(policy, getSiteOrigin())),
+        documentDownloads: DOCUMENT_DOWNLOAD_TERMS,
         // Derived data — what the product concluded about this person.
         detectedGaps: detectedGaps.map((gap) => ({
             ...gap,

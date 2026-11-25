@@ -107,6 +107,12 @@ export type OperationType =
     | 'client_report'
     | 'notification_generation'
     | 'risk_profile_analysis'
+    // A billed response that failed validation or never became an object
+    // (lib/services/ai/call-metering.ts). Same budget, same SUM(cost_eur);
+    // the suffix keeps failures countable apart.
+    | 'policy_analysis_failed'
+    | 'gap_detection_failed'
+    | 'policy_clarity_failed'
     | 'other'
 
 /**

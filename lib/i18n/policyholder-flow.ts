@@ -9,6 +9,7 @@ const copy = {
         planRequired: 'Η αποστολή μηνυμάτων δεν περιλαμβάνεται στο τρέχον πλάνο. Μπορείτε να κρατήσετε ή να αντιγράψετε το προσχέδιο.', plan: 'Δείτε το πλάνο σας',
         sendFailed: 'Η αποστολή δεν επιβεβαιώθηκε. Το κείμενό σας διατηρήθηκε· δοκιμάστε ξανά.',
         expiredTitle: 'Έχετε ανανεωτήριο;', expiredBody: 'Σε {count} ασφαλιστήρια έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.',
+        expiredBodyOne: 'Σε 1 ασφαλιστήριο έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.',
         expiredAction: 'Έλεγχος ανανέωσης', currentBenefits: 'Παροχές τρεχουσών περιόδων', history: 'Ιστορικές παροχές',
         noCurrentBenefits: 'Δεν έχει εντοπιστεί παροχή από τρέχον ασφαλιστήριο. Μπορείτε να ελέγξετε τα έγγραφα ή τις ιστορικές παροχές.',
         useBenefit: 'Πώς αξιοποιείται', beneficiary: 'Ποιον αφορά', frequency: 'Πόσο συχνά', procedure: 'Διαδικασία και δικαιολογητικά',
@@ -17,7 +18,6 @@ const copy = {
         lifeChange: 'Άλλαξε κάτι στη ζωή σας;', optionalSteps: 'Προαιρετικές μικρές ενέργειες',
         remindersGrouped: 'Οι επαναλήψεις της ίδιας εκκρεμότητας συγκεντρώνονται εδώ. Όλες οι προηγούμενες αποστολές παραμένουν στο ιστορικό.',
         openTask: 'Άνοιγμα ενέργειας', openMessages: 'Άνοιγμα συζητήσεων',
-        analysisState: 'Ανάγνωση AI · τα στοιχεία χρειάζονται έλεγχο',
     },
     en: {
         draftTitle: 'Question for your advisor', subject: 'Subject', message: 'Your question',
@@ -28,6 +28,7 @@ const copy = {
         planRequired: 'Messaging is not included in your current plan. You can keep or copy this draft.', plan: 'View your plan',
         sendFailed: 'Delivery was not confirmed. Your text has been kept; please try again.',
         expiredTitle: 'Do you have the renewal document?', expiredBody: 'The recorded end date has passed for {count} policies. Check whether a renewal is missing.',
+        expiredBodyOne: 'The recorded end date has passed for 1 policy. Check whether a renewal is missing.',
         expiredAction: 'Check renewal', currentBenefits: 'Benefits for current periods', history: 'Historical benefits',
         noCurrentBenefits: 'No benefit has been found in a current policy. You can check the documents or historical benefits.',
         useBenefit: 'How to use it', beneficiary: 'Who it covers', frequency: 'How often', procedure: 'Process and required documents',
@@ -36,7 +37,6 @@ const copy = {
         lifeChange: 'Has something changed in your life?', optionalSteps: 'Optional small actions',
         remindersGrouped: 'Repeated reminders about the same outstanding item are grouped here. All previous deliveries remain in history.',
         openTask: 'Open action', openMessages: 'Open conversations',
-        analysisState: 'AI reading · details need checking',
     },
 }
 export function policyholderFlowCopy(language: string) { return copy[language === 'en' ? 'en' : 'el'] }

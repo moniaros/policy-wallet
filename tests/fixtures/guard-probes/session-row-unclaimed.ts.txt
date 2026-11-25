@@ -1,0 +1,12 @@
+// Probe → session-row-needs-claim guard. Copy to app/__probe__/actions.ts. MUST fail.
+// A session bound to a row by email with no claim check: the shape that let a
+// direct Supabase signup open an advisor's placeholder (security review C1).
+import { createClient } from "@/lib/supabase/server"
+import { db } from "@/lib/db"
+
+export async function probeAction() {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    const dbUser = await db.user.findUnique({ where: { email: user?.email ?? "" } })
+    return dbUser?.id
+}

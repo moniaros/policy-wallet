@@ -11,6 +11,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from "luci
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { PasswordField } from "@/components/auth/PasswordField"
+import { TermsCheckbox } from "@/components/auth/TermsCheckbox"
 import { AUTH_NOTICE_COVERED_CLASS, AUTH_NOTICE_GAP_CLASS, AUTH_SECONDARY_LINK_CLASS } from "@/components/auth/FormField"
 import { Button } from "@/src/design-system"
 import { authHref } from "@/lib/seo/locale-links"
@@ -42,7 +43,7 @@ type ResetValues = { password: string; confirmPassword: string }
 function ResetPasswordContent() {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const { language } = useLanguage()
+    const { language, t: dict } = useLanguage()
     // Internal auth links must carry the pinned language; a bare href
     // dropped an English visitor onto the Greek sign-in page.
     const authLocale: "el" | "en" = language === "el" ? "el" : "en"
@@ -54,12 +55,19 @@ function ResetPasswordContent() {
 
     const [serverError, setServerError] = useState<string | null>(null)
     const [success, setSuccess] = useState(false)
+    // Completing an advisor-created row as this person's account (journeys
+    // audit A1): the person choosing the password is the one who accepts the
+    // terms. `claim=1` comes from the verify-email step; a plain reset link
+    // over such a row learns it from the server's TERMS_REQUIRED answer.
+    const [showTerms, setShowTerms] = useState(searchParams.get("claim") === "1")
+    const [termsAccepted, setTermsAccepted] = useState(false)
+    const [claimed, setClaimed] = useState(false)
     const [submitting, setSubmitting] = useState(false)
 
     const copy = {
         title: COPY.setNewPassword[lang],
         subtitle: isGreek
-            ? "Ολοκλήρωσε την επαναφορά με έναν νέο ασφαλή κωδικό."
+            ? "Ολοκληρώστε την επαναφορά με έναν νέο, ασφαλή κωδικό."
             : "Complete your recovery by setting a secure new password.",
         invalidLink: isGreek
             ? "Ο σύνδεσμος επαναφοράς δεν είναι έγκυρος."
@@ -70,7 +78,7 @@ function ResetPasswordContent() {
         submitting: COPY.saving[lang],
         successTitle: COPY.passwordUpdated[lang],
         successBody: isGreek
-            ? "Η επαναφορά ολοκληρώθηκε. Μπορείς να συνδεθείς με τον νέο κωδικό."
+            ? "Η επαναφορά ολοκληρώθηκε. Μπορείτε να συνδεθείτε με τον νέο κωδικό."
             : "Your password was reset. You can now sign in with the new password.",
         backToSignIn: COPY.goToSignIn[lang],
     }
@@ -108,14 +116,17 @@ function ResetPasswordContent() {
             token,
             password: values.password,
             language,
+            ...(showTerms ? { termsAccepted } : {}),
         })
 
         setSubmitting(false)
         if (!result.success) {
+            if ("code" in result && result.code === "TERMS_REQUIRED") setShowTerms(true)
             setServerError(result.error || (COPY.updateFailed[lang]))
             return
         }
 
+        if ("claimed" in result && result.claimed) setClaimed(true)
         setSuccess(true)
         setTimeout(() => {
             router.push("/auth/signin")
@@ -152,7 +163,7 @@ function ResetPasswordContent() {
                             <CheckCircle2 aria-hidden className="mt-0.5 size-4 flex-shrink-0" />
                             <div className="min-w-0">
                                 <p className="font-semibold">{copy.successTitle}</p>
-                                <p className="mt-g-1">{copy.successBody}</p>
+                                <p className="mt-g-1">{claimed ? dict.auth.claim.accountReady : copy.successBody}</p>
                             </div>
                         </div>
                         <Loader2 aria-hidden className="mx-auto size-5 animate-spin text-fg-brand" />
@@ -187,6 +198,13 @@ function ResetPasswordContent() {
                             showRule={false}
                             inputProps={{ autoComplete: "new-password", ...register("confirmPassword") }}
                         />
+
+                        {showTerms && (
+                            <TermsCheckbox
+                                locale={lang}
+                                inputProps={{ checked: termsAccepted, onChange: (event) => setTermsAccepted(event.target.checked) }}
+                            />
+                        )}
 
                         <Button type="submit" size="lg" loading={submitting} className="w-full">
                             {submitting ? copy.submitting : copy.submit}

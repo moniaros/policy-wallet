@@ -41,8 +41,19 @@ export interface AttentionItem {
  * risk → why it matters → next step.
  *
  * Advice surface: always carries the priority honesty note and the AI
- * disclaimer. The empty state is a positive result with its evidence boundary
- * stated — "based on what we have", never a bare all-clear.
+ * disclaimer.
+ *
+ * THE EMPTY STATE IS EARNED, AND SCOPED. It rendered a shield and «Τίποτα δεν
+ * χρειάζεται την προσοχή σας αυτή τη στιγμή» over an empty wallet and over
+ * policies nothing had ever assessed — directly under the tally saying
+ * «Δεν έχουμε ελέγξει ακόμη κανένα ασφαλιστήριο» (journeys audit 2026-11-25,
+ * A6). Absence of a finding is not evidence of no problem, so:
+ *   - `policyCount === 0` → the card does not render at all;
+ *   - `assessedCount` absent or 0 → no all-clear; the tally's honest line is
+ *     the only thing said about findings;
+ *   - `assessedCount > 0` → the all-clear names its denominator
+ *     («Στα {assessed} ασφαλιστήρια που ελέγξαμε…»).
+ * Guarded by tests/unit/all-clear-honesty.test.ts (the attention-list arm).
  *
  * Direction A: the card takes the reference's "score" slot, so the severity
  * tally (CoverageGapsWidget, embedded) renders between the head and the
@@ -57,7 +68,18 @@ export function AttentionList({
     cta = null,
     labels,
     headingAs = "h2",
+    assessedCount,
+    policyCount,
 }: {
+    /**
+     * Policies the gap check actually assessed (analysed, in an authored
+     * branch — `derivePortfolioCounts().assessed`). The empty state's
+     * all-clear renders only over a non-zero count and names it; absent means
+     * unknown, and unknown earns no all-clear.
+     */
+    assessedCount?: number
+    /** Policies held. Zero hides the card: there is nothing to pay attention to, and nothing was looked at. */
+    policyCount?: number
     /** "p" inside a marketing sample: keeps app h2s out of the public outline (SEO review 2026-10 S4). */
     headingAs?: "h2" | "p"
     /**
@@ -87,11 +109,20 @@ export function AttentionList({
     labels: {
         kicker: string
         viewAll: string
+        /** «Στα {assessed} ασφαλιστήρια που ελέγξαμε…» — `{assessed}` is filled with `assessedCount`. */
         emptyTitle: string
+        /** The singular of `emptyTitle`, for `assessedCount === 1`. Falls back to `emptyTitle`. */
+        emptyTitleOne?: string
         emptyBody: string
         priorityNote: string
     }
 }) {
+    if (policyCount === 0) return null
+    const assessed = typeof assessedCount === "number" && assessedCount > 0 ? assessedCount : 0
+    const emptyTitle =
+        assessed === 1 && labels.emptyTitleOne
+            ? labels.emptyTitleOne
+            : labels.emptyTitle.replace("{assessed}", String(assessed))
     return (
         <section className="pw-card pw-pad" aria-labelledby="attention-heading">
             <CardHead
@@ -112,15 +143,19 @@ export function AttentionList({
             {tally && <div className={lead ? "mt-3" : "mt-4"}>{tally}</div>}
             <div className="mt-4">
                 {items.length === 0 ? (
-                    <div className="pw-subcard flex items-start gap-3 p-3.5">
-                        <span className="pw-card-chip">
-                            <ShieldCheck className="h-4 w-4" aria-hidden />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-foreground">{labels.emptyTitle}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{labels.emptyBody}</p>
+                    // Nothing assessed → nothing to reassure about: the tally
+                    // above already says nothing was checked.
+                    assessed > 0 ? (
+                        <div className="pw-subcard flex items-start gap-3 p-3.5" data-attention-empty="assessed">
+                            <span className="pw-card-chip">
+                                <ShieldCheck className="h-4 w-4" aria-hidden />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground">{labels.emptyBody}</p>
+                            </div>
                         </div>
-                    </div>
+                    ) : null
                 ) : (
                     <RecommendationSurface items={items.map((item) => ({ ruleId: item.ruleId, area: item.area }))}>
                     <ul className="space-y-2">

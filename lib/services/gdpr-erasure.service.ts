@@ -557,6 +557,13 @@ export async function eraseUserData(userId: string): Promise<ErasureSummary> {
     const brevoContactDeleted = isAnonymizedEmail(user.email)
         ? false
         : await deleteBrevoContact(user.email)
+    // Unclaim BEFORE the identity goes. The storage step below can throw (and
+    // is retried), and the row keeps its address until the final anonymisation:
+    // a claimed row with no identity behind it would let anyone who registers
+    // that address at Supabase sign straight into it (security review
+    // 2026-11-25, C1). Unclaimed, such a session is refused and the row can be
+    // completed only through its inbox — and the retry finishes the erasure.
+    await db.user.update({ where: { id: userId }, data: { termsVersionAccepted: null } })
     const authUserDeleted = await deleteSupabaseAuthUser(user.email)
     const storageFilesDeleted = await deleteOwnedPolicyFiles(userId)
     const dbSummary = await anonymizeDatabaseRecords(userId, user.email)

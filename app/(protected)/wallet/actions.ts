@@ -2,6 +2,7 @@
 
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
 import { displayPersonName, policyLabel } from "@/lib/wallet/policy-identity"
+import { policyRemovedOwnerMessage } from "@/lib/wallet/policy-removed-notice"
 import { db } from "@/lib/db"
 import { emit, emitToMany } from "@/lib/notifications/dispatch"
 import { revalidatePath } from "next/cache"
@@ -10,7 +11,6 @@ import { INSURANCE_BRANCHES, normalizeBranch } from "@/lib/insurance/taxonomy"
 import { lineOfBusinessEnum } from "@/lib/validations/policy"
 import { z } from "zod"
 
-import { createClient } from "@/lib/supabase/server"
 import { logger } from "@/lib/logger"
 import { uploadFile, deleteFile } from "@/lib/storage"
 import { sanitizeDisplayName, MAX_DOCUMENTS_PER_POLICY } from "@/lib/security/file-upload"
@@ -88,23 +88,11 @@ const PolicySchema = z.object({
 )
 
 export async function createPolicy(formData: FormData) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-
-    if (!user?.id) throw new Error("Unauthorized")
-
-    // We need to map Supabase User ID to our local DB User ID
-    // Assumption: We synced them properly or use email as lookup if IDs differ.
-    // If IDs are synced (ideal), then user.id is correct.
-    // If not, we might need: const dbUser = await db.user.findUnique({ where: { email: user.email } })
-    // For now, let's assume sync or db lookup by email for safety if ID mismatch is possible.
-
-    // Safer approach: Lookup by email to get the integer/UUID ID used in public.User table if it differs.
-    // But earlier we used db.user.create without specifying ID, so it generated a UUID.
-    // And we didn't force Supabase ID. 
-    // Let's rely on email for robust linking.
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true } })
-    if (!dbUser) throw new Error("User record not found")
+    // The session's row through the one resolver, which refuses a row nobody
+    // has claimed (security review 2026-11-25, C1).
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) throw new Error("Unauthorized")
+    const dbUser = auth.dbUser
 
     const userId = dbUser.id
     const canAdd = await canUserAddPolicy(userId)
@@ -125,7 +113,11 @@ export async function createPolicy(formData: FormData) {
         endDate: formData.get("endDate") || undefined,
         premiumAmount: formData.get("premiumAmount") || undefined,
     }
-    const language = (user.user_metadata?.language as 'en' | 'el') || 'en'
+    // The DB row's language, as on every other path (journeys audit A20). The
+    // auth metadata is written once at signup and never follows a language
+    // switch in the app; its 'en' fallback sent Greek customers English
+    // failure and quota notifications for this upload.
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
 
     // ── With a document: ONE door ────────────────────────────────────────
     // The file travels IN the action (bodySizeLimit is sized for it), so the
@@ -237,7 +229,7 @@ export async function createPolicy(formData: FormData) {
     await (db as any).activityLog.create({
         data: {
             adminUserId: userId,
-            adminEmail: user.email || "unknown",
+            adminEmail: auth.dbUser.email || "unknown",
             actionType: "POLICY_CREATED",
             description: `Created policy ${policy.policyNumber} for ${policy.insurerName}`,
             metadata: {
@@ -277,9 +269,8 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
           stepsTotal: number
       }
 > {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
 
     const rows = await db.$queryRaw<
         Array<{
@@ -300,14 +291,13 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
                  WHERE s.analysis_run_id = r.analysis_run_id
                    AND s.status IN ('completed', 'skipped')) AS steps_completed
         FROM policies p
-        JOIN users u ON u.user_id = p.owner_user_id
         LEFT JOIN LATERAL (
             SELECT pr.analysis_run_id, pr.status
             FROM policy_analysis_runs pr
             WHERE pr.policy_id = p.policy_id
             ORDER BY pr.created_at DESC LIMIT 1
         ) r ON true
-        WHERE p.policy_id = ${policyId} AND u.email = ${user.email}
+        WHERE p.policy_id = ${policyId} AND p.owner_user_id = ${auth.dbUser.id}
     `
 
     const row = rows[0]
@@ -324,13 +314,9 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
 }
 
 export async function getPolicyReviewData(policyId: string) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
-
-    // Use email-based lookup to match the local DB user ID (same as createPolicy)
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true } })
-    if (!dbUser) return { error: "User not found" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
+    const dbUser = auth.dbUser
 
     const policy = await db.policy.findFirst({
         where: { id: policyId, ownerUserId: dbUser.id },
@@ -655,6 +641,50 @@ export async function flagPolicyExtraction(policyId: string, reason?: string) {
     return { success: true }
 }
 
+const NotRenewedInput = z.object({ policyId: z.string().min(1), notRenewed: z.boolean() })
+
+/**
+ * The owner says an ended policy was not renewed (or takes that back) — B2,
+ * journeys audit 2026-11-25. The home's «Έχετε ανανεωτήριο;» banner stands
+ * down for it; the policy stays `expired` everywhere (lib/wallet/lifecycle-note.ts).
+ *
+ * A public endpoint like every export here: the subject comes from the session,
+ * only the OWNER may say it (it is their statement about their cover, not an
+ * edit a grant-holder makes for them), and only over a policy the lifecycle
+ * already calls expired — never a way to silence a live renewal.
+ */
+export async function setPolicyNotRenewed(policyId: string, notRenewed: boolean) {
+    const parsed = NotRenewedInput.safeParse({ policyId, notRenewed })
+    if (!parsed.success) return { error: "INVALID_INPUT" }
+
+    const authResult = await getAuthenticatedUserOrNull()
+    if (!authResult) return { error: "Unauthorized" }
+
+    const { getPolicyAccess } = await import("@/lib/policy-access")
+    const access = await getPolicyAccess(parsed.data.policyId, {
+        id: authResult.dbUser.id,
+        roles: authResult.dbUser.roles,
+    })
+    if (!access.isOwner || !access.canWrite) return { error: "Unauthorized" }
+
+    const policy = await db.policy.findUnique({
+        where: { id: parsed.data.policyId },
+        select: { id: true, status: true, endDate: true, policyNumber: true, insurerName: true, acordData: true },
+    })
+    if (!policy) return { error: "Policy not found" }
+    if (parsed.data.notRenewed && resolvePolicyLifecycle(policy).status !== "expired") return { error: "NOT_EXPIRED" }
+
+    const { withLifecycleNote } = await import("@/lib/wallet/lifecycle-note")
+    await db.policy.update({
+        where: { id: policy.id },
+        data: { acordData: withLifecycleNote(policy.acordData, parsed.data.notRenewed) as any },
+    })
+
+    revalidatePath("/dashboard")
+    revalidatePath(`/wallet/${policy.id}`)
+    return { success: true }
+}
+
 /**
  * Owner asks for a renewal quote on a policy.
  *
@@ -802,12 +832,9 @@ export async function requestRenewalQuote(policyId: string) {
 }
 
 export async function retryPolicyAnalysis(policyId: string) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.id || !user.email) return { error: "Unauthorized" }
-
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true, roles: true, preferredLanguage: true } })
-    if (!dbUser) return { error: "User not found" }
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { error: "Unauthorized" }
+    const dbUser = auth.dbUser
 
     const policy = await db.policy.findFirst({
         where: { id: policyId, ownerUserId: dbUser.id },
@@ -824,6 +851,26 @@ export async function retryPolicyAnalysis(policyId: string) {
     const manualGate = await canAgentTriggerManualAnalysis(dbUser.id, dbUser.roles)
     if (!manualGate.allowed) {
         return { error: manualGate.code }
+    }
+
+    // The basic extraction a policyholder's retry buys is capped per person
+    // per rolling day (lib/ai-spend/caps.ts). The orchestrator holds the same
+    // cap durably for every way in; checking it here as well means a refused
+    // retry answers at once and never flips the policy to `analyzing`. A
+    // retry of a document already read is served from the stored result and
+    // buys nothing (platform-costs A1).
+    if (!dbUser.roles?.includes("agent")) {
+        const { EXTRACTION_ACTIONS, BASIC_EXTRACTION_DAILY_CAP, DAY_MS } = await import("@/lib/ai-spend/caps")
+        const dailyGate = await enforceBillableCallPolicy({
+            userId: dbUser.id,
+            actionType: EXTRACTION_ACTIONS.basic,
+            redisBucket: `basic-extract-day:${dbUser.id}`,
+            redisLimit: BASIC_EXTRACTION_DAILY_CAP,
+            redisWindowMs: DAY_MS,
+            dbLimit: BASIC_EXTRACTION_DAILY_CAP,
+            dbWindowMs: DAY_MS,
+        })
+        if (!dailyGate.allowed) return { error: "AI_DAILY_LIMIT" }
     }
 
     // Reset policy status to analyzing
@@ -1504,9 +1551,24 @@ export async function deletePolicy(policyId: string) {
     // Case 1: Owner or managing agent (active "manage" grant) - Full Delete.
     // The owner controls this capability: revoking the manage grant removes it.
     if (access.canDelete) {
-        // 1. Delete physical files
+        // 1. Storage FIRST, and its answer decides whether the row goes. Every
+        //    document object is personal data; deleteFile returns false on a
+        //    storage error, and deleting the row anyway orphaned the object
+        //    where no export or erasure can reach it. On any failure the row is
+        //    KEPT — it is the only thing that still points at the object — the
+        //    rule lib/services/policy-discard.ts follows (journeys audit A13).
+        let storageFailures = 0
         for (const doc of policy.documents) {
-            await deleteFile(doc.fileUrl)
+            const removed = await deleteFile(doc.fileUrl).catch(() => false)
+            if (!removed) storageFailures += 1
+        }
+        if (storageFailures > 0) {
+            logger('error', 'Refusing to delete a policy whose storage objects could not be removed', {
+                policyId,
+                documents: policy.documents.length,
+                storageFailures,
+            })
+            return { error: "STORAGE_DELETE_FAILED" }
         }
 
         // 2. Clean up related data that might not cascade
@@ -1583,10 +1645,9 @@ export async function deletePolicy(policyId: string) {
                 el: "Ένα ασφαλιστήριο διαγράφηκε",
                 en: "A policy was removed",
             },
-            message: {
-                el: `Το ασφαλιστήριο ${policy.policyNumber} (${policy.insurerName}) διαγράφηκε από το πορτοφόλι σας.`,
-                en: `Policy ${policy.policyNumber} (${policy.insurerName}) was removed from your wallet.`,
-            },
+            // Named through policyLabel — never the raw columns, which hold
+            // placeholders on the failed uploads people delete most.
+            message: policyRemovedOwnerMessage(policy),
             // No relatedObject: the policy no longer exists, and a link to a
             // deleted record is a 404 at the worst possible moment.
             dedupeKey: `policy_removed:${policyId}`,
@@ -1916,6 +1977,19 @@ export async function runPolicyAnalysis(policyId: string) {
                 ? `Φτάσατε το μηνιαίο όριο αναλύσεων (${manualGate.used}/${manualGate.limit}). Αναβαθμίστε το πλάνο σας.`
                 : `Monthly analysis limit reached (${manualGate.used}/${manualGate.limit}). Upgrade your plan.`,
         }
+    }
+
+    // A refusal the plan decides is not an analysis attempt. The orchestrator
+    // refuses Free/Plus too, but only after writing a `blocked` run row — one
+    // per click on «Κατανόηση ασφαλιστηρίου», each then read as «the last check
+    // was refused» (journeys audit 2026-11-25, A5). Same inputs as the
+    // orchestrator's own gate: an agent caller is metered by the agent plan
+    // above, everyone else by the ONE predicate.
+    if (!String(authResult.dbUser.roles ?? "").includes("agent")) {
+        const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
+        const { canRunDeepAnalysis } = await import("@/lib/monetization/feature-gates")
+        const entitlements = await resolveUserEntitlements(authResult.dbUser.id)
+        if (!canRunDeepAnalysis(entitlements.tier)) return { error: "UPGRADE_REQUIRED" }
     }
 
     try {

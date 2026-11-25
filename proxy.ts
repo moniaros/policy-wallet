@@ -71,6 +71,12 @@ export const ROUTE_OWNERSHIP: ReadonlyArray<readonly [pattern: string, owner: Ro
     ["/commissions", "agent"],
     ["/questionnaires", "agent"],
     ["/tasks", "agent"],
+    // The CHILD is the customer's: /tasks/[id] is the questionnaire answer form
+    // an advisor sends (sendQuestionnaire → notification → /tasks/{id}); the
+    // page itself 404s anyone but the recipient. Owned by the parent, every
+    // policyholder was bounced to /dashboard and no questionnaire could be
+    // answered (journeys audit A8).
+    ["/tasks/*", "policyholder"],
     // The adviser's book. (/insights/risk-profile, the customer's own child
     // route that once carved an exception here, was removed by V2-P2-03 —
     // its content lives at /protection?lens=risk.)
@@ -109,12 +115,12 @@ export function isAppPath(pathname: string): boolean {
  * null when nothing matches. "shared" also resolves to null — both mean the
  * proxy imposes no role gate here.
  */
-export function resolveRouteOwner(pathname: string): RouteOwner | null {
+export function resolveRouteOwner(pathname: string, table: typeof ROUTE_OWNERSHIP = ROUTE_OWNERSHIP): RouteOwner | null {
     const segments = pathname.split("/").filter(Boolean)
     let bestOwner: RouteOwner | "shared" | null = null
     let bestLength = -1
     let bestWildcards = Number.MAX_SAFE_INTEGER
-    for (const [pattern, owner] of ROUTE_OWNERSHIP) {
+    for (const [pattern, owner] of table) {
         const patternSegments = pattern.split("/").filter(Boolean)
         if (patternSegments.length > segments.length) continue
         let wildcards = 0
@@ -143,15 +149,52 @@ export function resolveRouteOwner(pathname: string): RouteOwner | null {
 /**
  * The role-gate decision for an authenticated request: the path to bounce to,
  * or null to let the request through. Pure — the route-ownership guard test
- * drives this directly, and proxy() below does nothing but obey it.
+ * drives this directly, and proxy() below does nothing but obey it. `table`
+ * exists for the guards' probes (a pre-fix ownership table must bounce what the
+ * fix made reachable); the proxy always uses ROUTE_OWNERSHIP.
  */
-export function decideRoleRedirect(pathname: string, role: AppRole): "/dashboard" | "/dashboard/agent" | null {
+export function decideRoleRedirect(
+    pathname: string,
+    role: AppRole,
+    table: typeof ROUTE_OWNERSHIP = ROUTE_OWNERSHIP
+): "/dashboard" | "/dashboard/agent" | null {
     // Admins pass everywhere, including their own /admin tree (unchanged from
     // the old guards).
     if (role === "admin") return null
-    const owner = resolveRouteOwner(pathname)
+    const owner = resolveRouteOwner(pathname, table)
     if (owner === null || owner === role) return null
     return role === "agent" ? "/dashboard/agent" : "/dashboard"
+}
+
+/**
+ * The /auth pages a SIGNED-IN person must still be able to open. Every other
+ * /auth page is a sign-in or sign-up form, so a signed-in visitor there is sent
+ * to their home instead.
+ *
+ * Until Nov 2026 only verify-email and the signup confirmation were exempt
+ * (journeys audit A9/A10), and the rule sent everyone else home:
+ *   - Settings → «Ξεχάσατε τον κωδικό» links to /auth/forgot-password, and a
+ *     reset link opened in a browser that is still signed in lands on
+ *     /auth/reset-password — both bounced to /dashboard, so a signed-in person
+ *     could not reset (and an OAuth-only account could not set) a password;
+ *   - /auth/step-up is where the passkey gate SENDS a signed-in person, so with
+ *     passkeys on it bounced to /dashboard, which sent them back to step-up:
+ *     an infinite redirect loop for everyone with a passkey enrolled.
+ * Whole path segments, never a raw prefix.
+ */
+export const SIGNED_IN_AUTH_PATHS = [
+    "/auth/verify-email",
+    "/auth/signup/confirmation",
+    "/auth/forgot-password",
+    "/auth/reset-password",
+    "/auth/step-up",
+    // A session over a row nobody has claimed is sent here to complete it
+    // (lib/auth-helpers.ts; security review 2026-11-25, C1).
+    "/auth/claim",
+] as const
+
+export function isSignedInAuthPath(pathname: string): boolean {
+    return SIGNED_IN_AUTH_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
 /** The claim the passkey enrolment writes; read here without a database round trip. */
@@ -389,12 +432,7 @@ export async function proxy(request: NextRequest) {
         return response
     }
 
-    if (
-        isAuthRoute &&
-        isLoggedIn &&
-        !nextUrl.pathname.startsWith("/auth/verify-email") &&
-        !nextUrl.pathname.startsWith("/auth/signup/confirmation")
-    ) {
+    if (isAuthRoute && isLoggedIn && !isSignedInAuthPath(nextUrl.pathname)) {
         const roleRoute = getPostLoginRedirectByRole(sessionRoleClaim(user))
         return NextResponse.redirect(new URL(roleRoute, nextUrl))
     }

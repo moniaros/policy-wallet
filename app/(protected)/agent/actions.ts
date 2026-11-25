@@ -4,6 +4,8 @@ import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } fr
 
 
 import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
+import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
+import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -961,7 +963,24 @@ export async function addCustomerManually(data: {
             })
 
             let policyId: string | undefined
+            // A12, the same rule as addPolicyForCustomer: when the address
+            // belongs to someone's live account, createCustomer has only made a
+            // REQUEST (pending_activation). The relationship stands; the first
+            // policy waits for the person to accept.
+            let policyRefused = false
             if (input.policy) {
+                const owner = await tx.user.findUnique({
+                    where: { id: relationship.policyholderUserId },
+                    select: { id: true, termsVersionAccepted: true },
+                })
+                // A claimed account waits for the person to accept. An
+                // unclaimed placeholder takes policies only from the advisor
+                // who created it — not from a second advisor who attached to
+                // it by email (security review 2026-11-25, C3). A row created in
+                // this transaction is this advisor's own fresh placeholder.
+                policyRefused = owner === null || rowIsClaimed(owner) || !(await isPlaceholderCreator(tx, agentId, owner.id))
+            }
+            if (input.policy && !policyRefused) {
                 const created = await tx.policy.create({
                     data: {
                         ownerUserId: relationship.policyholderUserId,
@@ -992,11 +1011,17 @@ export async function addCustomerManually(data: {
                 customerId: relationship.policyholderUserId,
                 taxIdIgnored: relationship.taxIdIgnored === true,
                 policyId,
+                policyRefused,
             }
         })
 
         revalidatePath("/customers")
-        return { success: true, ...committed }
+        const { policyRefused, ...added } = committed
+        if (policyRefused) {
+            // The customer IS in the book (as a pending request); the policy is not.
+            return { success: false, error: "RELATIONSHIP_NOT_ACCEPTED", customerId: added.customerId }
+        }
+        return { success: true, ...added }
     } catch (e) {
         // Expected conflicts (e.g. "customer already exists") are a normal user
         // outcome, not an incident — don't spam the error dashboards at scale.
@@ -1055,6 +1080,29 @@ export async function addPolicyForCustomer(data: {
 
         if (!relationship || (ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(relationship.status)) {
             return { success: false, error: "CUSTOMER_ACCESS_DENIED" }
+        }
+
+        // 1b. A real person's wallet is written into only once THEY accepted
+        // this advisor (journeys audit A12). `addCustomer` creates a
+        // `pending_activation` relationship to any existing account by email —
+        // by design "not consent from that person" (customer.service.ts) — and
+        // this write used to accept it, filling a stranger's wallet and their
+        // plan's slots with documents they never provided. The pending path
+        // stays open for an advisor-created placeholder nobody has claimed
+        // yet: there is no person behind it to ask, and the invite that
+        // activates it is how they accept.
+        if (relationship.status !== "active") {
+            const owner = await db.user.findUnique({
+                where: { id: customerId },
+                select: { id: true, termsVersionAccepted: true },
+            })
+            // Claimed = a person's account (lib/auth/account-claim.ts), which the
+            // old password/emailVerified/lastActiveAt heuristic misread both
+            // ways (review M5). An unclaimed placeholder takes policies only
+            // from the advisor who created it (review C3).
+            if (!owner || rowIsClaimed(owner) || !(await isPlaceholderCreator(db, agentId, customerId))) {
+                return { success: false, error: "RELATIONSHIP_NOT_ACCEPTED" }
+            }
         }
 
         // 2. Subscription gate: maxPoliciesPerCustomer for this tier
@@ -1235,18 +1283,16 @@ export async function addPolicyForCustomer(data: {
         if (input.attestedAiConsent) {
             const owner = await db.user.findUnique({
                 where: { id: customerId },
-                select: { aiProcessingConsentVersion: true, emailVerified: true, lastActiveAt: true },
+                select: { aiProcessingConsentVersion: true, termsVersionAccepted: true },
             })
-            // "Unactivated" MUST match the canonical activation check
-            // (customer.service isActivatedAccount): password OR emailVerified
-            // OR lastActiveAt. `password` is always null for real users (Supabase
-            // holds the credential), so without lastActiveAt this collapsed to
-            // "email-unverified" — letting an agent attest consent for a real,
-            // logged-in account and run AI over their policy without genuine
-            // consent (GDPR). A user who has EVER been active is a live account
-            // and must be asked directly.
-            const ownerHasPassword = owner ? await hasPasswordCredential(db, customerId) : false
-            const isUnactivated = owner && !ownerHasPassword && !owner.emailVerified && !owner.lastActiveAt
+            // An advisor attests only for a placeholder nobody has claimed —
+            // never for a person's account, who must be asked directly (GDPR) —
+            // and only the advisor who created it. "Claimed" is the explicit
+            // marker (lib/auth/account-claim.ts): the old password/
+            // emailVerified/lastActiveAt heuristic read a fresh real account,
+            // which has none of the three until its first page view, as a
+            // placeholder (security review 2026-11-25, M5).
+            const isUnactivated = owner !== null && !rowIsClaimed(owner) && (await isPlaceholderCreator(db, agentId, customerId))
             if (owner && !owner.aiProcessingConsentVersion && isUnactivated) {
                 const { AGENT_ATTESTED_CONSENT_PREFIX } = await import("@/lib/ai-consent")
                 await db.user.update({
@@ -1387,6 +1433,35 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     if (!agentConsentVersion) return { success: false as const, error: "AI_CONSENT_REQUIRED" }
     if (formData.get("attested") !== "true") return { success: false as const, error: "AGENT_ATTESTATION_REQUIRED" }
 
+    // ── The scan's spend bounds, before the file is read (platform-costs A3) ──
+    // The scan used to be tied to no plan at all: 45 an hour for every agent
+    // tier, Agent Free included — ~32,000 extractions a month on a free
+    // account. It is now a DAILY cap derived from the plan's published
+    // analysis count (lib/ai-spend/caps.ts), counted on the durable audit rows
+    // below; and the platform spend breaker sheds Agent Free first.
+    const scanActorId = authResult.dbUser.id
+    const { agentScanDailyCap, countActionsSince, DAY_MS, EXTRACTION_ACTIONS, estimateExtractionTokens } = await import("@/lib/ai-spend/caps")
+    let scanPlan: { tier: string; aiAnalysesPerMonth: number | null } | null = null
+    try {
+        const { resolveAgentEntitlements } = await import("@/lib/subscription-entitlements")
+        const resolved = await resolveAgentEntitlements(scanActorId)
+        scanPlan = { tier: resolved.tier, aiAnalysesPerMonth: resolved.limits?.aiAnalysesPerMonth ?? null }
+    } catch (planError) {
+        logger("warn", "[agent/actions] scan plan unresolved — applying the unpublished-count cap", {
+            agentId: scanActorId,
+            error: planError instanceof Error ? planError.message : String(planError),
+        })
+    }
+    const { spendBreakerVerdict } = await import("@/lib/ai-spend/spend-breaker")
+    if (scanPlan && (await spendBreakerVerdict(scanPlan.tier)).shed) {
+        return { success: false as const, error: "AI_UNAVAILABLE" }
+    }
+    const scanDailyCap = agentScanDailyCap(scanPlan?.aiAnalysesPerMonth)
+    const scansToday = await countActionsSince(scanActorId, [EXTRACTION_ACTIONS.agentScan], new Date(Date.now() - DAY_MS))
+    if (scansToday !== null && scansToday >= scanDailyCap) {
+        return { success: false as const, error: "SCAN_DAILY_LIMIT" }
+    }
+
     const file = formData.get("file") as File
     if (!file) return { error: "NO_FILE" }
 
@@ -1448,10 +1523,10 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     // outside the analysis-quota gate that addPolicyForCustomer enforces.
     //
     // The Redis 30/hr limiter is per-instance in production (RATELIMIT_ALLOW_LOCAL
-    // with no Upstash), so the scan had no durable cap — STATUS.md flags it as the
-    // live money exposure. enforceBillableCallPolicy adds a DB-backed backstop
-    // (45/hr, instance-independent) that counts the AGENT_POLICY_SCANNED rows this
-    // function writes, closing that hole.
+    // with no Upstash), so it is only the burst line. enforceBillableCallPolicy's
+    // DB backstop is the plan's DAILY cap over the AGENT_POLICY_SCANNED rows this
+    // function writes — re-asked here, after the gate, because concurrent scans
+    // passed the read above together.
     const { enforceBillableCallPolicy } = await import("@/lib/services/ai/guard")
     const scanGate = await enforceBillableCallPolicy({
         userId: authResult.dbUser.id,
@@ -1459,11 +1534,23 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
         redisBucket: `agent-scan:${authResult.dbUser.id}`,
         redisLimit: 30,
         redisWindowMs: 60 * 60 * 1000,
-        dbLimit: 45,
-        dbWindowMs: 60 * 60 * 1000,
+        dbLimit: scanDailyCap,
+        dbWindowMs: DAY_MS,
     })
     if (!scanGate.allowed) {
         return { error: "SCAN_RATE_LIMITED" }
+    }
+
+    // The agent plan's token budget, reserved before the call — the scan was
+    // metered against it but never gated by it (BUDGET-DRAW-SCAN-UPLOAD). Sized
+    // from the gate's page count; released when the call returns, the real
+    // usage recorded (exactly as independent-verification.ts reserves).
+    const { reserveTokens, releaseTokenReservation } = await import("@/lib/token-tracking")
+    const { EXTRACTION_MAX_OUTPUT_TOKENS } = await import("@/lib/services/ai/output-caps")
+    const scanEstimate = estimateExtractionTokens(gateVerdict.evidence?.pageCount ?? null, EXTRACTION_MAX_OUTPUT_TOKENS)
+    const scanReservation = await reserveTokens(scanActorId, scanEstimate)
+    if (scanReservation && !scanReservation.allowed) {
+        return { success: false as const, error: "TOKEN_LIMIT_BLOCKED" }
     }
 
     // Auditable spend, written BEFORE the billable call so every committed
@@ -1510,6 +1597,17 @@ export async function parsePolicyPdfWithGemini(formData: FormData) {
     } catch (e) {
         await reportActionFailure("parsePolicyPdfWithGemini", e, { agentId: authResult.dbUser.id })
         return { error: "SCAN_FAILED" }
+    } finally {
+        if (scanReservation?.source === "subscription") {
+            try {
+                await releaseTokenReservation(scanActorId, scanEstimate)
+            } catch (releaseError) {
+                logger("warn", "[agent/actions] scan reservation release failed", {
+                    agentId: scanActorId,
+                    error: releaseError instanceof Error ? releaseError.message : String(releaseError),
+                })
+            }
+        }
     }
 }
 
@@ -2163,14 +2261,20 @@ export async function updateCustomerContact(data: { customerId: string; email: s
 
         const customer = await db.user.findUnique({
             where: { id: customerId },
-            select: { id: true, email: true, emailVerified: true, lastActiveAt: true },
+            select: { id: true, email: true, contactEmailMissing: true, termsVersionAccepted: true },
         })
         if (!customer) return { success: false as const, error: "CUSTOMER_ACCESS_DENIED" }
-        // Same "activated" rule as the consent attestation (addPolicyForCustomer
-        // step 6): a password, a verified email OR any activity means a live
-        // account, whose contact details only its owner may change.
-        const customerHasPassword = await hasPasswordCredential(db, customerId)
-        if (!isPhantomCustomer({ hasPassword: customerHasPassword, emailVerified: customer.emailVerified }) || customer.lastActiveAt) {
+        // A person's account: only its owner changes its address.
+        if (rowIsClaimed(customer)) {
+            return { success: false as const, error: "CUSTOMER_ACCOUNT_OWNED" }
+        }
+        // This action ADDS an address to a customer who had none. It never
+        // re-points a real one: the address is what every proof of ownership is
+        // about, so moving it let any advisor who attached to a placeholder by
+        // email redirect the claim link to their own inbox and take the row
+        // (security review 2026-11-25, C3). And only the advisor who created
+        // the placeholder may give it an address.
+        if (!customer.contactEmailMissing || !isSyntheticNoEmailAddress(customer.email) || !(await isPlaceholderCreator(db, agentId, customerId))) {
             return { success: false as const, error: "CUSTOMER_ACCOUNT_OWNED" }
         }
 
@@ -2182,6 +2286,11 @@ export async function updateCustomerContact(data: { customerId: string; email: s
         await db.user.update({
             where: { id: customerId },
             data: { email, contactEmailMissing: false },
+        })
+        // No link minted for either address may outlive the change: a token is
+        // proof of the inbox it was sent to, and the row's inbox just changed.
+        await db.verificationToken.deleteMany({
+            where: { identifier: { in: [customer.email, email, getPasswordResetIdentifier(customer.email), getPasswordResetIdentifier(email)] } },
         })
         await db.activityLog.create({
             data: {

@@ -83,8 +83,10 @@ export async function POST(req: Request) {
             id: invite.id,
             invitee_email: invite.inviteeEmail,
             scope: invite.scope,
-            token: invite.token,
-            invite_link: `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/invite/${invite.token}`,
+            // No token and no link in the answer: the invite travels only
+            // through the invitee's inbox. Handing it to whoever created it let
+            // any signed-in account mint one for any address and present it as
+            // "proof" of that inbox (security review 2026-11-25, C2).
             status: emailQueued ? "sent" : "created",
             email_queued: emailQueued,
             expires_at: invite.expiresAt,

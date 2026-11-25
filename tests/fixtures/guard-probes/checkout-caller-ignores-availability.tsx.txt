@@ -1,0 +1,16 @@
+// Probe for tests/unit/checkout-callers-read-availability.test.tsx — a door that
+// starts a checkout and never asks whether this deployment can take money, and a
+// session creator that skips publicCheckoutAvailability(). The guard must flag
+// both: the file arm (no availability read, no refusal mapping) and the
+// function arm (createGiftCheckout calls checkout.sessions.create unasked).
+export function BuyFamily() {
+    const go = async () => {
+        const res = await fetch("/api/v1/billing/checkout", { method: "POST", body: JSON.stringify({ planId: "ph-pro" }) })
+        if (!res.ok) toast.error("Η μετάβαση στην πληρωμή απέτυχε. Δοκιμάστε ξανά.")
+    }
+    return <button onClick={go}>Αναβάθμιση σε Family</button>
+}
+
+export async function createGiftCheckout(userId: string) {
+    return stripe.checkout.sessions.create({ mode: "payment", metadata: { userId } })
+}

@@ -18,6 +18,7 @@ import { BillingPeriod, VALID_PLAN_IDS, ValidPlanId, publicPricingContent } from
 import { getSignupCheckpointState } from "./actions"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
+import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 
 function resolvePlanDisplayName(planId: string, language: "el" | "en"): string | null {
     for (const audience of Object.values(publicPricingContent)) {
@@ -28,6 +29,18 @@ function resolvePlanDisplayName(planId: string, language: "el" | "en"): string |
         }
     }
     return null
+}
+
+/** The pricing view model's rule: a plan takes payment when it checks out and is not «contact us». */
+function planTakesPayment(planId: string): boolean {
+    for (const audience of Object.values(publicPricingContent)) {
+        for (const plan of audience.plans) {
+            if (plan.checkoutPlanId === planId || plan.key === planId) {
+                return Boolean(plan.checkoutPlanId) && !plan.isContactPlan
+            }
+        }
+    }
+    return false
 }
 
 function SignupConfirmationContent() {
@@ -46,8 +59,13 @@ function SignupConfirmationContent() {
     const selectedBilling: BillingPeriod | "" = searchParams.get("billing") === "annual" ? "annual" : searchParams.get("billing") === "monthly" ? "monthly" : ""
     const planDisplayName = selectedPlan ? resolvePlanDisplayName(selectedPlan, language) : null
     // Family carries a trial: say so, with the price that follows it (PW-C02-D10).
-    const { tierPricing } = usePlanFacts()
+    const { tierPricing, checkout } = usePlanFacts()
     const familyFacts = tierPricing("pro")
+    // A paid plan picked on /pricing cannot be activated on a deployment that
+    // takes no payments: the card then says so in the pricing card's words
+    // instead of promising activation (journeys audit 2026-11-25, A2).
+    const selectedPlanIsPaid = Boolean(selectedPlan) && planTakesPayment(selectedPlan)
+    const selectedPlanBlocked = selectedPlanIsPaid && !checkout.available
     const selectedTrial =
         selectedPlan === "ph-pro"
             ? trialDisclosure(familyFacts.trialDays, selectedBilling === "annual" ? familyFacts.annualEur : familyFacts.monthlyEur, selectedBilling === "annual" ? "annual" : "monthly")
@@ -117,7 +135,7 @@ function SignupConfirmationContent() {
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
         subtitle: t("Ένας γρήγορος έλεγχος και συνεχίζετε στα πρώτα βήματα.", "One quick checkpoint, then continue to onboarding."),
         shellTitle: t("Ρύθμιση πρώτης εμπειρίας", "First-login setup shell"),
-        shellDesc: t("Θα χρειαστεί περίπου 2 λεπτά. Θα δεις AI ανάλυση και υπενθυμίσεις.", "This takes about 2 minutes. You will unlock AI insights and reminders."),
+        shellDesc: t("Περίπου 2 λεπτά. Μετά θα βλέπετε τα ασφαλιστήριά σας και πότε λήγουν.", "This takes about 2 minutes. Then you will see your policies and when they expire."),
         verifyTitle: t("Επαλήθευση email", "Verify your email"),
         verifyDesc: t("Χρησιμοποιήστε τον σύνδεσμο που στείλαμε στα εισερχόμενά σας.", "Use the link we sent to your inbox."),
         checkVerified: t("Έκανα επαλήθευση, συνέχεια", "I verified, continue"),
@@ -313,7 +331,13 @@ function SignupConfirmationContent() {
                                     {selectedTrial ? (
                                         <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
                                     ) : null}
-                                    <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
+                                    {selectedPlanBlocked ? (
+                                        <p data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
+                                            {checkoutUnavailableSentence(checkout.reason, language)}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
+                                    )}
                                 </div>
                             ) : null}
 

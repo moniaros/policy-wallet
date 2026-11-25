@@ -145,6 +145,67 @@ export async function terminateRelationshipAsAgent(relationshipId: string): Prom
     return result
 }
 
+/**
+ * The policyholder accepts an advisor's request to connect (journeys audit A12).
+ *
+ * `addCustomer` creates a `pending_activation` relationship to any account by
+ * email — by design not consent from that person — and until this action the
+ * only ways to accept were an invite link (which dead-ended for an existing
+ * account) or a typed code. The home and /agent now show the request with
+ * Αποδοχή / Απόρριψη; declining is `disconnectFromAgent` (termination revokes
+ * the grants in the same transaction, CLAUDE.md).
+ *
+ * The subject is the session, never a parameter: only the policyholder of the
+ * relationship can accept it, and only while it is pending.
+ */
+export async function acceptAdvisorRelationship(
+    relationshipId: string
+): Promise<{ success: true } | { success: false; error: "UNAUTHORIZED" | "NOT_FOUND" | "NOT_PENDING" | "EMAIL_NOT_VERIFIED" }> {
+    const auth = await getAuthenticatedUserOrNull()
+    if (!auth) return { success: false, error: "UNAUTHORIZED" }
+    if (typeof relationshipId !== "string" || relationshipId.length === 0) return { success: false, error: "NOT_FOUND" }
+
+    // Accepting opens this account to an advisor's documents, so it needs an
+    // address the APP has seen proven — its own emailed link, an emailed
+    // sign-in, or a provider that verified it. A password does not prove an
+    // inbox: with autoconfirm on, anyone can register an address before its
+    // owner does, then accept the advisor who adds the real person and receive
+    // their policies (security review 2026-11-25, H1). Refused, the person gets
+    // the link that proves it.
+    if (!auth.dbUser.emailVerified) {
+        const { resendVerificationEmail } = await import("@/app/auth/actions")
+        await resendVerificationEmail(auth.dbUser.email, resolveUserLanguage(auth.dbUser.preferredLanguage)).catch(() => null)
+        return { success: false, error: "EMAIL_NOT_VERIFIED" }
+    }
+
+    // Ownership scope in the where clause — an id alone never suffices.
+    const relationship = await db.customerRelationship.findFirst({
+        where: { id: relationshipId, policyholderUserId: auth.dbUser.id },
+        select: { id: true, status: true, agentUserId: true },
+    })
+    if (!relationship) return { success: false, error: "NOT_FOUND" }
+    if (relationship.status === "active") return { success: true } // idempotent
+    if (relationship.status !== "pending_activation") return { success: false, error: "NOT_PENDING" }
+
+    // The same two fields an accepted invite sets (lib/invites/redeem-invite.ts).
+    const flipped = await db.customerRelationship.updateMany({
+        where: { id: relationship.id, status: "pending_activation" },
+        data: { status: "active", activationStatus: "activated" },
+    })
+    if (flipped.count > 0) {
+        const { announceRelationshipActivated } = await import("@/lib/invites/redeem-invite")
+        await announceRelationshipActivated({
+            customerUserId: auth.dbUser.id,
+            advisorUserId: relationship.agentUserId,
+            dedupeSuffix: `accepted:${relationship.id}`,
+        })
+    }
+
+    revalidatePath("/agent")
+    revalidatePath("/dashboard")
+    return { success: true }
+}
+
 /** Policyholder disconnects from their advisor. */
 export async function disconnectFromAgent(relationshipId: string): Promise<TerminationResult> {
     const auth = await getAuthenticatedUserOrNull()

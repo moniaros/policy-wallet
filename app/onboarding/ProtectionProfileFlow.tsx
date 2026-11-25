@@ -262,6 +262,17 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
         router.push(redirectTo)
     }
 
+    // Someone who came to understand a policy they already hold should not
+    // answer ten questions first. The questions stay on the home page; the
+    // upload is one tap away. Recorded as a skip from the screen it left, with
+    // its own location so the funnel can tell the two apart.
+    const onUploadFirst = async () => {
+        setBusy(true)
+        track.trackSkipped(language, `${state.current}:upload_first`)
+        const { redirectTo } = await skipProtectionProfile("upload").catch(() => ({ redirectTo: "/wallet/add" }))
+        router.push(redirectTo)
+    }
+
     const onBack =
         state.visited.length > 1 && !TAIL.includes(state.current)
             ? () => (pushedDepth.current > 0 ? window.history.back() : dispatch({ type: "back" }))
@@ -321,7 +332,14 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
     let screen: React.ReactNode
     switch (state.current) {
         case "intent":
-            screen = singleScreen("intent", "intent", q.intentOptions(), "intent")
+            screen = singleScreen("intent", "intent", q.intentOptions(), "intent", {
+                aside: {
+                    title: labels.uploadFirst.title,
+                    body: labels.uploadFirst.body,
+                    actionLabel: labels.uploadFirst.action,
+                    onAction: () => void onUploadFirst(),
+                },
+            })
             break
         case "orientation":
             screen = (
@@ -570,6 +588,7 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
                     startingFrom={startingFrom}
                     hasAiConsent={initialState.hasAiConsent}
                     deepAnalysisAvailable={deepAnalysisAvailable}
+                    policyCapacity={initialState.policyCapacity ?? null}
                     busy={busy}
                     onPhase={(phase, errorCode) => {
                         const map = uploadMapContext()

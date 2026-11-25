@@ -2,6 +2,9 @@
 import { redeemInvite } from "@/app/auth/actions"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
+import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
+import { getSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import type { Metadata } from "next"
@@ -10,6 +13,22 @@ import type { Metadata } from "next"
 // search index, least of all the dead-link card the invalid branch renders.
 export const metadata: Metadata = {
     robots: { index: false, follow: false },
+}
+
+/**
+ * Can the invitee sign in already? A claimed row (lib/auth/account-claim.ts),
+ * or an auth identity for the address. An advisor-created placeholder has neither.
+ */
+async function inviteeHasAccount(inviteeEmail: string): Promise<boolean> {
+    const email = normalizeEmail(inviteeEmail)
+    if (!email) return false
+    const row = await db.user.findUnique({
+        where: { email },
+        select: { id: true, termsVersionAccepted: true },
+    })
+    if (!row) return false
+    if (rowIsClaimed(row)) return true
+    return (await getSupabaseAuthUserByEmail(email)) !== null
 }
 
 export default async function InviteRedeemPage({ params }: { params: Promise<{ token: string }> }) {
@@ -59,8 +78,18 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
         redirect(isClientAgent ? "/dashboard/agent" : "/wallet")
     }
 
-    // 3. Anonymous. Agent→client invites keep the direct signup redirect.
+    // 3. Anonymous. Someone who ALREADY has an account signs in and comes back
+    // here to accept (journeys audit A18): sending them to signup ended in
+    // Supabase's English "User already registered", and the signup page's
+    // sign-in link dropped the return path, so the invite was never redeemed.
+    // An advisor-created row nobody has claimed is not an account — that
+    // person goes to signup, which mails the claim link to the address (the
+    // token is NOT proof of it: security review 2026-11-25, C2), and accepts
+    // the invite here once signed in.
     if (!isClientAgent) {
+        if (await inviteeHasAccount(invite.inviteeEmail)) {
+            redirect(`/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`)
+        }
         redirect(`/auth/signup?token=${token}&email=${encodeURIComponent(invite.inviteeEmail)}`)
     }
 

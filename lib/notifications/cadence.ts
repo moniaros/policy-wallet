@@ -58,6 +58,7 @@ import {
     type NotificationEventDefinition,
 } from "./registry"
 import { PREFERENCE_CHANNELS } from "./preference-channels"
+import { SKIP_DELETION_PENDING, hasOpenDeletionRequest } from "./deletion-pending"
 
 // ── Vocabulary ───────────────────────────────────────────────────────────────
 
@@ -211,14 +212,26 @@ export async function cadenceSkipForStoredRow(
     userId: string,
     eventType: string,
     channel: NotificationChannel,
-    gates?: Map<string, CadenceGate>
+    gates?: Map<string, CadenceGate>,
+    /** Per-sweep memo of `hasOpenDeletionRequest`, one read per user. */
+    deletions?: Map<string, boolean>
 ): Promise<string | null> {
     // Registry, not effective config: an admin override cannot change
     // `transactional` or `category` (see lib/notifications/config.ts), so the
     // declaration is the truth — and an event that no longer exists gets no
     // cadence opinion here (the sweep already handles unknown events).
     const def = NOTIFICATION_EVENTS[eventType]
-    if (!def || def.transactional || !isOutboundChannel(channel)) return null
+    if (!def || def.transactional) return null
+    // A row queued or failed BEFORE the person asked to delete their account
+    // must not be delivered after it — on any channel, in-app included
+    // (lib/notifications/deletion-pending.ts).
+    let deletionPending = deletions?.get(userId)
+    if (deletionPending === undefined) {
+        deletionPending = await hasOpenDeletionRequest(userId)
+        deletions?.set(userId, deletionPending)
+    }
+    if (deletionPending) return SKIP_DELETION_PENDING
+    if (!isOutboundChannel(channel)) return null
 
     let gate = gates?.get(userId)
     if (!gate) {

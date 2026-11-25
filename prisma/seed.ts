@@ -83,6 +83,8 @@ async function main() {
         },
         create: {
             email: 'ph1@example.com',
+            // Claimed, so a session reaches it (lib/auth/account-claim.ts).
+            termsVersionAccepted: 'seed',
             name: 'Maria Papadopoulou',
             roles: 'policyholder,admin',
             password: hashedPassword,
@@ -99,6 +101,8 @@ async function main() {
         update: { password: hashedPassword },
         create: {
             email: 'agent1@example.com',
+            // Claimed, so a session reaches it (lib/auth/account-claim.ts).
+            termsVersionAccepted: 'seed',
             name: 'Nikos Insurance',
             roles: 'agent',
             password: hashedPassword,
@@ -119,6 +123,8 @@ async function main() {
         update: { password: hashedPassword },
         create: {
             email: 'mixed@example.com',
+            // Claimed, so a session reaches it (lib/auth/account-claim.ts).
+            termsVersionAccepted: 'seed',
             name: 'Giorgos Dual',
             roles: 'policyholder,agent',
             password: hashedPassword,

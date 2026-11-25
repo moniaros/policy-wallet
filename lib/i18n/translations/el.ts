@@ -20,7 +20,18 @@ export const el = {
         policiesLead: 'Δείτε την ανάγνωση AI, τις καλύψεις, τα όρια και τους όρους μαζί με το αρχικό έγγραφο.',
         allPolicies: 'Όλα τα ασφαλιστήρια',
         policyDetails: 'Δείτε ανάλυση & στοιχεία',
-        analysisPending: 'Η ανάλυση δεν έχει ολοκληρωθεί',
+        // One line per resolvePolicyAnalysisState (lib/wallet/analysis-state.ts).
+        // «δεν έχει ολοκληρωθεί» stood over every Free/Plus policy for ever
+        // (journeys audit A4): each state now says what was actually done.
+        analysisRow: {
+            analysed: 'Πλήρης ανάγνωση AI · συγκρίνετε με το έγγραφο',
+            reading: 'Διαβάζουμε το έγγραφο…',
+            blocked_consent: 'Δεν διαβάστηκε: χρειάζεται η συγκατάθεσή σας για την ανάλυση AI',
+            blocked_quota: 'Δεν διαβάστηκε: εξαντλήθηκε το μηνιαίο όριο ανάλυσης',
+            failed: 'Η ανάγνωση του εγγράφου δεν ολοκληρώθηκε',
+            basic_not_in_plan: 'Διαβάστηκαν τα βασικά στοιχεία · ο έλεγχος κενών περιλαμβάνεται στο {plan}',
+            pending: 'Δεν έχει αναλυθεί',
+        },
         analysisAvailable: 'Ανάγνωση AI διαθέσιμη · ελέγξτε την πηγή',
         prevention: 'Πρόληψη στην πράξη',
         preventionLead: 'Ελέγξτε όσα χρειάζονται διευκρίνιση πριν προκύψει μια ζημιά. Οι ενδείξεις δεν αποτελούν επιβεβαίωση κάλυψης.',
@@ -84,7 +95,10 @@ export const el = {
         needHelpLink: 'Κέντρο βοήθειας',
         aiAdviceDisclaimer: 'Οι αναλύσεις AI παρέχουν υποστηρικτική πληροφόρηση και δεν αποτελούν επαγγελματική, νομική ή ασφαλιστική συμβουλή. Συζητήστε κάθε σημαντική απόφαση με τον ασφαλιστικό σας σύμβουλο.',
         aiConsentTitle: 'Συγκατάθεση για ανάλυση με AI',
-        aiConsentBody: 'Για να αναλύσουμε τα ασφαλιστήριά σας, το περιεχόμενο των εγγράφων σας — που ενδέχεται να περιλαμβάνει δεδομένα υγείας — αποστέλλεται σε πάροχο τεχνητής νοημοσύνης για επεξεργασία. Η συγκατάθεσή σας καταγράφεται και μπορείτε να την ανακαλέσετε ανά πάσα στιγμή από τις ρυθμίσεις απορρήτου.',
+        // A7: names the provider and where it may process, at the point of
+        // consent (CLAIMS C41; the full list is /subprocessors).
+        aiConsentBody: 'Για να αναλύσουμε τα ασφαλιστήριά σας, το περιεχόμενο των εγγράφων σας — που ενδέχεται να περιλαμβάνει δεδομένα υγείας — αποστέλλεται για επεξεργασία σε πάροχο τεχνητής νοημοσύνης (κυρίως Google), και εκτός ΕΕ (κυρίως ΗΠΑ). Η συγκατάθεσή σας καταγράφεται και μπορείτε να την ανακαλέσετε ανά πάσα στιγμή από τις ρυθμίσεις απορρήτου.',
+        aiConsentProvidersLink: 'Ποιοι πάροχοι και πού επεξεργάζονται τα δεδομένα',
         aiConsentAccept: 'Συναινώ στην επεξεργασία με AI',
         aiConsentCancel: 'Όχι τώρα',
         aiConsentRequired: 'Απαιτείται συγκατάθεση για επεξεργασία με AI πριν από την ανάλυση.',
@@ -108,6 +122,16 @@ export const el = {
         emailClient: 'Αποστολή email στον πελάτη',
     },
 
+    // The 404 inside the signed-in app (app/(protected)/not-found.tsx). The
+    // root 404 leads to the public homepage; someone who followed an old
+    // reminder for a policy they deleted should stay in their account.
+    appNotFound: {
+        title: 'Δεν βρέθηκε',
+        body: 'Η σελίδα που ανοίξατε δεν υπάρχει πια ή δεν είναι διαθέσιμη στον λογαριασμό σας. Αν ήταν ασφαλιστήριο, μπορεί να διαγράφηκε.',
+        home: 'Επιστροφή στην αρχική',
+        back: 'Πίσω',
+    },
+
     apiErrors: {
         unauthorized: 'Πρέπει να συνδεθείτε ξανά για να συνεχίσετε.',
         forbidden: 'Δεν έχετε πρόσβαση σε αυτό το στοιχείο.',
@@ -125,9 +149,13 @@ export const el = {
         validationError: 'Κάποια στοιχεία δεν είναι έγκυρα. Ελέγξτε τα και δοκιμάστε ξανά.',
         rateLimited: 'Πολλές ενέργειες σε λίγο χρόνο. Περιμένετε λίγο και δοκιμάστε ξανά.',
         scanRateLimited: 'Πολλές σαρώσεις σε λίγο χρόνο. Περιμένετε λίγο και δοκιμάστε ξανά.',
+        // Ημερήσιο όριο σαρώσεων ανά πλάνο (lib/ai-spend/caps.ts) — δεν λήγει μέσα στη συνεδρία.
+        scanDailyLimit: 'Φτάσατε το ημερήσιο όριο σαρώσεων του πλάνου σας. Δοκιμάστε ξανά αύριο ή συμπληρώστε τα στοιχεία χειροκίνητα.',
         policyPerCustomerLimit: 'Φτάσατε το όριο ασφαλιστηρίων ανά πελάτη του πλάνου σας ({current}/{limit}).',
         relationshipTerminated: 'Η σχέση με αυτόν τον πελάτη έχει τερματιστεί. Μόνο ο πελάτης μπορεί να την επανασυνδέσει.',
         customerAccessDenied: 'Δεν έχετε πρόσβαση σε αυτόν τον πελάτη.',
+        // A12: a real person's wallet takes an advisor's write only after they accept.
+        relationshipNotAccepted: 'Ο πελάτης δεν έχει αποδεχτεί ακόμη τη σύνδεση μαζί σας. Ασφαλιστήρια στο πορτοφόλι του προστίθενται αφού την αποδεχτεί.',
         customerExists: 'Ο πελάτης υπάρχει ήδη στη λίστα σας.',
         addCustomerFailed: 'Η προσθήκη του πελάτη απέτυχε. Δοκιμάστε ξανά.',
         addPolicyFailed: 'Η προσθήκη του ασφαλιστηρίου απέτυχε. Δοκιμάστε ξανά.',
@@ -348,6 +376,39 @@ export const el = {
         createAccount: 'Δημιουργία λογαριασμού',
         alreadyHaveAccount: 'Έχετε ήδη λογαριασμό;',
         passwordRequirements: 'Τουλάχιστον 6 χαρακτήρες',
+        // Journeys audit A1: an address an advisor already registered is
+        // claimed by proving the inbox — the verification link, then a password
+        // chosen through the emailed reset link. A18: signup errors in the
+        // reader's language, never the provider's English.
+        claim: {
+            emailSubject: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας - PolicyWallet',
+            emailHeading: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας',
+            emailBody: 'Ζητήθηκε λογαριασμός PolicyWallet με αυτή τη διεύθυνση email. Πατήστε τον σύνδεσμο για να επιβεβαιώσετε ότι η διεύθυνση είναι δική σας και να ορίσετε κωδικό.',
+            emailIgnore: 'Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Δεν θα δημιουργηθεί λογαριασμός.',
+            emailCta: 'Επιβεβαίωση email',
+            pendingTitle: 'Ελέγξτε το email σας',
+            pendingBody: 'Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να επιβεβαιώσετε τη διεύθυνση και να ολοκληρώσετε την εγγραφή.',
+            verifiedTitle: 'Το email επιβεβαιώθηκε',
+            verifiedBody: 'Ορίστε κωδικό για να ολοκληρωθεί ο λογαριασμός σας.',
+            verifiedCta: 'Ορισμός κωδικού',
+            termsRequired: 'Για να ολοκληρωθεί ο λογαριασμός, αποδεχθείτε τους όρους.',
+            accountReady: 'Ο λογαριασμός σας είναι έτοιμος. Συνδεθείτε με τον νέο κωδικό.',
+            sessionTitle: 'Ολοκληρώστε τον λογαριασμό σας',
+            sessionProvenBody: 'Η διεύθυνση {email} επιβεβαιώθηκε. Για να ανοίξει ο λογαριασμός, αποδεχθείτε τους όρους.',
+            sessionProvenCta: 'Αποδοχή και συνέχεια',
+            sessionUnprovenBody: 'Για να ανοίξει ο λογαριασμός, πρέπει να επιβεβαιωθεί ότι η διεύθυνση {email} είναι δική σας. Θα στείλουμε σύνδεσμο σε αυτή τη διεύθυνση.',
+            sessionUnprovenCta: 'Αποστολή συνδέσμου',
+            sessionLinkSentBody: 'Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να ορίσετε κωδικό και να ολοκληρώσετε τον λογαριασμό.',
+            sessionSignInLink: 'Σύνδεση με άλλον λογαριασμό',
+            sessionFailed: 'Δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
+        },
+        signupErrors: {
+            accountExists: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε για να συνεχίσετε.',
+            weakPassword: 'Ο κωδικός δεν είναι αρκετά ισχυρός. Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες.',
+            rateLimited: 'Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά.',
+            failed: 'Η εγγραφή απέτυχε. Δοκιμάστε ξανά.',
+            signInInstead: 'Σύνδεση',
+        },
     },
 
     // Wallet
@@ -443,6 +504,9 @@ export const el = {
         expiresIn: 'Λήγει σε',
         days: 'ημέρες',
         annualPremium: 'Ετήσιο ασφάλιστρο',
+        // A17: a premium that was never read (stored 0 or empty) — said so,
+        // never formatted as «0,00 €» (hasRecordedPremium).
+        premiumNotRead: 'Δεν διαβάστηκε το ασφάλιστρο',
         coverageHighlights: 'Κύριες καλύψεις',
         summary: 'Σύνοψη',
         summaryFallback: 'Δεν παρέχεται σύνοψη για αυτό το ασφαλιστήριο. Η ανάλυση AI θα συμπληρώσει αυτήν την ενότητα μόλις επεξεργαστεί το έγγραφό σας.',
@@ -592,6 +656,9 @@ export const el = {
         noNotifications: 'Δεν υπάρχουν ειδοποιήσεις',
         noNotificationsYetDesc: 'Θα σας ειδοποιήσουμε όταν υπάρχει κάτι νέο',
         shareWithAgent: 'Κοινοποίηση σε σύμβουλο',
+        // Shown instead of «Κοινοποίηση σε σύμβουλο» to a person with no
+        // advisor relationship: sharing would have nowhere to go (B3).
+        connectAdvisor: 'Συνδέστε τον σύμβουλό σας',
         sharedWithAdvisor: 'Κοινοποιημένο στον σύμβουλο',
         addedByAdvisor: 'Έγγραφο από τον σύμβουλο',
         quickFactsLabel: 'Βασικά στοιχεία κάλυψης',
@@ -696,6 +763,13 @@ export const el = {
             noRenewalHistory: 'Δεν υπάρχει ακόμη ιστορικό ανανεώσεων.',
             requestQuote: 'Ζητήστε προσφορά ανανέωσης',
             requestingQuote: 'Αποστολή αιτήματος…',
+            // B2: the owner's answer to the home's «Έχετε ανανεωτήριο;»
+            // (lib/wallet/lifecycle-note.ts) — the policy stays in the history.
+            notRenewedMark: 'Δεν ανανεώθηκε',
+            notRenewedHint: 'Αν δεν το ανανεώσατε ή το αντικαταστήσατε, σημειώστε το και η αρχική δεν θα ρωτά πια για ανανεωτήριο. Το ασφαλιστήριο μένει στο ιστορικό σας.',
+            notRenewedMarked: 'Σημειώσατε ότι δεν ανανεώθηκε· η αρχική δεν ρωτά πια για ανανεωτήριο.',
+            notRenewedUndo: 'Αναίρεση',
+            notRenewedFailed: 'Η αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά.',
             quoteRequested: 'Το αίτημα καταγράφηκε, αλλά κανένας σύμβουλος δεν έχει πρόσβαση σε αυτό το ασφαλιστήριο. Κοινοποιήστε το για να λάβετε προσφορά.',
             quoteRequestedAgent: 'Το αίτημα στάλθηκε στον σύμβουλό σας και άνοιξε συζήτηση.',
             quoteRequestFailed: 'Το αίτημα δεν στάλθηκε. Δοκιμάστε ξανά.',
@@ -767,6 +841,9 @@ export const el = {
                 retry_analysis: 'Επανάληψη ανάλυσης',
                 download: 'Λήψη ασφαλιστηρίου',
                 share: 'Κοινοποίηση ασφαλιστηρίου',
+                // No advisor can see this policy, so a quote request would
+                // reach nobody (journeys audit B3): connect one instead.
+                connect_advisor: 'Συνδέστε τον σύμβουλό σας',
             },
             headAskAi: 'Ρωτήστε το AI για αυτό το ασφαλιστήριο',
             headInsuredVehicle: 'Όχημα',
@@ -1075,7 +1152,7 @@ export const el = {
             coverageTitle: 'Ανάλυση καλύψεων',
             coverageDesc: 'Δείτε τα κενά και τις προτεραιότητες του χαρτοφυλακίου σας.',
             openInsights: 'Άνοιγμα ανάλυσης καλύψεων',
-            allCaughtUp: 'Είσαι ενημερωμένος',
+            allCaughtUp: 'Δεν υπάρχει κάτι νέο',
             noWarnings: 'Δεν υπάρχουν εκκρεμείς ειδοποιήσεις.',
         },
         emptyState: {
@@ -1083,9 +1160,14 @@ export const el = {
             cta: 'Προσθήκη ασφαλιστηρίου',
             supportedCategories: 'Υποστηριζόμενες κατηγορίες',
             headline: 'Το πορτοφόλι σας περιμένει το πρώτο ασφαλιστήριο',
-            benefit: 'Ανεβάστε ένα PDF και η AI εξάγει καλύψεις, κενά και ημερομηνίες ανανέωσης.',
+            // A7 (2026-11-25): gaps come from rules, never from the model, and
+            // most plans get no gap check from a PDF — say only what upload does.
+            benefit: 'Ανεβάστε το ασφαλιστήριό σας σε PDF και διαβάζουμε τα στοιχεία και τις ημερομηνίες του.',
             ctaPrimary: 'Προσθήκη πρώτου ασφαλιστηρίου',
-            trust: 'Κρυπτογράφηση AES-256 \u00b7 Διακομιστές στην ΕΕ \u00b7 GDPR',
+            // What is true at the moment of upload (CLAIMS C39, C40): the files
+            // are stored in the EU; the model provider may process outside it,
+            // which the consent modal states.
+            trust: 'Αποθήκευση αρχείων στην ΕΕ \u00b7 Ανάλυση AI μόνο με τη συγκατάθεσή σας',
             previewLabel: 'Παράδειγμα',
             exampleMotor: 'Ασφάλεια αυτοκινήτου',
             exampleMotorMeta: 'Interamerican \u00b7 ανανέωση 15 Ιουν',
@@ -1124,7 +1206,7 @@ export const el = {
         advisorScreen: {
             title: 'Ο Σύμβουλός Μου',
             noAdvisorTitle: 'Δεν έχει οριστεί σύμβουλος',
-            noAdvisorDescription: 'Μπορείς να κοινοποιήσεις ένα ασφαλιστήριο για να ξεκινήσεις συνεργασία.',
+            noAdvisorDescription: 'Μπορείτε να κοινοποιήσετε ένα ασφαλιστήριο για να ξεκινήσετε συνεργασία.',
             call: 'Κλήση',
             email: 'Email',
             chat: 'Συνομιλία',
@@ -1140,6 +1222,17 @@ export const el = {
             addFailed: 'Η προσθήκη ασφαλιστηρίου απέτυχε',
             policyNumberPlaceholder: 'π.χ. POL-123456789',
             unknownInsurer: 'Άγνωστος ασφαλιστής',
+            // The plan's room, said BEFORE a file is chosen — the limit used
+            // to be discovered only after the upload (journeys audit B4).
+            // Shared by /wallet/add and the onboarding uploader.
+            capacity: {
+                remainingOne: 'Χωράει ακόμη 1 ασφαλιστήριο στο πλάνο σας ({used} από {limit}).',
+                remainingMany: 'Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit}).',
+                fullTitle: 'Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια.',
+                fullBody: 'Για να προσθέσετε άλλο, διαγράψτε ένα από το πορτοφόλι ή δείτε τα πλάνα με περισσότερο χώρο.',
+                seePlans: 'Δείτε τα πλάνα',
+                openWallet: 'Μετάβαση στο πορτοφόλι',
+            },
             gateChangeType: 'Άλλαξε τύπο σε «{branch}»',
             gateContinueAs: 'Συνέχεια ως «{branch}»',
             gateConfirm: 'Επιβεβαίωση και συνέχεια',
@@ -1264,6 +1357,14 @@ export const el = {
                     title: 'Πολλά έγγραφα ταυτόχρονα.',
                     detail: 'Η επεξεργασία περιορίστηκε προσωρινά επειδή στάλθηκαν πολλά αρχεία μαζί. Το έγγραφο δεν διαβάστηκε καθόλου.',
                     action: 'Δοκιμάστε ξανά σε λίγο. Τα ασφαλιστήρια που ολοκληρώθηκαν παραμένουν.',
+                },
+                // Όριο 30 ημερών στην αυτόματη ανάγνωση, δεμένο με τις θέσεις
+                // ασφαλιστηρίων που απομένουν στο πλάνο, ή το μηνιαίο πλήθος
+                // αναγνώσεων ή ο προϋπολογισμός του πλάνου (lib/ai-spend/caps.ts).
+                EXTRACTION_LIMIT_REACHED: {
+                    title: 'Φτάσατε το όριο αυτόματης ανάγνωσης.',
+                    detail: 'Η αυτόματη ανάγνωση με AI έχει μηνιαίο όριο, που ακολουθεί και τις θέσεις ασφαλιστηρίων που σας απομένουν στο πλάνο. Το έγγραφο δεν διαβάστηκε.',
+                    action: 'Προσθέστε το ασφαλιστήριο χειροκίνητα ή δοκιμάστε ξανά αργότερα.',
                 },
                 DAILY_LIMIT_REACHED: {
                     title: 'Φτάσατε το ημερήσιο όριο ανάλυσης.',
@@ -1396,11 +1497,15 @@ export const el = {
             limitReached: 'Έχετε φτάσει το όριο χρήσης για αυτή την ενέργεια.',
             upgradeRequired: 'Η πλήρης ανάλυση AI είναι διαθέσιμη στο πλάνο Family. Αναβαθμίστε για να συνεχίσετε.',
             tokenLimit: 'Έχετε φτάσει το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα.',
+            aiDailyLimit: 'Φτάσατε το ημερήσιο όριο αυτόματης ανάγνωσης εγγράφων. Δοκιμάστε ξανά αύριο.',
             aiUnavailable: 'Η υπηρεσία AI δεν είναι διαθέσιμη προσωρινά. Δοκιμάστε ξανά αργότερα.',
             analysisFailed: 'Η ανάλυση απέτυχε. Δοκιμάστε ξανά.',
             shareFailed: 'Η κοινοποίηση ασφαλιστηρίου απέτυχε.',
             revokeFailed: 'Η ανάκληση πρόσβασης απέτυχε.',
             deleteUnauthorized: 'Δεν έχετε δικαίωμα διαγραφής αυτού του ασφαλιστηρίου.',
+            // A document could not be removed from storage, so nothing was
+            // deleted: the policy stays, and with it the way to reach the file.
+            deleteStorageFailed: 'Δεν ήταν δυνατή η διαγραφή ενός εγγράφου, οπότε το ασφαλιστήριο δεν διαγράφηκε. Δοκιμάστε ξανά σε λίγο.',
             addFailed: 'Η προσθήκη ασφαλιστηρίου απέτυχε.',
             updateFailed: 'Η ενημέρωση ασφαλιστηρίου απέτυχε.',
             questionFailed: 'Η επεξεργασία της ερώτησης απέτυχε. Δοκιμάστε ξανά.',
@@ -1444,14 +1549,23 @@ export const el = {
             blockedNotPermittedHint: 'Ζητήστε δικαίωμα επεξεργασίας από τον κάτοχο του ασφαλιστηρίου.',
             blockedExtractionEmpty: 'Δεν βρέθηκαν στοιχεία ασφαλιστηρίου στο έγγραφο',
             blockedExtractionEmptyHint: 'Το έγγραφό σας αποθηκεύτηκε, αλλά δεν αναγνωρίσαμε σε αυτό ασφαλιστική εταιρεία, αριθμό ή περίοδο κάλυψης. Ελέγξτε αν είναι το σωστό αρχείο και ανεβάστε άλλο αν χρειάζεται.',
+            blockedDailyLimit: 'Δεν ξεκίνησε: φτάσατε το ημερήσιο όριο ανάγνωσης',
+            blockedDailyLimitHint: 'Το έγγραφό σας αποθηκεύτηκε. Η αυτόματη ανάγνωση έχει ημερήσιο όριο· δοκιμάστε ξανά την ανάλυση αύριο.',
+            blockedUnavailable: 'Δεν ξεκίνησε: η αυτόματη ανάγνωση δεν είναι διαθέσιμη προσωρινά',
+            blockedUnavailableHint: 'Το έγγραφό σας αποθηκεύτηκε. Δοκιμάστε ξανά την ανάλυση σε λίγες ώρες.',
             discardedTitle: 'Το έγγραφο δεν μπόρεσε να αναλυθεί',
             discardedHint: 'Δεν αποθηκεύτηκε τίποτα, ώστε να μην μείνει στο πορτοφόλι σας ένα ασφαλιστήριο χωρίς στοιχεία. Δοκιμάστε ξανά με καθαρότερο αντίγραφο του εγγράφου.',
             uploadAgain: 'Νέα μεταφόρτωση',
             analyzing: 'Διαβάζουμε το έγγραφό σας...',
-            stepUploading: 'Μεταφόρτωση εγγράφου...',
-            stepExtracting: 'Εξαγωγή δεδομένων...',
-            stepAnalyzing: 'Ανάλυση κάλυψης...',
-            stepGenerating: 'Δημιουργία πληροφοριών...',
+            // A5: two steps, driven by the policy's status — the stored document
+            // (done once this screen shows) and the reading (until the status
+            // leaves «analyzing»). The coverage and insights steps ticked on a
+            // timer whatever the server was doing; they are gone.
+            stepUploading: 'Το έγγραφο ανέβηκε',
+            stepExtracting: 'Ανάγνωση του εγγράφου…',
+            // The success screen on a plan without the deep check: the policy
+            // is the primary door, and this line says where the check is.
+            deepAnalysisNotInPlan: 'Διαβάσαμε τα βασικά στοιχεία. Ο έλεγχος κενών κάλυψης περιλαμβάνεται στο {plan}.',
             skipForNow: 'Παράλειψη, θα το δω αργότερα',
             confirm: 'Επιβεβαίωση & αποθήκευση',
             edit: 'Επεξεργασία στοιχείων',
@@ -1764,6 +1878,15 @@ export const el = {
         viewAllNotifications: 'Προβολή όλων των ειδοποιήσεων',
         viewPolicy: 'Προβολή ασφαλιστηρίου',
         alwaysActiveEmail: 'Πάντα ενεργό μέσω email',
+        // The owner's notice that a policy left their wallet. A placeholder
+        // identity is never printed (lib/wallet/policy-identity): without a
+        // readable insurer or number the policy is named by its branch and the
+        // day it was added (lib/wallet/policy-removed-notice.ts).
+        policyRemovedOwner: {
+            named: 'Το ασφαλιστήριο {label} διαγράφηκε από το πορτοφόλι σας.',
+            branch: 'Το ασφαλιστήριο {branch} που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+            unnamed: 'Το ασφαλιστήριο που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+        },
     },
 
     tasks: {
@@ -1957,6 +2080,8 @@ export const el = {
             unauthored: 'Δεν έχουμε ακόμη ελέγχους για αυτόν τον τύπο ασφαλιστηρίου.',
             no_coverage_checks: 'Οι έλεγχοι εδώ αφορούν μόνο στοιχεία του εγγράφου, όχι την κάλυψη.',
             never_analysed: 'Δεν έχει διαβαστεί ακόμη από τους ελέγχους μας.',
+            // A4: the plan cannot run the check — no «ακόμη». {plan} filled by the page.
+            not_in_plan: 'Διαβάστηκαν τα βασικά στοιχεία· ο έλεγχος κενών περιλαμβάνεται στο {plan}.',
             unread: 'Το έγγραφο δεν διαβάστηκε ως ασφαλιστήριο.',
             stale_failed: 'Ο τελευταίος έλεγχος απέτυχε — ό,τι βλέπετε είναι από παλαιότερο.',
             stale_blocked: 'Ο τελευταίος έλεγχος δεν εκτελέστηκε — ό,τι βλέπετε είναι από παλαιότερο.',
@@ -2008,6 +2133,10 @@ export const el = {
             allClearExcludedOne: '1 δεν ελέγχθηκε ακόμη.',
             notAnalysed: 'Δεν έχουμε ελέγξει ακόμη τα ασφαλιστήριά σας.',
             notAnalysedHint: 'Ο έλεγχος ξεκινά μόλις ανεβάσετε ή ανανεώσετε ένα ασφαλιστήριο.',
+            // A4: the same empty state on a plan without the check — the hint
+            // above («ξεκινά μόλις ανεβάσετε») is untrue there.
+            notAnalysedNotInPlan: 'Ο έλεγχος κενών δεν περιλαμβάνεται στο πλάνο σας.',
+            notAnalysedNotInPlanHint: 'Διαβάζουμε τα βασικά στοιχεία κάθε ασφαλιστηρίου που ανεβάζετε· ο έλεγχος κενών περιλαμβάνεται στο {plan}.',
             notAnalysedLocked: 'Ξεκλείδωμα πλήρους ανάλυσης',
             noPolicies: 'Προσθέστε ένα ασφαλιστήριο για να δούμε τι σας λείπει.',
             excludedExpiredTitle: 'Τα ληγμένα ασφαλιστήρια δεν μετρούν ως κάλυψη',
@@ -2026,10 +2155,12 @@ export const el = {
         },
         improve: {
             title: 'Πώς μπορείτε να ενισχύσετε την προστασία σας',
-            recommendations: 'Δείτε τις προτάσεις μου',
-            recommendationsCount: '{n} προτάσεις',
-            recommendationsCountOne: '1 πρόταση',
-            noRecommendations: 'Δεν υπάρχουν προτάσεις ακόμη.',
+            // One name for the page the nav calls «Ενέργειες» (journeys audit B7);
+            // «προτάσεις» in platform voice reads as an insurance proposal.
+            recommendations: 'Δείτε τις ενέργειες',
+            recommendationsCount: '{n} ενέργειες',
+            recommendationsCountOne: '1 ενέργεια',
+            noRecommendations: 'Δεν υπάρχουν ενέργειες ακόμη.',
             lastChecked: 'Τελευταίος έλεγχος: {date}',
             neverChecked: 'Δεν έχει γίνει ακόμη έλεγχος.',
         },
@@ -2040,7 +2171,8 @@ export const el = {
             unlock: { body: 'Ο πλήρης έλεγχος των ασφαλιστηρίων σας ανήκει σε αναβαθμισμένο πλάνο.', cta: 'Ξεκλείδωμα πλήρους ανάλυσης' },
             gaps: { body: 'Ο έλεγχος βρήκε σημεία που αξίζει να δείτε.', cta: 'Δείτε τα κενά μου' },
             answer: { body: 'Λίγες απαντήσεις θα μας βοηθήσουν να ελέγξουμε τι σας αφορά.', cta: 'Απαντήστε {n} ερωτήσεις', ctaOne: 'Απαντήστε 1 ερώτηση' },
-            recommendations: { body: 'Δεν βρήκαμε κάτι που λείπει — υπάρχουν όμως προτάσεις για να ενισχύσετε την προστασία σας.', cta: 'Δείτε τις προτάσεις μου' },
+            // An all-clear names what it checked (PW-VOICE-01).
+            recommendations: { body: 'Στα ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι που λείπει. Υπάρχουν ενέργειες που μπορείτε να δείτε.', cta: 'Δείτε τις ενέργειες' },
             add_more: { body: 'Συμπληρώστε τα υπόλοιπα ασφαλιστήριά σας για πλήρη εικόνα.', cta: 'Προσθήκη ασφαλιστηρίου' },
         },
         // The areas of attention — lib/protection/attention-areas.ts. The five
@@ -2655,6 +2787,7 @@ export const el = {
             agentUpgradeRequired: 'Η επανάληψη ανάλυσης απαιτεί πληρωμένο πλάνο συμβούλου',
             agentUpgradeRequiredHint: 'Η χειροκίνητη επανάληψη της ανάλυσης AI είναι διαθέσιμη στα πλάνα Starter, Pro και Agency. Η αυτόματη ανάλυση κατά τη μεταφόρτωση συνεχίζει να λειτουργεί κανονικά.',
             tokenLimit: 'Η ανάλυση διακόπηκε επειδή εξαντλήθηκε το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα.',
+            dailyLimit: 'Η ανάλυση δεν ξεκίνησε: φτάσατε το ημερήσιο όριο αυτόματης ανάγνωσης. Δοκιμάστε ξανά αύριο.',
             extractionEmpty: 'Το έγγραφο διαβάστηκε, αλλά δεν περιέχει στοιχεία ασφαλιστηρίου — ούτε ασφαλιστική εταιρεία, ούτε αριθμό, ούτε περίοδο κάλυψης. Ελέγξτε αν ανεβάσατε το σωστό αρχείο.',
             timeout: 'Η ανάλυση άργησε περισσότερο από το αναμενόμενο. Δοκιμάστε ξανά σε λίγο.',
             schema: 'Υπήρξε θέμα δομής απόκρισης AI. Δοκιμάστε ξανά.',
@@ -2787,6 +2920,11 @@ export const el = {
             factExpiringMany: '{count} λήγουν μέσα σε 30 ημέρες',
             factNeverAnalysedOne: '1 δεν έχει αναλυθεί',
             factNeverAnalysedMany: '{count} δεν έχουν αναλυθεί',
+            // A4 (2026-11-25): never deep-analysed because the plan does not
+            // include the check — not "not yet". The note names the plan.
+            factNotInPlanOne: '1 με βασική ανάγνωση',
+            factNotInPlanMany: '{count} με βασική ανάγνωση',
+            factNotInPlanWhy: 'ο έλεγχος κενών περιλαμβάνεται στο {plan}',
             // B1.5: policies in a branch with no authored checks — excluded from
             // every "assessed" figure, and said so.
             // The honest verb is the fact; the reason is the cell's note beneath it
@@ -2800,12 +2938,15 @@ export const el = {
             assessmentExcludedOne: '1 ασφαλιστήριο δεν ελέγχθηκε ακόμη (χωρίς ανάλυση ή χωρίς διαθέσιμους ελέγχους για τον κλάδο του).',
             assessmentExcludedMany: '{excluded} ασφαλιστήρια δεν ελέγχθηκαν ακόμη (χωρίς ανάλυση ή χωρίς διαθέσιμους ελέγχους για τον κλάδο τους).',
             noGapsNothingAssessed: 'Δεν έχουμε ελέγξει ακόμη κανένα ασφαλιστήριο — δεν υπάρχει τι να μετρηθεί.',
+            // The same zero on a plan that cannot run the check: no «ακόμη».
+            noGapsNotInPlan: 'Ο έλεγχος κενών δεν περιλαμβάνεται στο πλάνο σας — δεν υπάρχει τι να μετρηθεί.',
             factFailedOne: '1 δεν διαβάστηκε',
             factFailedMany: '{count} δεν διαβάστηκαν',
             severityGroupLabel: 'Ανοιχτά ευρήματα ανά προτεραιότητα',
             heroAreasMany: '{count} ευρήματα ίσως χρειάζονται έλεγχο',
-            heroEmptyTitle: 'Ας δούμε πόσο προστατευμένοι είστε',
-            heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε, θα το εξηγήσουμε απλά και θα χαρτογραφήσουμε πού βρίσκεστε.',
+            // B14: the score this invited was removed in Aug 2026 — no verdict promised.
+            heroEmptyTitle: 'Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας',
+            heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε και θα σας εξηγήσουμε απλά τι αναφέρει.',
             heroEmptyCta: 'Προσθέστε το πρώτο σας ασφαλιστήριο',
             // Regulated not-advice wording (IDD, Ν. 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio
@@ -2834,6 +2975,15 @@ export const el = {
             agentStatus: 'Κατάσταση συμβούλου',
             agentConnected: 'Συνδεδεμένος: {name}',
             noAgent: 'Δεν υπάρχει σύνδεση συμβούλου.',
+            // A12: a relationship the person has not accepted is never «connected».
+            agentPending: 'Ο/Η {name} ζήτησε να σας συνδέσει ως πελάτη.',
+            advisorPendingHint: 'Δεν έχετε αποδεχτεί ακόμη αυτή τη σύνδεση.',
+            advisorAccept: 'Αποδοχή',
+            advisorDecline: 'Απόρριψη',
+            advisorAccepted: 'Η σύνδεση με τον σύμβουλο έγινε αποδεκτή.',
+            advisorDeclined: 'Η σύνδεση απορρίφθηκε.',
+            advisorDecisionFailed: 'Η ενέργεια δεν ολοκληρώθηκε. Δοκιμάστε ξανά.',
+            advisorAcceptNeedsVerifiedEmail: 'Για να αποδεχθείτε, επιβεβαιώστε πρώτα τη διεύθυνση email σας. Σας στείλαμε σύνδεσμο.',
             lifeEventKicker: 'Άλλαξε κάτι;',
             lifeEventBody: 'Νέο σπίτι, παιδί, νέα δουλειά — οι αλλαγές της ζωής μετακινούν την προστασία σας. Πείτε μας και θα την επανεκτιμήσουμε.',
             lifeEventCta: 'Δηλώστε μια αλλαγή',
@@ -2851,7 +3001,10 @@ export const el = {
             recentChangesViewAll: 'Προβολή όλων',
             recentChangesExplained: 'Μπορούμε να εξηγήσουμε γιατί',
             attentionKicker: 'Χρειάζεται την προσοχή σας',
-            attentionEmptyTitle: 'Τίποτα δεν χρειάζεται την προσοχή σας αυτή τη στιγμή',
+            // A6: an all-clear names what it checked, and renders only when
+            // something was checked (AttentionList, assessedCount > 0).
+            attentionEmptyTitle: 'Στα {assessed} ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό',
+            attentionEmptyTitleOne: 'Στο 1 ασφαλιστήριο που ελέγξαμε δεν βρήκαμε κάτι ανοιχτό',
             attentionEmptyBody: 'Με βάση τα ασφαλιστήρια και τις απαντήσεις που έχουμε. Πείτε μας όταν αλλάξει κάτι και θα το ξανακοιτάξουμε.',
             attentionTimingNow: 'Άμεση ενέργεια',
             attentionTimingWeeks: 'Μέσα σε εβδομάδες',
@@ -2940,7 +3093,7 @@ export const el = {
             greeting: 'Γεια σας, {name}.',
             nextStepTitle: 'Πάμε για το επόμενο βήμα',
             nextStepRecommendationsBody: 'Έχουμε προτάσεις έτοιμες για εσάς, με βάση τα ασφαλιστήριά σας και όσα μας έχετε πει.',
-            nextStepRecommendationsCta: 'Δείτε τις προτάσεις μου',
+            nextStepRecommendationsCta: 'Δείτε τις ενέργειες',
             nextStepRenewalBody: 'Έχετε ανανέωση μέσα στις επόμενες 30 ημέρες. Δείτε τι χρειάζεται πριν τη λήξη.',
             nextStepRenewalCta: 'Δείτε τις ανανεώσεις',
             nextStepAddMoreBody: 'Συμπληρώστε τα υπόλοιπα ασφαλιστήριά σας για να έχουμε πλήρη εικόνα και πιο στοχευμένες προτάσεις.',
@@ -2952,12 +3105,13 @@ export const el = {
             quickActionsTitle: 'Γρήγορες ενέργειες',
             quickActionAdd: 'Προσθήκη ασφαλιστηρίου',
             quickActionGaps: 'Δείτε τα κενά μου',
-            quickActionRecommendations: 'Λάβετε προτάσεις',
-            quickActionReminders: 'Ρυθμίστε υπενθυμίσεις',
+            quickActionRecommendations: 'Δείτε τις ενέργειες',
+            // It opens the reminder SETTINGS; the nav's «Υπενθυμίσεις» opens the feed.
+            quickActionReminders: 'Ρυθμίσεις υπενθυμίσεων',
             preventiveTitle: 'Ένα πιο ήρεμο αύριο ξεκινά σήμερα.',
             preventiveBodyWithRecs: 'Δείτε πώς μπορείτε να ενισχύσετε την προστασία σας και των αγαπημένων σας, με βάση τα ασφαλιστήριά σας και όσα μας έχετε πει.',
             preventiveBodyNoRecs: 'Όταν προσθέσετε ασφαλιστήριο ή αλλάξει κάτι στη ζωή σας, θα σας δείξουμε πού μπορείτε να ενισχύσετε την προστασία σας.',
-            preventiveCta: 'Δείτε τις προτάσεις μου',
+            preventiveCta: 'Δείτε τις ενέργειες',
             preventiveCtaNoRecs: 'Δείτε την προστασία μου',
             microTip: 'Η σωστή ασφαλιστική κάλυψη δεν προστατεύει μόνο ό,τι έχετε, αλλά και όσα θέλετε να πετύχετε.',
         },
@@ -3378,7 +3532,18 @@ export const el = {
             paid: 'Πληρώθηκε',
             upcoming: 'Επερχόμενο',
             failed: 'Απέτυχε'
-        }
+        },
+        // The home card for a plan picked at sign-up and never activated
+        // (CarriedPlanCard). What it adds is read from the plan's own claims
+        // on the pricing page, never written here (journeys audit A3).
+        carriedPlan: {
+            title: 'Το πλάνο που επιλέξατε στην εγγραφή',
+            body: 'Διαλέξατε το {plan}, αλλά δεν έχει ενεργοποιηθεί ακόμη.',
+            addsTitle: 'Τι προσθέτει στο δωρεάν πλάνο:',
+            cta: 'Ενεργοποίηση {plan}',
+            dismiss: 'Όχι τώρα',
+            checkoutFailed: 'Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά.',
+        },
     },
 
     referrals: {
@@ -3769,7 +3934,7 @@ export const el = {
             actions: 'Ενέργειες',
             share: 'Κοινοποίηση άρθρου',
             print: 'Εκτύπωση οδηγού',
-            personalizedHelp: 'Θέλεις εξατομικευμένη βοήθεια;',
+            personalizedHelp: 'Θέλετε εξατομικευμένη βοήθεια;',
             supportDescription: 'Η ομάδα υποστήριξης μπορεί να σας καθοδηγήσει στο επόμενο βήμα, με βάση το προφίλ και τις καλύψεις σας.',
             contactSupport: 'Επικοινωνία με υποστήριξη',
             linkCopied: 'Ο σύνδεσμος αντιγράφηκε.',
@@ -4683,13 +4848,20 @@ export const el = {
             resumed: 'Κρατήσαμε τις απαντήσεις σας.',
             saveFailed: 'Δεν αποθηκεύτηκε η απάντησή σας. Δοκιμάστε ξανά.',
             unsure: 'Δεν είμαι σίγουρος/η',
-            helpMe: 'Βοήθησέ με να το καταλάβω',
-            proceedUnsure: 'Προχώρα χωρίς απάντηση',
+            helpMe: 'Βοηθήστε με να το καταλάβω',
+            proceedUnsure: 'Συνέχεια χωρίς απάντηση',
             noneOfThese: 'Κανένα από αυτά',
             whyLabel: 'Γιατί ρωτάμε',
             soFar: 'Μέχρι τώρα',
-            welcome: 'Καλώς ήρθες',
+            welcome: 'Καλώς ήρθατε',
             kicker: 'Πριν δούμε τι έχετε, ας δούμε τι έχει σημασία.',
+            // For people who came with a policy in hand: the questions are not the
+            // only way in. They stay on the home page for later (D-V10: resumable).
+            uploadFirst: {
+                title: 'Έχετε ήδη ασφαλιστήριο;',
+                body: 'Μπορείτε να ξεκινήσετε από αυτό. Τις ερωτήσεις θα τις βρείτε στην αρχική σελίδα, για αργότερα.',
+                action: 'Ανεβάστε το ασφαλιστήριο',
+            },
             q: {
                 intent: {
                     prompt: 'Τι σας έφερε εδώ;',
@@ -4853,11 +5025,11 @@ export const el = {
                     },
                 },
                 guidance: {
-                    prompt: 'Πώς προτιμάς να προχωρήσουμε;',
+                    prompt: 'Πώς προτιμάτε να προχωρήσουμε;',
                     why: 'Για να μιλάμε όπως θέλετε εσείς — όχι όπως βολεύει εμάς.',
                     options: {
-                        explain_everything: 'Εξήγησέ μου τα πάντα απλά',
-                        just_what_matters: 'Δείξε μου μόνο ό,τι μετράει',
+                        explain_everything: 'Εξηγήστε μου τα πάντα απλά',
+                        just_what_matters: 'Δείξτε μου μόνο ό,τι μετράει',
                         on_my_own: 'Θέλω να τα βλέπω μόνος/η μου, με την ησυχία μου',
                     },
                     later: 'Θα το αποφασίσω αργότερα',
@@ -4922,7 +5094,7 @@ export const el = {
                 afterUpload: {
                     title: 'Τι άλλαξε στην εικόνα σας',
                     nothingYet: 'Το ασφαλιστήριο αποθηκεύτηκε. Η εικόνα σας θα ενημερωθεί μόλις το διαβάσουμε.',
-                    readNoChange: 'Το διαβάσαμε. Δεν άλλαξε κάτι στις περιοχές που βλέπεις εδώ.',
+                    readNoChange: 'Το διαβάσαμε. Δεν άλλαξε κάτι στις περιοχές που βλέπετε εδώ.',
                     notAPolicy: 'Δεν βρήκαμε στοιχεία ασφαλιστηρίου στο αρχείο που ανεβάσατε. Η εικόνα σας δεν άλλαξε.',
                     notOnMap: 'δεν ήταν στην εικόνα',
                     beforeLabel: 'Πριν',
@@ -4974,7 +5146,7 @@ export const el = {
                     boat: 'αν έχετε σκάφος',
                     businessOwnership: 'αν έχετε επιχείρηση',
                     selfEmployed: 'την εργασιακή σας κατάσταση',
-                    employees: 'αν απασχολείς προσωπικό',
+                    employees: 'αν απασχολείτε προσωπικό',
                     income: 'το εισόδημά σας',
                     savings: 'τις αποταμιεύσεις σας',
                     mortgage: 'το στεγαστικό σας δάνειο',
@@ -4982,7 +5154,7 @@ export const el = {
                     travelFrequency: 'πόσο συχνά ταξιδεύεις',
                     hobbies: 'αθλήματα και χόμπι',
                     valuables: 'αντικείμενα μεγάλης αξίας',
-                    cyberExposure: 'πόσο κινείσαι στο διαδίκτυο',
+                    cyberExposure: 'πόσο κινείστε στο διαδίκτυο',
                     retirementPlanning: 'τον σχεδιασμό σας για τη σύνταξη',
                     health: 'τυχόν χρόνιες παθήσεις',
                     buildingManagerRole: 'αν είστε διαχειριστής πολυκατοικίας',
@@ -4995,7 +5167,7 @@ export const el = {
                 areaCount: '{n} περιοχές',
                 unknownCount: '{n} δεν τις ξεκαθαρίσαμε ακόμη',
                 coveredCount: '{n} φαίνεται να καλύπτονται',
-                whyLabel: 'Γιατί το βλέπεις',
+                whyLabel: 'Γιατί το βλέπετε',
                 unknownLabel: 'Τι δεν ξέρουμε ακόμη',
                 nextLabel: 'Τι γίνεται μετά',
             },

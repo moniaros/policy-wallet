@@ -116,7 +116,7 @@ function RegistrationsClosed({ locale }: { locale: "el" | "en" }) {
 function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const { language } = useLanguage()
+    const { language, t: dict } = useLanguage()
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const locale: "el" | "en" = language === "el" ? "el" : "en"
 
@@ -124,12 +124,23 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     const token = searchParams.get("token") || ""
     const selectedPlan = searchParams.get("plan") || ""
     const selectedBilling = searchParams.get("billing") || ""
+    // The sign-in link keeps the way back to an invite (journeys audit A18):
+    // an existing account that signs in from here lands on /invite/{token},
+    // which redeems it. Without it the invite was never accepted.
+    const signinBase = authHref("/auth/signin", locale)
+    const signinHref = token
+        ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
+        : signinBase
 
     const role = fixedRole
     const otherRole = role === "policyholder" ? "agent" : "policyholder"
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [serverError, setServerError] = useState<string | null>(null)
+    const [accountExists, setAccountExists] = useState(false)
     const [signupSuccess, setSignupSuccess] = useState(false)
+    // Set when the address belongs to an advisor-created row: nothing was
+    // created, a link went to the inbox (journeys audit A1).
+    const [pendingEmail, setPendingEmail] = useState<string | null>(null)
 
     const schema = useMemo(() => buildSchema(role), [role])
     const {
@@ -200,6 +211,7 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
 
     const onSubmit = async (values: SignupFormValues) => {
         setServerError(null)
+        setAccountExists(false)
         setIsSubmitting(true)
         const sanitizedEmail = values.email.trim().toLowerCase()
 
@@ -222,12 +234,19 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
             const result = await registerUser(formData)
 
             if (!result.success) {
+                setAccountExists("code" in result && result.code === "ACCOUNT_EXISTS")
                 const err =
                     typeof result.error === "string"
                         ? result.error
                         : Object.values((result.error || {}) as Record<string, string[]>).flat().join(", ") ||
                           t("Η εγγραφή απέτυχε", "Signup failed")
                 setServerError(err)
+                setIsSubmitting(false)
+                return
+            }
+
+            if ("verificationPending" in result && result.verificationPending) {
+                setPendingEmail(sanitizedEmail)
                 setIsSubmitting(false)
                 return
             }
@@ -240,6 +259,19 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
             setServerError(t("Κάτι πήγε στραβά. Δοκιμάστε ξανά.", "Something went wrong. Please try again."))
             setIsSubmitting(false)
         }
+    }
+
+    if (pendingEmail) {
+        return (
+            <AuthShell panel={<TrustPanel variant={role} />}>
+                <div data-signup-claim-pending>
+                    <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{dict.auth.claim.pendingTitle}</h1>
+                    <p className="mt-g-3 text-g-body text-fg-secondary [overflow-wrap:anywhere]">
+                        {dict.auth.claim.pendingBody.replace("{email}", pendingEmail)}
+                    </p>
+                </div>
+            </AuthShell>
+        )
     }
 
     return (
@@ -297,6 +329,14 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
                 />
 
                 <FormError id="signup-server-error">{serverError}</FormError>
+                {accountExists && (
+                    <Link
+                        href={signinHref}
+                        className="-mt-g-3 inline-block min-h-6 py-1 text-g-body-sm font-semibold text-fg-brand underline decoration-border-strong underline-offset-4 hover:decoration-current"
+                    >
+                        {dict.auth.signupErrors.signInInstead}
+                    </Link>
+                )}
 
                 <button
                     type="submit"
@@ -329,7 +369,7 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
                 <p className="text-center text-g-body-sm text-fg-secondary">
                     {t("Έχετε ήδη λογαριασμό;", "Already have an account?")}{" "}
                     <Link
-                        href={authHref("/auth/signin", locale)}
+                        href={signinHref}
                         className="inline-block min-h-6 py-1 font-semibold text-fg-brand underline decoration-border-strong underline-offset-4 hover:decoration-current"
                     >
                         {t("Σύνδεση", "Log in")}

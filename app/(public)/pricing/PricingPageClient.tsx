@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { activePromotions, formatPromotionEnd } from "@/lib/pricing/promotions"
 import type { StripeMode } from "@/lib/pricing/stripe-mode"
+import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { localizeHref, authHref } from "@/lib/seo/locale-links"
 import { PublicMegaFooter } from "@/components/landing/PublicMegaFooter"
@@ -210,6 +211,15 @@ export default function PricingPage({
             })
 
             const payload = await response.json()
+            // The door's refusal on a deployment that takes no payments. A
+            // signed-in card never offers the button in that state (it reads
+            // checkoutUnavailableReason), so this is the race where the
+            // deployment changed under an open tab: say what the card says,
+            // never «try again» (journeys audit 2026-11-25, A2).
+            if (isCheckoutUnavailable(payload)) {
+                toast.error(checkoutUnavailableSentence(plan.checkoutUnavailableReason, language))
+                return
+            }
             const checkoutUrl = payload?.data?.checkout_url as string | undefined
 
             if (!response.ok || !checkoutUrl) {

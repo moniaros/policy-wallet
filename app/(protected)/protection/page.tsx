@@ -33,6 +33,7 @@ import { areaForLob } from "@/lib/protection/domains"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { deepAnalysisAvailableFor, deepAnalysisPlanName } from "@/lib/wallet/analysis-state"
 
 /**
  * «Η προστασία μου» — the §4.2 consolidated protection surface.
@@ -121,6 +122,10 @@ export default async function ProtectionPage({
             select: { id: true, policyId: true, status: true, createdAt: true, finishedAt: true, attemptedRules: true },
         }),
     ])
+    // The same inputs the orchestrator admits on (lib/wallet/analysis-state.ts):
+    // a plan that cannot run the deep check is told so, never «not yet».
+    const deepAnalysisAvailable = deepAnalysisAvailableFor({ tier: entitlements.tier, roles: dbUser.roles })
+    const deepAnalysisPlan = deepAnalysisPlanName()
 
     // «There are still unknown factors»: some area's composition lists a fact
     // the engine lacks. The gate of the «Πλήρες προφίλ» path below the areas.
@@ -284,6 +289,8 @@ export default async function ProtectionPage({
         coverHeldElsewhere: Array.isArray(profileRecord?.coverHeldElsewhere)
             ? (profileRecord.coverHeldElsewhere as unknown[]).filter((x): x is string => typeof x === 'string')
             : [],
+        // A4: on a plan without the deep check, «not read yet» becomes «not in this plan».
+        deepAnalysisAvailable,
     })
     const policyTypeLabels = t.policyTypes as Record<string, string>
     const branchTitle = (id: string, fallback: { el: string; en: string }) => policyTypeLabels[id] || fallback[lang]
@@ -410,7 +417,18 @@ export default async function ProtectionPage({
                 excludedExpired: expiredPolicies.map(
                     (policy) => resolveInsurerDisplay(policy.insurerName).displayName || displayPolicyNumber(policy.policyNumber) || ''
                 ),
-                copy: { ...t.protection.gaps, underReviewDisclosure: t.provenance.underReviewDisclosure },
+                copy: {
+                    ...t.protection.gaps,
+                    // A4: «Ο έλεγχος ξεκινά μόλις ανεβάσετε…» is untrue on a plan
+                    // that never runs it — say what IS done, and where the check is.
+                    ...(deepAnalysisAvailable
+                        ? {}
+                        : {
+                              notAnalysed: t.protection.gaps.notAnalysedNotInPlan,
+                              notAnalysedHint: t.protection.gaps.notAnalysedNotInPlanHint.replace('{plan}', deepAnalysisPlan),
+                          }),
+                    underReviewDisclosure: t.provenance.underReviewDisclosure,
+                },
             }}
             categories={{
                 rows: coverage.rows,
@@ -419,7 +437,10 @@ export default async function ProtectionPage({
                 copy: {
                     ...t.protection.categories,
                     status: t.protection.status,
-                    caveats: t.protection.statusCaveats,
+                    caveats: {
+                        ...t.protection.statusCaveats,
+                        not_in_plan: t.protection.statusCaveats.not_in_plan.replace('{plan}', deepAnalysisPlan),
+                    },
                     filters: t.protection.filters,
                     policyTypeLabels,
                 },

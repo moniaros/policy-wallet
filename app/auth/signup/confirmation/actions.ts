@@ -17,7 +17,12 @@ export async function getSignupCheckpointState() {
 
     const email = authUser.dbUser.email || authUser.supabaseUser.email || ""
     const isSynthetic = email ? isSyntheticPhoneEmail(email) : false
-    const verified = Boolean(authUser.dbUser.emailVerified || authUser.supabaseUser.email_confirmed_at || isSynthetic)
+    // Our own record only. Supabase "Confirm email" is OFF in production, so
+    // `supabaseUser.email_confirmed_at` is stamped at signup for every account
+    // and proves nothing — reading it here meant the «Επαλήθευση email» card
+    // never appeared and nothing ever asked a new person to verify (journeys
+    // audit A1). `dbUser.emailVerified` is written only by the link we send.
+    const verified = Boolean(authUser.dbUser.emailVerified || isSynthetic)
 
     return {
         authenticated: true,

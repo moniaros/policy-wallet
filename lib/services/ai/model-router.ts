@@ -27,6 +27,11 @@ import { env } from "@/lib/env"
 import type { AICapabilityOperation } from "./ai-service.interface"
 import type { AIServiceType } from "./ai-service.factory"
 import type { PolicyAnalysisStepKey } from "../analysis/token-budget-estimator"
+import {
+    CLARITY_MAX_OUTPUT_TOKENS,
+    EXTRACTION_MAX_OUTPUT_TOKENS,
+    GAP_ANALYSIS_MAX_OUTPUT_TOKENS,
+} from "./output-caps"
 
 export type UserTier = "free" | "plus" | "pro" | "agent_starter" | "agent_pro"
 
@@ -306,16 +311,20 @@ const MODEL_TIERS: Record<
 }
 
 /**
- * Output-token cap per operation. First time output is bounded anywhere in the
- * repo — interactive answers are short, so a generous cap protects against
- * runaway output cost without truncating a real answer. Extraction/gaps/clarity
- * are schema-bound large outputs and stay uncapped.
+ * Output-token cap per operation. Interactive answers are short, so a generous
+ * cap protects against runaway output cost without truncating a real answer.
+ * Extraction/gaps/clarity are schema-bound large outputs; they were uncapped
+ * until Nov 2026 and now carry generous caps (see output-caps.ts for why the
+ * numbers are what they are). Every provider passes these through.
  */
 export const MAX_OUTPUT_TOKENS: Partial<Record<RouteOperation, number>> = {
     classifyDocument: 400,
     askQuestion: 1500,
     analyzeRiskProfile: 4000,
     translate: 8000,
+    extractPolicyData: EXTRACTION_MAX_OUTPUT_TOKENS,
+    analyzeGaps: GAP_ANALYSIS_MAX_OUTPUT_TOKENS,
+    analyzePolicyClarity: CLARITY_MAX_OUTPUT_TOKENS,
 }
 
 const PREMIUM_TIERS: ReadonlySet<UserTier> = new Set(["pro", "agent_pro"])

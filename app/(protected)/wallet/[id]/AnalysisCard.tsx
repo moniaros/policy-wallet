@@ -168,6 +168,13 @@ export function AnalysisCard({
         ) {
             return errorCopy.tokenLimit
         }
+        // The extraction caps (lib/ai-spend): kept and told why, never generic.
+        if (normalizedCode.includes("AI_DAILY_LIMIT")) {
+            return errorCopy.dailyLimit
+        }
+        if (normalizedCode.includes("AI_UNAVAILABLE")) {
+            return errorCopy.unavailable
+        }
         if (normalizedCode.includes("TIMEOUT") || normalizedFallback.toLowerCase().includes("timeout")) {
             return errorCopy.timeout
         }

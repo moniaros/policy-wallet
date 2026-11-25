@@ -15,6 +15,9 @@ import path from 'path'
 import { E2E_POLICYHOLDER, E2E_POLICYHOLDER_FREE, E2E_POLICYHOLDER_DASH, E2E_AGENT, E2E_ADMIN } from './e2e-users'
 import { acquirePoolerLock } from './measure/pooler-lock'
 
+/** Any non-empty version marks the row claimed; this one says where it came from. */
+const E2E_TERMS_VERSION = 'e2e-fixture'
+
 function loadEnvFromDotenvFiles() {
     for (const file of ['.env.local', '.env']) {
         try {
@@ -98,11 +101,16 @@ async function provisionUser(
     // ── Prisma side (mirrors registerUser's writes) ──────────────────
     const dbUser = await db.user.upsert({
         where: { email: user.email },
+        // Claimed, as registerUser leaves a signed-up account: a session reaches
+        // only a claimed row (lib/auth/account-claim.ts), so without this every
+        // E2E login would land on /auth/claim.
         update: {
             name: user.name,
             roles: user.role,
             emailVerified: new Date(),
             preferredLanguage: 'el',
+            termsVersionAccepted: E2E_TERMS_VERSION,
+            privacyVersionAccepted: E2E_TERMS_VERSION,
         },
         create: {
             name: user.name,
@@ -110,6 +118,8 @@ async function provisionUser(
             roles: user.role,
             emailVerified: new Date(),
             preferredLanguage: 'el',
+            termsVersionAccepted: E2E_TERMS_VERSION,
+            privacyVersionAccepted: E2E_TERMS_VERSION,
         },
     })
 

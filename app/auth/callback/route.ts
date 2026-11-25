@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { db } from "@/lib/db"
 import { cookies, headers } from "next/headers"
-import { createBrevoContact } from "@/lib/brevo"
+import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { registrationsOpen, hasOpenInvite } from "@/lib/auth/registration-gate"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 
 /**
  * The one exchange endpoint — magic links AND social login land here.
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
     }
 
     const supabase = await createClient()
-    const { data: { user }, error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data: { user, session }, error } = await supabase.auth.exchangeCodeForSession(code)
     if (error || !user) {
         return NextResponse.redirect(`${origin}/auth/auth-code-error`)
     }
@@ -67,6 +68,14 @@ export async function GET(request: Request) {
     let dbUser = await db.user.findUnique({ where: { email } })
     let isNewAccount = false
     let roleMismatch = false
+    let claimPending = false
+
+    // Did THIS sign-in prove the inbox? An emailed link, or a provider that
+    // verified the address (lib/auth/account-claim.ts). Supabase's
+    // email_confirmed_at is not evidence: autoconfirm stamps it on every
+    // identity (security review 2026-11-25, M1). The session came straight
+    // from the code exchange, so its token's amr is the auth server's own.
+    const addressProven = addressProvenBy({ email, identities: user.identities ?? [], amr: accessTokenAmr(session?.access_token) })
 
     try {
         if (!dbUser) {
@@ -100,9 +109,15 @@ export async function GET(request: Request) {
                     email,
                     roles: role,
                     preferredLanguage: locale,
-                    // Google/LinkedIn emails arrive verified by the provider;
-                    // Supabase reflects that in email_confirmed_at.
-                    emailVerified: user.email_confirmed_at ? new Date(user.email_confirmed_at) : null,
+                    // Verified only on proof: the provider's own claim, or an
+                    // emailed link — never autoconfirm's stamp.
+                    emailVerified: addressProven ? new Date() : null,
+                    // Born claimed, with the terms shown under the social
+                    // buttons (recorded below), so the session is never refused.
+                    termsVersionAccepted: intent?.termsVersion || LEGAL_POLICY_VERSIONS.terms,
+                    privacyVersionAccepted: LEGAL_POLICY_VERSIONS.privacy,
+                    consentLocale: locale,
+                    consentUpdatedAt: new Date(),
                 },
             })
 
@@ -148,26 +163,36 @@ export async function GET(request: Request) {
             }
         } else {
             // ── Existing account ──
-            // Verified-at-provider email confirms a pending verification.
-            if (user.email_confirmed_at && !dbUser.emailVerified) {
-                await db.user.update({
-                    where: { id: dbUser.id },
-                    data: { emailVerified: new Date(user.email_confirmed_at) },
-                })
-            }
-            if (user.email_confirmed_at) {
-                await db.verificationToken.deleteMany({ where: { identifier: email } }).catch(() => null)
+            // A sign-in that does not prove the inbox never reaches a row it
+            // did not create — claimed or not (security review M1). Magic links
+            // and the live OAuth providers (Google, LinkedIn) prove it.
+            if (!addressProven) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
             }
 
-            // Agent-created phantom rows may carry agent-attested AI consent;
-            // first real login means the customer decides first-hand.
-            const { isAgentAttestedConsent } = await import("@/lib/ai-consent")
-            if (isAgentAttestedConsent(dbUser.aiProcessingConsentVersion)) {
-                await db.user.update({
-                    where: { id: dbUser.id },
-                    data: { aiProcessingConsentVersion: null },
-                })
+            if (!rowIsClaimed(dbUser)) {
+                // An advisor-created row, and the inbox owner is here. The terms
+                // line under the social buttons rides in the signed intent; with
+                // it the claim completes now, without it /auth/claim asks.
+                if (intent?.termsVersion) {
+                    await writeClaim({
+                        userId: dbUser.id,
+                        aiProcessingConsentVersion: dbUser.aiProcessingConsentVersion,
+                        emailVerified: dbUser.emailVerified,
+                        language: intent.locale === "en" ? "en" : "el",
+                        source: "oauth_claim",
+                        termsVersion: intent.termsVersion,
+                        ipAddress: ip,
+                        userAgent: ua,
+                    })
+                } else {
+                    claimPending = true
+                }
+            } else if (!dbUser.emailVerified) {
+                await db.user.update({ where: { id: dbUser.id }, data: { emailVerified: new Date() } })
             }
+            await db.verificationToken.deleteMany({ where: { identifier: email } }).catch(() => null)
 
             // A different-role intent NEVER re-roles the account (brief §2.3).
             if (intent && !dbUser.roles.split(",").map((r) => r.trim()).includes(intent.role)) {
@@ -223,26 +248,43 @@ export async function GET(request: Request) {
             }
         }
 
-        if (process.env.BREVO_API_KEY && dbUser) {
-            const role = dbUser.roles || "policyholder"
-            const listId = role.includes("agent")
-                ? Number(process.env.BREVO_LIST_ID_AGENTS)
-                : Number(process.env.BREVO_LIST_ID_USERS)
-            await createBrevoContact({
-                email,
-                listIds: !isNaN(listId) && listId > 0 ? [listId] : [],
-                attributes: { ROLE: role.toUpperCase() },
-            }).catch((err) => console.error("Brevo sync failed", err))
-        }
+        // No Brevo sync here (journeys audit A16). Every OAuth login used to
+        // push the person onto the Brevo users/agents list, although this
+        // path collects no marketing consent and email signups never did the
+        // same — a list membership with no recorded basis. A marketing list
+        // is joined only from a recorded opt-in (the newsletter route); the
+        // guard tests/unit/brevo-sync-needs-recorded-consent.test.ts holds it.
     } catch (postLoginError) {
         console.error("Post-login logic error:", postLoginError)
     }
 
+    if (claimPending) {
+        // The address is proven; the terms are still the person's to accept.
+        return NextResponse.redirect(`${origin}/auth/claim`)
+    }
     const roleRoute = getPostLoginRedirectByRole(dbUser?.roles || String(user.user_metadata?.role || ""))
     if (roleMismatch) {
         // Explain without re-roling: the account keeps its own home.
         return NextResponse.redirect(`${origin}${roleRoute}?notice=oauth_role_mismatch`)
     }
-    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null
-    return NextResponse.redirect(`${origin}${safeNext || roleRoute}`)
+    // One open-redirect guard for every auth path (lib/auth/safe-redirect.ts):
+    // the hand-rolled prefix check this replaced let `/\evil.example` through
+    // (security review 2026-11-25, M4).
+    return NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
+}
+
+/**
+ * The `amr` claim of an access token the auth server just issued in exchange
+ * for the code — read, not verified, because it came from the server over TLS
+ * in this very request. Never use this on a token read from a cookie.
+ */
+function accessTokenAmr(accessToken: string | undefined): unknown {
+    if (!accessToken) return undefined
+    try {
+        const payload = accessToken.split(".")[1]
+        if (!payload) return undefined
+        return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))?.amr
+    } catch {
+        return undefined
+    }
 }

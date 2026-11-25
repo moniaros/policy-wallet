@@ -42,6 +42,13 @@ export function mapWalletErrorToMessage(
         return t?.common?.aiConsentRequired || byContext(context, t)
     }
 
+    // deletePolicy kept the row because a document could not be removed from
+    // storage (journeys audit A13). Not «you are not authorised» — the
+    // deletePolicy context's default — and not silence.
+    if (upper.includes("STORAGE_DELETE_FAILED")) {
+        return t?.wallet?.errors?.deleteStorageFailed || byContext(context, t)
+    }
+
     // The document gate refused or held the document BEFORE any model call
     // (lib/ingestion/document-gate.ts). The code after the prefix is one of
     // wallet.batchUpload.failures — the same copy every upload surface shows.
@@ -68,6 +75,16 @@ export function mapWalletErrorToMessage(
 
     if (upper.includes("INPUT_REJECTED")) {
         return t?.wallet?.errors?.inputRejected || byContext(context, t)
+    }
+
+    // The extraction caps (lib/ai-spend/caps.ts, spend-breaker.ts): the
+    // person's daily reading cap, and the platform pausing unpaid AI work.
+    // Before the generic LIMIT / UNAVAILABLE matches — each has its own copy.
+    if (upper.includes("AI_DAILY_LIMIT")) {
+        return t?.wallet?.errors?.aiDailyLimit || byContext(context, t)
+    }
+    if (upper.includes("AI_UNAVAILABLE")) {
+        return t?.analysis?.errors?.unavailable || t?.wallet?.errors?.aiUnavailable || byContext(context, t)
     }
 
     // Anti-hammering backstop (enforceBillableCallPolicy). Kept before the

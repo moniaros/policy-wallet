@@ -44,6 +44,8 @@ import {
 import { AcordDataSchema } from '../../schemas/acord-data'
 import { matchesAnyPattern, withTimeoutAndRetry, parseUsage as parseUsageShared } from './shared-utils'
 import { runDocumentClassification } from './document-classification'
+import { validateMetered, withFailureMetering, type MeterContext } from './call-metering'
+import { CLARITY_MAX_OUTPUT_TOKENS, EXTRACTION_MAX_OUTPUT_TOKENS, GAP_ANALYSIS_MAX_OUTPUT_TOKENS } from './output-caps'
 import { wrapGapResultsBilingual, wrapClarityResultsBilingual } from '../translation/greek-to-bilingual'
 
 const GEMINI_SUPPORTED_MIME_TYPES = [
@@ -245,8 +247,11 @@ ${schemaPromptBlock(ExtractionSchema)}`
           : { reason: input.reason })
       })
 
+      // Metered whatever the outcome — a response that fails the schema was
+      // billed all the same (call-metering.ts).
+      const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: 'policy_analysis', model: modelName, provider: 'gemini' }
       const result = await withTimeoutAndRetry(
-        (signal) => generateObject({
+        (signal) => withFailureMetering(meter, () => generateObject({
           // Propagate the wrapper's timeout abort so a timed-out call stops
           // billing; the wrapper owns retries (SDK default of 2 multiplied
           // every layer's attempts).
@@ -260,28 +265,15 @@ ${schemaPromptBlock(ExtractionSchema)}`
               content: parts as any
             }
           ],
+          maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
           temperature: 0.1
-        }),
+        })),
         'Gemini extraction generateObject'
       )
 
-      const extracted = validateJsonModeObject(ExtractionSchema, result.object, 'gemini extraction')
+      const extracted = await validateMetered(meter, result.usage, () => validateJsonModeObject(ExtractionSchema, result.object, 'gemini extraction'))
       const enriched = enrichExtractionPayload(extracted, undefined, 'gemini', (document as DocumentWithLocalText).localText)
       const parsedUsage = parseUsage(result.usage, modelName)
-
-      if (options?.userId) {
-        if (result.usage) {
-          const usage = parseUsage(result.usage, modelName)
-          await trackTokenUsage({
-            userId: options.userId,
-            operationType: 'policy_analysis',
-            policyId: options.policyId,
-            inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens,
-            model: modelName as any
-          })
-        }
-      }
 
       logger('info', 'Gemini extraction successful', {
         insurerName: extracted.insurerName,
@@ -389,8 +381,9 @@ ${schemaPromptBlock(ExtractionSchema)}`
       // Gemini's response_schema state budget (see json-mode-schema.ts).
       parts.push({ type: 'text', text: schemaPromptBlock(GapAnalysisSchema) })
 
+      const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: 'gap_detection', model: modelName, provider: 'gemini' }
       const result = await withTimeoutAndRetry(
-        (signal) => generateObject({
+        (signal) => withFailureMetering(meter, () => generateObject({
           // Propagate the wrapper's timeout abort so a timed-out call stops
           // billing; the wrapper owns retries (SDK default of 2 multiplied
           // every layer's attempts).
@@ -399,27 +392,14 @@ ${schemaPromptBlock(ExtractionSchema)}`
           model: this.aiProvider!(modelName as string),
           output: 'no-schema',
           messages: [{ role: 'user', content: parts }],
+          maxOutputTokens: options?.maxOutputTokens ?? GAP_ANALYSIS_MAX_OUTPUT_TOKENS,
           temperature: 0.2
-        }),
+        })),
         'Gemini Zod gap analysis'
       )
 
-      const analysisRaw = validateJsonModeObject(GapAnalysisSchema, result.object, 'gemini gap analysis')
+      const analysisRaw = await validateMetered(meter, result.usage, () => validateJsonModeObject(GapAnalysisSchema, result.object, 'gemini gap analysis'))
       const parsedUsage = parseUsage(result.usage, modelName)
-
-      if (options?.userId) {
-        if (result.usage) {
-          const usage = parseUsage(result.usage, modelName)
-          await trackTokenUsage({
-            userId: options.userId,
-            operationType: 'gap_detection',
-            policyId: options.policyId,
-            inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens,
-            model: modelName as any
-          })
-        }
-      }
 
       const enriched = enrichExtractionPayload({
         insurerName: analysisRaw.verifiedMetadata?.insurerName,
@@ -548,8 +528,9 @@ ${schemaPromptBlock(ExtractionSchema)}`
     // Gemini's response_schema state budget (see json-mode-schema.ts).
     parts.push({ type: 'text', text: schemaPromptBlock(ClaritySchema) })
 
+    const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: 'policy_clarity', model: modelName, provider: 'gemini' }
     const result = await withTimeoutAndRetry(
-      (signal) => generateObject({
+      (signal) => withFailureMetering(meter, () => generateObject({
         // Propagate the wrapper's timeout abort so a timed-out call stops
         // billing; the wrapper owns retries (SDK default of 2 multiplied
         // every layer's attempts).
@@ -558,8 +539,9 @@ ${schemaPromptBlock(ExtractionSchema)}`
         model: this.aiProvider!(modelName as string),
         output: 'no-schema',
         messages: [{ role: 'user', content: parts }],
+        maxOutputTokens: options?.maxOutputTokens ?? CLARITY_MAX_OUTPUT_TOKENS,
         temperature: 0.2,
-      }),
+      })),
       'Gemini clarity analysis'
     )
 
@@ -567,20 +549,8 @@ ${schemaPromptBlock(ExtractionSchema)}`
     // normalizeClarityShape: JSON mode has no server-side shape guarantee —
     // missing snapshot arrays killed the coverage_mapping step in prod.
     const object = normalizeClarityShape(
-        validateJsonModeObject(ClaritySchema, result.object, 'gemini clarity analysis')
+        await validateMetered(meter, result.usage, () => validateJsonModeObject(ClaritySchema, result.object, 'gemini clarity analysis'))
     )
-
-    if (options?.userId && result.usage) {
-      const usage = parseUsage(result.usage, modelName)
-      await trackTokenUsage({
-        userId: options.userId,
-        operationType: 'policy_clarity',
-        policyId: options.policyId,
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        model: modelName as any,
-      })
-    }
 
     return wrapClarityResultsBilingual({
       plainLanguageSummary: object.plainLanguageSummary,

@@ -1,0 +1,24 @@
+// Probe for tests/unit/notification-links-reachable.test.ts (journeys audit A8).
+//
+// The questionnaire notification as sendQuestionnaire writes it: the CUSTOMER
+// is told an advisor sent them a questionnaire, and the link opens
+// /tasks/{id}, their answer form. The test scans this file with the same
+// scanner it runs over the tree and evaluates the link against the pre-fix
+// ownership table, in which /tasks belonged to `agent` with no child row —
+// it MUST come out unreachable for the policyholder.
+
+export async function sendQuestionnaireProbe(relationship: { policyholderUserId: string }, instance: { id: string }) {
+    await notifyCounterparty({
+        userId: relationship.policyholderUserId,
+        eventType: "questionnaire_received",
+        title: {
+            el: "Νέο ερωτηματολόγιο από τον σύμβουλό σας",
+            en: "New questionnaire from your advisor",
+        },
+        message: { el: "…", en: "…" },
+        relatedObjectType: "questionnaire",
+        relatedObjectId: instance.id,
+    })
+}
+
+declare function notifyCounterparty(input: Record<string, unknown>): Promise<void>

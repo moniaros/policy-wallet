@@ -40,6 +40,17 @@ interface KeyDatesCardProps {
     /** When provided, renders a "request renewal quote" CTA (owner only). */
     onRequestQuote?: () => void
     isRequestingQuote?: boolean
+    /**
+     * B2: the owner's «δεν ανανεώθηκε» on an EXPIRED policy, so the home's
+     * «Έχετε ανανεωτήριο;» banner can stand down (lib/wallet/lifecycle-note.ts).
+     * Passed only for the owner of an expired policy; absent → nothing renders.
+     */
+    notRenewed?: {
+        marked: boolean
+        pending: boolean
+        onToggle: () => void
+        copy: { mark: string; hint: string; marked: string; undo: string }
+    }
     /** Document citations for the extracted dates (flag-gated feature). */
     dateSources?: {
         endDate?: { page?: number; snippet?: string }
@@ -57,6 +68,13 @@ interface KeyDatesCardProps {
     premiumAmount?: number
     premiumCurrency?: string
     premiumFrequency?: string | null
+    /**
+     * A17: what to say when no premium was READ (absent or ≤ 0 — the upload path
+     * stores 0 for "not read"). Rendered in the unreadable-value voice with the
+     * source document beside it (lib/wallet/unreadable-value.ts). Absent → the
+     * tile is omitted, as before.
+     */
+    premiumUnread?: { label: string; documentCta: string; documentHref: string | null }
     /**
      * The page head now states the status and the countdown, once. This card
      * used to state both again — a second status chip and a «ΛΗΓΕΙ ΣΕ N ημέρες»
@@ -109,15 +127,18 @@ export function KeyDatesCard({
     locale,
     onRequestQuote,
     isRequestingQuote = false,
+    notRenewed,
     dateSources,
     sourceLabels,
     renewalNote,
     premiumAmount,
     premiumCurrency,
     premiumFrequency,
+    premiumUnread,
     suppressStatusAndCountdown = false,
     copy,
 }: KeyDatesCardProps) {
+    const premiumRecorded = typeof premiumAmount === "number" && premiumAmount > 0
     const citedSource = dateSources?.renewalDate ?? dateSources?.endDate
     const start = parsePolicyDate(startDate)
     const end = parsePolicyDate(endDate)
@@ -154,6 +175,24 @@ export function KeyDatesCard({
             {isExpired && lapseHint && (
                 <div className="-mt-2 mb-5 text-caption text-muted-foreground">
                     <GlossaryHint hint={lapseHint} />
+                </div>
+            )}
+
+            {/* B2: «Έχετε ανανεωτήριο;» on the home leads here. The owner can
+                answer «no» instead of deleting their history to silence it. */}
+            {isExpired && notRenewed && (
+                <div className="pw-subcard mb-5 flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-not-renewed={notRenewed.marked ? "marked" : "open"}>
+                    <p className="text-caption leading-relaxed text-muted-foreground">
+                        {notRenewed.marked ? notRenewed.copy.marked : notRenewed.copy.hint}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={notRenewed.onToggle}
+                        disabled={notRenewed.pending}
+                        className="pw-soft-button shrink-0 disabled:opacity-60"
+                    >
+                        {notRenewed.marked ? notRenewed.copy.undo : notRenewed.copy.mark}
+                    </button>
                 </div>
             )}
 
@@ -194,7 +233,29 @@ export function KeyDatesCard({
                 )}
                 {/* What you pay — a term of this period, relocated out of the
                     hero, where it was a large number competing with identity. */}
-                {typeof premiumAmount === "number" && premiumAmount > 0 && (
+                {/* A17: nothing was read — say so, in the unreadable-value voice,
+                    and point at the document, the only place the figure exists. */}
+                {!premiumRecorded && premiumUnread && (
+                    <div className="pw-subcard px-4 py-3" data-premium-unread>
+                        <p className="mb-1 text-caption font-medium text-muted-foreground">
+                            {copy.annualPremium || copy.premiumLabel}
+                        </p>
+                        <p className="text-sm italic text-muted-foreground">
+                            {premiumUnread.label}
+                            {premiumUnread.documentHref && (
+                                <a
+                                    href={premiumUnread.documentHref}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="ml-2 inline-flex min-h-11 items-center align-middle text-caption font-semibold not-italic text-primary underline underline-offset-2 dark:text-mint"
+                                >
+                                    {premiumUnread.documentCta}
+                                </a>
+                            )}
+                        </p>
+                    </div>
+                )}
+                {premiumRecorded && typeof premiumAmount === "number" && (
                     <div className="pw-subcard px-4 py-3" data-fact="policy.premiumAmount" data-fact-value={`${premiumAmount} ${premiumCurrency || "EUR"}`}>
                         <p className="mb-1 text-caption font-medium text-muted-foreground">
                             {premiumFrequency && premiumFrequency !== "annual" && copy.premiumFrequencies?.[premiumFrequency]

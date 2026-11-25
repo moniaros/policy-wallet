@@ -8,9 +8,12 @@ import { AiConsentModal } from "@/components/ui/AiConsentModal"
 import { acceptAttribute } from "@/lib/security/file-upload"
 import { triggerOnboardingAnalysis, uploadOnboardingPolicy } from "@/app/onboarding/actions"
 import type { TranslationKeys } from "@/lib/i18n/translations/el"
+import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
+import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
+import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
 
 export type UploadLabels = TranslationKeys["onboarding"]["protectionProfile"]["upload"]
-export type UploadPhase = "idle" | "uploading" | "reading" | "queued" | "completed" | "needs_review" | "failed" | "rejected"
+export type UploadPhase = "idle" | "uploading" | "reading" | "queued" | "completed" | "needs_review" | "failed" | "rejected" | "limit"
 
 /**
  * The document gate's verdict on the chosen file, as the upload action returns
@@ -33,6 +36,13 @@ export type UploadGateVerdict = {
 export type UploadOutcome = "completed" | "queued" | "needs_review"
 
 /**
+ * Keep-and-inform codes the reading can stop on: the document is kept and the
+ * person is told WHY, in their language, never the generic «failed». The caps
+ * live in lib/ai-spend; the codes are policy-discard's dispositions.
+ */
+const KEEP_AND_INFORM_CODES = new Set(["AI_DAILY_LIMIT", "TOKEN_LIMIT_BLOCKED", "AI_UNAVAILABLE", "AI_CONSENT_REQUIRED"])
+
+/**
  * The reframed first upload: not «upload a policy» but «now let's see what
  * you already have» — the comparison against the map the person just saw.
  * A slim in-flow uploader on the existing onboarding actions and the
@@ -50,11 +60,18 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
      * limits. Decided by the server state, never guessed on the client.
      */
     deepAnalysisAvailable: boolean
+    /**
+     * The plan's room (`canUserAddPolicy`, resolved on the server). At the
+     * limit the dropzone is withheld and the screen says so BEFORE a file is
+     * chosen; it used to show a generic upload failure afterwards (journeys
+     * audit B4). Absent = not known.
+     */
+    policyCapacity?: PolicyCapacity | null
     onUploaded: (policyId: string, outcome: UploadOutcome) => void
     onLater: () => void
     onPhase?: (phase: UploadPhase, errorCode?: string) => void
     busy: boolean
-}>(function UploadScreen({ labels, startingFrom, hasAiConsent, deepAnalysisAvailable, onUploaded, onLater, onPhase, busy }, headingRef) {
+}>(function UploadScreen({ labels, startingFrom, hasAiConsent, deepAnalysisAvailable, policyCapacity = null, onUploaded, onLater, onPhase, busy }, headingRef) {
     const { t } = useLanguage()
     const [file, setFile] = useState<File | null>(null)
     const [phase, setPhase] = useState<UploadPhase>("idle")
@@ -62,7 +79,10 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
     const [aiConsent, setAiConsent] = useState(hasAiConsent)
     const [consentOpen, setConsentOpen] = useState(false)
     const [policyId, setPolicyId] = useState<string | null>(null)
+    const [stopCode, setStopCode] = useState<string | null>(null)
     const pendingRef = useRef<File | null>(null)
+    const [capacity, setCapacity] = useState<PolicyCapacity | null>(policyCapacity)
+    const planFull = capacityState(capacity)?.kind === "full"
 
     const move = (next: UploadPhase, errorCode?: string) => {
         setPhase(next)
@@ -87,6 +107,15 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                 // The person read the hold («needs a confirmation») and confirmed.
                 if (confirmed) formData.append("branchConfirmed", "true")
                 const result = await uploadOnboardingPolicy(formData)
+                // The plan is full: the action refused before reading the
+                // file. Say so where the dropzone was — not «upload failed».
+                if (!result.success && "code" in result && result.code === "POLICY_LIMIT_REACHED") {
+                    const refused = "capacity" in result ? (result.capacity as PolicyCapacity | undefined) : undefined
+                    setCapacity(refused ?? (capacity?.limit != null ? { used: capacity.limit, limit: capacity.limit } : null))
+                    setFile(null)
+                    move("limit", "policy_limit_reached")
+                    return
+                }
                 if (!result.success || !result.policyId) {
                     // The document gate refused or held the file BEFORE anything
                     // was stored or analysed. Say what it was; keep the file only
@@ -112,6 +141,8 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         try {
             move("reading")
             const analysis = await triggerOnboardingAnalysis(id).catch(() => ({ status: "queued" as const }))
+            const code = analysis.status === "failed" && "error" in analysis ? analysis.error ?? null : null
+            setStopCode(code && KEEP_AND_INFORM_CODES.has(code) ? code : null)
             if (analysis.status === "needs_review") {
                 // The chosen file is spent: the CTA waits for another one.
                 setFile(null)
@@ -140,7 +171,11 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         queued: labels.status.queued,
         completed: labels.status.completed,
         needs_review: labels.status.needsReview,
-        failed: phase === "failed" && !policyId ? labels.uploadFailed : labels.status.failed,
+        failed: phase === "failed" && !policyId
+            ? labels.uploadFailed
+            : stopCode
+              ? mapWalletErrorToMessage(stopCode, t, "analysis")
+              : labels.status.failed,
     }
     const inFlight = phase === "uploading" || phase === "reading"
     const done = phase === "queued" || phase === "completed"
@@ -219,7 +254,9 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         ) : null}
                     </div>
                 ) : null}
-                {done ? null : (
+                {/* The plan's room, before a file is chosen (B4). Full = no dropzone. */}
+                {done ? null : <PolicyCapacityNotice capacity={capacity} className="mb-3" />}
+                {done || planFull ? null : (
                     <UploadDropzone
                         onFiles={(files) => setFile(files[0] ?? null)}
                         accept={acceptAttribute("policy")}
@@ -236,7 +273,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         <span className="min-w-0 truncate">{file.name}</span>
                     </p>
                 ) : null}
-                {phase !== "idle" && !needsReview ? (
+                {phase !== "idle" && phase !== "limit" && !needsReview ? (
                     <p role="status" aria-live="polite" className="mt-3 flex items-start gap-2 text-sm text-foreground">
                         {inFlight ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" /> : null}
                         <span>{statusText[phase]}</span>
@@ -250,7 +287,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         {labels.seePicture}
                     </button>
                 ) : (
-                    <button type="button" onClick={start} disabled={!file || inFlight || busy} aria-busy={inFlight} className="pw-primary-button w-full sm:w-auto">
+                    <button type="button" onClick={start} disabled={!file || inFlight || busy || planFull} aria-busy={inFlight} className="pw-primary-button w-full sm:w-auto">
                         {inFlight ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
                         {labels.cta}
                     </button>

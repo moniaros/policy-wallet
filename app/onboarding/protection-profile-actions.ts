@@ -49,6 +49,7 @@ import {
 import { nextStep } from "@/lib/onboarding/protection-profile/steps"
 import { ProtectionProfileStepSchema, type ProtectionAnswers } from "@/lib/validations/protection-profile"
 import type { PlanTier } from "@/types/subscription-entitlements"
+import type { PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 type Json = Prisma.InputJsonValue
@@ -325,7 +326,16 @@ export async function recordUploadChoice(choice: "done" | "later"): Promise<Prot
 }
 
 /** «Παράλειψη για τώρα» — recorded so the dashboard never redirects again. */
-export async function skipProtectionProfile(): Promise<{ redirectTo: string }> {
+/**
+ * Leave the questions for later. `then` is where the person goes next: the
+ * home page, or — for someone who arrived with a policy in hand — straight to
+ * the uploader. Either way the profile is recorded as skipped, so the home
+ * page keeps offering the questions (D-V10: the stage is resumable).
+ *
+ * A public endpoint like every export here: the destination is chosen from a
+ * closed set, never taken from the caller as a path.
+ */
+export async function skipProtectionProfile(then: unknown = "dashboard"): Promise<{ redirectTo: string }> {
     const { dbUser } = await getAuthenticatedUser()
     const userId = dbUser.id
     await db.protectionProfile.upsert({
@@ -334,7 +344,7 @@ export async function skipProtectionProfile(): Promise<{ redirectTo: string }> {
         update: { skippedAt: new Date() },
     })
     revalidatePath("/dashboard")
-    return { redirectTo: "/dashboard" }
+    return { redirectTo: then === "upload" ? "/wallet/add" : "/dashboard" }
 }
 
 /**
@@ -375,22 +385,34 @@ export interface ProtectionOnboardingViewState extends ResolvedProtectionOnboard
      * reads this and never a client-side guess.
      */
     tier: PlanTier
+    /**
+     * The plan's room for policies (`canUserAddPolicy`, the call the upload
+     * action refuses on), so the uploader can say «full» before a file is
+     * chosen (journeys audit B4). Optional: null = not known.
+     */
+    policyCapacity?: PolicyCapacity | null
 }
 
 export async function getProtectionOnboardingState(): Promise<ProtectionOnboardingViewState> {
     const { dbUser } = await getAuthenticatedUser()
     const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
-    const [row, profile, entitlements] = await Promise.all([
+    const { canUserAddPolicy } = await import("@/lib/subscription-limits")
+    const { toPolicyCapacity } = await import("@/lib/wallet/policy-capacity")
+    const [row, profile, entitlements, capacity] = await Promise.all([
         db.protectionProfile.findUnique({ where: { userId: dbUser.id } }),
         db.policyholderProfile.findUnique({ where: { userId: dbUser.id }, select: { preferences: true } }),
         resolveUserEntitlements(dbUser.id),
+        // A failed read must not take the onboarding down: unknown room is
+        // simply not stated, and the upload action still refuses at the limit.
+        canUserAddPolicy(dbUser.id).catch(() => null),
     ])
     return {
         ...resolveProtectionOnboardingState(row),
-        name: firstNameLabel(dbUser.name),
+        name: firstNameLabel(dbUser.name, dbUser.email),
         hasAiConsent: Boolean(dbUser.aiProcessingConsentVersion),
         language:resolveUserLanguage(dbUser.preferredLanguage),
         finished: objectOf(profile?.preferences).onboardingCompleted === true,
         tier: entitlements.tier,
+        policyCapacity: capacity ? toPolicyCapacity(capacity) : null,
     }
 }
