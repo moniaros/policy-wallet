@@ -383,6 +383,7 @@ Deterministic savings at production config for N = 100 / 1,000 / 10,000. Extract
 - **€ impact (assumption):** about −30% of output tokens ≈ −20% of extraction cost ≈ €0.016 per extraction: **€2.6 / €26 / €258**. It is also faster: a high thinking level delays the first token.
 - **Fix (S):** set `providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } }` on extraction, gap and clarity, and `"minimal"` on translation and classification, in `gemini-ai.service.ts`, `document-classification.ts` and `batch-translator.ts`. Log `usage.outputTokens.reasoning` (A4).
 - **Risk:** lower accuracy on hard schedules. Same eval gate as B1; compare reasoning tokens and field accuracy per case.
+- **Status (branch `claude/ai-pipeline-costs`):** the knob is built, the levels are **not** set. `GEMINI_THINKING_LEVEL_EXTRACTION`, `_GAP`, `_CLARITY`, `_TRANSLATION` and `_CLASSIFICATION` (`lib/services/ai/thinking-level.ts`, documented in `.env.example`) send `providerOptions.google.thinkingConfig.thinkingLevel` on that step's Gemini call only when set; unset sends no thinking configuration, so every request is unchanged, and an unknown value is ignored with a warning. The saving above starts only when someone sets them after the eval. Logging `usage.outputTokens.reasoning` (A4/B13) is not part of this change. Test: `tests/unit/gemini-thinking-level.test.ts`.
 
 ### B5. Each gap and clarity prompt carries about 7k tokens of ACORD schema and the full extraction JSON
 

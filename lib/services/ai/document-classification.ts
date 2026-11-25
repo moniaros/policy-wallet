@@ -19,6 +19,7 @@ import { BRANCH_FAMILIES, DOCUMENT_TYPES } from "@/lib/ingestion/types"
 import { providerDocumentFileName } from "@/lib/wallet/document-label"
 import type { AIClassificationInput, AIDocumentClassification, AITokenUsage } from "./ai-service.interface"
 import { parseUsage, withTimeoutAndRetry } from "./shared-utils"
+import { geminiThinkingOptions } from "./thinking-level"
 
 export const DocumentClassificationSchema = z.object({
     documentType: z.enum(DOCUMENT_TYPES),
@@ -89,6 +90,8 @@ export async function runDocumentClassification(
                 messages: [{ role: "user", content: content as any }],
                 temperature: 0,
                 maxOutputTokens: 400,
+                // Gemini only, and only when configured (thinking-level.ts, B4).
+                ...(params.provider === "gemini" ? geminiThinkingOptions("classification") : {}),
             }),
         `${params.provider} document classification`
     )

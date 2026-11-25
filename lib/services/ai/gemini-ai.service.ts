@@ -34,6 +34,7 @@ import { trackTokenUsage } from '@/lib/token-tracking'
 import { enrichExtractionPayload } from './extraction-enrichment'
 import { buildExtractionSchema } from './extraction-schema'
 import { acordFamilyOf, ClarityAcordDataSchema } from './acord-sections'
+import { geminiThinkingOptions } from './thinking-level'
 import { schemaPromptBlock, validateJsonModeObject, coercedGreekString, normalizeClarityShape } from './json-mode-schema'
 import {
   buildExtractionPrompt,
@@ -275,7 +276,9 @@ ${schemaPromptBlock(PromptSchema)}`
             }
           ],
           maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
-          temperature: 0.1
+          temperature: 0.1,
+          // Unset by default: no thinking config is sent (thinking-level.ts, B4).
+          ...geminiThinkingOptions('extraction'),
         })),
         'Gemini extraction generateObject'
       )
@@ -393,7 +396,8 @@ ${schemaPromptBlock(PromptSchema)}`
           output: 'no-schema',
           messages: [{ role: 'user', content: parts }],
           maxOutputTokens: options?.maxOutputTokens ?? GAP_ANALYSIS_MAX_OUTPUT_TOKENS,
-          temperature: 0.2
+          temperature: 0.2,
+          ...geminiThinkingOptions('gap'),
         })),
         'Gemini Zod gap analysis'
       )
@@ -528,6 +532,7 @@ ${schemaPromptBlock(PromptSchema)}`
         messages: [{ role: 'user', content: parts }],
         maxOutputTokens: options?.maxOutputTokens ?? CLARITY_MAX_OUTPUT_TOKENS,
         temperature: 0.2,
+        ...geminiThinkingOptions('clarity'),
       })),
       'Gemini clarity analysis'
     )
