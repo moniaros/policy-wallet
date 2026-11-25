@@ -1918,6 +1918,19 @@ export async function runPolicyAnalysis(policyId: string) {
         }
     }
 
+    // A refusal the plan decides is not an analysis attempt. The orchestrator
+    // refuses Free/Plus too, but only after writing a `blocked` run row — one
+    // per click on «Κατανόηση ασφαλιστηρίου», each then read as «the last check
+    // was refused» (journeys audit 2026-11-25, A5). Same inputs as the
+    // orchestrator's own gate: an agent caller is metered by the agent plan
+    // above, everyone else by the ONE predicate.
+    if (!String(authResult.dbUser.roles ?? "").includes("agent")) {
+        const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
+        const { canRunDeepAnalysis } = await import("@/lib/monetization/feature-gates")
+        const entitlements = await resolveUserEntitlements(authResult.dbUser.id)
+        if (!canRunDeepAnalysis(entitlements.tier)) return { error: "UPGRADE_REQUIRED" }
+    }
+
     try {
         const orchestrator = new PolicyAnalysisOrchestratorService()
         const run = await orchestrator.createRun(policyId, authResult.dbUser.id)

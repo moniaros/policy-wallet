@@ -169,17 +169,34 @@ describe('runPolicyAnalysis — paid-only manual re-analysis', () => {
         expect(mockCreateRun).not.toHaveBeenCalled()
     })
 
-    it('passes b2c users straight through (their gate is the orchestrator pro check)', async () => {
+    it('passes b2c users on the deep-analysis plan through — no agent-plan lookup', async () => {
         mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: B2C_PRO })
+        subscriptions({ agentPlan: null, b2cPlan: 'pro' })
 
         const result = await runPolicyAnalysis('pol-1')
-        expect(db.subscription.findFirst).not.toHaveBeenCalled()
+        // The only subscription read is the B2C tier (canRunDeepAnalysis); the
+        // agent manual-analysis gate never looks a b2c user up.
+        const planFilters = (db.subscription.findFirst as any).mock.calls.map((c: any[]) => c[0]?.where?.plan?.planType)
+        expect(planFilters).not.toContain('agent')
         expect(mockCreateRun).toHaveBeenCalledWith('pol-1', B2C_PRO.id)
         expect(result).toMatchObject({ success: true })
     })
 
-    it('surfaces the orchestrator UPGRADE_REQUIRED block for non-paying b2c users', async () => {
+    it('refuses Free and Plus BEFORE createRun — a plan refusal writes no run row (A5)', async () => {
         mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: B2C_PRO })
+        for (const b2cPlan of [null, 'plus']) {
+            subscriptions({ agentPlan: null, b2cPlan })
+            mockCreateRun.mockClear()
+
+            const result = await runPolicyAnalysis('pol-1')
+            expect(result).toEqual({ error: 'UPGRADE_REQUIRED' })
+            expect(mockCreateRun).not.toHaveBeenCalled()
+        }
+    })
+
+    it('still surfaces an orchestrator block for a b2c user the tier admits', async () => {
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: B2C_PRO })
+        subscriptions({ agentPlan: null, b2cPlan: 'pro' })
         mockCreateRun.mockResolvedValue({ id: 'run-2', status: 'blocked', failureCode: 'UPGRADE_REQUIRED' })
 
         const result = await runPolicyAnalysis('pol-1')

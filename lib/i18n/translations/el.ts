@@ -1459,10 +1459,15 @@ export const el = {
             discardedHint: 'Δεν αποθηκεύτηκε τίποτα, ώστε να μην μείνει στο πορτοφόλι σας ένα ασφαλιστήριο χωρίς στοιχεία. Δοκιμάστε ξανά με καθαρότερο αντίγραφο του εγγράφου.',
             uploadAgain: 'Νέα μεταφόρτωση',
             analyzing: 'Διαβάζουμε το έγγραφό σας...',
-            stepUploading: 'Μεταφόρτωση εγγράφου...',
-            stepExtracting: 'Εξαγωγή δεδομένων...',
-            stepAnalyzing: 'Ανάλυση κάλυψης...',
-            stepGenerating: 'Δημιουργία πληροφοριών...',
+            // A5: two steps, driven by the policy's status — the stored document
+            // (done once this screen shows) and the reading (until the status
+            // leaves «analyzing»). The coverage and insights steps ticked on a
+            // timer whatever the server was doing; they are gone.
+            stepUploading: 'Το έγγραφο ανέβηκε',
+            stepExtracting: 'Ανάγνωση του εγγράφου…',
+            // The success screen on a plan without the deep check: the policy
+            // is the primary door, and this line says where the check is.
+            deepAnalysisNotInPlan: 'Διαβάσαμε τα βασικά στοιχεία. Ο έλεγχος κενών κάλυψης περιλαμβάνεται στο {plan}.',
             skipForNow: 'Παράλειψη, θα το δω αργότερα',
             confirm: 'Επιβεβαίωση & αποθήκευση',
             edit: 'Επεξεργασία στοιχείων',
