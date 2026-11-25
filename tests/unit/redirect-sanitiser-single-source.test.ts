@@ -31,11 +31,7 @@ const HELPER = "lib/auth/safe-redirect.ts"
  * whose file no longer needs it fails the last test below: a stale exemption
  * is a hole the next regression walks through.
  */
-const EXEMPT: Record<string, string> = {
-    // pending: applied by the access fix in the same PR (another change owns
-    // this file; its `next` guard moves to safeInternalPath there).
-    "app/auth/callback/route.ts": "pending: applied by the access fix in the same PR",
-}
+const EXEMPT: Record<string, string> = {}
 
 const HAND_ROLLED = /startsWith\(\s*["'`]\/\/["'`]\s*\)/
 /** Names a redirect target goes by in this codebase. */

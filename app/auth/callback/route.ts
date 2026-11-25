@@ -8,6 +8,7 @@ import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { registrationsOpen, hasOpenInvite } from "@/lib/auth/registration-gate"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 
 /**
  * The one exchange endpoint — magic links AND social login land here.
@@ -266,8 +267,10 @@ export async function GET(request: Request) {
         // Explain without re-roling: the account keeps its own home.
         return NextResponse.redirect(`${origin}${roleRoute}?notice=oauth_role_mismatch`)
     }
-    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null
-    return NextResponse.redirect(`${origin}${safeNext || roleRoute}`)
+    // One open-redirect guard for every auth path (lib/auth/safe-redirect.ts):
+    // the hand-rolled prefix check this replaced let `/\evil.example` through
+    // (security review 2026-11-25, M4).
+    return NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
 }
 
 /**

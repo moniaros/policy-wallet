@@ -462,3 +462,30 @@ So a person who signs up and stops at the confirmation page counts as a phantom.
    - C1 never touches consent at all.
 
 CRITICAL: 3
+
+## Resolution (same day, before merge)
+
+Fixed on `claude/founder-skill-install-6qkqyh` before #421 merged. The reproductions above are ported to
+`tests/unit/account-takeover-regressions.test.ts` on the same in-memory harness; each now asserts the
+refusal **and** the legitimate path beside it, so a green run cannot mean "everything is refused".
+
+| ID | Status | What changed |
+|---|---|---|
+| C1 | Fixed (interim) | A row is **claimed** once a person accepted the terms on one of the app's own paths (`lib/auth/account-claim.ts` `rowIsClaimed`). `getAuthenticatedUser` / `getAuthenticatedUserOrNull` refuse an unclaimed row; the four email lookups in `wallet/actions.ts` go through them. `/auth/claim` completes the claim on proof of the inbox, or mails the link and ends the session. Guard: `tests/unit/session-row-needs-claim.test.ts` (probe `session-row-unclaimed.ts.txt`). GDPR erasure unclaims before deleting the identity. **Structural fix still owed:** `User.authUserId`, a migration — waits for the database. |
+| C2 | Fixed | The invite arm is gone from `registerUser`; `POST /api/v1/invites` returns no token or link. |
+| C3 | Fixed | `updateCustomerContact` only adds an address to a synthetic no-email row, for the advisor who created it, and deletes every token for both addresses. A placeholder takes policies, an attested consent or an address only from its creating advisor (`isPlaceholderCreator`). |
+| H1 | Fixed | `acceptAdvisorRelationship` needs `emailVerified` (written only on proof); refused, it mails the link. A reset over a row whose address was never proven replaces the identity, ending a squatter's sessions. |
+| M1 | Fixed | The callback reads the provider's `email_verified` or the exchanged token's `amr` (`addressProvenBy`), never `email_confirmed_at`, and refuses an unproven sign-in over any existing row. A proven sign-in claims with the signed intent's terms, or goes to `/auth/claim`. |
+| M2 | Fixed | The claim deletes any earlier identity and recreates it, requires the terms, and writes the claim last; a retry is the same operation. |
+| M3 | Open | Signup still answers `ACCOUNT_EXISTS` for a claimed row and "we emailed you" for an unclaimed one. One answer for every address needs no session at signup; tracked with the structural fix. |
+| M4 | Fixed | `lib/auth/safe-redirect.ts` `safeInternalPath` everywhere a callback/next/return path is followed; guard `redirect-sanitiser-single-source.test.ts`. |
+| M5 | Fixed | "Activated" is the claim marker everywhere it was the heuristic. |
+| L1 | Partly | Sentry scrubs `token`, `email`, `code`, `access_token`, `refresh_token` from URLs, breadcrumbs and transactions. Open: session replay URLs, path tokens (`/invite/[token]`), verify-on-click. |
+| L2 | Open | Zod at the public auth actions' boundary. |
+| L3 | Fixed | `scripts/sync-all-email-verifications.ts` deleted. |
+| L4 | Partly | `registerUser` no longer calls the paginated lookup; reset and verify still do. Removed by `authUserId`. |
+
+**Owner check before the next production deploy:** look for phantoms squatted before this fix — auth
+identities created after a placeholder row with the same address and no `ConsentAudit` trail from the app.
+Under the new rule such a row is unclaimed (its session is refused), unless the old adoption path
+recorded terms for the squatter, which only a database query can tell.

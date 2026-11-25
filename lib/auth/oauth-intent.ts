@@ -1,5 +1,6 @@
 import crypto from "node:crypto"
 import { cookies } from "next/headers"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 
 /**
  * The signed OAuth intent — how ROLE SURVIVES THE ROUND TRIP (brief §2.3).
@@ -76,7 +77,8 @@ export async function consumeOAuthIntent(): Promise<OAuthIntent | null> {
         if (intent.v !== 1) return null
         if (intent.exp < Math.floor(Date.now() / 1000)) return null
         if (intent.role !== "policyholder" && intent.role !== "agent") return null
-        if (typeof intent.next !== "string" || !intent.next.startsWith("/")) return null
+        // The same open-redirect rule as every auth path (lib/auth/safe-redirect.ts).
+        if (typeof intent.next !== "string" || safeInternalPath(intent.next, "") !== intent.next) return null
         return intent
     } catch {
         return null
