@@ -57,7 +57,7 @@ describe('POST /api/v1/consents — ai_processing capture', () => {
                 data: expect.objectContaining({
                     userId: 'user-1',
                     consentType: 'ai_processing',
-                    policyVersion: '2026-07',
+                    policyVersion: '2026-11',
                     accepted: true,
                 }),
             })
@@ -65,7 +65,7 @@ describe('POST /api/v1/consents — ai_processing capture', () => {
         expect(mockUserUpdate).toHaveBeenCalledWith(
             expect.objectContaining({
                 where: { id: 'user-1' },
-                data: expect.objectContaining({ aiProcessingConsentVersion: '2026-07' }),
+                data: expect.objectContaining({ aiProcessingConsentVersion: '2026-11' }),
             })
         )
     })
