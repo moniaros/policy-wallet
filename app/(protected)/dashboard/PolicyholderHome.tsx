@@ -466,13 +466,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         const [one, many] = factLabel[kind]
         // The unassessed fact carries its reason as the cell's note (visible from lg,
         // read by screen readers everywhere), not inside the count's own words.
-        const note =
-            kind === 'unassessed'
-                ? home.factUnassessedWhy
-                : kind === 'notInPlan'
-                    ? home.factNotInPlanWhy.replace('{plan}', deepAnalysisPlan)
-                    : undefined
-        return { kind, count, label: count === 1 ? one : many.replace('{count}', String(count)), note }
+        const note = kind === 'unassessed' ? home.factUnassessedWhy : undefined
+        // A4: the not-in-plan fact names, the same way, where the check lives.
+        const planNote = kind === 'notInPlan' ? home.factNotInPlanWhy.replace('{plan}', deepAnalysisPlan) : undefined
+        return { kind, count, label: count === 1 ? one : many.replace('{count}', String(count)), note: note ?? planNote }
     })
 
     // The monitor still needs the newest assessment version (for its risks

@@ -1086,7 +1086,7 @@ export const en: TranslationKeys = {
             cta: 'Tap to Start',
             supportedCategories: 'Supported Categories',
             headline: 'Your wallet is ready for its first policy',
-            benefit: 'Upload your policy as a PDF and we read its details and dates.',
+            benefit: 'Upload a PDF of your policy and we read its details and dates.',
             ctaPrimary: 'Add your first policy',
             trust: 'Files stored in the EU \u00b7 AI analysis only with your consent',
             previewLabel: 'Example',
