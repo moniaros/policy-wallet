@@ -240,6 +240,9 @@ export default function SignInPage() {
             case "password_updated": return copy.passwordUpdated
             case "account_not_found": return copy.resetFailed
             case "update_failed": return copy.resetFailed
+            // An account nobody has completed is finished through the emailed
+            // link, which asks for the terms (lib/auth/account-claim.ts).
+            case "claim_link_sent": return copy.claimLinkSent
             default: return fallback
         }
     }
@@ -250,7 +253,7 @@ export default function SignInPage() {
             const response = await fetch("/api/auth/reset-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "request_otp", email: resetEmail.trim() }),
+                body: JSON.stringify({ action: "request_otp", email: resetEmail.trim(), language: locale }),
             })
             const payload = await response.json()
             if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, copy.otpRequestFailed)); return }
@@ -268,7 +271,7 @@ export default function SignInPage() {
             const response = await fetch("/api/auth/reset-password", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "reset_with_otp", email: resetEmail.trim(), otp: resetOtp.trim(), password: resetPassword }),
+                body: JSON.stringify({ action: "reset_with_otp", email: resetEmail.trim(), otp: resetOtp.trim(), password: resetPassword, language: locale }),
             })
             const payload = await response.json()
             if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, copy.resetFailed)); return }

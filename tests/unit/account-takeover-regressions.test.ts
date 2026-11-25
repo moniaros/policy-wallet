@@ -314,6 +314,9 @@ beforeEach(() => {
 })
 
 
+/** The one answer signup gives for any address with a row (security review M3). */
+const ACCOUNT_EXISTS_ANSWER = { success: false, code: "ACCOUNT_EXISTS" }
+
 const POLICY = { insurerName: "Ethniki", policyNumber: "HL-778899", lineOfBusiness: "health", startDate: "2026-01-01", endDate: "2027-01-01", premiumAmount: 1200 }
 
 /** The real owner proves the inbox: the claim mail's link → the reset page, with their own terms tick. */
@@ -342,7 +345,7 @@ describe("C1 — an identity minted outside the app is not the account", () => {
 
         // The real Maria signing up is sent the claim link, not «account exists».
         S.mail.length = 0
-        expect(await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "owner-pw-1" }))).toEqual({ success: true, verificationPending: true })
+        expect(await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "owner-pw-1" }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         // She claims through her inbox: the squatter's identity is deleted (its sessions with it).
         expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "owner-pw-12")).toEqual({ success: true, claimed: true })
         expect(S.calls.deleteUser).toEqual(["sb-direct"])
@@ -373,7 +376,7 @@ describe("C2 — an invite token is not proof of an inbox", () => {
         const token = S.invites.at(-1).token
         S.session = null
         const { registerUser } = await import("@/app/auth/actions")
-        expect(await registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-chosen-pw-1", token }))).toEqual({ success: true, verificationPending: true })
+        expect(await registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-chosen-pw-1", token }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expect(S.calls.signUp).toEqual([])
         expect(S.calls.signIn).toEqual([])
         expect(S.consent.filter((c) => c.userId === "victim-row")).toHaveLength(0)
@@ -505,5 +508,42 @@ describe("H1 — registering an address first does not let you accept its adviso
         expect(await ownerClaimsThroughInbox(VICTIM_EMAIL, "maria-pw-12")).toEqual({ success: true })
         expect(S.calls.deleteUser).toEqual([eveIdentity])
         expect(S.users.find((u) => u.id === eveRow.id).emailVerified).toBeInstanceOf(Date)
+    })
+})
+
+describe("the emailed-code reset follows the same rules (app/api/auth/reset-password)", () => {
+    async function postReset(body: Record<string, unknown>) {
+        const { POST } = await import("@/app/api/auth/reset-password/route")
+        const res = await POST(new Request("https://app.test/api/auth/reset-password", {
+            method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+        }))
+        return { status: res.status, body: await res.json() }
+    }
+
+    it("H1: a code from the inbox replaces the squatter's identity and proves the address", async () => {
+        const auth = await import("@/app/auth/actions")
+        await auth.registerUser(signupForm({ email: VICTIM_EMAIL, password: "eve-pw-1234" }))
+        const eveIdentity = S.authUsers.find((u) => u.email === VICTIM_EMAIL).id
+        S.mail.length = 0
+        expect((await postReset({ action: "request_otp", email: VICTIM_EMAIL, language: "en" })).body.code).toBe("otp_sent")
+        const mail = S.mail.at(-1)
+        expect(mail.subject).toMatch(/reset code/i) // the reader's language (journeys audit B12)
+        const otp = /(\d{6})/.exec(mail.text)![1]
+        const done = await postReset({ action: "reset_with_otp", email: VICTIM_EMAIL, otp, password: "maria-pw-12", language: "en" })
+        expect(done.body.code).toBe("password_updated")
+        expect(S.calls.deleteUser).toEqual([eveIdentity])
+        expect(S.authUsers.map((u) => u.password)).toEqual(["maria-pw-12"])
+        expect(S.users.find((u) => u.email === VICTIM_EMAIL).emailVerified).toBeInstanceOf(Date)
+    })
+
+    it("C1: an unclaimed row gets the claim link, never a code that would only set a password", async () => {
+        seedVictimPhantom()
+        S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
+        const asked = await postReset({ action: "request_otp", email: VICTIM_EMAIL })
+        expect(asked.body.code).toBe("otp_sent") // the same answer as any address
+        expect(S.verificationTokens.some((t) => String(t.identifier).startsWith("password_reset_otp:"))).toBe(false)
+        expect(S.mail.at(-1).html).toContain("claim=1")
+        expect(S.calls.updateUserById).toEqual([])
+        expect(S.calls.deleteUser).toEqual([])
     })
 })

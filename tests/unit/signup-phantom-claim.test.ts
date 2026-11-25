@@ -103,6 +103,13 @@ import { getSignupCheckpointState } from "@/app/auth/signup/confirmation/actions
 
 const PHANTOM_EMAIL = "maria@example.gr"
 
+/**
+ * The ONE answer signup gives for any address that has a row, claimed or not
+ * (security review 2026-11-25, M3). An unclaimed row's owner gets the claim
+ * link by email; the answer itself tells the typist nothing more.
+ */
+const ACCOUNT_EXISTS_ANSWER = { success: false, code: "ACCOUNT_EXISTS" }
+
 /** The row customer.service createCustomer writes for a customer the advisor typed in. */
 const PHANTOM_ROW = {
     id: "phantom-1",
@@ -162,7 +169,7 @@ describe("guard: signup over a phantom without token or verification creates no 
     it("no token → nothing is created, the inbox gets a claim link", async () => {
         const result = await registerUser(signupForm())
 
-        expect(result).toEqual({ success: true, verificationPending: true })
+        expect(result).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expect(result).not.toHaveProperty("redirect")
         expectNoSessionAndNoWrite()
         expect(sendEmail).toHaveBeenCalledTimes(1)
@@ -176,15 +183,15 @@ describe("guard: signup over a phantom without token or verification creates no 
     it("a live invite sent to ANOTHER address proves nothing about this one", async () => {
         dbMock.inviteFindUnique.mockResolvedValue({ inviteeEmail: "someone-else@example.gr", consumedAt: null, expiresAt: new Date(Date.now() + 86_400_000) })
         const result = await registerUser(signupForm({ token: "tok-other" }))
-        expect(result).toEqual({ success: true, verificationPending: true })
+        expect(result).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expectNoSessionAndNoWrite()
     })
 
     it("a spent or expired invite for this address proves nothing either", async () => {
         dbMock.inviteFindUnique.mockResolvedValue({ inviteeEmail: PHANTOM_EMAIL, consumedAt: new Date(), expiresAt: new Date(Date.now() + 86_400_000) })
-        expect(await registerUser(signupForm({ token: "tok-spent" }))).toEqual({ success: true, verificationPending: true })
+        expect(await registerUser(signupForm({ token: "tok-spent" }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         dbMock.inviteFindUnique.mockResolvedValue({ inviteeEmail: PHANTOM_EMAIL, consumedAt: null, expiresAt: new Date(Date.now() - 1000) })
-        expect(await registerUser(signupForm({ token: "tok-expired" }))).toEqual({ success: true, verificationPending: true })
+        expect(await registerUser(signupForm({ token: "tok-expired" }))).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expectNoSessionAndNoWrite()
     })
 
@@ -194,7 +201,7 @@ describe("guard: signup over a phantom without token or verification creates no 
         // adopted the row, set the submitter's password and signed them in.
         dbMock.inviteFindUnique.mockResolvedValue({ inviteeEmail: "Maria@Example.gr", consumedAt: null, expiresAt: new Date(Date.now() + 86_400_000) })
         const result = await registerUser(signupForm({ token: "tok-good" }))
-        expect(result).toEqual({ success: true, verificationPending: true })
+        expect(result).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expectNoSessionAndNoWrite()
         // The claim link still goes to the inbox — the real person finishes there.
         expect((sendEmail.mock.calls as unknown as Array<[{ to: string }]>)[0][0].to).toBe(PHANTOM_EMAIL)
@@ -207,6 +214,19 @@ describe("guard: signup over a phantom without token or verification creates no 
         expect(result).toHaveProperty("redirect")
         expect(supabaseMock.signUp).toHaveBeenCalledTimes(1)
         expect(adminMock.lookup).not.toHaveBeenCalled()
+    })
+})
+
+describe("signup does not tell an advisor's customer apart from an account (security review M3)", () => {
+    it("claimed and unclaimed rows get the same answer; only the unclaimed one's inbox gets a link", async () => {
+        dbMock.userFindUnique.mockResolvedValue(CLAIMED_ROW)
+        const claimed = await registerUser(signupForm())
+        expect(sendEmail).not.toHaveBeenCalled()
+        dbMock.userFindUnique.mockResolvedValue(PHANTOM_ROW)
+        const unclaimed = await registerUser(signupForm())
+        expect(unclaimed).toEqual(claimed)
+        expect(sendEmail).toHaveBeenCalledTimes(1)
+        expect(supabaseMock.signUp).not.toHaveBeenCalled()
     })
 })
 
@@ -228,7 +248,7 @@ describe("an address someone already uses is a sign-in, in the reader's language
         // address. The real person signing up gets the claim link, not
         // «account exists» — which would have left them only a reset to try.
         adminMock.lookup.mockResolvedValue({ status: "found", user: { id: "sb-squatter" } })
-        expect(await registerUser(signupForm())).toEqual({ success: true, verificationPending: true })
+        expect(await registerUser(signupForm())).toMatchObject(ACCOUNT_EXISTS_ANSWER)
         expectNoSessionAndNoWrite()
     })
 
@@ -365,5 +385,24 @@ describe("the confirmation page asks for verification on OUR record, not Supabas
             dbUser: { email: "new@example.gr", emailVerified: new Date() },
         })
         expect(await getSignupCheckpointState()).toMatchObject({ verified: true, needsEmailVerification: false })
+    })
+})
+
+describe("the public auth actions refuse a malformed call cleanly (security review L2)", () => {
+    it("a non-string or oversized field is an invalid request, never a thrown error", async () => {
+        for (const payload of [
+            { email: 42, token: "t", password: "long-enough-1" },
+            { email: PHANTOM_EMAIL, token: { $ne: null }, password: "long-enough-1" },
+            { email: PHANTOM_EMAIL, token: "t".repeat(500), password: "long-enough-1" },
+            { email: PHANTOM_EMAIL, token: "t", password: "long-enough-1", termsAccepted: "true" },
+        ]) {
+            const result = await resetPasswordWithToken(payload as any)
+            expect(result).toMatchObject({ success: false })
+            expect((result as { error: string }).error).toMatch(/Μη έγκυρο αίτημα/)
+        }
+        expect(tokensMock.validatePasswordResetToken).not.toHaveBeenCalled()
+        expect(await verifyEmailToken({} as any, PHANTOM_EMAIL, "el")).toMatchObject({ success: false })
+        expect(await verifyEmailToken("t", 7 as any, "fr" as any)).toMatchObject({ success: false, error: expect.stringMatching(/Λείπει/) })
+        expect(dbMock.verificationFindFirst).not.toHaveBeenCalled()
     })
 })

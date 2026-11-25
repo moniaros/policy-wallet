@@ -12,8 +12,11 @@ import { rowIsClaimed } from "@/lib/auth/account-claim"
 const vErr = (language: "el" | "en", el: string, en: string) => (language === "el" ? el : en)
 
 export async function verifyEmailToken(token: string, email: string, language: "el" | "en" = "el") {
+    // A public endpoint (CLAUDE.md): a non-string argument is a clean refusal,
+    // never a thrown TypeError (security review 2026-11-25, L2).
+    if (language !== "en") language = "el"
     try {
-        if (!token || !email) {
+        if (typeof token !== "string" || typeof email !== "string" || token.length > 200 || email.length > 320 || !token || !email) {
             return { success: false, error: vErr(language, "Λείπει ο κωδικός ή το email", "Missing token or email") }
         }
 
