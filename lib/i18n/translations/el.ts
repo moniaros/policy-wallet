@@ -2036,10 +2036,12 @@ export const el = {
         },
         improve: {
             title: 'Πώς μπορείτε να ενισχύσετε την προστασία σας',
-            recommendations: 'Δείτε τις προτάσεις μου',
-            recommendationsCount: '{n} προτάσεις',
-            recommendationsCountOne: '1 πρόταση',
-            noRecommendations: 'Δεν υπάρχουν προτάσεις ακόμη.',
+            // One name for the page the nav calls «Ενέργειες» (journeys audit B7);
+            // «προτάσεις» in platform voice reads as an insurance proposal.
+            recommendations: 'Δείτε τις ενέργειες',
+            recommendationsCount: '{n} ενέργειες',
+            recommendationsCountOne: '1 ενέργεια',
+            noRecommendations: 'Δεν υπάρχουν ενέργειες ακόμη.',
             lastChecked: 'Τελευταίος έλεγχος: {date}',
             neverChecked: 'Δεν έχει γίνει ακόμη έλεγχος.',
         },
@@ -2050,7 +2052,8 @@ export const el = {
             unlock: { body: 'Ο πλήρης έλεγχος των ασφαλιστηρίων σας ανήκει σε αναβαθμισμένο πλάνο.', cta: 'Ξεκλείδωμα πλήρους ανάλυσης' },
             gaps: { body: 'Ο έλεγχος βρήκε σημεία που αξίζει να δείτε.', cta: 'Δείτε τα κενά μου' },
             answer: { body: 'Λίγες απαντήσεις θα μας βοηθήσουν να ελέγξουμε τι σας αφορά.', cta: 'Απαντήστε {n} ερωτήσεις', ctaOne: 'Απαντήστε 1 ερώτηση' },
-            recommendations: { body: 'Δεν βρήκαμε κάτι που λείπει — υπάρχουν όμως προτάσεις για να ενισχύσετε την προστασία σας.', cta: 'Δείτε τις προτάσεις μου' },
+            // An all-clear names what it checked (PW-VOICE-01).
+            recommendations: { body: 'Στα ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι που λείπει. Υπάρχουν ενέργειες που μπορείτε να δείτε.', cta: 'Δείτε τις ενέργειες' },
             add_more: { body: 'Συμπληρώστε τα υπόλοιπα ασφαλιστήριά σας για πλήρη εικόνα.', cta: 'Προσθήκη ασφαλιστηρίου' },
         },
         // The areas of attention — lib/protection/attention-areas.ts. The five
@@ -2950,7 +2953,7 @@ export const el = {
             greeting: 'Γεια σας, {name}.',
             nextStepTitle: 'Πάμε για το επόμενο βήμα',
             nextStepRecommendationsBody: 'Έχουμε προτάσεις έτοιμες για εσάς, με βάση τα ασφαλιστήριά σας και όσα μας έχετε πει.',
-            nextStepRecommendationsCta: 'Δείτε τις προτάσεις μου',
+            nextStepRecommendationsCta: 'Δείτε τις ενέργειες',
             nextStepRenewalBody: 'Έχετε ανανέωση μέσα στις επόμενες 30 ημέρες. Δείτε τι χρειάζεται πριν τη λήξη.',
             nextStepRenewalCta: 'Δείτε τις ανανεώσεις',
             nextStepAddMoreBody: 'Συμπληρώστε τα υπόλοιπα ασφαλιστήριά σας για να έχουμε πλήρη εικόνα και πιο στοχευμένες προτάσεις.',
@@ -2962,12 +2965,13 @@ export const el = {
             quickActionsTitle: 'Γρήγορες ενέργειες',
             quickActionAdd: 'Προσθήκη ασφαλιστηρίου',
             quickActionGaps: 'Δείτε τα κενά μου',
-            quickActionRecommendations: 'Λάβετε προτάσεις',
-            quickActionReminders: 'Ρυθμίστε υπενθυμίσεις',
+            quickActionRecommendations: 'Δείτε τις ενέργειες',
+            // It opens the reminder SETTINGS; the nav's «Υπενθυμίσεις» opens the feed.
+            quickActionReminders: 'Ρυθμίσεις υπενθυμίσεων',
             preventiveTitle: 'Ένα πιο ήρεμο αύριο ξεκινά σήμερα.',
             preventiveBodyWithRecs: 'Δείτε πώς μπορείτε να ενισχύσετε την προστασία σας και των αγαπημένων σας, με βάση τα ασφαλιστήριά σας και όσα μας έχετε πει.',
             preventiveBodyNoRecs: 'Όταν προσθέσετε ασφαλιστήριο ή αλλάξει κάτι στη ζωή σας, θα σας δείξουμε πού μπορείτε να ενισχύσετε την προστασία σας.',
-            preventiveCta: 'Δείτε τις προτάσεις μου',
+            preventiveCta: 'Δείτε τις ενέργειες',
             preventiveCtaNoRecs: 'Δείτε την προστασία μου',
             microTip: 'Η σωστή ασφαλιστική κάλυψη δεν προστατεύει μόνο ό,τι έχετε, αλλά και όσα θέλετε να πετύχετε.',
         },

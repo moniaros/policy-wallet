@@ -274,5 +274,9 @@
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Αναζήτηση όρου",
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Αποτελέσματα",
   "call:app/(public)/lexiko/GlossaryIndexClient.tsx::Δεν βρέθηκε όρος. Δοκιμάστε άλλη λέξη ή επιλέξτε «Όλοι οι όροι».",
-  "call:app/(public)/lexiko/GlossaryIndexClient.tsx::π.χ. δήλωση ζημιάς"
+  "call:app/(public)/lexiko/GlossaryIndexClient.tsx::π.χ. δήλωση ζημιάς",
+  "bundle:dashboard.home.quickActionRecommendations::Δείτε τις ενέργειες",
+  "bundle:protection.improve.recommendationsCount::{n} ενέργειες",
+  "bundle:protection.improve.recommendationsCountOne::1 ενέργεια",
+  "bundle:dashboard.home.preventiveCta::Δείτε τις ενέργειες"
 ]
