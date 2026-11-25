@@ -11,6 +11,17 @@ import {
 import { countLiveGapRows } from "@/lib/gaps/gap-rows"
 
 
+/**
+ * The onboarding drip (engagement-drip.service: day 0, day 3, day 7) owns a
+ * new account's first two weeks; churn starts after it. Without this a new
+ * user who never came back got BOTH day-7 emails on the same day — the drip's
+ * at 09:00 (created 7–8 days ago) and churn's at 11:00 (inactive 6–8 days,
+ * which for someone who never returned is the same 7 days) — and a weekly
+ * digest could join them (journeys audit 2026-11-25, B10). One wins: the
+ * drip, which was written for exactly that person.
+ */
+export const CHURN_MIN_ACCOUNT_AGE_DAYS = 14
+
 type ChurnPreventionSummary = {
     processed: number
     day7Sent: number
@@ -46,6 +57,7 @@ export async function runChurnPreventionJob(): Promise<ChurnPreventionSummary> {
     // Fetch users with lastActiveAt between 7 and 90 days ago
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
+    const dripWindowEnd = new Date(now.getTime() - CHURN_MIN_ACCOUNT_AGE_DAYS * 24 * 60 * 60 * 1000)
 
     const inactiveUsers = await db.user.findMany({
         where: {
@@ -53,6 +65,8 @@ export async function runChurnPreventionJob(): Promise<ChurnPreventionSummary> {
                 gte: ninetyDaysAgo,
                 lte: sevenDaysAgo,
             },
+            // Accounts still inside the drip's window are the drip's to write to.
+            createdAt: { lte: dripWindowEnd },
             roles: { not: "admin" },
         },
         select: {
