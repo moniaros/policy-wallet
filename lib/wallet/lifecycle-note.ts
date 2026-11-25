@@ -37,8 +37,10 @@ export function isMarkedNotRenewed(policy: { acordData?: unknown }): boolean {
 
 /** acordData with the note set (or removed) — every other key kept as stored. */
 export function withLifecycleNote(acordData: unknown, notRenewed: boolean, now: Date = new Date()): Record<string, unknown> {
-    const base = { ...((acordData as Record<string, unknown> | null) ?? {}) }
-    if (notRenewed) base.lifecycleNote = { kind: LIFECYCLE_NOTE_NOT_RENEWED, recordedAt: now.toISOString() }
-    else delete base.lifecycleNote
-    return base
+    const rest = { ...((acordData as Record<string, unknown> | null) ?? {}) }
+    delete rest.lifecycleNote
+    if (!notRenewed) return rest
+    const note: LifecycleNote = { kind: LIFECYCLE_NOTE_NOT_RENEWED, recordedAt: now.toISOString() }
+    // The envelope root, written as a literal key (tests/unit/stored-acord-envelope.test.ts).
+    return { ...rest, lifecycleNote: note }
 }

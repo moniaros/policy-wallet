@@ -18,6 +18,7 @@ import { AcordDataSchema } from "./acord-data"
  *   processingError  lib/services/analysis/policy-analysis-orchestrator.service.ts — what a failed run leaves
  *   renewalReview    lib/services/analysis/policy-analysis-orchestrator.service.ts — a renewal notice that names another policy
  *   renewalHistory   lib/services/policy.service.ts, lib/services/policy-merge.service.ts
+ *   lifecycleNote    lib/wallet/lifecycle-note.ts — the owner's «δεν ανανεώθηκε» (2026-11-25, B2)
  *
  * Every field below is DECLARED FROM EVIDENCE: the writer's literal, and the
  * key sets a `jsonb_object_keys` SELECT returned on both databases on
@@ -172,6 +173,15 @@ export const RenewalReviewSchema = z.strictObject({
     at: isoString,
 })
 
+/**
+ * The owner's own «δεν ανανεώθηκε» on an expired policy (journeys audit
+ * 2026-11-25, B2) — written and read only through lib/wallet/lifecycle-note.ts.
+ */
+export const LifecycleNoteSchema = z.strictObject({
+    kind: z.literal("not_renewed"),
+    recordedAt: isoString,
+})
+
 export const StoredAcordDataSchema = AcordDataSchema.extend({
     extraction: ExtractionEnvelopeSchema.optional(),
     analysis: AnalysisEnvelopeSchema.optional(),
@@ -180,6 +190,7 @@ export const StoredAcordDataSchema = AcordDataSchema.extend({
     renewalReview: RenewalReviewSchema.optional(),
     policyholder: PartyEnvelopeSchema.optional(),
     insured: PartyEnvelopeSchema.optional(),
+    lifecycleNote: LifecycleNoteSchema.optional(),
 })
 
 export type StoredAcordData = z.infer<typeof StoredAcordDataSchema>
@@ -193,4 +204,5 @@ export const ENVELOPE_WRITERS: Record<keyof Omit<StoredAcordData, keyof z.infer<
     renewalReview: ["lib/services/analysis/policy-analysis-orchestrator.service.ts"],
     policyholder: ["lib/services/ai/extraction-enrichment.ts"],
     insured: ["lib/services/ai/extraction-enrichment.ts"],
+    lifecycleNote: ["lib/wallet/lifecycle-note.ts"],
 }
