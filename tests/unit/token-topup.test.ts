@@ -21,6 +21,13 @@ import { stripe } from '@/lib/stripe'
 
 describe('createTokenCheckoutSession (one-off Checkout, mode: payment)', () => {
     beforeEach(() => {
+        // These cases exercise checkout itself, so they state a deployment that
+        // can take money. Without it `publicCheckoutAvailability()` reads an
+        // absent STRIPE_SECRET_KEY as `unconfigured` and the door refuses —
+        // correctly (lib/pricing/stripe-mode.ts), but for a reason unrelated to
+        // what these assert. The refusal itself is asserted in
+        // checkout-callers-read-availability.test.ts.
+        process.env.STRIPE_SECRET_KEY = "sk_test_fixture"
         vi.clearAllMocks()
         ;(db.user.findUnique as any).mockResolvedValue({ email: 'user@example.com' })
         ;(stripe.checkout.sessions.create as any).mockResolvedValue({

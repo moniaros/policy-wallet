@@ -4,12 +4,19 @@ import { planTierName } from "@/lib/subscription-copy"
 /**
  * Context-aware upgrade modal — the standard paid-conversion surface.
  * Opens IN PLACE at the trigger (no navigation), shows the benefit that
- * prompted it, and offers a DUAL choice: Plus (€7.99, recommended — unlocks
- * the AI feature) as the primary CTA, Plus (basic organization) as
- * the cheaper secondary entry. Hands off to Stripe Checkout with a same-origin
- * return path so the user lands back on the exact feature after paying
- * (/upgrade/success). Family is always the recommended tier; Plus is visible
- * but never positioned as best value.
+ * prompted it, and offers ONLY the plans that unlock it: Family (code `pro`)
+ * always, as the primary CTA; Plus (code `plus`) as the cheaper secondary entry
+ * only when `tierUnlocks("plus", FEATURE_GATES[featureKey])` — the same
+ * predicate the server gates read. Until Nov 2026 Plus was offered on every
+ * paywall, so a person could buy it from the deep-analysis paywall and stay
+ * locked out (journeys audit 2026-11-25, A3). Hands off to Stripe Checkout with
+ * a same-origin return path so the user lands back on the exact feature after
+ * paying (/upgrade/success).
+ *
+ * On a deployment that cannot take money (`usePlanFacts().checkout`, i.e.
+ * `publicCheckoutAvailability()`), the prices stay — they are true — and the
+ * buttons give way to the same «purchases are paused» sentence the pricing card
+ * shows (A2). A refusal the door returns anyway reads the same, never «try again».
  */
 
 import { useEffect, useState } from "react"
@@ -20,13 +27,16 @@ import { Modal } from "@/components/ui/Modal"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
 import {
+    FEATURE_GATES,
     getUpgradeCopy,
+    tierUnlocks,
     type FeatureKey,
 } from "@/lib/monetization"
 import type { PlanTier } from "@/types/subscription-entitlements"
 import { formatEur } from "@/lib/pricing/pricing-view-model"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
+import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 import { BillingTrustBox } from "./BillingTrustBox"
 import { PlanBadge } from "./PlanBadge"
 import { usePlanFacts } from "./PlanFactsProvider"
@@ -37,7 +47,10 @@ const MODAL_COPY = {
     perMonth: { el: "/μήνα", en: "/month" },
     perYear: { el: "/έτος", en: "/year" },
     currentPlan: { el: "Τρέχον πλάνο", en: "Current plan" },
-    recommendedTag: { el: "Προτείνεται · Πιο δημοφιλές · Καλύτερη αξία", en: "Recommended · Most popular · Best value" },
+    // «Πιο δημοφιλές» and «Καλύτερη αξία» are gone: a popularity fact with no
+    // users behind it, and a comparison with no row in docs/content/CLAIMS.md —
+    // on a modal that now often offers ONE plan, compared with nothing (A3).
+    recommendedTag: { el: "Προτείνεται", en: "Recommended" },
     // The TIER NAME is not written here. It used to be — «Plus» for code key
     // `pro` and «Starter» for `plus` — which made «Plus» the name of two
     // different plans at two different prices, because every other surface
@@ -73,7 +86,7 @@ export interface UpgradeModalProps {
 export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSource }: UpgradeModalProps) {
     const { language } = useLanguage()
     // Live admin-managed prices (PlanFactsProvider), PLAN_PRICING as fallback.
-    const { tierPricing } = usePlanFacts()
+    const { tierPricing, checkout } = usePlanFacts()
     const PLUS = tierPricing("pro")
     const STARTER = tierPricing("plus")
     const pathname = usePathname()
@@ -82,6 +95,10 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
     const [tier, setTier] = useState<PlanTier>("free")
     const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly")
     const [redirectingPlan, setRedirectingPlan] = useState<string | null>(null)
+    // The door refused because this deployment cannot take money, although the
+    // plan facts said it could (no provider, or the deployment changed under an
+    // open tab). The modal then says what the pricing card says.
+    const [doorClosed, setDoorClosed] = useState(false)
 
     const effectiveReturn = returnTo || pathname || "/wallet"
 
@@ -156,6 +173,11 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                 }),
             })
             const payload = await res.json()
+            if (isCheckoutUnavailable(payload)) {
+                setRedirectingPlan(null)
+                setDoorClosed(true)
+                return
+            }
             const url = payload?.data?.checkout_url || payload?.checkout_url
             if (!res.ok || !url) throw new Error("NO_CHECKOUT_URL")
             window.location.href = url
@@ -182,13 +204,18 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
     // Length from the plan row, price of the chosen period, conversion and the way out (PW-C02-D10).
     const plusTrial = trialDisclosure(PLUS.trialDays, plusPrice, billingPeriod)
     const isRedirecting = redirectingPlan !== null
+    // Only a plan that unlocks THIS feature is offered, and never the plan the
+    // person already holds. Family unlocks every gate, so it is always there.
+    const offerStarter = tier === "free" && tierUnlocks("plus", FEATURE_GATES[featureKey])
+    const canBuy = checkout.available && !doorClosed
+    const unavailableSentence = checkoutUnavailableSentence(checkout.reason, language)
 
     return (
         <Modal isOpen={isOpen} onClose={handleDismiss} ariaLabelledBy="upgrade-modal-title" closeLabel={pick(MODAL_COPY.close, language)}>
             <div className="p-6 sm:p-8">
                 {/* Screen-reader announcement while the Stripe redirect is in flight */}
                 <span className="sr-only" aria-live="polite">
-                    {isRedirecting ? pick(MODAL_COPY.redirecting, language) : ""}
+                    {isRedirecting ? pick(MODAL_COPY.redirecting, language) : doorClosed ? unavailableSentence : ""}
                 </span>
                 {/* Header */}
                 <div className="text-center">
@@ -243,17 +270,24 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     ))}
                 </div>
 
-                {/* Primary CTA — Plus (recommended) */}
-                <button
-                    type="button"
-                    onClick={() => startCheckout(PLUS.planId, "pro", "plus_selected")}
-                    disabled={isRedirecting}
-                    aria-busy={redirectingPlan === PLUS.planId}
-                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                >
-                    {redirectingPlan === PLUS.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                    {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName("pro", language))} {formatEur(plusPrice)}{suffix}
-                </button>
+                {/* Primary CTA — Family (recommended; unlocks every gate) */}
+                {canBuy ? (
+                    <button
+                        type="button"
+                        onClick={() => startCheckout(PLUS.planId, "pro", "plus_selected")}
+                        disabled={isRedirecting}
+                        aria-busy={redirectingPlan === PLUS.planId}
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                    >
+                        {redirectingPlan === PLUS.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                        {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName("pro", language))} {formatEur(plusPrice)}{suffix}
+                    </button>
+                ) : (
+                    /* The price is true; the offer to buy is not, on this deployment. */
+                    <p className="mt-5 text-center text-sm font-bold text-foreground">
+                        {planTierName("pro", language)} — {formatEur(plusPrice)}{suffix}
+                    </p>
+                )}
                 {plusTrial && (
                     <p className="mt-1.5 text-center text-xs font-semibold text-primary dark:text-mint">
                         {pick(plusTrial, language)}
@@ -264,20 +298,35 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(plusSaving, language)}</p>
                 )}
 
-                {/* Secondary CTA — Plus (cheaper entry) */}
-                <button
-                    type="button"
-                    onClick={() => startCheckout(STARTER.planId, "plus", "starter_selected")}
-                    disabled={isRedirecting}
-                    aria-busy={redirectingPlan === STARTER.planId}
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent py-3.5 text-sm font-bold text-foreground transition-all hover:bg-muted disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                >
-                    {redirectingPlan === STARTER.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                    {pick(MODAL_COPY.starterPrefix, language).replace("{plan}", planTierName("plus", language))} {formatEur(starterPrice)}{suffix}
-                </button>
+                {/* Secondary CTA — Plus (cheaper entry), ONLY where Plus unlocks this feature */}
+                {offerStarter && (canBuy ? (
+                    <button
+                        type="button"
+                        onClick={() => startCheckout(STARTER.planId, "plus", "starter_selected")}
+                        disabled={isRedirecting}
+                        aria-busy={redirectingPlan === STARTER.planId}
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent py-3.5 text-sm font-bold text-foreground transition-all hover:bg-muted disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    >
+                        {redirectingPlan === STARTER.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                        {pick(MODAL_COPY.starterPrefix, language).replace("{plan}", planTierName("plus", language))} {formatEur(starterPrice)}{suffix}
+                    </button>
+                ) : (
+                    <p className="mt-3 text-center text-sm font-bold text-foreground">
+                        {planTierName("plus", language)} — {formatEur(starterPrice)}{suffix}
+                    </p>
+                ))}
 
-                {starterSaving && (
+                {offerStarter && starterSaving && (
                     <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(starterSaving, language)}</p>
+                )}
+
+                {!canBuy && (
+                    <p
+                        data-checkout-unavailable={checkout.reason ?? "refused"}
+                        className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
+                    >
+                        {unavailableSentence}
+                    </p>
                 )}
 
                 {/* Tertiary — dismiss */}

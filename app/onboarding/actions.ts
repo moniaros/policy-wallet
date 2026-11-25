@@ -137,15 +137,21 @@ export async function uploadOnboardingPolicy(formData: FormData) {
     const { dbUser } = await getAuthenticatedUser()
     const userId = dbUser.id
 
-    const file = formData.get("file") as File
+    // The limit is asked BEFORE the file is read, and answered with a CODE the
+    // uploader renders as «the plan is full». The message used to travel alone
+    // and UploadScreen discarded it for a generic upload failure (journeys
+    // audit 2026-11-25, B4).
     const canAdd = await canUserAddPolicy(userId)
     if (!canAdd.allowed) {
         return {
-            success: false,
+            success: false as const,
+            code: "POLICY_LIMIT_REACHED" as const,
+            capacity: { used: canAdd.current ?? canAdd.limit ?? 0, limit: canAdd.limit ?? null },
             error: getUpgradeMessage("policy_limit_reached", resolveUserLanguage(dbUser.preferredLanguage)),
         }
     }
 
+    const file = formData.get("file") as File
     if (!file) {
         return { success: false, error: "No file provided" }
     }

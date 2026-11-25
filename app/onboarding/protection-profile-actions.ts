@@ -49,6 +49,7 @@ import {
 import { nextStep } from "@/lib/onboarding/protection-profile/steps"
 import { ProtectionProfileStepSchema, type ProtectionAnswers } from "@/lib/validations/protection-profile"
 import type { PlanTier } from "@/types/subscription-entitlements"
+import type { PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 type Json = Prisma.InputJsonValue
@@ -384,15 +385,26 @@ export interface ProtectionOnboardingViewState extends ResolvedProtectionOnboard
      * reads this and never a client-side guess.
      */
     tier: PlanTier
+    /**
+     * The plan's room for policies (`canUserAddPolicy`, the call the upload
+     * action refuses on), so the uploader can say «full» before a file is
+     * chosen (journeys audit B4). Optional: null = not known.
+     */
+    policyCapacity?: PolicyCapacity | null
 }
 
 export async function getProtectionOnboardingState(): Promise<ProtectionOnboardingViewState> {
     const { dbUser } = await getAuthenticatedUser()
     const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
-    const [row, profile, entitlements] = await Promise.all([
+    const { canUserAddPolicy } = await import("@/lib/subscription-limits")
+    const { toPolicyCapacity } = await import("@/lib/wallet/policy-capacity")
+    const [row, profile, entitlements, capacity] = await Promise.all([
         db.protectionProfile.findUnique({ where: { userId: dbUser.id } }),
         db.policyholderProfile.findUnique({ where: { userId: dbUser.id }, select: { preferences: true } }),
         resolveUserEntitlements(dbUser.id),
+        // A failed read must not take the onboarding down: unknown room is
+        // simply not stated, and the upload action still refuses at the limit.
+        canUserAddPolicy(dbUser.id).catch(() => null),
     ])
     return {
         ...resolveProtectionOnboardingState(row),
@@ -401,5 +413,6 @@ export async function getProtectionOnboardingState(): Promise<ProtectionOnboardi
         language:resolveUserLanguage(dbUser.preferredLanguage),
         finished: objectOf(profile?.preferences).onboardingCompleted === true,
         tier: entitlements.tier,
+        policyCapacity: capacity ? toPolicyCapacity(capacity) : null,
     }
 }

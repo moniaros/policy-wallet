@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4322
-# inline entries: 5101 across 246 files
+# bundle entries: 4340
+# inline entries: 5099 across 247 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
 
@@ -796,6 +796,12 @@ bundle	billing.applied	"Εφαρμόστηκε"
 bundle	billing.cancelConfirmBody	"Η αυτόματη ανανέωση θα σταματήσει. Διατηρείτε την πρόσβαση στο τρέχον πρόγραμμα μέχρι το τέλος της περιόδου που έχετε ήδη πληρώσει. Η ακύρωση από μόνη της δεν επιστρέφει χρήματα για το υπόλοιπο διάστημα — ως καταναλωτής έχετε δικαίωμα υπαναχώρησης εντός 14 ημερών από τη σύναψη της σύμβασης. Τυχόν αναλογική χρέωση επιτρέπεται μόνο με τις νόμιμες προϋποθέσεις, όπως προηγούμενο ρητό αίτημά σας για άμεση έναρξη (Όροι, §6). Στείλτε μας email στο info@policywallet.gr."
 bundle	billing.cancelConfirmCta	"Ακύρωση ανανέωσης"
 bundle	billing.cancelConfirmTitle	"Ακύρωση αυτόματης ανανέωσης;"
+bundle	billing.carriedPlan.addsTitle	"Τι προσθέτει στο δωρεάν πλάνο:"
+bundle	billing.carriedPlan.body	"Διαλέξατε το {plan}, αλλά δεν έχει ενεργοποιηθεί ακόμη."
+bundle	billing.carriedPlan.checkoutFailed	"Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά."
+bundle	billing.carriedPlan.cta	"Ενεργοποίηση {plan}"
+bundle	billing.carriedPlan.dismiss	"Όχι τώρα"
+bundle	billing.carriedPlan.title	"Το πλάνο που επιλέξατε στην εγγραφή"
 bundle	billing.edit	"Επεξεργασία"
 bundle	billing.endsOn	"Η πρόσβαση λήγει στις"
 bundle	billing.expires	"Λήγει"
@@ -1876,6 +1882,9 @@ bundle	notifications.markingAllRead	"Σήμανση..."
 bundle	notifications.noNotificationsYet	"Δεν υπάρχουν ειδοποιήσεις ακόμη"
 bundle	notifications.pageSubtitle	"Τι σας έχουμε στείλει πρόσφατα."
 bundle	notifications.pageTitle	"Ειδοποιήσεις"
+bundle	notifications.policyRemovedOwner.branch	"Το ασφαλιστήριο {branch} που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας."
+bundle	notifications.policyRemovedOwner.named	"Το ασφαλιστήριο {label} διαγράφηκε από το πορτοφόλι σας."
+bundle	notifications.policyRemovedOwner.unnamed	"Το ασφαλιστήριο που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας."
 bundle	notifications.preferences	"Προτιμήσεις"
 bundle	notifications.pwaInstallCta	"Εγκατάσταση εφαρμογής"
 bundle	notifications.pwaInstallIos	"Πατήστε Κοινή χρήση και επιλέξτε «Προσθήκη στην αρχική οθόνη»."
@@ -3210,6 +3219,12 @@ bundle	wallet.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	wallet.addPolicyForm.addFailed	"Η προσθήκη ασφαλιστηρίου απέτυχε"
 bundle	wallet.addPolicyForm.addSuccess	"Το ασφαλιστήριο προστέθηκε επιτυχώς"
 bundle	wallet.addPolicyForm.attachmentsSkipped	"Το ασφαλιστήριο προστέθηκε· {count} συνοδευτικά αρχεία δεν επισυνάφθηκαν."
+bundle	wallet.addPolicyForm.capacity.fullBody	"Για να προσθέσετε άλλο, διαγράψτε ένα από το πορτοφόλι ή δείτε τα πλάνα με περισσότερο χώρο."
+bundle	wallet.addPolicyForm.capacity.fullTitle	"Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια."
+bundle	wallet.addPolicyForm.capacity.openWallet	"Μετάβαση στο πορτοφόλι"
+bundle	wallet.addPolicyForm.capacity.remainingMany	"Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit})."
+bundle	wallet.addPolicyForm.capacity.remainingOne	"Χωράει ακόμη 1 ασφαλιστήριο στο πλάνο σας ({used} από {limit})."
+bundle	wallet.addPolicyForm.capacity.seePlans	"Δείτε τα πλάνα"
 bundle	wallet.addPolicyForm.chooseType	"Τι είδους ασφαλιστήριο είναι;"
 bundle	wallet.addPolicyForm.coverageTypeRequired	"Παρακαλώ επιλέξτε είδος κάλυψης"
 bundle	wallet.addPolicyForm.gateChangeType	"Άλλαξε τύπο σε «{branch}»"
@@ -3495,6 +3510,7 @@ bundle	wallet.comparison.tierThirdPartyFireTheft	"Τρίτων, Πυρός & Κ�
 bundle	wallet.comparison.totalAnnualCost	"Συνολικό ετήσιο κόστος"
 bundle	wallet.comparison.totalMixedCurrency	"Δεν αθροίζεται — διαφορετικά νομίσματα"
 bundle	wallet.comparison.viewDetails	"Προβολή λεπτομερειών"
+bundle	wallet.connectAdvisor	"Συνδέστε τον σύμβουλό σας"
 bundle	wallet.contract	"Ασφαλιστήριο"
 bundle	wallet.contractInsurer	"Ασφαλιστική εταιρεία"
 bundle	wallet.coverageHighlights	"Κύριες καλύψεις"
@@ -3569,6 +3585,7 @@ bundle	wallet.errors.addFailed	"Η προσθήκη ασφαλιστηρίου �
 bundle	wallet.errors.aiUnavailable	"Η υπηρεσία AI δεν είναι διαθέσιμη προσωρινά. Δοκιμάστε ξανά αργότερα."
 bundle	wallet.errors.analysisFailed	"Η ανάλυση απέτυχε. Δοκιμάστε ξανά."
 bundle	wallet.errors.copyFailed	"Η αντιγραφή απέτυχε."
+bundle	wallet.errors.deleteStorageFailed	"Δεν ήταν δυνατή η διαγραφή ενός εγγράφου, οπότε το ασφαλιστήριο δεν διαγράφηκε. Δοκιμάστε ξανά σε λίγο."
 bundle	wallet.errors.deleteUnauthorized	"Δεν έχετε δικαίωμα διαγραφής αυτού του ασφαλιστηρίου."
 bundle	wallet.errors.generic	"Κάτι πήγε στραβά. Δοκιμάστε ξανά."
 bundle	wallet.errors.inputRejected	"Η ερώτηση δεν ήταν δυνατό να επεξεργαστεί. Διατυπώστε την διαφορετικά και δοκιμάστε ξανά."
@@ -3799,6 +3816,7 @@ bundle	wallet.policyDetailsPage.guideHowToUseBetter	"Πώς να το αξιοπ
 bundle	wallet.policyDetailsPage.guideTitle	"Οδηγός για αυτόν τον κλάδο"
 bundle	wallet.policyDetailsPage.guideWhatWeAnalyze	"Τι ελέγχουμε"
 bundle	wallet.policyDetailsPage.guideWhyItMatters	"Γιατί έχει σημασία"
+bundle	wallet.policyDetailsPage.headAction.connect_advisor	"Συνδέστε τον σύμβουλό σας"
 bundle	wallet.policyDetailsPage.headAction.download	"Λήψη ασφαλιστηρίου"
 bundle	wallet.policyDetailsPage.headAction.renew	"Ζητήστε προσφορά ανανέωσης"
 bundle	wallet.policyDetailsPage.headAction.retry_analysis	"Επανάληψη ανάλυσης"
@@ -4543,7 +4561,6 @@ inline	app/(protected)/wallet/actions.ts	`${sharer || 'Ένας πελάτης'}
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policy.policyNumber}: ${trimmedReason || "επισημάνθηκε ως λανθασμένο"}`
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policyRef}: το αίτημα καταγράφηκε, αλλά κανένας σύμβουλος δεν έχει πρόσβαση σε αυτό το ασφαλιστήριο.`
 inline	app/(protected)/wallet/actions.ts	`Ασφαλιστήριο ${policyRef}: το αίτημα στάλθηκε στον σύμβουλό σας.`
-inline	app/(protected)/wallet/actions.ts	`Το ασφαλιστήριο ${policy.policyNumber} (${policy.insurerName}) διαγράφηκε από το πορτοφόλι σας.`
 inline	app/(protected)/wellness/share-actions.ts	"Ένας πελάτης σας κοινοποίησε την εικόνα υγείας του."
 inline	app/(protected)/wellness/share-actions.ts	"Κοινοποίηση εικόνας υγείας"
 inline	app/(public)/company/CompanyPageClient.tsx	"Δεν είμαστε ασφαλιστική εταιρεία και δεν πουλάμε ασφάλειες. Σας βοηθάμε να οργανώνετε και να καταλαβαίνετε τα ασφαλιστήριά σας."
@@ -4857,11 +4874,6 @@ inline	components/landing/TrustBadges.tsx	"Ταξίδι"
 inline	components/landing/TrustBadges.tsx	"Υγεία"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε την προσέγγισή μας"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε το παράδειγμα ανάγνωσης"
-inline	components/monetization/CarriedPlanCard.tsx	"Όχι τώρα"
-inline	components/monetization/CarriedPlanCard.tsx	"Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά."
-inline	components/monetization/CarriedPlanCard.tsx	"Ενεργοποίηση {plan}"
-inline	components/monetization/CarriedPlanCard.tsx	"Κατά την εγγραφή διαλέξατε το {plan}. Ενεργοποιήστε το για πλήρη ανάλυση AI, περισσότερα ασφαλιστήρια και υπενθυμίσεις."
-inline	components/monetization/CarriedPlanCard.tsx	"Το πλάνο που επέλεξες σε περιμένει"
 inline	components/monetization/PremiumInsightCards.tsx	"Διαθέσιμα με το Family"
 inline	components/monetization/PremiumInsightCards.tsx	"Ερωτήσεις στο AI"
 inline	components/monetization/PremiumInsightCards.tsx	"Η βασική σας σύνοψη είναι έτοιμη. Δείτε τι προσθέτει η πλήρης ανάλυση AI."
@@ -4876,7 +4888,7 @@ inline	components/monetization/UpgradeModal.tsx	"Κλείσιμο"
 inline	components/monetization/UpgradeModal.tsx	"Μετάβαση στην ασφαλή πληρωμή…"
 inline	components/monetization/UpgradeModal.tsx	"Μηνιαία"
 inline	components/monetization/UpgradeModal.tsx	"Ξεκινήστε με {plan} —"
-inline	components/monetization/UpgradeModal.tsx	"Προτείνεται · Πιο δημοφιλές · Καλύτερη αξία"
+inline	components/monetization/UpgradeModal.tsx	"Προτείνεται"
 inline	components/monetization/UpgradeModal.tsx	"Συνέχεια με {plan} —"
 inline	components/monetization/UpgradeModal.tsx	"Τρέχον πλάνο"
 inline	components/needs/NeedsCheck.tsx	"Κανένα από αυτά"
@@ -4892,8 +4904,6 @@ inline	components/pricing/FeatureComparison.tsx	"Ναι"
 inline	components/pricing/FeatureComparison.tsx	"Σύγκριση πλάνων"
 inline	components/pricing/FeatureComparison.tsx	"Τι περιλαμβάνει κάθε πλάνο του PolicyWallet."
 inline	components/pricing/PricingCard.tsx	"Δεν περιλαμβάνεται: "
-inline	components/pricing/PricingCard.tsx	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
-inline	components/pricing/PricingCard.tsx	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
 inline	components/pricing/PricingCard.tsx	"Παρακαλώ περιμένετε..."
 inline	components/providers/OfflineProvider.tsx	"Είστε εκτός σύνδεσης. Εμφανίζονται αποθηκευμένα δεδομένα."
 inline	components/providers/OfflineProvider.tsx	"Επανασυνδεθήκατε στο διαδίκτυο"
@@ -8132,6 +8142,8 @@ inline	lib/prevention/catalogue.ts	'Χώρος για λίγη κίνηση'
 inline	lib/prevention/reminders.ts	'Ζητήσατε μια υπενθύμιση. Δείτε την επιλογή σας στην ενότητα Πρόληψη & παροχές.'
 inline	lib/prevention/reminders.ts	'Το μικρό βήμα που επιλέξατε'
 inline	lib/pricing/annual-savings.ts	`Εξοικονομείτε περίπου ${formatPlanPrice(saved, "el")} τον χρόνο`
+inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
+inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
@@ -9437,6 +9449,10 @@ inline	lib/wallet/gap-report.ts	"Πιθανή συμμετοχή στα έξοδ
 inline	lib/wallet/gap-report.ts	"Πιθανός περιορισμός κάλυψης"
 inline	lib/wallet/gap-report.ts	"Σημείο προσοχής στην κάλυψη"
 inline	lib/wallet/offline-card.ts	branch.label.el
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.branch, { branch: branch.genitiveEl, date: dates.el })
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.named, { label })
+inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.unnamed, { date: dates.el })
+inline	lib/wallet/policy-removed-notice.ts	formatDate(policy.createdAt, "el")
 inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατοικίας'
 inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατοικίας'
 inline	lib/wallet/policy-review.ts	'Ασφαλισμένη αξία κατοικίας'

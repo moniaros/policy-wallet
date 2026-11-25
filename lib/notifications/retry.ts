@@ -61,6 +61,8 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
     // outbound off since, and this sweep must not be the way around their
     // refusal. One read per user per sweep.
     const cadenceGates = new Map<string, CadenceGate>()
+    // Open deletion requests, read once per user per sweep (deletion-pending.ts).
+    const deletionPending = new Map<string, boolean>()
 
     // ── 1. Expire ────────────────────────────────────────────────────────────
     const expired = await db.notificationEvent.updateMany({
@@ -172,7 +174,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
             continue
         }
 
-        const cadenceSkip = await cadenceSkipForStoredRow(row.userId, row.eventType, channel, cadenceGates)
+        const cadenceSkip = await cadenceSkipForStoredRow(row.userId, row.eventType, channel, cadenceGates, deletionPending)
         if (cadenceSkip) {
             await db.notificationEvent.update({
                 where: { id: row.id },
@@ -269,7 +271,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
         }
 
         // A retry must not deliver into a mailbox the user has since closed.
-        const cadenceSkip = await cadenceSkipForStoredRow(row.userId, row.eventType, channel, cadenceGates)
+        const cadenceSkip = await cadenceSkipForStoredRow(row.userId, row.eventType, channel, cadenceGates, deletionPending)
         if (cadenceSkip) {
             await db.notificationEvent.update({
                 where: { id: row.id },

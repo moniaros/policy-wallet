@@ -174,9 +174,9 @@ export async function requeuePolicy(policyId: string): Promise<PolicyActionResul
 
 /**
  * Hard-delete a policy. Every Policy child FK is Cascade or SetNull (verified in
- * schema), so db.policy.delete cascades cleanly; we best-effort remove the
- * Supabase document objects first (the DB cascade drops the rows but not the
- * storage bytes).
+ * schema), so db.policy.delete cascades cleanly; the Supabase document objects
+ * are removed first (the DB cascade drops the rows but not the storage bytes),
+ * and if any removal fails the policy is kept.
  */
 export async function deletePolicy(policyId: string): Promise<PolicyActionResult> {
     const admin = await verifyAdminRole()
@@ -189,9 +189,19 @@ export async function deletePolicy(policyId: string): Promise<PolicyActionResult
     if (!policy) return { ok: false, error: "Policy not found." }
 
     try {
-        // Best-effort storage cleanup (deleteFile never throws on a miss).
+        // Storage first, and its answer decides whether the row goes: a failed
+        // object delete keeps the row, because the row is the only thing that
+        // still points at that personal data (CLAUDE.md, policy-discard rule;
+        // journeys audit 2026-11-25, A13). deleteFile returns false on a
+        // storage error and true on a miss, so only a real failure stops this.
+        let storageFailures = 0
         for (const doc of policy.documents) {
-            if (doc.fileUrl) await deleteFile(doc.fileUrl)
+            if (!doc.fileUrl) continue
+            const removed = await deleteFile(doc.fileUrl).catch(() => false)
+            if (!removed) storageFailures += 1
+        }
+        if (storageFailures > 0) {
+            return { ok: false, error: "A document could not be removed from storage, so the policy was kept. Try again." }
         }
         await db.policy.delete({ where: { id: policyId } })
 

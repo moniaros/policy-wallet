@@ -7,6 +7,8 @@ import { Check, Loader2, Users, Zap, Crown, Building2, ChevronLeft } from "lucid
 import { useLanguage } from "@/contexts/LanguageContext"
 import { formatEur } from "@/lib/pricing/pricing-view-model"
 import { upgradeSubscription } from "../../account/actions"
+import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
+import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 
 const PRICING_COPY = {
     redirecting: { el: "Μετάβαση σε ασφαλή πληρωμή...", en: "Redirecting to secure payment..." },
@@ -164,6 +166,11 @@ export function AgentPricingClient({
     const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null)
     const priceFor = (plan: { id: string; priceEur: number }) =>
         prices?.[plan.id] ?? plan.priceEur
+    // Can this deployment take money (lib/pricing/stripe-mode.ts)? A paid plan
+    // keeps its price and loses its button when it cannot, as on /pricing.
+    const { checkout } = usePlanFacts()
+    const [checkoutRefused, setCheckoutRefused] = useState(false)
+    const canBuy = checkout.available && !checkoutRefused
 
     const handleUpgrade = async (planId: string) => {
         // Agency is a contact plan: the button says "Contact Sales" and must
@@ -176,6 +183,10 @@ export function AgentPricingClient({
         try {
             // Return to the agent dashboard after a successful upgrade.
             const result = await upgradeSubscription(planId, "monthly", "/dashboard/agent")
+            if (isCheckoutUnavailable(result)) {
+                setCheckoutRefused(true)
+                return
+            }
             if (result.error) {
                 toast.error(result.error)
                 return
@@ -275,6 +286,14 @@ export function AgentPricingClient({
                                     ))}
                                 </ul>
 
+                                {!canBuy && !isCurrent && priceFor(plan) > 0 && plan.tier !== "agency" ? (
+                                    <p
+                                        data-checkout-unavailable={checkout.reason ?? "refused"}
+                                        className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
+                                    >
+                                        {checkoutUnavailableSentence(checkout.reason, language)}
+                                    </p>
+                                ) : (
                                 <button
                                     onClick={() => handleUpgrade(plan.id)}
                                     disabled={loadingPlanId !== null || isCurrent}
@@ -300,6 +319,7 @@ export function AgentPricingClient({
                                         t.upgrade
                                     )}
                                 </button>
+                                )}
                             </div>
                         )
                     })}

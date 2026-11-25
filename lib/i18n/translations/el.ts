@@ -602,6 +602,9 @@ export const el = {
         noNotifications: 'Δεν υπάρχουν ειδοποιήσεις',
         noNotificationsYetDesc: 'Θα σας ειδοποιήσουμε όταν υπάρχει κάτι νέο',
         shareWithAgent: 'Κοινοποίηση σε σύμβουλο',
+        // Shown instead of «Κοινοποίηση σε σύμβουλο» to a person with no
+        // advisor relationship: sharing would have nowhere to go (B3).
+        connectAdvisor: 'Συνδέστε τον σύμβουλό σας',
         sharedWithAdvisor: 'Κοινοποιημένο στον σύμβουλο',
         addedByAdvisor: 'Έγγραφο από τον σύμβουλο',
         quickFactsLabel: 'Βασικά στοιχεία κάλυψης',
@@ -777,6 +780,9 @@ export const el = {
                 retry_analysis: 'Επανάληψη ανάλυσης',
                 download: 'Λήψη ασφαλιστηρίου',
                 share: 'Κοινοποίηση ασφαλιστηρίου',
+                // No advisor can see this policy, so a quote request would
+                // reach nobody (journeys audit B3): connect one instead.
+                connect_advisor: 'Συνδέστε τον σύμβουλό σας',
             },
             headAskAi: 'Ρωτήστε το AI για αυτό το ασφαλιστήριο',
             headInsuredVehicle: 'Όχημα',
@@ -1150,6 +1156,17 @@ export const el = {
             addFailed: 'Η προσθήκη ασφαλιστηρίου απέτυχε',
             policyNumberPlaceholder: 'π.χ. POL-123456789',
             unknownInsurer: 'Άγνωστος ασφαλιστής',
+            // The plan's room, said BEFORE a file is chosen — the limit used
+            // to be discovered only after the upload (journeys audit B4).
+            // Shared by /wallet/add and the onboarding uploader.
+            capacity: {
+                remainingOne: 'Χωράει ακόμη 1 ασφαλιστήριο στο πλάνο σας ({used} από {limit}).',
+                remainingMany: 'Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit}).',
+                fullTitle: 'Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια.',
+                fullBody: 'Για να προσθέσετε άλλο, διαγράψτε ένα από το πορτοφόλι ή δείτε τα πλάνα με περισσότερο χώρο.',
+                seePlans: 'Δείτε τα πλάνα',
+                openWallet: 'Μετάβαση στο πορτοφόλι',
+            },
             gateChangeType: 'Άλλαξε τύπο σε «{branch}»',
             gateContinueAs: 'Συνέχεια ως «{branch}»',
             gateConfirm: 'Επιβεβαίωση και συνέχεια',
@@ -1411,6 +1428,9 @@ export const el = {
             shareFailed: 'Η κοινοποίηση ασφαλιστηρίου απέτυχε.',
             revokeFailed: 'Η ανάκληση πρόσβασης απέτυχε.',
             deleteUnauthorized: 'Δεν έχετε δικαίωμα διαγραφής αυτού του ασφαλιστηρίου.',
+            // A document could not be removed from storage, so nothing was
+            // deleted: the policy stays, and with it the way to reach the file.
+            deleteStorageFailed: 'Δεν ήταν δυνατή η διαγραφή ενός εγγράφου, οπότε το ασφαλιστήριο δεν διαγράφηκε. Δοκιμάστε ξανά σε λίγο.',
             addFailed: 'Η προσθήκη ασφαλιστηρίου απέτυχε.',
             updateFailed: 'Η ενημέρωση ασφαλιστηρίου απέτυχε.',
             questionFailed: 'Η επεξεργασία της ερώτησης απέτυχε. Δοκιμάστε ξανά.',
@@ -1774,6 +1794,15 @@ export const el = {
         viewAllNotifications: 'Προβολή όλων των ειδοποιήσεων',
         viewPolicy: 'Προβολή ασφαλιστηρίου',
         alwaysActiveEmail: 'Πάντα ενεργό μέσω email',
+        // The owner's notice that a policy left their wallet. A placeholder
+        // identity is never printed (lib/wallet/policy-identity): without a
+        // readable insurer or number the policy is named by its branch and the
+        // day it was added (lib/wallet/policy-removed-notice.ts).
+        policyRemovedOwner: {
+            named: 'Το ασφαλιστήριο {label} διαγράφηκε από το πορτοφόλι σας.',
+            branch: 'Το ασφαλιστήριο {branch} που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+            unnamed: 'Το ασφαλιστήριο που προσθέσατε στις {date} διαγράφηκε από το πορτοφόλι σας.',
+        },
     },
 
     tasks: {
@@ -3392,7 +3421,18 @@ export const el = {
             paid: 'Πληρώθηκε',
             upcoming: 'Επερχόμενο',
             failed: 'Απέτυχε'
-        }
+        },
+        // The home card for a plan picked at sign-up and never activated
+        // (CarriedPlanCard). What it adds is read from the plan's own claims
+        // on the pricing page, never written here (journeys audit A3).
+        carriedPlan: {
+            title: 'Το πλάνο που επιλέξατε στην εγγραφή',
+            body: 'Διαλέξατε το {plan}, αλλά δεν έχει ενεργοποιηθεί ακόμη.',
+            addsTitle: 'Τι προσθέτει στο δωρεάν πλάνο:',
+            cta: 'Ενεργοποίηση {plan}',
+            dismiss: 'Όχι τώρα',
+            checkoutFailed: 'Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά.',
+        },
     },
 
     referrals: {

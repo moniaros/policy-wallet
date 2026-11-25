@@ -52,6 +52,7 @@ import {
     isOutboundChannel,
 } from "./cadence"
 import { deliver, isTransportConfigured, type ChannelContent, type DeliveryOutcome } from "./channels"
+import { SKIP_DELETION_PENDING, hasOpenDeletionRequest } from "./deletion-pending"
 
 export type { ChannelContent }
 
@@ -183,6 +184,10 @@ export async function isChannelSuppressed(
 ): Promise<boolean> {
     const def = getEventDefinition(eventType)
     if (!def) return false
+    // An open deletion request withholds every non-transactional event, so the
+    // churn / drip / digest jobs skip the person before gathering anything
+    // (lib/notifications/deletion-pending.ts).
+    if (!def.transactional && (await hasOpenDeletionRequest(userId))) return true
     const off = await suppressedChannels(userId, eventType, def)
     return off.has(channel)
 }
@@ -294,6 +299,10 @@ async function emitOne(params: EmitParams): Promise<EmitResult> {
         const message = redactPolicyPlaceholders(resolveLocalized(params.message, language))
 
         const off = await suppressedChannels(params.userId, params.event, effective)
+        // The person asked to delete their account: nothing that is not
+        // transactional reaches them, on any channel, until the request is
+        // withdrawn or executed (lib/notifications/deletion-pending.ts).
+        const deletionPending = !effective.transactional && (await hasOpenDeletionRequest(params.userId))
 
         // The §9.5 cadence gate — the customer's OWN controls: the global
         // outbound off switch and the monthly ceiling on non-deadline outbound.
@@ -380,12 +389,16 @@ async function emitOne(params: EmitParams): Promise<EmitResult> {
             // The row exists from the moment the decision is made, so "why has
             // this customer heard nothing" has an answer before the send.
             const deferred =
-                !userCadenceSkip && params.scheduledFor && params.scheduledFor.getTime() > Date.now()
+                !deletionPending && !userCadenceSkip && params.scheduledFor && params.scheduledFor.getTime() > Date.now()
                     ? params.scheduledFor
                     : null
 
             let outcome: DeliveryOutcome
-            if (userCadenceSkip) {
+            if (deletionPending) {
+                // First, and ahead of a deferral: a queued row would be sent
+                // later, and «later» is not what «delete my account» means.
+                outcome = { status: "skipped", reason: SKIP_DELETION_PENDING }
+            } else if (userCadenceSkip) {
                 outcome = { status: "skipped", reason: userCadenceSkip }
             } else if (deferred) {
                 outcome = { status: "skipped", reason: "scheduled" }

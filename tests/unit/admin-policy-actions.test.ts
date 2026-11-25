@@ -1,6 +1,7 @@
 /**
  * Admin policy operations: requeue (reap + createRun + enqueue, honouring the
- * AI-consent gate), hard-delete (best-effort storage cleanup + cascade delete),
+ * AI-consent gate), hard-delete (storage first — a failed object delete keeps
+ * the row — then cascade delete),
  * edit key fields (with date validation), and merge (delegating to the shared
  * mergePolicyRecords). All admin-gated, validated, audited, { ok, error }.
  */
@@ -94,6 +95,15 @@ describe('deletePolicy', () => {
         expect(mockDeleteFile).toHaveBeenCalledWith('http://x/a.pdf')
         expect(mockDelete).toHaveBeenCalledWith({ where: { id: 'p1' } })
         expect(mockLogAdminAction.mock.calls[0]?.[2]).toBe('DELETE_POLICY')
+    })
+
+    it('keeps the policy when a storage object could not be removed (no orphaned personal data)', async () => {
+        mockFindUnique.mockResolvedValue({ id: 'p1', policyNumber: 'PN1', ownerUserId: 'u1', documents: [{ fileUrl: 'http://x/a.pdf' }, { fileUrl: 'http://x/b.pdf' }] })
+        mockDeleteFile.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+        const res = await deletePolicy('p1')
+        expect(res.ok).toBe(false)
+        expect(mockDelete).not.toHaveBeenCalled()
+        expect(mockLogAdminAction).not.toHaveBeenCalled()
     })
 
     it('returns not-found for an unknown policy', async () => {

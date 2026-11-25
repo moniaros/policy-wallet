@@ -117,7 +117,7 @@ export function resolveAttention(input: AttentionInput): Attention {
     return { kind: "clear", target: null }
 }
 
-export type PrimaryActionKind = "renew" | "review" | "retry_analysis" | "download" | "share"
+export type PrimaryActionKind = "renew" | "review" | "retry_analysis" | "download" | "share" | "connect_advisor"
 
 export interface PrimaryAction {
     kind: PrimaryActionKind
@@ -141,12 +141,22 @@ export interface PrimaryAction {
 export function resolvePrimaryAction(input: {
     attention: Attention
     hasDocument: boolean
+    /**
+     * Can a renewal quote request reach anyone? True when an advisor can SEE
+     * this policy (`resolvePolicyAdvisors`, the send side's own rule). Without
+     * one the request was logged and went nowhere, and the person was told to
+     * share the policy — a Family feature — to get a quote (journeys audit
+     * 2026-11-25, B3). Then the useful action is connecting an advisor.
+     * Omitted = unknown, and the head keeps offering the quote as before.
+     */
+    canRequestQuote?: boolean
 }): PrimaryAction {
     switch (input.attention.kind) {
         case "analysis_failed":
             return { kind: "retry_analysis", target: "review" }
         case "expired":
         case "expiring":
+            if (input.canRequestQuote === false) return { kind: "connect_advisor", target: null }
             return { kind: "renew", target: "dates" }
         case "items_to_review":
             return { kind: "review", target: "review" }

@@ -772,7 +772,17 @@ export function PolicyDetailsClient({
         renewalUnderReview,
         renewalMismatch,
     })
-    const primaryAction = resolvePrimaryAction({ attention, hasDocument: Boolean(firstDocumentHref) })
+    // A renewal quote request reaches only an advisor who can SEE this policy —
+    // for an owner `relationshipId` is exactly that (page.tsx resolves it with
+    // resolvePolicyAdvisors, the send side's rule). Without one the button
+    // logged a request nobody receives, so it is not offered; the head offers
+    // «connect your advisor» instead (journeys audit 2026-11-25, B3).
+    const canRequestQuote = isOwner && Boolean(relationshipId)
+    const primaryAction = resolvePrimaryAction({
+        attention,
+        hasDocument: Boolean(firstDocumentHref),
+        canRequestQuote: isOwner ? canRequestQuote : undefined,
+    })
 
     // The section the head points at opens itself, so the one action in the
     // head lands on content rather than on another closed row.
@@ -797,7 +807,8 @@ export function PolicyDetailsClient({
     const handlePrimaryAction = (action: typeof primaryAction) => {
         if (action.kind === "download") return handleDownloadPrimaryDoc()
         if (action.kind === "share") return handleShare()
-        if (action.kind === "renew" && isOwner) return handleRequestQuote()
+        if (action.kind === "renew" && canRequestQuote) return handleRequestQuote()
+        if (action.kind === "connect_advisor") return detailRouter.push("/agent")
         // review / retry_analysis are navigational: open the section they name.
         const target = action.target
         if (target) {
@@ -1115,7 +1126,7 @@ export function PolicyDetailsClient({
                                     actions={branchActionItems}
                                     profileHref="/questionnaires"
                                     uploadHref="/wallet/add"
-                                    onRequestQuote={isOwner ? handleRequestQuote : undefined}
+                                    onRequestQuote={canRequestQuote ? handleRequestQuote : undefined}
                                     isRequestingQuote={isRequestingQuote}
                                     onAskAgent={isOwner ? handleAskAgentAction : undefined}
                                     onCreateTask={isOwner ? handleCreateTaskAction : undefined}
@@ -1203,7 +1214,7 @@ export function PolicyDetailsClient({
                                     // The head owns status, expiry and the countdown.
                                     // This card renders the PERIOD and what is paid.
                                     suppressStatusAndCountdown
-                                    onRequestQuote={isOwner ? handleRequestQuote : undefined}
+                                    onRequestQuote={canRequestQuote ? handleRequestQuote : undefined}
                                     isRequestingQuote={isRequestingQuote}
                                     dateSources={{
                                         endDate: policy.acordData?.extraction?.sources?.endDate,

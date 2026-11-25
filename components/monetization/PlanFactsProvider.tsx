@@ -20,6 +20,16 @@ import {
 // Type-only import: erased at compile time, so the server-only module
 // (db imports) never reaches the client bundle.
 import type { ClientPlanFacts } from "@/lib/pricing/plan-catalog"
+import type { CheckoutAvailability } from "@/lib/pricing/stripe-mode"
+
+/**
+ * No provider means no server answer. The door (`createCheckoutSession`) still
+ * refuses on a deployment that cannot charge, and every caller maps that
+ * refusal to the «purchases are paused» sentence (`isCheckoutUnavailable`), so
+ * an unmounted provider degrades to «offer, then say why not» — never to
+ * «Δοκιμάστε ξανά». Both layouts that render a buy door mount the provider.
+ */
+const CHECKOUT_UNKNOWN: CheckoutAvailability = { available: true, reason: null }
 
 const PlanFactsContext = createContext<ClientPlanFacts | null>(null)
 
@@ -61,5 +71,7 @@ export function usePlanFacts() {
         tierPricing,
         freePolicyLimit: facts?.freePolicyLimit ?? FREE_POLICY_LIMIT,
         plusPolicyLimit: facts?.plusPolicyLimit ?? PLUS_POLICY_LIMIT,
+        /** Can this deployment take money? `publicCheckoutAvailability()`, resolved on the server. */
+        checkout: facts?.checkout ?? CHECKOUT_UNKNOWN,
     }
 }

@@ -42,6 +42,13 @@ export function mapWalletErrorToMessage(
         return t?.common?.aiConsentRequired || byContext(context, t)
     }
 
+    // deletePolicy kept the row because a document could not be removed from
+    // storage (journeys audit A13). Not «you are not authorised» — the
+    // deletePolicy context's default — and not silence.
+    if (upper.includes("STORAGE_DELETE_FAILED")) {
+        return t?.wallet?.errors?.deleteStorageFailed || byContext(context, t)
+    }
+
     // The document gate refused or held the document BEFORE any model call
     // (lib/ingestion/document-gate.ts). The code after the prefix is one of
     // wallet.batchUpload.failures — the same copy every upload surface shows.

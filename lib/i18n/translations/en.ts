@@ -595,6 +595,7 @@ export const en: TranslationKeys = {
         noNotifications: 'No notifications',
         noNotificationsYetDesc: "We'll notify you when there's something new",
         shareWithAgent: 'Share with Advisor',
+        connectAdvisor: 'Connect your advisor',
         sharedWithAdvisor: 'Shared with your advisor',
         addedByAdvisor: 'Document added by your advisor',
         quickFactsLabel: 'Key coverage facts',
@@ -765,6 +766,7 @@ export const en: TranslationKeys = {
                 retry_analysis: 'Retry the analysis',
                 download: 'Download policy',
                 share: 'Share policy',
+                connect_advisor: 'Connect your advisor',
             },
             headAskAi: 'Ask the AI about this policy',
             headInsuredVehicle: 'Vehicle',
@@ -1135,6 +1137,14 @@ export const en: TranslationKeys = {
             addFailed: 'Failed to add policy',
             policyNumberPlaceholder: 'e.g. POL-123456789',
             unknownInsurer: 'Unknown Insurer',
+            capacity: {
+                remainingOne: 'Your plan has room for 1 more policy ({used} of {limit}).',
+                remainingMany: 'Your plan has room for {remaining} more policies ({used} of {limit}).',
+                fullTitle: 'Your plan is full: {used} of {limit} policies.',
+                fullBody: 'To add another, delete one from your wallet or see the plans with more room.',
+                seePlans: 'See the plans',
+                openWallet: 'Go to your wallet',
+            },
             gateChangeType: 'Change type to “{branch}”',
             gateContinueAs: 'Continue as “{branch}”',
             gateConfirm: 'Confirm and continue',
@@ -1395,6 +1405,7 @@ export const en: TranslationKeys = {
             shareFailed: 'Failed to share policy.',
             revokeFailed: 'Failed to revoke access.',
             deleteUnauthorized: 'You are not authorized to delete this policy.',
+            deleteStorageFailed: 'A document could not be deleted, so the policy was not deleted. Please try again shortly.',
             addFailed: 'Failed to add policy.',
             updateFailed: 'Failed to update policy.',
             questionFailed: 'Failed to process your question. Please try again.',
@@ -1750,6 +1761,11 @@ export const en: TranslationKeys = {
         viewAllNotifications: 'View all notifications',
         viewPolicy: 'View policy',
         alwaysActiveEmail: 'Always active via email',
+        policyRemovedOwner: {
+            named: 'Policy {label} was removed from your wallet.',
+            branch: 'The {branch} policy you added on {date} was removed from your wallet.',
+            unnamed: 'The policy you added on {date} was removed from your wallet.',
+        },
     },
 
     tasks: {
@@ -3321,7 +3337,15 @@ export const en: TranslationKeys = {
             paid: 'Paid',
             upcoming: 'Upcoming',
             failed: 'Failed'
-        }
+        },
+        carriedPlan: {
+            title: 'The plan you chose at sign-up',
+            body: 'You chose {plan}, but it has not been activated yet.',
+            addsTitle: 'What it adds to the free plan:',
+            cta: 'Activate {plan}',
+            dismiss: 'Not now',
+            checkoutFailed: "We couldn't start the checkout. Please try again.",
+        },
     },
 
     referrals: {

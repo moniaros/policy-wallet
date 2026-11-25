@@ -5,15 +5,28 @@
  * carried through onboarding but never activated. This surfaces it once on
  * the home page and takes them straight to checkout for THAT plan — no
  * re-selection. Dismissal is remembered locally so it never nags.
+ *
+ * What the plan adds is read from the plan's OWN claims on the pricing page
+ * (`publicPricingContent`, each line tied to an enforced entitlement and
+ * parity-tested in plan-gating-parity.test.ts) — never one sentence for both
+ * plans. That sentence promised «πλήρη ανάλυση AI» for Plus, which has none
+ * (journeys audit 2026-11-25, A3).
+ *
+ * On a deployment that cannot take money (`usePlanFacts().checkout`), the card
+ * keeps the facts and replaces the button with the same «purchases are paused»
+ * sentence the pricing card shows, and a refusal from the door reads the same —
+ * never «try again» (A2).
  */
 
 import { useEffect, useRef, useState } from "react"
-import { Crown } from "lucide-react"
+import { Check, Crown } from "lucide-react"
 import { toast } from "sonner"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
 import { getUpgradeCopy } from "@/lib/monetization"
 import { planTierName } from "@/lib/subscription-copy"
+import { publicPricingContent } from "@/lib/pricing/public-pricing-content"
+import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 import { BillingTrustBox } from "./BillingTrustBox"
 import { usePlanFacts } from "./PlanFactsProvider"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
@@ -31,25 +44,21 @@ const PLAN_TIER: Record<string, "plus" | "pro"> = {
     "ph-pro": "pro",
 }
 
-const COPY = {
-    checkoutFailed: {
-        el: "Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά.",
-        en: "We couldn't start the checkout. Please try again.",
-    },
-    headline: {
-        el: "Το πλάνο που επέλεξες σε περιμένει",
-        en: "The plan you picked is waiting for you",
-    },
-    body: {
-        el: "Κατά την εγγραφή διαλέξατε το {plan}. Ενεργοποιήστε το για πλήρη ανάλυση AI, περισσότερα ασφαλιστήρια και υπενθυμίσεις.",
-        en: "You chose {plan} at signup. Activate it to unlock full AI analysis, more policies and smart reminders.",
-    },
-    cta: { el: "Ενεργοποίηση {plan}", en: "Activate {plan}" },
-    dismiss: { el: "Όχι τώρα", en: "Not now" },
-} as const
-
-const pick = (pair: { el: string; en: string }, language: string) =>
-    language === "el" ? pair.el : pair.en
+/**
+ * What activating the plan adds over the free plan, in the plan's own words:
+ * the included lines of its pricing card that the free card does not carry.
+ * Derived, so a claim the pricing page drops disappears here too.
+ */
+export function carriedPlanAdditions(planId: string, language: "el" | "en"): string[] {
+    const plans = publicPricingContent.policyholder.plans
+    const plan = plans.find((p) => p.checkoutPlanId === planId)
+    const free = plans.find((p) => p.key === "free")
+    if (!plan) return []
+    const freeLines = new Set((free?.features ?? []).filter((f) => f.included).map((f) => f.label.el))
+    return plan.features
+        .filter((f) => f.included && !freeLines.has(f.label.el))
+        .map((f) => f.label[language])
+}
 
 interface CarriedPlanCardProps {
     planId: "ph-plus" | "ph-pro"
@@ -58,17 +67,23 @@ interface CarriedPlanCardProps {
 }
 
 export function CarriedPlanCard({ planId, billingPeriod, className = "" }: CarriedPlanCardProps) {
-    const { language } = useLanguage()
+    const { language, t } = useLanguage()
+    const copy = t.billing.carriedPlan
     const [visible, setVisible] = useState(false)
     const [starting, setStarting] = useState(false)
+    // The door refused although the plan facts said it could take money.
+    const [doorClosed, setDoorClosed] = useState(false)
     const viewedRef = useRef(false)
 
     const tier = PLAN_TIER[planId]
     // The trial this plan carries (PW-C02-D10): length from the plan row, price of the period that will be charged.
-    const { tierPricing } = usePlanFacts()
+    const { tierPricing, checkout } = usePlanFacts()
     const facts = tier ? tierPricing(tier) : null
     const trial = facts ? trialDisclosure(facts.trialDays, billingPeriod === "annual" ? facts.annualEur : facts.monthlyEur, billingPeriod) : null
     const planLabel = tier ? planTierName(tier, language) : planId
+    const lang: "el" | "en" = language === "en" ? "en" : "el"
+    const additions = carriedPlanAdditions(planId, lang)
+    const canBuy = checkout.available && !doorClosed
 
     useEffect(() => {
         try {
@@ -105,6 +120,12 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                 body: JSON.stringify({ planId, billingPeriod, returnTo: "/home", triggerSource: "carried_plan" }),
             })
             const json = await res.json()
+            if (isCheckoutUnavailable(json)) {
+                // Not a failure to retry: this deployment takes no payments.
+                setDoorClosed(true)
+                setStarting(false)
+                return
+            }
             const url = json?.data?.checkout_url
             if (res.ok && url) {
                 trackJourneyEvent("checkout_started", {
@@ -121,7 +142,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
         // Reached on both a thrown request AND a non-ok/urlless response: the
         // button re-enabled silently, so a failed checkout was indistinguishable
         // from a slow one and the user just clicked again.
-        toast.error(pick(COPY.checkoutFailed, language))
+        toast.error(copy.checkoutFailed)
         setStarting(false)
     }
 
@@ -148,37 +169,63 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                     </span>
                     <div className="min-w-0 flex-1">
                         <h3 className="text-sm font-bold text-black dark:text-white">
-                            {pick(COPY.headline, language)}
+                            {copy.title}
                         </h3>
                         <p className="mt-1 text-xs leading-relaxed text-black/60 dark:text-white/65">
-                            {pick(COPY.body, language).replace("{plan}", planLabel)}
+                            {copy.body.replace("{plan}", planLabel)}
                         </p>
+                        {additions.length > 0 && (
+                            <>
+                                <p className="mt-2 text-xs font-semibold text-black/70 dark:text-white/75">{copy.addsTitle}</p>
+                                <ul className="mt-1 space-y-1" data-carried-plan-claims={planId}>
+                                    {additions.map((line) => (
+                                        <li key={line} className="flex items-start gap-1.5 text-xs leading-relaxed text-black/60 dark:text-white/65">
+                                            <Check aria-hidden className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary dark:text-mint" />
+                                            <span>{line}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
                     </div>
                 </div>
                 {trial && (
-                    <p className="mt-2 text-xs font-semibold text-primary dark:text-mint">{pick(trial, language)}</p>
+                    <p className="mt-2 text-xs font-semibold text-primary dark:text-mint">{trial[language === "en" ? "en" : "el"]}</p>
+                )}
+                {!canBuy && (
+                    <p
+                        role="status"
+                        data-checkout-unavailable={checkout.reason ?? "refused"}
+                        className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
+                    >
+                        {checkoutUnavailableSentence(checkout.reason, language)}
+                    </p>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={startCheckout}
-                        disabled={starting}
-                        className="pw-primary-button min-h-9"
-                    >
-                        <Crown className="h-3.5 w-3.5" />
-                        {pick(COPY.cta, language).replace("{plan}", planLabel)}
-                    </button>
+                    {canBuy && (
+                        <button
+                            type="button"
+                            onClick={startCheckout}
+                            disabled={starting}
+                            className="pw-primary-button min-h-9"
+                        >
+                            <Crown className="h-3.5 w-3.5" />
+                            {copy.cta.replace("{plan}", planLabel)}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={dismiss}
                         className="inline-flex min-h-[24px] items-center text-xs font-semibold text-black/60 hover:text-black/70 dark:text-white/55 dark:hover:text-white/75"
                     >
-                        {pick(COPY.dismiss, language)}
+                        {copy.dismiss}
                     </button>
                 </div>
-                <div className="mt-3">
-                    <BillingTrustBox text={getUpgradeCopy("full_ai_policy_analysis", language).trust} />
-                </div>
+                {canBuy && (
+                    <div className="mt-3">
+                        <BillingTrustBox text={getUpgradeCopy("full_ai_policy_analysis", language).trust} />
+                    </div>
+                )}
             </div>
         </div>
     )
