@@ -17,7 +17,6 @@ const copy = {
         lifeChange: 'Άλλαξε κάτι στη ζωή σας;', optionalSteps: 'Προαιρετικές μικρές ενέργειες',
         remindersGrouped: 'Οι επαναλήψεις της ίδιας εκκρεμότητας συγκεντρώνονται εδώ. Όλες οι προηγούμενες αποστολές παραμένουν στο ιστορικό.',
         openTask: 'Άνοιγμα ενέργειας', openMessages: 'Άνοιγμα συζητήσεων',
-        analysisState: 'Ανάγνωση AI · τα στοιχεία χρειάζονται έλεγχο',
     },
     en: {
         draftTitle: 'Question for your advisor', subject: 'Subject', message: 'Your question',
@@ -36,7 +35,6 @@ const copy = {
         lifeChange: 'Has something changed in your life?', optionalSteps: 'Optional small actions',
         remindersGrouped: 'Repeated reminders about the same outstanding item are grouped here. All previous deliveries remain in history.',
         openTask: 'Open action', openMessages: 'Open conversations',
-        analysisState: 'AI reading · details need checking',
     },
 }
 export function policyholderFlowCopy(language: string) { return copy[language === 'en' ? 'en' : 'el'] }

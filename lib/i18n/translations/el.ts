@@ -20,7 +20,18 @@ export const el = {
         policiesLead: 'Δείτε την ανάγνωση AI, τις καλύψεις, τα όρια και τους όρους μαζί με το αρχικό έγγραφο.',
         allPolicies: 'Όλα τα ασφαλιστήρια',
         policyDetails: 'Δείτε ανάλυση & στοιχεία',
-        analysisPending: 'Η ανάλυση δεν έχει ολοκληρωθεί',
+        // One line per resolvePolicyAnalysisState (lib/wallet/analysis-state.ts).
+        // «δεν έχει ολοκληρωθεί» stood over every Free/Plus policy for ever
+        // (journeys audit A4): each state now says what was actually done.
+        analysisRow: {
+            analysed: 'Πλήρης ανάγνωση AI · συγκρίνετε με το έγγραφο',
+            reading: 'Διαβάζουμε το έγγραφο…',
+            blocked_consent: 'Δεν διαβάστηκε: χρειάζεται η συγκατάθεσή σας για την ανάλυση AI',
+            blocked_quota: 'Δεν διαβάστηκε: εξαντλήθηκε το μηνιαίο όριο ανάλυσης',
+            failed: 'Η ανάγνωση του εγγράφου δεν ολοκληρώθηκε',
+            basic_not_in_plan: 'Διαβάστηκαν τα βασικά στοιχεία · ο έλεγχος κενών περιλαμβάνεται στο {plan}',
+            pending: 'Δεν έχει αναλυθεί',
+        },
         analysisAvailable: 'Ανάγνωση AI διαθέσιμη · ελέγξτε την πηγή',
         prevention: 'Πρόληψη στην πράξη',
         preventionLead: 'Ελέγξτε όσα χρειάζονται διευκρίνιση πριν προκύψει μια ζημιά. Οι ενδείξεις δεν αποτελούν επιβεβαίωση κάλυψης.',
@@ -1957,6 +1968,8 @@ export const el = {
             unauthored: 'Δεν έχουμε ακόμη ελέγχους για αυτόν τον τύπο ασφαλιστηρίου.',
             no_coverage_checks: 'Οι έλεγχοι εδώ αφορούν μόνο στοιχεία του εγγράφου, όχι την κάλυψη.',
             never_analysed: 'Δεν έχει διαβαστεί ακόμη από τους ελέγχους μας.',
+            // A4: the plan cannot run the check — no «ακόμη». {plan} filled by the page.
+            not_in_plan: 'Διαβάστηκαν τα βασικά στοιχεία· ο έλεγχος κενών περιλαμβάνεται στο {plan}.',
             unread: 'Το έγγραφο δεν διαβάστηκε ως ασφαλιστήριο.',
             stale_failed: 'Ο τελευταίος έλεγχος απέτυχε — ό,τι βλέπετε είναι από παλαιότερο.',
             stale_blocked: 'Ο τελευταίος έλεγχος δεν εκτελέστηκε — ό,τι βλέπετε είναι από παλαιότερο.',
@@ -2008,6 +2021,10 @@ export const el = {
             allClearExcludedOne: '1 δεν ελέγχθηκε ακόμη.',
             notAnalysed: 'Δεν έχουμε ελέγξει ακόμη τα ασφαλιστήριά σας.',
             notAnalysedHint: 'Ο έλεγχος ξεκινά μόλις ανεβάσετε ή ανανεώσετε ένα ασφαλιστήριο.',
+            // A4: the same empty state on a plan without the check — the hint
+            // above («ξεκινά μόλις ανεβάσετε») is untrue there.
+            notAnalysedNotInPlan: 'Ο έλεγχος κενών δεν περιλαμβάνεται στο πλάνο σας.',
+            notAnalysedNotInPlanHint: 'Διαβάζουμε τα βασικά στοιχεία κάθε ασφαλιστηρίου που ανεβάζετε· ο έλεγχος κενών περιλαμβάνεται στο {plan}.',
             notAnalysedLocked: 'Ξεκλείδωμα πλήρους ανάλυσης',
             noPolicies: 'Προσθέστε ένα ασφαλιστήριο για να δούμε τι σας λείπει.',
             excludedExpiredTitle: 'Τα ληγμένα ασφαλιστήρια δεν μετρούν ως κάλυψη',
@@ -2787,6 +2804,11 @@ export const el = {
             factExpiringMany: '{count} λήγουν μέσα σε 30 ημέρες',
             factNeverAnalysedOne: '1 δεν έχει αναλυθεί',
             factNeverAnalysedMany: '{count} δεν έχουν αναλυθεί',
+            // A4 (2026-11-25): never deep-analysed because the plan does not
+            // include the check — not "not yet". The note names the plan.
+            factNotInPlanOne: '1 με βασική ανάγνωση',
+            factNotInPlanMany: '{count} με βασική ανάγνωση',
+            factNotInPlanWhy: 'ο έλεγχος κενών περιλαμβάνεται στο {plan}',
             // B1.5: policies in a branch with no authored checks — excluded from
             // every "assessed" figure, and said so.
             // The honest verb is the fact; the reason is the cell's note beneath it
@@ -2800,12 +2822,15 @@ export const el = {
             assessmentExcludedOne: '1 ασφαλιστήριο δεν ελέγχθηκε ακόμη (χωρίς ανάλυση ή χωρίς διαθέσιμους ελέγχους για τον κλάδο του).',
             assessmentExcludedMany: '{excluded} ασφαλιστήρια δεν ελέγχθηκαν ακόμη (χωρίς ανάλυση ή χωρίς διαθέσιμους ελέγχους για τον κλάδο τους).',
             noGapsNothingAssessed: 'Δεν έχουμε ελέγξει ακόμη κανένα ασφαλιστήριο — δεν υπάρχει τι να μετρηθεί.',
+            // The same zero on a plan that cannot run the check: no «ακόμη».
+            noGapsNotInPlan: 'Ο έλεγχος κενών δεν περιλαμβάνεται στο πλάνο σας — δεν υπάρχει τι να μετρηθεί.',
             factFailedOne: '1 δεν διαβάστηκε',
             factFailedMany: '{count} δεν διαβάστηκαν',
             severityGroupLabel: 'Ανοιχτά ευρήματα ανά προτεραιότητα',
             heroAreasMany: '{count} ευρήματα ίσως χρειάζονται έλεγχο',
-            heroEmptyTitle: 'Ας δούμε πόσο προστατευμένοι είστε',
-            heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε, θα το εξηγήσουμε απλά και θα χαρτογραφήσουμε πού βρίσκεστε.',
+            // B14: the score this invited was removed in Aug 2026 — no verdict promised.
+            heroEmptyTitle: 'Ας δούμε τι καλύπτουν τα ασφαλιστήριά σας',
+            heroEmptyBody: 'Ανεβάστε το πρώτο σας ασφαλιστήριο. Θα το διαβάσουμε και θα σας εξηγήσουμε απλά τι αναφέρει.',
             heroEmptyCta: 'Προσθέστε το πρώτο σας ασφαλιστήριο',
             // Regulated not-advice wording (IDD, Ν. 4583/2018) — single source.
             // Consumed by the wallet's per-policy indicator. The portfolio

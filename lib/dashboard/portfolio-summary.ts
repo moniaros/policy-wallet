@@ -30,6 +30,7 @@
 
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { partitionByAssessment } from "@/lib/gaps/assessment-coverage"
+import { resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
 
 export interface PortfolioFactsInput {
     /** Total policies in the wallet, whatever their state. */
@@ -40,6 +41,21 @@ export interface PortfolioFactsInput {
     expiringSoon: number
     /** Never deep-analysed: no lastAnalyzedAt. */
     neverAnalysed: number
+    /**
+     * Of `neverAnalysed`: the basic details were read and the gap check is not
+     * in the owner's plan, so it will never run (A4, 2026-11-25). Stated as its
+     * own fact — «δεν έχουν αναλυθεί» over these promised a completion the code
+     * never performs. Absent → 0.
+     */
+    notInPlan?: number
+    /**
+     * Of `neverAnalysed`: the plan includes the check and no stored failure or
+     * block stops it (`resolvePolicyAnalysisState` → pending / reading) — the
+     * only never-analysed policies the «δεν έχουν αναλυθεί» fact may count. A
+     * stored failure or block is stated by `analysisFailed`. Absent →
+     * `neverAnalysed`.
+     */
+    analysisPending?: number
     /** Analysed, but the latest run failed. */
     analysisFailed: number
     /** In a branch with NO authored check — nothing can be assessed (B1.5). */
@@ -81,13 +97,23 @@ export interface PortfolioCountPolicy {
  */
 export function derivePortfolioCounts(
     policies: PortfolioCountPolicy[],
-    now: Date = new Date()
+    now: Date = new Date(),
+    /**
+     * Whether the deep analysis can run for this owner
+     * (`deepAnalysisAvailableFor`). Defaults to true: a caller that does not
+     * say is never told its policies sit outside a plan.
+     */
+    options: { deepAnalysisAvailable?: boolean } = {}
 ): PortfolioFactsInput {
     const held = policies.filter(
         (policy) => String(policy.status || "").toLowerCase() !== "deleted"
     )
     const lifecycles = held.map((policy) => resolvePolicyLifecycle(policy, now).status)
     const assessment = partitionByAssessment(held)
+    const deepAnalysisAvailable = options.deepAnalysisAvailable !== false
+    const analysisStates = held
+        .filter((policy) => !policy.lastAnalyzedAt)
+        .map((policy) => resolvePolicyAnalysisState(policy, { deepAnalysisAvailable }))
     return {
         unassessed: assessment.unauthored.length,
         assessed: assessment.assessed.length,
@@ -95,6 +121,8 @@ export function derivePortfolioCounts(
         expired: lifecycles.filter((status) => status === "expired").length,
         expiringSoon: lifecycles.filter((status) => status === "expiring_soon").length,
         neverAnalysed: held.filter((policy) => !policy.lastAnalyzedAt).length,
+        notInPlan: analysisStates.filter((state) => state === "basic_not_in_plan").length,
+        analysisPending: analysisStates.filter((state) => state === "pending" || state === "reading").length,
         analysisFailed: held.filter((policy) =>
             Boolean((policy.acordData as { processingError?: unknown } | null)?.processingError)
         ).length,
@@ -102,7 +130,7 @@ export function derivePortfolioCounts(
 }
 
 export interface PortfolioFact {
-    kind: "total" | "expired" | "expiringSoon" | "neverAnalysed" | "analysisFailed" | "unassessed"
+    kind: "total" | "expired" | "expiringSoon" | "neverAnalysed" | "notInPlan" | "analysisFailed" | "unassessed"
     count: number
 }
 
@@ -119,7 +147,12 @@ export function portfolioFacts(input: PortfolioFactsInput): PortfolioFact[] {
     const facts: PortfolioFact[] = [{ kind: "total", count: input.total }]
     if (input.expired > 0) facts.push({ kind: "expired", count: input.expired })
     if (input.expiringSoon > 0) facts.push({ kind: "expiringSoon", count: input.expiringSoon })
-    if (input.neverAnalysed > 0) facts.push({ kind: "neverAnalysed", count: input.neverAnalysed })
+    // «δεν έχουν αναλυθεί» counts only what could still be analysed; a policy
+    // whose plan does not include the check is said so in its own words.
+    const pending = input.analysisPending ?? input.neverAnalysed
+    if (pending > 0) facts.push({ kind: "neverAnalysed", count: pending })
+    const notInPlan = input.notInPlan ?? 0
+    if (notInPlan > 0) facts.push({ kind: "notInPlan", count: notInPlan })
     if (input.analysisFailed > 0) facts.push({ kind: "analysisFailed", count: input.analysisFailed })
     if (input.unassessed > 0) facts.push({ kind: "unassessed", count: input.unassessed })
     return facts

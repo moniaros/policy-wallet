@@ -83,6 +83,7 @@ import { CheckupNudgeCard } from "@/components/dashboard/home/CheckupNudgeCard"
 import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-benefit"
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
+import { deepAnalysisAvailableFor, deepAnalysisPlanName, resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
 
 /**
  * Calendar days until a date, in Athens.
@@ -284,6 +285,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             .catch(() => [] as Array<{ id: string; policyId: string; status: string; createdAt: Date; finishedAt: Date | null; attemptedRules: unknown }>),
     ])
     const isFreeTier = entitlements.tier === "free"
+    // Whether the deep check can run here at all (A4): the rows, the facts,
+    // the tally and the map say «not in this plan» rather than «not yet».
+    const deepAnalysisAvailable = deepAnalysisAvailableFor({ tier: entitlements.tier, roles: dbUser.roles })
+    const deepAnalysisPlan = deepAnalysisPlanName()
 
     // ── Layer 1: the first stage of onboarding ───────────────────────────
     // Entered ONCE: a new customer with no policies, no completed profile and
@@ -437,12 +442,13 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // One importable derivation (derivePortfolioCounts) instead of five inline
     // filters, so the count-consistency guard can assert the hero, the wallet
     // tiles and the risk watch count the same portfolio.
-    const portfolioInput = derivePortfolioCounts(policies, now)
+    const portfolioInput = derivePortfolioCounts(policies, now, { deepAnalysisAvailable })
     const factLabel: Record<string, [string, string]> = {
         total: [home.factTotalOne, home.factTotalMany],
         expired: [home.factExpiredOne, home.factExpiredMany],
         expiringSoon: [home.factExpiringOne, home.factExpiringMany],
         neverAnalysed: [home.factNeverAnalysedOne, home.factNeverAnalysedMany],
+        notInPlan: [home.factNotInPlanOne, home.factNotInPlanMany],
         analysisFailed: [home.factFailedOne, home.factFailedMany],
         // B1.5: policies whose branch has no authored check — never counted as assessed.
         unassessed: [home.factUnassessedOne, home.factUnassessedMany],
@@ -459,7 +465,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         const [one, many] = factLabel[kind]
         // The unassessed fact carries its reason as the cell's note (visible from lg,
         // read by screen readers everywhere), not inside the count's own words.
-        const note = kind === 'unassessed' ? home.factUnassessedWhy : undefined
+        const note =
+            kind === 'unassessed'
+                ? home.factUnassessedWhy
+                : kind === 'notInPlan'
+                    ? home.factNotInPlanWhy.replace('{plan}', deepAnalysisPlan)
+                    : undefined
         return { kind, count, label: count === 1 ? one : many.replace('{count}', String(count)), note }
     })
 
@@ -822,6 +833,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         coverHeldElsewhere: Array.isArray(profile?.coverHeldElsewhere)
             ? (profile.coverHeldElsewhere as unknown[]).filter((x): x is string => typeof x === "string")
             : [],
+        deepAnalysisAvailable,
         now,
     })
     const coverageMapEntries = coverageStatus.rows.map((row) => {
@@ -993,7 +1005,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
                 <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
                 <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
-                <p className="mt-2 text-caption text-muted-foreground">{policy.lastAnalyzedAt ? flow.analysisState : experience.analysisPending}</p>
+                <p className="mt-2 text-caption text-muted-foreground">{experience.analysisRow[resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })].replace('{plan}', deepAnalysisPlan)}</p>
                 <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
             </Link>
         </li>
@@ -1155,7 +1167,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                             noGapsAmongAssessedMany: home.noGapsAmongAssessedMany,
                                             assessmentExcludedOne: home.assessmentExcludedOne,
                                             assessmentExcludedMany: home.assessmentExcludedMany,
-                                            noGapsNothingAssessed: home.noGapsNothingAssessed,
+                                            noGapsNothingAssessed: deepAnalysisAvailable ? home.noGapsNothingAssessed : home.noGapsNotInPlan,
                                             provenance: {
                                                 legislative: t.provenance.legislative,
                                                 contractual: t.provenance.contractual,
