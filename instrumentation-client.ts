@@ -51,8 +51,12 @@ Sentry.init({
   // Enable logs to be sent to Sentry
   enableLogs: true,
 
-  // 10% of sessions replayed, 100% when an error occurs.
-  replaysSessionSampleRate: 0.1,
+  // Every session that hits an error is replayed; ordinary sessions are not,
+  // unless NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE says so. The fixed 10%
+  // replayed anonymous marketing visitors too, through the /monitoring tunnel
+  // (a function invocation each), for research nobody was reading
+  // (platform-costs-2026-11-25 B8). Error replays are the ones that diagnose.
+  replaysSessionSampleRate: Number(process.env.NEXT_PUBLIC_SENTRY_REPLAYS_SESSION_SAMPLE_RATE ?? 0),
   replaysOnErrorSampleRate: 1.0,
 
   // GDPR: no PII to Sentry by default.

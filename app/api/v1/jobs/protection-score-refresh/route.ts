@@ -12,6 +12,12 @@ import { logger } from "@/lib/logger"
  * Targets users who have been active in the last 90 days and have
  * at least one policy. Runs daily.
  *
+ * That sentence described the intent for months while the query selected
+ * every stale score, so the job re-ran the gap engine for accounts nobody
+ * opens (platform-costs-2026-11-25 B14). A score is also recomputed when it
+ * is READ and stale (gap-engine `getProtectionScore`), so a returning user
+ * never sees a stale one; this job only keeps recently active wallets warm.
+ *
  * Auth: CRON_SECRET header or admin Bearer token.
  */
 export async function POST(req: Request) {
@@ -49,10 +55,15 @@ export async function POST(req: Request) {
             const MAX_BATCH = 500        // hard cap on rows pulled per invocation
             const TIME_BUDGET_MS = 240_000 // stop well before the 300s function limit
             const CONCURRENCY = 5        // engine runs are heavy; keep the DB sane
+            const ACTIVE_WITHIN_DAYS = 90 // see the header: dormant wallets are recomputed on read
             const startedAt = Date.now()
 
+            const activeSince = new Date(Date.now() - ACTIVE_WITHIN_DAYS * 24 * 60 * 60 * 1000)
             const stale = await db.protectionScore.findMany({
-                where: { computedAt: { lt: staleBefore } },
+                where: {
+                    computedAt: { lt: staleBefore },
+                    user: { lastActiveAt: { gte: activeSince }, policiesOwned: { some: { status: { not: "deleted" } } } },
+                },
                 orderBy: { computedAt: "asc" },
                 take: MAX_BATCH,
                 select: { userId: true },
