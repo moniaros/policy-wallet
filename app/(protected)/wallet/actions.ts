@@ -103,7 +103,7 @@ export async function createPolicy(formData: FormData) {
     // But earlier we used db.user.create without specifying ID, so it generated a UUID.
     // And we didn't force Supabase ID. 
     // Let's rely on email for robust linking.
-    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true } })
+    const dbUser = await db.user.findUnique({ where: { email: normalizeEmail(user.email) }, select: { id: true, preferredLanguage: true } })
     if (!dbUser) throw new Error("User record not found")
 
     const userId = dbUser.id
@@ -125,7 +125,11 @@ export async function createPolicy(formData: FormData) {
         endDate: formData.get("endDate") || undefined,
         premiumAmount: formData.get("premiumAmount") || undefined,
     }
-    const language = (user.user_metadata?.language as 'en' | 'el') || 'en'
+    // The DB row's language, as on every other path (journeys audit A20). The
+    // auth metadata is written once at signup and never follows a language
+    // switch in the app; its 'en' fallback sent Greek customers English
+    // failure and quota notifications for this upload.
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
 
     // ── With a document: ONE door ────────────────────────────────────────
     // The file travels IN the action (bodySizeLimit is sized for it), so the
