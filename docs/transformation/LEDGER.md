@@ -798,3 +798,13 @@ derives the route universe from `app/(protected)` and resolves B2C-versus-staff 
 | Capability | Destination | Preservation and checks |
 |---|---|---|
 | Open an action/message from any notification channel | `/collaboration/reminders/[kind]/[id]` → authorized thread and action anchor | Session, assigned action/shared message, then shared thread/policy authorization. Ended access yields 404; completed tasks retain an accessible history. No document sharing or grants. |
+
+## Ερωτηματολόγιο συμβούλου — `/tasks/[id]` (journeys audit A8, 2026-11-25)
+
+Source: `app/(protected)/tasks/[id]/page.tsx` → `components/tasks/QuestionnaireForm.tsx`. Reached from the `questionnaire_received` notification (bell, email, inbox) that `sendQuestionnaire` sends the customer. Owned by the policyholder in `proxy.ts` (`/tasks/*`); the parent `/tasks` list stays the agent's. Until this row existed the route was filed as «Agent task detail», so every customer was bounced to `/dashboard` and no questionnaire could be answered.
+
+| id | capability | kind | disposition | destination | item |
+|---|---|---|---|---|---|
+| Q-01 | Answer a questionnaire the advisor sent (text / number / yes-no / choice questions) | action | **KEEP** | the page 404s anyone but the recipient (`sentToUserId`) | — |
+| Q-02 | See that a questionnaire is already answered | fact | **KEEP** | the completed state, not the form | — |
+| Q-03 | Reach it from the notification | action | **KEEP** | `tests/unit/notification-links-reachable.test.ts` holds every notification link to a route its recipient's role can open | A8 |
