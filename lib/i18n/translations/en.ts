@@ -111,6 +111,13 @@ export const en: TranslationKeys = {
         emailClient: 'Email client',
     },
 
+    appNotFound: {
+        title: 'Not found',
+        body: 'The page you opened no longer exists or is not available in your account. If it was a policy, it may have been deleted.',
+        home: 'Back to your home',
+        back: 'Back',
+    },
+
     apiErrors: {
         unauthorized: 'Please sign in again to continue.',
         forbidden: 'You do not have access to this item.',

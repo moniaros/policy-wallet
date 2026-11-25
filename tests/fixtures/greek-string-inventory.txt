@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4318
+# bundle entries: 4322
 # inline entries: 5101 across 246 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
@@ -629,6 +629,10 @@ bundle	apiErrors.unavailable	"Η υπηρεσία δεν είναι διαθέσ
 bundle	apiErrors.upgradeRequired	"Αυτή η λειτουργία απαιτεί αναβάθμιση πλάνου."
 bundle	apiErrors.validation	"Κάποια στοιχεία δεν είναι έγκυρα. Ελέγξτε τα και δοκιμάστε ξανά."
 bundle	apiErrors.validationError	"Κάποια στοιχεία δεν είναι έγκυρα. Ελέγξτε τα και δοκιμάστε ξανά."
+bundle	appNotFound.back	"Πίσω"
+bundle	appNotFound.body	"Η σελίδα που ανοίξατε δεν υπάρχει πια ή δεν είναι διαθέσιμη στον λογαριασμό σας. Αν ήταν ασφαλιστήριο, μπορεί να διαγράφηκε."
+bundle	appNotFound.home	"Επιστροφή στην αρχική"
+bundle	appNotFound.title	"Δεν βρέθηκε"
 bundle	assets.arrangementLabel	"Εμφάνιση ασφαλιστηρίων"
 bundle	assets.arrangementPolicies	"Χωριστά"
 bundle	assets.arrangementThings	"Ομαδοποιημένα"

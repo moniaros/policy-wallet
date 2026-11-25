@@ -108,6 +108,16 @@ export const el = {
         emailClient: 'Αποστολή email στον πελάτη',
     },
 
+    // The 404 inside the signed-in app (app/(protected)/not-found.tsx). The
+    // root 404 leads to the public homepage; someone who followed an old
+    // reminder for a policy they deleted should stay in their account.
+    appNotFound: {
+        title: 'Δεν βρέθηκε',
+        body: 'Η σελίδα που ανοίξατε δεν υπάρχει πια ή δεν είναι διαθέσιμη στον λογαριασμό σας. Αν ήταν ασφαλιστήριο, μπορεί να διαγράφηκε.',
+        home: 'Επιστροφή στην αρχική',
+        back: 'Πίσω',
+    },
+
     apiErrors: {
         unauthorized: 'Πρέπει να συνδεθείτε ξανά για να συνεχίσετε.',
         forbidden: 'Δεν έχετε πρόσβαση σε αυτό το στοιχείο.',
