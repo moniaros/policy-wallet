@@ -217,10 +217,6 @@ export class GeminiAIService implements IAIService {
     try {
       const modelName = options?.modelOverride || env.GEMINI_MODEL_EXTRACTION
 
-      // Shared canonical extraction prompt (lib/services/ai/prompts.ts) —
-      // the output contract is the schema block appended below.
-      const prompt = buildExtractionPrompt(options?.operatorGuidance, options?.lineOfBusinessHint)
-
       logger('info', 'Starting Gemini extraction', {
         mimeType: document.mimeType,
         model: modelName
@@ -243,10 +239,16 @@ export class GeminiAIService implements IAIService {
 extractionConfidence.fields MUST include a 0-100 score for every extracted field among: insurerName, policyNumber, lineOfBusiness, startDate, endDate, premiumAmount, issueDate, premiumFrequency, renewalDate.
 ${schemaPromptBlock(PromptSchema)}`
 
+      // Shared canonical extraction prompt (lib/services/ai/prompts.ts), in
+      // cache order (B11): static instructions, then this output contract,
+      // then the line-of-business pack and operator guidance, then — appended
+      // by extractionContentParts — the document.
+      const prompt = buildExtractionPrompt(options?.operatorGuidance, options?.lineOfBusinessHint, extractionGuidance)
+
       // Text or file — decided in ONE place (extraction-input.ts, W0-03): a
       // text-native PDF goes as page-marked text when the flag is on, the
       // file otherwise. Never assembled here.
-      const { input, parts } = extractionContentParts(`${prompt}\n${extractionGuidance}`, document)
+      const { input, parts } = extractionContentParts(prompt, document)
       logger('info', 'Gemini extraction input', {
         kind: input.kind,
         ...(input.kind === 'text'

@@ -121,8 +121,23 @@ function formatMetadataBlock(metadata: PolicyMetadata): string {
  * Layer 2 sits ABOVE operator guidance for a reason: packs are engineering
  * artefacts under review, operator guidance is admin-authored and must stay the
  * last, most subordinate word.
+ *
+ * ORDER FOR CACHING (B11, Nov 2026): `outputContract` is the JSON-mode output
+ * contract a provider embeds in the prompt (Gemini: the confidence line and
+ * the schema block). It goes directly after Layer 1 — before the pack and the
+ * operator guidance, which vary by line and by admin — so the longest possible
+ * prefix is byte-identical across calls and Gemini's implicit cache can serve
+ * it. It used to follow the guidance, so the ~8k-token schema was shared only
+ * between calls with the same pack and the same guidance. The document always
+ * comes last (extraction-input.ts). Without a contract (schema-constrained
+ * providers) the prompt is unchanged.
  */
-export function buildExtractionPrompt(operatorGuidance?: string, lineOfBusinessHint?: string): string {
+export function buildExtractionPrompt(operatorGuidance?: string, lineOfBusinessHint?: string, outputContract?: string): string {
+    return `${buildExtractionInstructions()}${outputContract ? `\n${outputContract}` : ""}${lobPackBlock(lineOfBusinessHint)}${formatOperatorGuidance(operatorGuidance)}`
+}
+
+/** Layer 1: the part of the extraction prompt that is the same for every call. */
+function buildExtractionInstructions(): string {
     return `You are an expert insurance document parser for Greek-market policies.
 
 TASK: Read the ENTIRE document — policy schedule, General Terms (Γενικοί Όροι), Special Conditions (Ειδικοί Όροι), appendices and endorsements — and extract ALL insurance data into the structured JSON shape you are given. Do not summarize. Do not skip sections.
@@ -161,7 +176,7 @@ If you would score a field below ~40, leave it out rather than guess. Set requir
         extractionCitationsEnabled()
             ? `\n${CITATIONS_PROMPT_SECTION}`
             : "\nDo not include citations or an extractionSources field."
-    }${lobPackBlock(lineOfBusinessHint)}${formatOperatorGuidance(operatorGuidance)}`
+    }`
 }
 
 // ── Gap analysis ────────────────────────────────────────────────────

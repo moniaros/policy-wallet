@@ -95,11 +95,14 @@ export function acordFamilyOf(lineOfBusiness: string | null | undefined): Branch
 export function scopedAcordDataSchema(lineOfBusinessHint?: string | null) {
     const family = acordFamilyOf(lineOfBusinessHint)
     if (!family) return AcordDataSchema
-    const keep = new Set<AcordSectionKey>(ACORD_BRANCH_SECTIONS[family])
-    const omit = Object.fromEntries(
-        ALL_BRANCH_SECTIONS.filter((key) => !keep.has(key)).map((key) => [key, true as const])
-    ) as Partial<Record<AcordSectionKey, true>>
-    return AcordDataSchema.omit(omit)
+    const shape = AcordDataSchema.shape
+    const branchSections = new Set<AcordSectionKey>(ALL_BRANCH_SECTIONS)
+    // The shared keys first, in schema order, and the family's sections LAST
+    // (B11): everything before them is then byte-identical for every hinted
+    // extraction whatever its line, so Gemini's implicit cache can serve it.
+    const shared = (Object.keys(shape) as AcordSectionKey[]).filter((key) => !branchSections.has(key))
+    const ordered = [...shared, ...ACORD_BRANCH_SECTIONS[family]]
+    return z.object(Object.fromEntries(ordered.map((key) => [key, shape[key]])) as Partial<typeof shape>)
 }
 
 /**
