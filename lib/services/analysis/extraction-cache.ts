@@ -12,6 +12,18 @@ import { createHash } from "node:crypto"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
 import type { AIPolicyExtractionResponse } from "../ai/ai-service.interface"
+import { extractionCoversItsScope } from "../ai/acord-sections"
+
+/**
+ * Appended to the version of a SCOPED extraction that came back for another
+ * branch family (acord-sections.ts, B5). The model was shown only the hinted
+ * family's ACORD sections, so the result may lack the section of the line it
+ * actually read; reusing it would carry that hole into every re-analysis. The
+ * row is still written — the renewal differential reads `extractionCache`
+ * whatever its version — but under a version no lookup ever expects, so the
+ * next analysis (with the corrected line as its hint) extracts again.
+ */
+export const SCOPE_MISMATCH_VERSION_SUFFIX = ":acord-scope-mismatch"
 
 // Bump when extraction schema, prompt, enrichment or citation semantics change.
 export const EXTRACTION_ARTIFACT_VERSION = "benefit-contract-v4"
@@ -88,6 +100,15 @@ export async function setCachedExtraction(
     version: string | null
 ): Promise<void> {
     if (!version) return
+    const covers = extractionCoversItsScope(extraction)
+    if (!covers) {
+        logger("warn", "Scoped extraction came back for another branch family — stored, never reused", {
+            policyId,
+            scope: extraction.acordSchemaScope ?? null,
+            detectedLineOfBusiness: extraction.lineOfBusiness ?? null,
+        })
+    }
+    const storedVersion = covers ? version : `${version}${SCOPE_MISMATCH_VERSION_SUFFIX}`
     try {
         await db.policyDocument.updateMany({
             where: {
@@ -95,7 +116,7 @@ export async function setCachedExtraction(
                 documentHash,
             },
             data: {
-                extractionCache: { version, extraction } as any,
+                extractionCache: { version: storedVersion, extraction } as any,
                 extractedAt: new Date(),
             },
         })

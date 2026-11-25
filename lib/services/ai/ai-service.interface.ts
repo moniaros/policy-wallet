@@ -146,6 +146,13 @@ export interface AIPolicyExtractionResponse {
         requiresReview: boolean
     }
     acordData?: any // ACORD-compliant structured data extracted from document
+    /**
+     * Set when the model was SHOWN only one branch family's ACORD sections (a
+     * line-of-business hint narrowed the schema — acord-sections.ts, B5). A
+     * result whose detected line belongs to another family must not be cached
+     * (`extractionCoversItsScope`). Absent: the full schema was shown.
+     */
+    acordSchemaScope?: BranchFamily | null
     usage?: AITokenUsage
 }
 

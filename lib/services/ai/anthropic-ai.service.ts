@@ -31,7 +31,7 @@ import type {
     AIClassificationInput,
     AIDocumentClassification,
 } from "./ai-service.interface"
-import { AcordDataSchema } from "@/lib/schemas/acord-data"
+import { ClarityAcordDataSchema } from "./acord-sections"
 import { enrichExtractionPayload } from "./extraction-enrichment"
 import { buildExtractionSchema } from "./extraction-schema"
 import { matchesAnyPattern, withTimeoutAndRetry, parseUsage as parseUsageShared } from "./shared-utils"
@@ -390,7 +390,8 @@ export class AnthropicAIService implements IAIService {
                 phone: z.string().optional(),
                 usageFrequency: z.string().optional(),
             })).default([]),
-            acordData: AcordDataSchema.optional(),
+            // The two arrays persistence takes from clarity (acord-sections.ts, B5).
+            acordData: ClarityAcordDataSchema.optional(),
         })
 
         const prompt = buildClarityPrompt(metadata, checklist, options?.structuredContext, !!document, options?.operatorGuidance)

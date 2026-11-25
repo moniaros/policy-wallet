@@ -1,0 +1,20 @@
+[
+    {
+        "slug": "probe_motor_rule_reading_home",
+        "lineOfBusiness": "motor",
+        "detectionLogic": {
+            "rules": [
+                { "type": "acord_field_check", "field": "vehicle.plateNumber", "operator": "missing" },
+                { "type": "acord_field_check", "field": "property.insuredValue", "operator": "missing" }
+            ],
+            "operator": "AND"
+        }
+    },
+    {
+        "slug": "probe_home_rule_in_scope",
+        "lineOfBusiness": "home",
+        "detectionLogic": {
+            "rules": [{ "type": "acord_field_check", "fields": ["property.fireCoverageIncluded", "insuredItems"], "operator": "all_false" }]
+        }
+    }
+]

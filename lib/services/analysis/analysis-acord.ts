@@ -11,8 +11,15 @@
  * over it, and the clarity step's contribution over that — with
  * `perksAndBenefits` always the extraction's (benefits and their evidence
  * belong to the extraction, not to generated clarity prose).
+ *
+ * The clarity contribution is `finePrintClauses` and `notableConditions` and
+ * nothing else (B5). Clarity's whole acordData used to be spread over the
+ * extraction's, so a clarity answer carrying `vehicle` or `property` REPLACED
+ * the extraction's section — and the gap rules read those sections. A model
+ * that writes prose can no longer change what the rules read.
  */
 import { enrichExtractionPayload } from "@/lib/services/ai/extraction-enrichment"
+import { clarityAcordContribution } from "@/lib/services/ai/acord-sections"
 import type {
     AIPolicyClarityResponse,
     AIPolicyExtractionResponse,
@@ -54,7 +61,7 @@ export function composeAnalysisAcord({ existingAcord, extraction, clarity, metad
                 : undefined,
             acordData: {
                 ...(extraction.acordData || {}),
-                ...(clarity.acordData || {}),
+                ...clarityAcordContribution(clarity.acordData),
                 // Benefits and their evidence belong to the extraction, not generated clarity prose.
                 perksAndBenefits: extraction.acordData?.perksAndBenefits,
             },

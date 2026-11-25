@@ -33,6 +33,7 @@ import type {
 import { trackTokenUsage } from '@/lib/token-tracking'
 import { enrichExtractionPayload } from './extraction-enrichment'
 import { buildExtractionSchema } from './extraction-schema'
+import { acordFamilyOf, ClarityAcordDataSchema } from './acord-sections'
 import { schemaPromptBlock, validateJsonModeObject, coercedGreekString, normalizeClarityShape } from './json-mode-schema'
 import {
   buildExtractionPrompt,
@@ -41,7 +42,6 @@ import {
   buildQaPrompt,
   buildRiskProfilePrompt,
 } from './prompts'
-import { AcordDataSchema } from '../../schemas/acord-data'
 import { matchesAnyPattern, withTimeoutAndRetry, parseUsage as parseUsageShared } from './shared-utils'
 import { runDocumentClassification } from './document-classification'
 import { validateMetered, withFailureMetering, type MeterContext } from './call-metering'
@@ -226,15 +226,22 @@ export class GeminiAIService implements IAIService {
         model: modelName
       })
 
-      // Shared with every provider — see lib/services/ai/extraction-schema.ts
+      // Shared with every provider — see lib/services/ai/extraction-schema.ts.
+      // VALIDATION uses the full contract; the model is SHOWN the hinted
+      // family's sections only (acord-sections.ts, B5) — the other lines'
+      // sections were ~2-3k tokens it was told to leave empty anyway.
       const ExtractionSchema = buildExtractionSchema()
+      const acordSchemaScope = acordFamilyOf(options?.lineOfBusinessHint)
+      const PromptSchema = acordSchemaScope
+        ? buildExtractionSchema({ acordScope: options?.lineOfBusinessHint })
+        : ExtractionSchema
 
       // JSON mode: the schema travels in the prompt and validation happens
       // locally — Gemini rejects AcordDataSchema-sized response_schemas with
       // "too many states for serving" (see json-mode-schema.ts).
       const extractionGuidance = `
 extractionConfidence.fields MUST include a 0-100 score for every extracted field among: insurerName, policyNumber, lineOfBusiness, startDate, endDate, premiumAmount, issueDate, premiumFrequency, renewalDate.
-${schemaPromptBlock(ExtractionSchema)}`
+${schemaPromptBlock(PromptSchema)}`
 
       // Text or file — decided in ONE place (extraction-input.ts, W0-03): a
       // text-native PDF goes as page-marked text when the flag is on, the
@@ -303,6 +310,9 @@ ${schemaPromptBlock(ExtractionSchema)}`
         exclusions: enriched.exclusions,
         extractionMeta: enriched.extractionMeta,
         acordData: enriched.acordData,
+        // Only when the schema was narrowed: the cache refuses a scoped result
+        // that came back for another family (extractionCoversItsScope).
+        ...(acordSchemaScope ? { acordSchemaScope } : {}),
         usage: parsedUsage
       }
     } catch (error) {
@@ -484,7 +494,9 @@ ${schemaPromptBlock(ExtractionSchema)}`
         phone: z.string().optional().describe("Phone number to use the service"),
         usageFrequency: z.string().optional().describe("e.g. 1x per year"),
       })).default([]).describe("Free services, gifts, and prevention perks"),
-      acordData: AcordDataSchema.optional(),
+      // The two arrays persistence takes from clarity — not the full ACORD
+      // schema (~25.5k characters of prompt, B5). acord-sections.ts.
+      acordData: ClarityAcordDataSchema.optional(),
     })
 
     const parts: any[] = [{ type: 'text', text: prompt }]
@@ -497,8 +509,8 @@ ${schemaPromptBlock(ExtractionSchema)}`
       })
     }
 
-    // JSON mode — ClaritySchema embeds AcordDataSchema, which exceeds
-    // Gemini's response_schema state budget (see json-mode-schema.ts).
+    // JSON mode, as for every other analysis call in this file (see
+    // json-mode-schema.ts): the schema travels in the prompt, validated locally.
     parts.push({ type: 'text', text: schemaPromptBlock(ClaritySchema) })
 
     const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: 'policy_clarity', model: modelName, provider: 'gemini' }
