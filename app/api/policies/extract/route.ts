@@ -17,6 +17,18 @@ import { canUserAddPolicy } from "@/lib/subscription-limits"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
+import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
+import { reserveTokens, releaseTokenReservation } from "@/lib/token-tracking"
+import {
+    countActionsSince,
+    estimateExtractionTokens,
+    EXTRACT_ROUTE_WINDOW_MS,
+    EXTRACTION_ACTIONS,
+    extractRouteWindowCap,
+    monthlyExtractionAllowance,
+} from "@/lib/ai-spend/caps"
+import { spendBreakerVerdict } from "@/lib/ai-spend/spend-breaker"
+import { EXTRACTION_MAX_OUTPUT_TOKENS } from "@/lib/services/ai/output-caps"
 import {
     UPLOAD_REJECTION_TO_CODE,
     buildFailure,
@@ -52,6 +64,7 @@ const STATUS_FOR_CODE: Partial<Record<BatchFailureCode, number>> = {
     FILE_REJECTED_SECURITY: 400,
     POLICY_LIMIT_REACHED: 403,
     DAILY_LIMIT_REACHED: 429,
+    EXTRACTION_LIMIT_REACHED: 429,
     BATCH_THROTTLED: 429,
     AI_UNAVAILABLE: 503,
     AI_TIMEOUT: 504,
@@ -156,6 +169,30 @@ export const POST = withApiGuard(
             return failure("POLICY_LIMIT_REACHED", { correlationId })
         }
 
+        // ── The spend bounds, BEFORE the body is read ─────────────────────
+        // (docs/audits/platform-costs-2026-11-25.md A2, A6, A8.) The route
+        // never creates a policy, so the policy cap above never stopped someone
+        // who kept extracting without saving: the old 30-a-day cap allowed
+        // ~900 extractions a month on a Free account. The window is now 30
+        // days and sized from the places left on the plan; the month's
+        // extraction count and the platform spend breaker are asked too. All
+        // read counts — a refusal never touches the document.
+        const entitlements = await resolveUserEntitlements(authResult.dbUser.id).catch(() => null)
+        const tier = entitlements?.tier ?? null
+        if (tier && (await spendBreakerVerdict(tier)).shed) {
+            trace("quota", "failed", { code: "AI_UNAVAILABLE", reason: "spend_breaker" })
+            return failure("AI_UNAVAILABLE", { correlationId })
+        }
+        const windowCap = extractRouteWindowCap(canAdd.limit ?? null, canAdd.current ?? 0)
+        const [windowUsed, monthly] = await Promise.all([
+            countActionsSince(authResult.dbUser.id, [EXTRACTION_ACTIONS.bulk], new Date(Date.now() - EXTRACT_ROUTE_WINDOW_MS)),
+            monthlyExtractionAllowance(authResult.dbUser.id, tier),
+        ])
+        if ((windowUsed !== null && windowUsed >= windowCap) || !monthly.allowed) {
+            trace("quota", "failed", { code: "EXTRACTION_LIMIT_REACHED", windowUsed, windowCap, monthlyUsed: monthly.used })
+            return failure("EXTRACTION_LIMIT_REACHED", { correlationId })
+        }
+
         try {
             const formData = await req.formData()
             const file = formData.get("file")
@@ -230,24 +267,25 @@ export const POST = withApiGuard(
                 gateMs: verdict.latencyMs,
             })
 
-            // Instance-independent daily backstop. The withApiGuard limiter above
-            // is per-minute; this DB-backed 30/day cap counts the
-            // POLICY_EXTRACT_REQUESTED rows written below and holds across
-            // serverless instances. It is the SPEND cap — distinct from the burst
-            // cap, and it does not clear inside a session, which is why it gets
-            // its own code and its own message.
+            // Instance-independent spend backstop, re-asked now that the gate
+            // has passed (concurrent requests passed the read above together).
+            // The withApiGuard limiter above is per-minute; this DB-backed cap
+            // counts the POLICY_EXTRACT_REQUESTED rows written below over the
+            // same 30-day window and holds across serverless instances. It is
+            // the SPEND cap — distinct from the burst cap, and it does not
+            // clear inside a session, which is why it has its own code.
             const gate = await enforceBillableCallPolicy({
                 userId: authResult.dbUser.id,
-                actionType: "POLICY_EXTRACT_REQUESTED",
-                redisBucket: `policy-extract-day:${authResult.dbUser.id}`,
-                redisLimit: 30,
-                redisWindowMs: 24 * 60 * 60 * 1000,
-                dbLimit: 30,
-                dbWindowMs: 24 * 60 * 60 * 1000,
+                actionType: EXTRACTION_ACTIONS.bulk,
+                redisBucket: `policy-extract-window:${authResult.dbUser.id}`,
+                redisLimit: windowCap,
+                redisWindowMs: EXTRACT_ROUTE_WINDOW_MS,
+                dbLimit: windowCap,
+                dbWindowMs: EXTRACT_ROUTE_WINDOW_MS,
             })
             if (!gate.allowed) {
-                trace("quota", "failed", { code: "DAILY_LIMIT_REACHED" })
-                return failure("DAILY_LIMIT_REACHED", { correlationId })
+                trace("quota", "failed", { code: "EXTRACTION_LIMIT_REACHED" })
+                return failure("EXTRACTION_LIMIT_REACHED", { correlationId })
             }
 
             // Admin runtime override for the extraction operation (cached read;
@@ -270,9 +308,31 @@ export const POST = withApiGuard(
                 return failure("AI_UNAVAILABLE", { correlationId })
             }
 
+            // The tier's token budget, reserved before the call — this route
+            // used to be metered but never gated. Sized from the gate's page
+            // count; released when the call returns, real usage recorded.
+            const estimate = estimateExtractionTokens(verdict.evidence?.pageCount ?? null, EXTRACTION_MAX_OUTPUT_TOKENS)
+            const reservation = await reserveTokens(authResult.dbUser.id, estimate)
+            if (reservation && !reservation.allowed) {
+                trace("quota", "failed", { code: "EXTRACTION_LIMIT_REACHED", reason: reservation.reason ?? "insufficient_tokens" })
+                return failure("EXTRACTION_LIMIT_REACHED", { correlationId })
+            }
+            const releaseReservation = async () => {
+                if (reservation?.source !== "subscription") return
+                try {
+                    await releaseTokenReservation(authResult.dbUser.id, estimate)
+                } catch (releaseError) {
+                    logger("warn", "policy-extract reservation release failed", {
+                        correlationId,
+                        error: releaseError instanceof Error ? releaseError.message : String(releaseError),
+                    })
+                }
+            }
+
             // Auditable spend, written before the billable call so every committed
-            // attempt counts toward the DB backstop. userId only — no email, no
-            // customer identifiers in the row (GDPR audit M3).
+            // attempt counts toward the DB backstop (EXTRACTION_ACTIONS.bulk).
+            // userId only — no email, no customer identifiers in the row (GDPR
+            // audit M3).
             try {
                 await db.activityLog.create({
                     data: {
@@ -290,10 +350,15 @@ export const POST = withApiGuard(
             // constructor of an extraction input. The MIME is the one the
             // content established, not the client's claim (this used to send
             // `file.type`).
-            const result = await aiService.extractPolicyData(
-                toValidatedAIDocument(verdict, bytes, validation.value.canonicalMime, localText),
-                { userId: authResult.dbUser.id, modelOverride: extractionOverride?.model, operatorGuidance },
-            )
+            let result: Awaited<ReturnType<typeof aiService.extractPolicyData>>
+            try {
+                result = await aiService.extractPolicyData(
+                    toValidatedAIDocument(verdict, bytes, validation.value.canonicalMime, localText),
+                    { userId: authResult.dbUser.id, modelOverride: extractionOverride?.model, operatorGuidance },
+                )
+            } finally {
+                await releaseReservation()
+            }
 
             // ── Recognition gate ────────────────────────────────────────────
             // Computed on the RAW model output by extraction-enrichment, before
