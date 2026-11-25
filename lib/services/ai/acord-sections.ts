@@ -112,8 +112,9 @@ export function scopedAcordDataSchema(lineOfBusinessHint?: string | null) {
  * actually read, so the result may lack that line's section. It is still used
  * for this run (the stored line of business is corrected from it), but it must
  * not be CACHED — a cached copy would be reused, without the section, by every
- * later re-analysis. An unscoped extraction, or one whose line no family
- * places, covers what it was asked for.
+ * later re-analysis. An unscoped extraction, or one that NAMES a line no
+ * family places, covers what it was asked for; a scoped one that names no line
+ * does not.
  */
 export function extractionCoversItsScope(extraction: {
     lineOfBusiness?: string | null
@@ -121,7 +122,13 @@ export function extractionCoversItsScope(extraction: {
 }): boolean {
     const scope = extraction.acordSchemaScope
     if (!scope) return true
-    const detected = acordFamilyOf(extraction.lineOfBusiness)
+    // A BLANK line proves nothing: the model may have read another family's
+    // document and said nothing, and a cached copy would then be reused —
+    // without that family's section — by every later run (review of #422, L-1).
+    // A NAMED line that no family places has no branch section to lose.
+    const line = typeof extraction.lineOfBusiness === "string" ? extraction.lineOfBusiness.trim() : ""
+    if (!line) return false
+    const detected = acordFamilyOf(line)
     return detected === null || detected === scope
 }
 

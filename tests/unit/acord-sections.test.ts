@@ -254,6 +254,11 @@ describe("the extraction cache never reuses a scoped result read as another line
         expect(extractionCoversItsScope({ lineOfBusiness: "home" })).toBe(true)
         expect(extractionCoversItsScope({ lineOfBusiness: "other", acordSchemaScope: "motor" })).toBe(true)
         expect(extractionCoversItsScope({ lineOfBusiness: "home", acordSchemaScope: "motor" })).toBe(false)
+        // A scoped extraction that names NO line proves nothing about its scope
+        // and is not cached (review of #422, L-1); unscoped, a blank line is fine.
+        expect(extractionCoversItsScope({ lineOfBusiness: "", acordSchemaScope: "motor" })).toBe(false)
+        expect(extractionCoversItsScope({ lineOfBusiness: null, acordSchemaScope: "motor" })).toBe(false)
+        expect(extractionCoversItsScope({ lineOfBusiness: null })).toBe(true)
     })
 
     it("a covering result is cached under the version; a mismatched one is stored under a version no lookup expects", async () => {
