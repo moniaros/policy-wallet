@@ -7,6 +7,7 @@ import { Loader2, Smartphone } from "lucide-react"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { Button } from "@/src/design-system"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 
 function HandoverContent() {
     const searchParams = useSearchParams()
@@ -24,12 +25,10 @@ function HandoverContent() {
         setIsMobile(/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua))
     }, [])
 
+    // `callbackUrl` is whatever the link carried; it was pushed unchecked, so
+    // `?callbackUrl=https://evil.example` navigated off-site (review M4).
     const handleContinueWeb = () => {
-        if (callbackUrl) {
-            router.push(callbackUrl)
-        } else {
-            router.push("/")
-        }
+        router.push(safeInternalPath(callbackUrl, "/"))
     }
 
     // The deep-link fallback used a native confirm(). It fires 2s after the app

@@ -1,0 +1,27 @@
+"use client"
+
+// PROBE for tests/unit/redirect-sanitiser-single-source.test.ts.
+// The pre-2026-11-25 sign-in guard, verbatim in shape: it accepts anything
+// that starts with "/" but not "//", so `/\evil.example` navigates off-site.
+// Copied under app/ this file MUST turn the guard red.
+
+import { useRouter } from "next/navigation"
+
+function sanitizeCallbackUrl(callbackUrl: string | null): string | null {
+    if (!callbackUrl) return null
+    const trimmed = callbackUrl.trim()
+    if (!trimmed.startsWith("/")) return null
+    if (trimmed.startsWith("//")) return null
+    return trimmed
+}
+
+export default function ProbePage() {
+    const router = useRouter()
+    const next = new URLSearchParams(window.location.search).get("next")
+    const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/"
+    return (
+        <button type="button" onClick={() => router.push(sanitizeCallbackUrl(target) || "/")}>
+            go
+        </button>
+    )
+}

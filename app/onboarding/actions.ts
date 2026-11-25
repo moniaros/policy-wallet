@@ -12,6 +12,7 @@ import { PREFERENCE_CHANNELS } from "@/lib/notifications/preference-channels"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 
 const ONBOARDING_REMINDER_EVENT_TYPES = [
     "policy_expiring",
@@ -121,9 +122,8 @@ export async function completeOnboardingStep(step: number, data?: any) {
     revalidatePath("/onboarding")
 
     if (shouldComplete) {
-        const redirectTo = typeof payload?.redirectTo === "string" && payload.redirectTo.startsWith("/")
-            ? payload.redirectTo
-            : "/home"
+        // The client navigates to this: a same-origin path only, never `//host`.
+        const redirectTo = safeInternalPath(payload?.redirectTo, "/home")
         // Return the destination instead of redirect()-ing here. A server-side
         // redirect() throws a NEXT_REDIRECT control-flow error, which the client
         // caller's try/catch swallowed (surfacing as a false "could not finish
