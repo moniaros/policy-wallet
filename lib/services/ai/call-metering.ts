@@ -89,6 +89,8 @@ export async function withFailureMetering<T>(ctx: MeterContext, attempt: () => P
                 model: ctx.model,
                 // "length" = the output cap cut the response (output-caps.ts).
                 finishReason: (error as { finishReason?: unknown }).finishReason ?? null,
+                // Thinking is billed as output; parseUsage keeps only the total.
+                reasoningTokens: (usage as { outputTokenDetails?: { reasoningTokens?: unknown } }).outputTokenDetails?.reasoningTokens ?? null,
             })
         }
         throw error

@@ -160,8 +160,9 @@ export async function countActionsSince(userId: string, actionTypes: readonly st
 
 export type B2CTier = keyof typeof MONTHLY_EXTRACTION_CAP
 
+/** A policyholder tier with a monthly count, or null (an agent tier, or unknown). Not the deep-analysis gate. */
 export function asB2CTier(tier: string | null | undefined): B2CTier | null {
-    return tier === "free" || tier === "plus" || tier === "pro" ? tier : null
+    return tier && Object.prototype.hasOwnProperty.call(MONTHLY_EXTRACTION_CAP, tier) ? (tier as B2CTier) : null
 }
 
 /** A6: has this policyholder used their month's extractions? */
