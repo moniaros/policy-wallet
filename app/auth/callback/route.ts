@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { db } from "@/lib/db"
 import { cookies, headers } from "next/headers"
-import { createBrevoContact } from "@/lib/brevo"
+import { rowIsActivatedAccount } from "@/lib/auth/account-claim"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
@@ -148,6 +148,16 @@ export async function GET(request: Request) {
             }
         } else {
             // ── Existing account ──
+            // An identity whose address nobody has confirmed never inherits a
+            // row it did not create (journeys audit A1). Magic links and the
+            // live OAuth providers arrive confirmed; a provider that does not
+            // vouch for the address must not be a way into an advisor-created
+            // row holding someone else's policies.
+            if (!user.email_confirmed_at && !dbUser.emailVerified && !(await rowIsActivatedAccount(dbUser))) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
+            }
+
             // Verified-at-provider email confirms a pending verification.
             if (user.email_confirmed_at && !dbUser.emailVerified) {
                 await db.user.update({
@@ -223,17 +233,12 @@ export async function GET(request: Request) {
             }
         }
 
-        if (process.env.BREVO_API_KEY && dbUser) {
-            const role = dbUser.roles || "policyholder"
-            const listId = role.includes("agent")
-                ? Number(process.env.BREVO_LIST_ID_AGENTS)
-                : Number(process.env.BREVO_LIST_ID_USERS)
-            await createBrevoContact({
-                email,
-                listIds: !isNaN(listId) && listId > 0 ? [listId] : [],
-                attributes: { ROLE: role.toUpperCase() },
-            }).catch((err) => console.error("Brevo sync failed", err))
-        }
+        // No Brevo sync here (journeys audit A16). Every OAuth login used to
+        // push the person onto the Brevo users/agents list, although this
+        // path collects no marketing consent and email signups never did the
+        // same — a list membership with no recorded basis. A marketing list
+        // is joined only from a recorded opt-in (the newsletter route); the
+        // guard tests/unit/brevo-sync-needs-recorded-consent.test.ts holds it.
     } catch (postLoginError) {
         console.error("Post-login logic error:", postLoginError)
     }

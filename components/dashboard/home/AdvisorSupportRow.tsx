@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, CircleHelp, Users } from "lucide-react"
 import { ActionLink } from "./RecommendationAnalytics"
 import { CardHead } from "./CardHead"
+import { AdvisorPendingActions } from "./AdvisorPendingActions"
 
 /**
  * Advisor status + help — the rail's people card and the quiet help row
@@ -16,11 +17,18 @@ import { CardHead } from "./CardHead"
 export function AdvisorSupportRow({
     agentConnected,
     agentName = null,
+    pendingRelationshipId = null,
     labels,
 }: {
     agentConnected: boolean
     /** The advisor's display name when connected — for the initials chip only. */
     agentName?: string | null
+    /**
+     * Set while the advisor's request is still `pending_activation`: the card
+     * then asks the person to accept or decline instead of calling them
+     * connected (journeys audit A12).
+     */
+    pendingRelationshipId?: string | null
     labels: {
         agentStatus: string
         agentLine: string
@@ -57,10 +65,14 @@ export function AdvisorSupportRow({
                     <p className="min-w-0 text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{labels.agentLine}</p>
                 </div>
                 {labels.hint && <p className="mt-3 text-body-sm leading-snug text-muted-foreground">{labels.hint}</p>}
-                <ActionLink kind="contact_advisor" href="/agent" className="pw-soft-button mt-4 !px-4">
-                    {labels.cta ?? labels.agentStatus}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
-                </ActionLink>
+                {pendingRelationshipId ? (
+                    <AdvisorPendingActions relationshipId={pendingRelationshipId} className="mt-4" />
+                ) : (
+                    <ActionLink kind="contact_advisor" href="/agent" className="pw-soft-button mt-4 !px-4">
+                        {labels.cta ?? labels.agentStatus}
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                    </ActionLink>
+                )}
             </section>
 
             <Link href="/help" className="pw-card pw-pad flex min-h-11 items-center gap-3 transition-colors hover:border-primary/40">

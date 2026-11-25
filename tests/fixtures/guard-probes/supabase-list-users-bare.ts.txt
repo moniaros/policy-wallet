@@ -1,0 +1,33 @@
+// Probe for tests/unit/supabase-list-users-paginated.test.ts (journeys audit A11).
+//
+// The test reads this file and feeds it to the same scanner it runs over the
+// tree: both calls below MUST be flagged. Copied into app/ as a .ts file, the
+// tree-wide assertion goes red too.
+//
+// The first is the private helper app/auth/actions.ts carried until Nov 2026:
+// it read one page of auth users (50 by default), so the link-based password
+// reset failed for every account after the first page. The second is the
+// "I passed an argument, so it is paginated" variant — a bigger page is still
+// one page.
+
+import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js"
+
+async function findSupabaseUserIdByEmail(email: string): Promise<string | null> {
+    const adminClient = createSupabaseAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+    })
+
+    const { data, error } = await adminClient.auth.admin.listUsers()
+    if (error || !data?.users) return null
+
+    const user = data.users.find((item) => item.email?.toLowerCase() === email.toLowerCase())
+    return user?.id || null
+}
+
+async function countUsers(): Promise<number> {
+    const adminClient = createSupabaseAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+    const { data } = await adminClient.auth.admin.listUsers({ perPage: 1000 })
+    return data?.users.length ?? 0
+}
+
+export { findSupabaseUserIdByEmail, countUsers }

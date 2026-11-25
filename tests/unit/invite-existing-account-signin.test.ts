@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+/**
+ * An existing user who opens an invite link signs in and comes back to accept
+ * it (journeys audit 2026-11-25, A18).
+ *
+ * `/invite/{token}` sent every signed-out visitor of an agent or family invite
+ * to SIGNUP. An existing account then got Supabase's raw "User already
+ * registered", and the invite was never redeemed. Now an invitee who can
+ * already sign in goes to `/auth/signin?callbackUrl=/invite/{token}`; an
+ * advisor-created placeholder (no person behind it yet) still signs up with
+ * the token, which is their proof of the address (A1).
+ */
+
+class Redirect extends Error {
+    constructor(public url: string) { super(url) }
+}
+vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Redirect(url) } }))
+vi.mock("next/link", () => ({ default: () => null }))
+vi.mock("@/app/auth/actions", () => ({ redeemInvite: vi.fn() }))
+vi.mock("@/lib/auth-helpers", () => ({ getAuthenticatedUserOrNull: vi.fn(async () => null) }))
+const getSupabaseAuthUserByEmail = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAuthUserByEmail }))
+const db = vi.hoisted(() => ({ inviteFindUnique: vi.fn(), userFindUnique: vi.fn(), queryRaw: vi.fn() }))
+vi.mock("@/lib/db", () => ({
+    db: {
+        invite: { findUnique: (...a: unknown[]) => db.inviteFindUnique(...a) },
+        user: { findUnique: (...a: unknown[]) => db.userFindUnique(...a) },
+        $queryRaw: (...a: unknown[]) => db.queryRaw(...a),
+    },
+}))
+
+import InviteRedeemPage from "@/app/(public)/invite/[token]/page"
+
+const TOKEN = "tok123"
+const SIGNIN = `/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${TOKEN}`)}`
+// The address as the invite stored it; the signup form normalises it.
+const SIGNUP = `/auth/signup?token=${TOKEN}&email=${encodeURIComponent("Maria@Example.gr")}`
+
+async function landing(): Promise<string> {
+    try {
+        await InviteRedeemPage({ params: Promise.resolve({ token: TOKEN }) })
+    } catch (error) {
+        if (error instanceof Redirect) return error.url
+        throw error
+    }
+    throw new Error("expected a redirect")
+}
+
+beforeEach(() => {
+    vi.clearAllMocks()
+    db.queryRaw.mockResolvedValue([])
+    getSupabaseAuthUserByEmail.mockResolvedValue(null)
+})
+
+describe.each([
+    ["agent → client", { inviteType: "signup", relationshipType: "agent_client" }],
+    ["family", { inviteType: "family", relationshipType: null }],
+])("%s invite, signed out", (_label, shape) => {
+    beforeEach(() => {
+        db.inviteFindUnique.mockResolvedValue({
+            ...shape,
+            token: TOKEN,
+            inviteeEmail: "Maria@Example.gr",
+            inviterUserId: "inviter-1",
+            consumedAt: null,
+            expiresAt: new Date(Date.now() + 86_400_000),
+        })
+    })
+
+    it("an account someone uses → sign in, then back here to accept", async () => {
+        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: new Date() })
+        expect(await landing()).toBe(SIGNIN)
+    })
+
+    it("an auth identity with no other signal → sign in too", async () => {
+        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: null })
+        getSupabaseAuthUserByEmail.mockResolvedValue({ id: "sb-1" })
+        expect(await landing()).toBe(SIGNIN)
+    })
+
+    it("an advisor-created placeholder → signup with the token (the token is the proof)", async () => {
+        db.userFindUnique.mockResolvedValue({ id: "u1", emailVerified: null, lastActiveAt: null })
+        expect(await landing()).toBe(SIGNUP)
+    })
+
+    it("no row at all → signup with the token", async () => {
+        db.userFindUnique.mockResolvedValue(null)
+        expect(await landing()).toBe(SIGNUP)
+        expect(getSupabaseAuthUserByEmail).not.toHaveBeenCalled()
+    })
+})

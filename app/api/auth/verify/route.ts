@@ -65,14 +65,16 @@ export const POST = withApiGuard(
             })
 
             // 4. Also update Supabase Auth to mark email as verified
-            const { createAdminClient } = await import("@/lib/supabase/admin")
+            const { createAdminClient, lookupSupabaseAuthUserByEmail } = await import("@/lib/supabase/admin")
             const supabaseAdmin = createAdminClient()
 
-            // Get the user by email from Supabase Auth
-            const { data: { users }, error: getUserError } = await supabaseAdmin.auth.admin.listUsers()
+            // Get the user by email from Supabase Auth — PAGINATED. The bare
+            // listUsers() this replaced read the first page only, so past ~50
+            // accounts the confirmation silently never reached Supabase.
+            const lookup = await lookupSupabaseAuthUserByEmail(email)
 
-            if (!getUserError && users) {
-                const user = users.find(u => u.email === email)
+            if (lookup.status !== "unavailable") {
+                const user = lookup.status === "found" ? lookup.user : null
                 if (user) {
                     // Update user to mark email as confirmed
                     const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(
@@ -91,7 +93,7 @@ export const POST = withApiGuard(
                     }
                 }
             } else {
-                console.error('Error listing users from Supabase:', getUserError)
+                console.error('Supabase auth lookup unavailable; email confirmation not synced')
             }
 
             // 5. Delete the used token

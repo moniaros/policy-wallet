@@ -4,6 +4,7 @@ import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } fr
 
 
 import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
+import { rowIsActivatedAccount } from "@/lib/auth/account-claim"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -961,7 +962,20 @@ export async function addCustomerManually(data: {
             })
 
             let policyId: string | undefined
+            // A12, the same rule as addPolicyForCustomer: when the address
+            // belongs to someone's live account, createCustomer has only made a
+            // REQUEST (pending_activation). The relationship stands; the first
+            // policy waits for the person to accept.
+            let policyRefused = false
             if (input.policy) {
+                const owner = await tx.user.findUnique({
+                    where: { id: relationship.policyholderUserId },
+                    select: { id: true, emailVerified: true, lastActiveAt: true },
+                })
+                // A row created in this transaction is a fresh placeholder.
+                policyRefused = owner !== null && (await rowIsActivatedAccount(owner))
+            }
+            if (input.policy && !policyRefused) {
                 const created = await tx.policy.create({
                     data: {
                         ownerUserId: relationship.policyholderUserId,
@@ -992,11 +1006,17 @@ export async function addCustomerManually(data: {
                 customerId: relationship.policyholderUserId,
                 taxIdIgnored: relationship.taxIdIgnored === true,
                 policyId,
+                policyRefused,
             }
         })
 
         revalidatePath("/customers")
-        return { success: true, ...committed }
+        const { policyRefused, ...added } = committed
+        if (policyRefused) {
+            // The customer IS in the book (as a pending request); the policy is not.
+            return { success: false, error: "RELATIONSHIP_NOT_ACCEPTED", customerId: added.customerId }
+        }
+        return { success: true, ...added }
     } catch (e) {
         // Expected conflicts (e.g. "customer already exists") are a normal user
         // outcome, not an incident — don't spam the error dashboards at scale.
@@ -1055,6 +1075,25 @@ export async function addPolicyForCustomer(data: {
 
         if (!relationship || (ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(relationship.status)) {
             return { success: false, error: "CUSTOMER_ACCESS_DENIED" }
+        }
+
+        // 1b. A real person's wallet is written into only once THEY accepted
+        // this advisor (journeys audit A12). `addCustomer` creates a
+        // `pending_activation` relationship to any existing account by email —
+        // by design "not consent from that person" (customer.service.ts) — and
+        // this write used to accept it, filling a stranger's wallet and their
+        // plan's slots with documents they never provided. The pending path
+        // stays open for an advisor-created placeholder nobody has claimed
+        // yet: there is no person behind it to ask, and the invite that
+        // activates it is how they accept.
+        if (relationship.status !== "active") {
+            const owner = await db.user.findUnique({
+                where: { id: customerId },
+                select: { id: true, emailVerified: true, lastActiveAt: true },
+            })
+            if (!owner || (await rowIsActivatedAccount(owner))) {
+                return { success: false, error: "RELATIONSHIP_NOT_ACCEPTED" }
+            }
         }
 
         // 2. Subscription gate: maxPoliciesPerCustomer for this tier

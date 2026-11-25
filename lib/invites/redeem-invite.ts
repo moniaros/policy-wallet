@@ -260,10 +260,12 @@ export async function applyInviteRedemption(token: string, userId: string) {
  * Both sides of «a relationship is now active», each naming the other.
  *
  * The copy is `sharePolicy`'s, deliberately: the same fact should not read
- * differently because it arrived through an invite (PW-BRIDGE-01 I-02).
+ * differently because it arrived through an invite (PW-BRIDGE-01 I-02) — or
+ * through the policyholder's own «Αποδοχή» on a pending request
+ * (acceptAdvisorRelationship, journeys audit A12).
  * Best-effort — the relationship has already committed.
  */
-async function announceRelationshipActivated(params: {
+export async function announceRelationshipActivated(params: {
     customerUserId: string
     advisorUserId: string
     dedupeSuffix: string

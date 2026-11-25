@@ -1,8 +1,9 @@
 "use server"
 
 import { db } from "@/lib/db"
-import { createClient } from "@supabase/supabase-js"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
+import { generatePasswordResetToken } from "@/lib/tokens"
 
 // Bilingual: these errors are shown VERBATIM on the verify-email page
 // (result.error), so on the Greek-default app they must be localised at source —
@@ -54,36 +55,28 @@ export async function verifyEmailToken(token: string, email: string, language: "
             data: { emailVerified: new Date() }
         })
 
-        // 3. Update Supabase Auth user (Best Effort via Service Role)
-        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-
-        if (serviceRoleKey && supabaseUrl) {
-            try {
-                const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-                    auth: {
-                        autoRefreshToken: false,
-                        persistSession: false
-                    }
-                })
-
-                // List users to find the ID (we need ID to update user)
-                const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers()
-
-                if (!listError && users) {
-                    const supabaseUser = users.find(u => u.email === email)
-                    if (supabaseUser) {
-                        await supabaseAdmin.auth.admin.updateUserById(
-                            supabaseUser.id,
-                            { email_confirm: true }
-                        )
-                    }
-                }
-            } catch (adminError) {
-                console.warn("Non-critical: Failed to update Supabase verification status:", adminError)
+        // 3. Update Supabase Auth user (best effort) — found through the
+        // PAGINATED lookup. The bare listUsers() this replaced read one page, so
+        // past ~50 accounts the confirmation silently never reached Supabase (A11).
+        let setPasswordPath: string | undefined
+        try {
+            const lookup = await lookupSupabaseAuthUserByEmail(verificationToken.identifier)
+            if (lookup.status === "found") {
+                await createAdminClient().auth.admin.updateUserById(lookup.user.id, { email_confirm: true })
+            } else if (lookup.status === "absent") {
+                // No auth identity: this is an advisor-created row being claimed
+                // by the person who owns the inbox (journeys audit A1 — the signup
+                // form created nothing for it). The link they just followed is
+                // the proof; the account is completed with a password THEY choose,
+                // through a reset token minted for this address. Nothing the
+                // signup form submitted — and no password — is carried over.
+                const resetToken = await generatePasswordResetToken(dbUser.email)
+                setPasswordPath = `/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(dbUser.email)}&claim=1${language === "en" ? "&lang=en" : ""}`
+            } else {
+                console.warn("Supabase auth lookup unavailable. Skipping Supabase email confirmation.")
             }
-        } else {
-            console.warn("SUPABASE_SERVICE_ROLE_KEY not found. Skipping Supabase email confirmation.")
+        } catch (adminError) {
+            console.warn("Non-critical: Failed to update Supabase verification status:", adminError)
         }
 
         // 4. Delete the used token
@@ -96,7 +89,7 @@ export async function verifyEmailToken(token: string, email: string, language: "
             }
         }).catch(() => { })
 
-        return { success: true }
+        return setPasswordPath ? { success: true, setPasswordPath } : { success: true }
     } catch (error) {
         console.error("Email verification error:", error)
         return { success: false, error: vErr(language, "Παρουσιάστηκε μη αναμενόμενο σφάλμα κατά την επαλήθευση", "An unexpected error occurred during verification") }

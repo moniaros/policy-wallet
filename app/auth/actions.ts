@@ -6,7 +6,6 @@ import { emit } from "@/lib/notifications/dispatch"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { after } from "next/server"
-import { createClient as createSupabaseAdminClient } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/server"
 import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
@@ -26,6 +25,10 @@ import { VALID_PLAN_IDS } from "@/lib/pricing/public-pricing-content"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { signupAllowedFor } from "@/lib/auth/registration-gate"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
+import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
+import { inviteProvesAddress, rowIsActivatedAccount } from "@/lib/auth/account-claim"
+import { getTranslations } from "@/lib/i18n"
+import { getPrimaryRole } from "@/lib/auth/role-routing"
 
 const RegisterSchema = z.object({
     name: z.preprocess((v) => (typeof v === "string" && v.trim().length === 0 ? undefined : v), z.string().min(1).optional()),
@@ -68,26 +71,6 @@ async function getRequestIp() {
     return forwardedFor || headerStore.get("x-real-ip") || "127.0.0.1"
 }
 
-async function findSupabaseUserIdByEmail(email: string): Promise<string | null> {
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-
-    if (!serviceRoleKey || !supabaseUrl) return null
-
-    const adminClient = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
-        },
-    })
-
-    const { data, error } = await adminClient.auth.admin.listUsers()
-    if (error || !data?.users) return null
-
-    const user = data.users.find((item) => item.email?.toLowerCase() === email.toLowerCase())
-    return user?.id || null
-}
-
 function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string) {
     if (language === "el") {
         return {
@@ -112,6 +95,50 @@ function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string
             </div>
         `,
     }
+}
+
+/**
+ * The email that starts a claim of an existing, never-claimed row (A1). Unlike
+ * the ordinary verification email it says plainly that nothing has been
+ * created yet and that ignoring it is safe — the person reading it may not be
+ * the person who typed their address into the form.
+ */
+function getClaimVerificationTemplate(language: "el" | "en", confirmLink: string) {
+    const copy = getTranslations(language).auth.claim
+    return {
+        subject: copy.emailSubject,
+        html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2>${copy.emailHeading}</h2>
+                <p>${copy.emailBody}</p>
+                <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">${copy.emailCta}</a>
+                <p style="color: #64748b; font-size: 12px;">${copy.emailIgnore}</p>
+            </div>
+        `,
+    }
+}
+
+/**
+ * Supabase's sign-up errors, in the reader's language. The raw `message` is
+ * English ("User already registered") and was returned verbatim into a
+ * Greek-default form (journeys audit A18); it can also carry infrastructure
+ * detail. Map the stable code, fall back to the generic line.
+ */
+function signupErrorMessage(language: "el" | "en", error: { code?: string; message?: string; status?: number }) {
+    const copy = getTranslations(language).auth.signupErrors
+    const code = error.code ?? ""
+    const message = (error.message ?? "").toLowerCase()
+    if (code === "user_already_exists" || code === "email_exists" || message.includes("already registered")) {
+        return { error: copy.accountExists, code: "ACCOUNT_EXISTS" as const }
+    }
+    if (code === "weak_password" || message.includes("password should")) {
+        return { error: copy.weakPassword, code: "WEAK_PASSWORD" as const }
+    }
+    if (code.startsWith("over_") || error.status === 429) {
+        return { error: copy.rateLimited, code: "RATE_LIMITED" as const }
+    }
+    console.error("[registerUser] Supabase signUp refused", { code: error.code, status: error.status })
+    return { error: copy.failed, code: "SIGNUP_FAILED" as const }
 }
 
 function getPasswordResetTemplate(language: "el" | "en", resetLink: string) {
@@ -213,6 +240,36 @@ export async function registerUser(formData: FormData) {
     const supabase = await createClient()
 
     try {
+        // ── An existing row is adopted only on PROOF of the address (journeys
+        // audit A1). An advisor's "add customer" creates a password-less row
+        // and can attach policies to it; adopting it for whoever signs up first
+        // handed a stranger the real customer's documents. See
+        // lib/auth/account-claim.ts for the three proofs that count.
+        const existingUser = await db.user.findUnique({ where: { email: authEmail } })
+        if (existingUser) {
+            // Someone already USES this address: this is a sign-in, not a
+            // signup. Said in the reader's language, with a code the form turns
+            // into a sign-in link that keeps an invite's return path (A18).
+            const authLookup = await lookupSupabaseAuthUserByEmail(authEmail)
+            if (authLookup.status === "found" || (await rowIsActivatedAccount(existingUser))) {
+                return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
+            }
+
+            if (!(await inviteProvesAddress(token, authEmail))) {
+                // No proof. Create NOTHING — no auth user (so no password the
+                // submitter chose can ever open this row), no session, no write
+                // to the row. The inbox owner gets a link; following it marks the
+                // address verified and leads to choosing a password, which is
+                // where the account is completed (verify-email/actions.ts →
+                // resetPasswordWithToken).
+                const verificationToken = await generateVerificationToken(authEmail)
+                const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
+                const template = getClaimVerificationTemplate(language, confirmLink)
+                await sendEmail({ to: authEmail, subject: template.subject, html: template.html })
+                return { success: true, verificationPending: true as const }
+            }
+        }
+
         const { data: authData, error: authError } = await supabase.auth.signUp({
             email: authEmail,
             password,
@@ -228,16 +285,16 @@ export async function registerUser(formData: FormData) {
         })
 
         if (authError) {
-            return { success: false, error: authError.message }
+            return { success: false, ...signupErrorMessage(language, authError) }
         }
         if (!authData.user) {
             return { success: false, error: authErr(language, "Η εγγραφή απέτυχε. Δοκιμάστε ξανά.", "Registration failed. Please try again.") }
         }
 
-        const existingUser = await db.user.findUnique({ where: { email: authEmail } })
         let userId = ""
 
         if (existingUser) {
+            // Reached only with an invite that was sent to this address (above).
             // Phantom rows created by an agent may carry agent-attested AI
             // consent; clear it on activation so the customer decides
             // first-hand in the consent gate.
@@ -470,6 +527,8 @@ export async function resetPasswordWithToken(payload: {
     token: string
     password: string
     language?: "el" | "en"
+    /** Required only when the reset completes an unclaimed row (see claimUnclaimedRow). */
+    termsAccepted?: boolean
 }) {
     const language: "el" | "en" = payload.language === "en" ? "en" : "el"
     const email = payload.email.trim().toLowerCase()
@@ -489,26 +548,24 @@ export async function resetPasswordWithToken(payload: {
         return { success: false, error: tokenValidation.error }
     }
 
-    const supabaseUserId = await findSupabaseUserIdByEmail(email)
-    if (!supabaseUserId) {
-        return { success: false, error: authErr(language, "Δεν βρέθηκε λογαριασμός για αυτό το αίτημα επαναφοράς.", "Could not find account for this reset request.") }
-    }
-
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-
-    if (!serviceRoleKey || !supabaseUrl) {
+    // Paginated (A11): the private first-page lookup this replaced answered
+    // «Δεν βρέθηκε λογαριασμός» for every account past Supabase's first page.
+    const authLookup = await lookupSupabaseAuthUserByEmail(email)
+    if (authLookup.status === "unavailable") {
         return { success: false, error: authErr(language, "Η διαμόρφωση ταυτοποίησης του διακομιστή είναι ελλιπής.", "Server auth configuration is incomplete.") }
     }
 
-    const adminClient = createSupabaseAdminClient(supabaseUrl, serviceRoleKey, {
-        auth: {
-            autoRefreshToken: false,
-            persistSession: false,
-        },
-    })
+    if (authLookup.status === "absent") {
+        // No auth identity for this address: the row (if any) was created by
+        // an advisor and has never been claimed. The reset token travelled
+        // through this inbox, so whoever holds it owns the address — this is
+        // where such a row becomes a person's account, with a password THEY
+        // chose (journeys audit A1). Nothing a signup form submitted earlier is
+        // carried over.
+        return claimUnclaimedRow({ email, token, password, language, termsAccepted: payload.termsAccepted === true })
+    }
 
-    const { error } = await adminClient.auth.admin.updateUserById(supabaseUserId, { password })
+    const { error } = await createAdminClient().auth.admin.updateUserById(authLookup.user.id, { password })
     if (error) {
         // Supabase's message is English and names the auth server's rule;
         // the reader gets the localized generic line, the cause goes to the log.
@@ -518,6 +575,92 @@ export async function resetPasswordWithToken(payload: {
 
     await consumePasswordResetToken(email, token)
     return { success: true }
+}
+
+/**
+ * Complete an advisor-created row as the inbox owner's account. Only reached
+ * from resetPasswordWithToken AFTER its token was validated — not exported, so
+ * it is not an endpoint of its own.
+ */
+async function claimUnclaimedRow(params: {
+    email: string
+    token: string
+    password: string
+    language: "el" | "en"
+    termsAccepted: boolean
+}) {
+    const { email, token, password, language, termsAccepted } = params
+    const address = normalizeEmail(email)
+    const row = await db.user.findUnique({
+        where: { email: address },
+        select: { id: true, name: true, roles: true, emailVerified: true, aiProcessingConsentVersion: true },
+    })
+    if (!row) {
+        return { success: false, error: authErr(language, "Δεν βρέθηκε λογαριασμός για αυτό το αίτημα επαναφοράς.", "Could not find account for this reset request.") }
+    }
+    // The person completing the account is the one accepting the terms; a
+    // tick someone else gave on the signup form is not theirs.
+    if (!termsAccepted) {
+        return { success: false, error: getTranslations(language).auth.claim.termsRequired, code: "TERMS_REQUIRED" as const }
+    }
+    // This mints an auth identity, so it asks the registration gate like
+    // every other door. An existing row is the invited case the gate always
+    // lets through, so this refuses nothing today — it keeps the door counted.
+    if (!(await signupAllowedFor(address))) {
+        return { success: false, error: authErr(language, "Οι νέες εγγραφές είναι προσωρινά κλειστές. Αν σας προσκάλεσε ο ασφαλιστικός σας σύμβουλος, χρησιμοποιήστε τον σύνδεσμο της πρόσκλησης.", "New registrations are paused. If your insurance advisor invited you, use the link in their invitation.") }
+    }
+
+    const { error: createError } = await createAdminClient().auth.admin.createUser({
+        email: address,
+        password,
+        // The emailed token is the confirmation.
+        email_confirm: true,
+        app_metadata: { roles: row.roles },
+        user_metadata: { role: getPrimaryRole(row.roles), language, ...(row.name ? { full_name: row.name } : {}) },
+    })
+    if (createError) {
+        console.error("[resetPasswordWithToken] claim: auth user creation failed", { code: createError.code, status: createError.status })
+        return { success: false, error: authErr(language, "Η ενημέρωση του κωδικού απέτυχε. Δοκιμάστε ξανά.", "Could not update the password. Please try again.") }
+    }
+
+    const { isAgentAttestedConsent } = await import("@/lib/ai-consent")
+    const acceptedAt = new Date()
+    await db.user.update({
+        where: { id: row.id },
+        data: {
+            emailVerified: row.emailVerified ?? acceptedAt,
+            preferredLanguage: language,
+            // An advisor's attestation stood in for a person who had no
+            // account; the person now decides first-hand.
+            ...(isAgentAttestedConsent(row.aiProcessingConsentVersion) ? { aiProcessingConsentVersion: null } : {}),
+            termsVersionAccepted: LEGAL_POLICY_VERSIONS.terms,
+            privacyVersionAccepted: LEGAL_POLICY_VERSIONS.privacy,
+            consentLocale: language,
+            consentUpdatedAt: acceptedAt,
+        },
+    })
+    try {
+        const headerStore = await headers()
+        const ipAddress = await getRequestIp()
+        await db.consentAudit.createMany({
+            data: (["terms", "privacy"] as const).map((consentType) => ({
+                userId: row.id,
+                consentType,
+                policyVersion: LEGAL_POLICY_VERSIONS[consentType],
+                locale: language,
+                source: "signup_claim",
+                accepted: true,
+                acceptedAt,
+                ipAddress,
+                userAgent: headerStore.get("user-agent") || null,
+            })),
+        })
+    } catch (consentError) {
+        console.error("SIGNUP_CLAIM_CONSENT_RECORD_FAILED:", consentError)
+    }
+
+    await consumePasswordResetToken(email, token)
+    return { success: true, claimed: true as const }
 }
 
 export async function updateUserPassword(password: string) {

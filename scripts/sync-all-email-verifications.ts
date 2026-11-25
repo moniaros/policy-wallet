@@ -9,7 +9,7 @@
  */
 
 import { PrismaClient } from '@prisma/client'
-import { createClient } from '@supabase/supabase-js'
+import { listAllSupabaseAuthUsers } from '../lib/supabase/admin'
 
 const prisma = new PrismaClient()
 
@@ -28,18 +28,14 @@ async function syncAllEmailVerifications() {
             return
         }
 
-        const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-            auth: {
-                autoRefreshToken: false,
-                persistSession: false
-            }
-        })
-
-        // 2. Get all users from Supabase
+        // 2. Get all users from Supabase — EVERY page. The bare listUsers()
+        // this replaced read the first page only and reported «all in sync»
+        // for a project past ~50 accounts.
         console.log('📥 Fetching users from Supabase...')
-        const { data: { users: supabaseUsers }, error: listError } = await supabaseAdmin.auth.admin.listUsers()
-
-        if (listError) {
+        let supabaseUsers: Awaited<ReturnType<typeof listAllSupabaseAuthUsers>>
+        try {
+            supabaseUsers = await listAllSupabaseAuthUsers()
+        } catch (listError) {
             console.error('❌ Failed to fetch Supabase users:', listError)
             return
         }

@@ -29,6 +29,7 @@
 | `/account/notifications` | `app/(protected)/account/notifications/page.tsx` | Subpage | None | policyholder | Account nav rail |
 | `/account/history` | `app/(protected)/account/history/page.tsx` | Subpage | None | policyholder | Account nav rail (relocated `/timeline`, V2-P2-02) |
 | `/notifications` | `app/(protected)/notifications/page.tsx` | Landing | None | policyholder | Top header bell icon (mobile) |
+| `/tasks/[id]` | `app/(protected)/tasks/[id]/page.tsx` | Subpage | None | policyholder (recipient-owned; 404 for anyone else) | Questionnaire notification (bell, email, inbox) from `sendQuestionnaire` — the customer's answer form. Was misfiled as «Agent task detail», so the proxy bounced every policyholder to `/dashboard` (journeys audit A8, 2026-11-25) |
 | `/help` | `app/(protected)/help/page.tsx` | Landing | None | all roles | Sidebar nav |
 | `/help/article/[slug]` | `app/(protected)/help/article/[slug]/page.tsx` | Subpage | None | all roles | Help index rows |
 | `/benefits` | `app/(protected)/benefits/page.tsx` | Landing | Paid+ | policyholder | Not discoverable in default nav (partner offers gated) |
@@ -39,7 +40,7 @@
 | `/coverage` | `app/(protected)/coverage/page.tsx` | Redirect only | — | — | Redirects to `/protection` (legacy URL) |
 | `/home` | `app/(protected)/home/page.tsx` | Redirect only | — | — | Redirects to `/dashboard` (legacy URL) |
 
-**Total B2C routes:** 25 (including 2 redirects) — refreshed 2026-08-25 for V2-P2-03 (§4.2): `/coverage-insights`, `/timeline` and `/insights/risk-profile` removed; `/protection`, `/protection/[branch]` and `/account/history` are their homes  
+**Total B2C routes:** 27 table rows (including 2 redirects; `/tasks/[id]` moved here from the agent table on 2026-11-25, journeys audit A8) — refreshed 2026-08-25 for V2-P2-03 (§4.2): `/coverage-insights`, `/timeline` and `/insights/risk-profile` removed; `/protection`, `/protection/[branch]` and `/account/history` are their homes  
 **Distinct landing surfaces:** 18
 
 ---
@@ -292,7 +293,6 @@ All routes listed here are **verified as NOT B2C** based on role gating, access 
 | `/opportunities` | `app/(protected)/opportunities/page.tsx` - `db.opportunity.findMany({ where: { assignedAgentId } })` | Agent sales opportunities |
 | `/renewals` | `app/(protected)/renewals/page.tsx:7` - `db.renewalTask.findMany({ where: { assignedAgentId } })` | Agent renewal task list |
 | `/tasks` | `app/(protected)/tasks/page.tsx:8` - `db.task.findMany({ where: { assignedAgentId } })` | Agent task list |
-| `/tasks/[id]` | `app/(protected)/tasks/[id]/page.tsx` - individual agent task | Agent task detail |
 | `/team` | `app/(protected)/team/page.tsx:6` - `getTeamData()` from agent actions | Agent's team members |
 | `/questionnaires` | `app/(protected)/questionnaires/page.tsx:4` - `getTemplates()`, `getSentQuestionnaires()` | Agent questionnaire templates and tracking |
 | `/wallet/[id]/review` | `app/(protected)/wallet/[id]/review/page.tsx:17` - `if (!isAgentRole(dbUser.roles)) notFound()` | Agent-only extraction review workflow |
@@ -380,7 +380,7 @@ No unreachable routes detected. All B2C routes are discoverable via primary navi
 | **B2C Routes** | 25 routes (18 landing + subpage clusters; 2 are legacy redirects) |
 | **B2C Landing Surfaces** | 18 distinct landing screens |
 | **B2C Overlays** | 7 (modals, dialogs, sheets) |
-| **B2B Agent Routes** | 17 routes |
+| **B2B Agent Routes** | 17 routes (`/tasks/[id]` is the customer's questionnaire form and moved to §1, 2026-11-25) |
 | **Admin Routes** | 43 routes |
 | **Total Protected Routes** | 85 routes |
 | **Anomalies (unreachable routes)** | 3 (intentionally gated or conditional) |

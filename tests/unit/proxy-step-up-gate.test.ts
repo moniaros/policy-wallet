@@ -92,10 +92,99 @@ describe("when nothing is enforced", () => {
     it("the routes that GRANT the proof stay reachable: /auth/step-up and /api/auth/passkeys/*", async () => {
         session()
         expect(location(await run("/api/auth/passkeys/challenge"))).not.toContain("/auth/step-up")
-        // A signed-in person on /auth/* is sent to their dashboard by the existing rule, never to step-up first.
-        expect(location(await run("/auth/step-up?callbackUrl=%2Fwallet"))).not.toContain("/auth/step-up?callbackUrl=%2Fauth")
+        // The page itself answers — a signed-in person must be able to stand on it.
+        const page = await run("/auth/step-up?callbackUrl=%2Fwallet")
+        expect(page.status).toBe(200)
+        expect(location(page)).toBe("")
+    })
+})
+
+/**
+ * Journeys audit A10. The assertion this file used to make about /auth/step-up
+ * — that its second hop is not `/auth/step-up?callbackUrl=%2Fauth` — was TRUE of
+ * an infinite loop: /wallet → /auth/step-up → /dashboard → /auth/step-up → …
+ * A redirect can only be judged by where the chain ENDS, so these follow it.
+ */
+type Hop = { path: string; status: number }
+async function follow(start: string, step: (path: string) => Promise<Response> = (p) => run(p), maxHops = 8): Promise<{ hops: Hop[]; looped: boolean }> {
+    const hops: Hop[] = []
+    const seen = new Set<string>()
+    let path = start
+    for (let i = 0; i < maxHops; i++) {
+        const res = await step(path)
+        hops.push({ path, status: res.status })
+        const next = location(res)
+        if (res.status < 300 || res.status >= 400 || !next) return { hops, looped: false }
+        const url = new URL(next, "http://localhost:3000")
+        path = url.pathname + url.search
+        if (seen.has(path)) return { hops: [...hops, { path, status: 0 }], looped: true }
+        seen.add(path)
+    }
+    return { hops, looped: true }
+}
+
+describe("the step-up redirect chain terminates on the step-up page", () => {
+    it("/wallet with a passkey and no proof → /auth/step-up, which answers 200 and stays", async () => {
+        session()
+        const { hops, looped } = await follow("/wallet")
+        expect(looped, JSON.stringify(hops)).toBe(false)
+        expect(hops.at(-1)).toEqual({ path: "/auth/step-up?callbackUrl=%2Fwallet", status: 200 })
     })
 
+    it("every protected route ends on the step-up page with its own callback — never in a loop", async () => {
+        session()
+        for (const path of PROTECTED_PATHS) {
+            const { hops, looped } = await follow(path)
+            expect(looped, `${path}: ${JSON.stringify(hops)}`).toBe(false)
+            expect(hops.at(-1), path).toEqual({ path: "/auth/step-up?callbackUrl=" + encodeURIComponent(path), status: 200 })
+        }
+    })
+
+    it("probe: the follower reports the A10 loop shape as a loop, not as an answer", async () => {
+        // The pre-fix proxy, reduced to its two rules: the gate sends a page to
+        // step-up, and the signed-in rule sends step-up to the dashboard.
+        const oldProxy = async (path: string) => {
+            const target = path.startsWith("/auth/") ? "/dashboard" : `/auth/step-up?callbackUrl=${encodeURIComponent(path)}`
+            return new Response(null, { status: 307, headers: { location: `http://localhost:3000${target}` } })
+        }
+        const { looped } = await follow("/wallet", oldProxy)
+        expect(looped).toBe(true)
+    })
+})
+
+describe("signed-in people can still recover a password (journeys audit A9)", () => {
+    beforeEach(() => {
+        process.env.PASSKEYS_ENABLED = "0"
+    })
+
+    it("/auth/forgot-password and /auth/reset-password answer a signed-in visitor instead of bouncing", async () => {
+        session({ passkeys: 0 })
+        for (const path of ["/auth/forgot-password", "/auth/reset-password?token=t&email=u%40example.com"]) {
+            const res = await run(path)
+            expect(res.status, path).toBe(200)
+            expect(location(res), path).toBe("")
+        }
+    })
+
+    it("the sign-in and sign-up forms still send a signed-in visitor home", async () => {
+        session({ passkeys: 0 })
+        for (const path of ["/auth/signin", "/auth/signup"]) {
+            const res = await run(path)
+            expect(res.status, path).toBe(307)
+            expect(location(res), path).toContain("/dashboard")
+        }
+    })
+
+    it("matches whole segments: a lookalike path is not exempt", async () => {
+        const { isSignedInAuthPath } = await import("@/proxy")
+        expect(isSignedInAuthPath("/auth/step-up")).toBe(true)
+        expect(isSignedInAuthPath("/auth/reset-password")).toBe(true)
+        expect(isSignedInAuthPath("/auth/step-upgrade")).toBe(false)
+        expect(isSignedInAuthPath("/auth/signin")).toBe(false)
+    })
+})
+
+describe("what the gate consults", () => {
     it("probe — stepUpRequired is what the gate consults: claim + no cookie is true, claim + cookie is false", async () => {
         const user = { id: SUPABASE_USER_ID, app_metadata: { passkeys: 1 } }
         expect(await stepUpRequired(new NextRequest("http://localhost:3000/wallet"), user)).toBe(true)
