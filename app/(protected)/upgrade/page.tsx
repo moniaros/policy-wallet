@@ -10,6 +10,7 @@ import { PricingComparison } from '@/components/account/PricingComparison'
 import { getSubscriptionCopy } from '@/lib/subscription-copy'
 import { upgradeSubscription } from '../account/actions'
 import { trackJourneyEvent } from '@/lib/journey/funnel'
+import { isCheckoutUnavailable } from '@/lib/pricing/checkout-unavailable-copy'
 
 const TIER_TO_PLAN_ID: Record<string, string> = {
     free: 'ph-free',
@@ -30,6 +31,11 @@ export default function PricingPage() {
     const searchParams = useSearchParams()
     const { t, language } = useLanguage()
     const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null)
+    // The door said this deployment takes no payments: the cards then show the
+    // pricing card's sentence instead of their buttons (journeys audit A2). The
+    // usual path never gets here — PricingComparison reads the same answer from
+    // the plan facts before it renders a button.
+    const [checkoutRefused, setCheckoutRefused] = useState(false)
 
     // Real current plan (was hardcoded 'ph-free' — paid users saw themselves
     // as free). The tokens/usage endpoint already returns the resolved tier.
@@ -63,8 +69,15 @@ export default function PricingPage() {
         try {
             const result = await upgradeSubscription(planId, billingPeriod, returnTo)
 
+            if (isCheckoutUnavailable(result)) {
+                setCheckoutRefused(true)
+                setLoadingPlanId(null)
+                return
+            }
+
             if (result.error) {
                 toast.error(result.error)
+                setLoadingPlanId(null)
                 return
             }
 
@@ -156,6 +169,7 @@ export default function PricingPage() {
                 {/* Pricing Comparison */}
                 <PricingComparison
                     currentPlanId={currentPlanId}
+                    checkoutRefused={checkoutRefused}
                     onSelectPlan={handleSubscribe}
                     loadingPlanId={loadingPlanId}
                 />

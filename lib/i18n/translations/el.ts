@@ -3378,7 +3378,18 @@ export const el = {
             paid: 'Πληρώθηκε',
             upcoming: 'Επερχόμενο',
             failed: 'Απέτυχε'
-        }
+        },
+        // The home card for a plan picked at sign-up and never activated
+        // (CarriedPlanCard). What it adds is read from the plan's own claims
+        // on the pricing page, never written here (journeys audit A3).
+        carriedPlan: {
+            title: 'Το πλάνο που επιλέξατε στην εγγραφή',
+            body: 'Διαλέξατε το {plan}, αλλά δεν έχει ενεργοποιηθεί ακόμη.',
+            addsTitle: 'Τι προσθέτει στο δωρεάν πλάνο:',
+            cta: 'Ενεργοποίηση {plan}',
+            dismiss: 'Όχι τώρα',
+            checkoutFailed: 'Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά.',
+        },
     },
 
     referrals: {

@@ -38,6 +38,7 @@ import {
     EntitlementLimitsSchema,
 } from "@/lib/pricing/entitlement-schema"
 import { normalizeAgentTier, normalizeTier } from "@/lib/subscription-entitlements"
+import { publicCheckoutAvailability, type CheckoutAvailability } from "@/lib/pricing/stripe-mode"
 import type {
     AgentEntitlementLimits,
     EntitlementLimits,
@@ -231,6 +232,14 @@ export interface ClientPlanFacts {
     >
     freePolicyLimit: number | null
     plusPolicyLimit: number | null
+    /**
+     * Can this deployment take money — `publicCheckoutAvailability()`, the ONE
+     * answer, resolved on the server (the client cannot read the key's mode).
+     * Every in-app upgrade door reads it through `usePlanFacts().checkout` and
+     * shows the «purchases are paused» sentence instead of a buy button when it
+     * is false (journeys audit 2026-11-25, A2).
+     */
+    checkout: CheckoutAvailability
 }
 
 export async function getClientPlanFacts(): Promise<ClientPlanFacts> {
@@ -251,5 +260,6 @@ export async function getClientPlanFacts(): Promise<ClientPlanFacts> {
         tiers,
         freePolicyLimit: (free?.entitlements as EntitlementLimits | undefined)?.policies ?? null,
         plusPolicyLimit: (plus?.entitlements as EntitlementLimits | undefined)?.policies ?? null,
+        checkout: publicCheckoutAvailability(),
     }
 }

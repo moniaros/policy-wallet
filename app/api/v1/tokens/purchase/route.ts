@@ -5,6 +5,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { stripe } from "@/lib/stripe"
 import { getUserSubscription } from "@/lib/subscription-limits"
 import { createTokenCheckoutSession, sanitizeReturnPath } from "@/lib/billing"
+import { CHECKOUT_UNAVAILABLE_CODE } from "@/lib/pricing/checkout-unavailable-copy"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
 import { TOKEN_PACKAGES, type TokenPackageKey } from "@/lib/billing/token-packages"
@@ -102,6 +103,11 @@ export async function POST(req: Request) {
             amount_eur: pkg.priceEur,
         })
     } catch (error) {
+        // This deployment takes no payments (lib/pricing/stripe-mode.ts): its
+        // own code, so a caller says «purchases are paused», not «retry».
+        if (error instanceof Error && error.message === CHECKOUT_UNAVAILABLE_CODE) {
+            return createApiError(CHECKOUT_UNAVAILABLE_CODE, "Online purchases are paused", 503)
+        }
         logger("error", "Failed to create token purchase checkout session", {
             userId,
             package: body.package,

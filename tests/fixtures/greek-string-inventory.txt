@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4315
-# inline entries: 5101 across 246 files
+# bundle entries: 4321
+# inline entries: 5096 across 246 files
 # ternary entries: 286 across 45 files
 # call entries: 1086 across 82 files
 
@@ -792,6 +792,12 @@ bundle	billing.applied	"Εφαρμόστηκε"
 bundle	billing.cancelConfirmBody	"Η αυτόματη ανανέωση θα σταματήσει. Διατηρείτε την πρόσβαση στο τρέχον πρόγραμμα μέχρι το τέλος της περιόδου που έχετε ήδη πληρώσει. Η ακύρωση από μόνη της δεν επιστρέφει χρήματα για το υπόλοιπο διάστημα — ως καταναλωτής έχετε δικαίωμα υπαναχώρησης εντός 14 ημερών από τη σύναψη της σύμβασης. Τυχόν αναλογική χρέωση επιτρέπεται μόνο με τις νόμιμες προϋποθέσεις, όπως προηγούμενο ρητό αίτημά σας για άμεση έναρξη (Όροι, §6). Στείλτε μας email στο info@policywallet.gr."
 bundle	billing.cancelConfirmCta	"Ακύρωση ανανέωσης"
 bundle	billing.cancelConfirmTitle	"Ακύρωση αυτόματης ανανέωσης;"
+bundle	billing.carriedPlan.addsTitle	"Τι προσθέτει στο δωρεάν πλάνο:"
+bundle	billing.carriedPlan.body	"Διαλέξατε το {plan}, αλλά δεν έχει ενεργοποιηθεί ακόμη."
+bundle	billing.carriedPlan.checkoutFailed	"Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά."
+bundle	billing.carriedPlan.cta	"Ενεργοποίηση {plan}"
+bundle	billing.carriedPlan.dismiss	"Όχι τώρα"
+bundle	billing.carriedPlan.title	"Το πλάνο που επιλέξατε στην εγγραφή"
 bundle	billing.edit	"Επεξεργασία"
 bundle	billing.endsOn	"Η πρόσβαση λήγει στις"
 bundle	billing.expires	"Λήγει"
@@ -4850,11 +4856,6 @@ inline	components/landing/TrustBadges.tsx	"Ταξίδι"
 inline	components/landing/TrustBadges.tsx	"Υγεία"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε την προσέγγισή μας"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε το παράδειγμα ανάγνωσης"
-inline	components/monetization/CarriedPlanCard.tsx	"Όχι τώρα"
-inline	components/monetization/CarriedPlanCard.tsx	"Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά."
-inline	components/monetization/CarriedPlanCard.tsx	"Ενεργοποίηση {plan}"
-inline	components/monetization/CarriedPlanCard.tsx	"Κατά την εγγραφή διαλέξατε το {plan}. Ενεργοποιήστε το για πλήρη ανάλυση AI, περισσότερα ασφαλιστήρια και υπενθυμίσεις."
-inline	components/monetization/CarriedPlanCard.tsx	"Το πλάνο που επέλεξες σε περιμένει"
 inline	components/monetization/PremiumInsightCards.tsx	"Διαθέσιμα με το Family"
 inline	components/monetization/PremiumInsightCards.tsx	"Ερωτήσεις στο AI"
 inline	components/monetization/PremiumInsightCards.tsx	"Η βασική σας σύνοψη είναι έτοιμη. Δείτε τι προσθέτει η πλήρης ανάλυση AI."
@@ -4869,7 +4870,7 @@ inline	components/monetization/UpgradeModal.tsx	"Κλείσιμο"
 inline	components/monetization/UpgradeModal.tsx	"Μετάβαση στην ασφαλή πληρωμή…"
 inline	components/monetization/UpgradeModal.tsx	"Μηνιαία"
 inline	components/monetization/UpgradeModal.tsx	"Ξεκινήστε με {plan} —"
-inline	components/monetization/UpgradeModal.tsx	"Προτείνεται · Πιο δημοφιλές · Καλύτερη αξία"
+inline	components/monetization/UpgradeModal.tsx	"Προτείνεται"
 inline	components/monetization/UpgradeModal.tsx	"Συνέχεια με {plan} —"
 inline	components/monetization/UpgradeModal.tsx	"Τρέχον πλάνο"
 inline	components/needs/NeedsCheck.tsx	"Κανένα από αυτά"
@@ -4885,8 +4886,6 @@ inline	components/pricing/FeatureComparison.tsx	"Ναι"
 inline	components/pricing/FeatureComparison.tsx	"Σύγκριση πλάνων"
 inline	components/pricing/FeatureComparison.tsx	"Τι περιλαμβάνει κάθε πλάνο του PolicyWallet."
 inline	components/pricing/PricingCard.tsx	"Δεν περιλαμβάνεται: "
-inline	components/pricing/PricingCard.tsx	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
-inline	components/pricing/PricingCard.tsx	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
 inline	components/pricing/PricingCard.tsx	"Παρακαλώ περιμένετε..."
 inline	components/providers/OfflineProvider.tsx	"Είστε εκτός σύνδεσης. Εμφανίζονται αποθηκευμένα δεδομένα."
 inline	components/providers/OfflineProvider.tsx	"Επανασυνδεθήκατε στο διαδίκτυο"
@@ -8125,6 +8124,8 @@ inline	lib/prevention/catalogue.ts	'Χώρος για λίγη κίνηση'
 inline	lib/prevention/reminders.ts	'Ζητήσατε μια υπενθύμιση. Δείτε την επιλογή σας στην ενότητα Πρόληψη & παροχές.'
 inline	lib/prevention/reminders.ts	'Το μικρό βήμα που επιλέξατε'
 inline	lib/pricing/annual-savings.ts	`Εξοικονομείτε περίπου ${formatPlanPrice(saved, "el")} τον χρόνο`
+inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
+inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"

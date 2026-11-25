@@ -4,6 +4,9 @@ import React from "react"
 import { Check, Sparkles, X } from "lucide-react"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
+// The «purchases are paused» sentence is shared with every in-app upgrade door,
+// so the card and the modal can never say two different things.
+import { CHECKOUT_UNAVAILABLE_COPY as CHECKOUT_UNAVAILABLE } from "@/lib/pricing/checkout-unavailable-copy"
 import type {
     BillingPeriod,
     LocalizedText,
@@ -12,21 +15,6 @@ import type {
 
 const WAIT_LABEL: LocalizedText = { el: "Παρακαλώ περιμένετε...", en: "Please wait..." }
 
-/**
- * Said plainly, in the visitor's language, with no apology and no jargon: we
- * are not taking the payment right now. It never names Stripe, keys or modes —
- * that is our problem, not the reader's.
- */
-const CHECKOUT_UNAVAILABLE: Record<string, LocalizedText> = {
-    sandbox_in_production: {
-        el: "Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο.",
-        en: "Online purchases are paused right now. Contact us and we will set this plan up for you.",
-    },
-    unconfigured: {
-        el: "Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο.",
-        en: "Online purchases are paused right now. Contact us and we will set this plan up for you.",
-    },
-}
 const NOT_INCLUDED_LABEL: LocalizedText = { el: "Δεν περιλαμβάνεται: ", en: "Not included: " }
 
 export interface PricingCardProps {

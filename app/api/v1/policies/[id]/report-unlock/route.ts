@@ -3,6 +3,7 @@ import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { db } from "@/lib/db"
 import { stripe } from "@/lib/stripe"
 import { createReportUnlockCheckoutSession } from "@/lib/billing"
+import { CHECKOUT_UNAVAILABLE_CODE } from "@/lib/pricing/checkout-unavailable-copy"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
@@ -66,6 +67,11 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
             amount_eur: session.amountEur,
         })
     } catch (error) {
+        // This deployment takes no payments (lib/pricing/stripe-mode.ts): its
+        // own code, so the CTA says «purchases are paused», not «retry».
+        if (error instanceof Error && error.message === CHECKOUT_UNAVAILABLE_CODE) {
+            return createApiError(CHECKOUT_UNAVAILABLE_CODE, "Online purchases are paused", 503)
+        }
         logger("error", "Failed to create report unlock checkout session", {
             userId,
             policyId,

@@ -37,6 +37,11 @@ import {
 } from '@/lib/billing'
 
 beforeEach(() => {
+    // These cases exercise checkout itself, so they state a deployment that can
+    // take money; without a key the door refuses (lib/pricing/stripe-mode.ts),
+    // for a reason unrelated to what these assert. The refusal itself is
+    // asserted in checkout-callers-read-availability.test.ts.
+    process.env.STRIPE_SECRET_KEY = "sk_test_fixture"
     updateManyPurchase.mockReset()
     updateManyPolicy.mockReset()
     createPurchase.mockReset()

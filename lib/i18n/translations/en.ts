@@ -3314,7 +3314,15 @@ export const en: TranslationKeys = {
             paid: 'Paid',
             upcoming: 'Upcoming',
             failed: 'Failed'
-        }
+        },
+        carriedPlan: {
+            title: 'The plan you chose at sign-up',
+            body: 'You chose {plan}, but it has not been activated yet.',
+            addsTitle: 'What it adds to the free plan:',
+            cta: 'Activate {plan}',
+            dismiss: 'Not now',
+            checkoutFailed: "We couldn't start the checkout. Please try again.",
+        },
     },
 
     referrals: {

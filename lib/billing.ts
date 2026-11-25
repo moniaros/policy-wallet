@@ -162,6 +162,11 @@ export async function createTokenCheckoutSession(
     const pkg = TOKEN_PACKAGES[packageKey]
     if (!pkg) throw new Error("Unknown token package")
 
+    // The same door rule as createCheckoutSession: a deployment that cannot
+    // take money opens no checkout, one-off payments included (journeys audit
+    // 2026-11-25, A2 — every session creator in this file now asks).
+    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
+
     const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
     if (!user) throw new Error("User not found")
 
@@ -265,6 +270,9 @@ export async function createReportUnlockCheckoutSession(
     policyId: string,
     returnTo?: string | null
 ) {
+    // Same door rule as above: no checkout a deployment cannot complete.
+    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
+
     const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
     if (!user) throw new Error("User not found")
 
