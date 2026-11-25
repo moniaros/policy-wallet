@@ -1,0 +1,29 @@
+// Probe for tests/unit/failed-call-metering.test.ts — a provider service whose
+// schema-bound methods each break the invariant in a different way. The guard
+// must name all three methods. Never compiled; read as text.
+import { generateObject } from 'ai'
+import { trackTokenUsage } from '@/lib/token-tracking'
+
+export class ProbeAIService {
+  // Validates first, meters after: a response that fails validation is billed
+  // and never recorded. No output cap.
+  async extractPolicyData(document: any, options?: any): Promise<any> {
+    const result = await generateObject({ model: 'm', output: 'no-schema', messages: [] })
+    const extracted = validateJsonModeObject(Schema, result.object, 'probe')
+    await trackTokenUsage({ userId: options.userId, operationType: 'policy_analysis', inputTokens: 1, outputTokens: 1, model: 'm' })
+    return extracted
+  }
+
+  // Wraps the attempt but sets no output cap.
+  async analyzeGaps(document: any, metadata: any, defs: any, options?: any): Promise<any> {
+    const meter = { operationType: 'gap_detection' }
+    const result = await withFailureMetering(meter, () => generateObject({ model: 'm', messages: [] }))
+    return validateMetered(meter, result.usage, () => result.object)
+  }
+
+  // Caps the output but meters only the happy path.
+  async analyzePolicyClarity(document: any, metadata: any, checklist: any, options?: any): Promise<any> {
+    const result = await generateObject({ model: 'm', messages: [], maxOutputTokens: 100 })
+    return validateMetered(meter, result.usage, () => result.object)
+  }
+}

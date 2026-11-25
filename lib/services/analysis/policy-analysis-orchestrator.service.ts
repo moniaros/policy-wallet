@@ -193,6 +193,34 @@ export class OrchestrationError extends Error {
     }
 }
 
+/**
+ * Whether a failed pipeline attempt earns another WHOLE run attempt.
+ *
+ * A schema failure does not. Inside the attempt the step executor already
+ * gave the document the primary model and one fallback model; a document that
+ * fails the schema on both fails it again on the next run, and each re-run
+ * repeated {primary + fallback} — up to five times, every response billed
+ * (platform-costs A4). The classifier still marks SCHEMA_MISMATCH retryable,
+ * because a PERSON may retry it from the wallet; the loop does not.
+ */
+export function shouldRetryRunAttempt(
+    error: Pick<OrchestrationError, "hardFailure" | "retryable" | "code" | "failureClass">,
+    runAttempt: number
+): boolean {
+    if (error.hardFailure || !error.retryable) return false
+    if (error.failureClass === "schema" || error.code === "SCHEMA_MISMATCH") return false
+    return runAttempt < MAX_RUN_ATTEMPTS
+}
+
+/**
+ * The attempt number an execution starts at. A run still marked `running`
+ * when an executor picks it up was killed mid-attempt — that attempt was
+ * spent, and is persisted as spent by starting at the next number.
+ */
+export function firstRunAttempt(existing: { status: string; runAttempt: number }): number {
+    return existing.status === "running" ? existing.runAttempt + 1 : existing.runAttempt
+}
+
 // One classification, one module: this used to be a stale local copy with the
 // bare-substring bugs ('aborted'/'500' anywhere in the message) that
 // shared-utils' isTransientError has since fixed.
@@ -1143,7 +1171,22 @@ export class PolicyAnalysisOrchestratorService {
         try {
             await this.heartbeatRunLease(runId, leaseId)
 
-            for (let runAttempt = existing.runAttempt; runAttempt <= MAX_RUN_ATTEMPTS; runAttempt++) {
+            // A run found `running` here was killed mid-attempt (the platform's
+            // maxDuration); its lease expired and QStash redelivered it. That
+            // attempt was spent — it counts. Resuming at the SAME number let up
+            // to six deliveries each re-run attempt 1 (platform-costs A4).
+            const startAttempt = firstRunAttempt(existing)
+            if (startAttempt > MAX_RUN_ATTEMPTS) {
+                lastError = new OrchestrationError("Run attempts exhausted by killed executions", {
+                    code: "RUN_ATTEMPTS_EXHAUSTED",
+                    hardFailure: true,
+                    // The automatic ladder is spent; a person may still retry.
+                    retryable: true,
+                })
+                await this.failRun(runId, "failed", lastError, leaseId)
+            }
+
+            for (let runAttempt = startAttempt; runAttempt <= MAX_RUN_ATTEMPTS; runAttempt++) {
                 await this.heartbeatRunLease(runId, leaseId)
 
                 const updatedToRunning = await db.policyAnalysisRun.updateMany({
@@ -1195,11 +1238,7 @@ export class PolicyAnalysisOrchestratorService {
                         break
                     }
 
-                    if (
-                        orchestrationError.hardFailure ||
-                        !orchestrationError.retryable ||
-                        runAttempt >= MAX_RUN_ATTEMPTS
-                    ) {
+                    if (!shouldRetryRunAttempt(orchestrationError, runAttempt)) {
                         await this.failRun(runId, "failed", orchestrationError, leaseId)
                         break
                     }

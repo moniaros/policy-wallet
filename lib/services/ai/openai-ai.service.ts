@@ -43,6 +43,8 @@ import {
 import { wrapGapResultsBilingual, wrapClarityResultsBilingual } from "../translation/greek-to-bilingual"
 
 import { runDocumentClassification } from './document-classification'
+import { validateMetered, withFailureMetering, type MeterContext } from './call-metering'
+import { CLARITY_MAX_OUTPUT_TOKENS, EXTRACTION_MAX_OUTPUT_TOKENS, GAP_ANALYSIS_MAX_OUTPUT_TOKENS } from './output-caps'
 const OPENAI_SUPPORTED_MIME_TYPES = [
     "application/pdf",
     "image/png",
@@ -195,9 +197,10 @@ export class OpenAIAIService implements IAIService {
                 : { reason: input.reason }),
         })
 
+        const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: "policy_analysis", model: modelName, provider: "openai" }
         const result = await withTimeoutAndRetry(
             (signal) =>
-                generateObject({
+                withFailureMetering(meter, () => generateObject({
                     // Propagate the wrapper's timeout abort so a timed-out call stops
                     // billing; the wrapper owns retries (SDK default of 2 multiplied
                     // every layer's attempts).
@@ -206,25 +209,15 @@ export class OpenAIAIService implements IAIService {
                     model: this.aiProvider!(modelName as string),
                     schema: ExtractionSchema,
                     messages: [{ role: "user", content: parts as any }],
+                    maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
                     temperature: 0.1,
-                }),
+                })),
             "OpenAI extraction generateObject"
         )
 
-        const extracted = result.object
+        const extracted = await validateMetered(meter, result.usage, () => result.object)
         const enriched = enrichExtractionPayload(extracted, undefined, 'openai', (document as DocumentWithLocalText).localText)
         const parsedUsage = parseUsage(result.usage, modelName)
-
-        if (options?.userId && result.usage) {
-            await trackTokenUsage({
-                userId: options.userId,
-                operationType: "policy_analysis",
-                policyId: options.policyId,
-                inputTokens: parsedUsage.inputTokens,
-                outputTokens: parsedUsage.outputTokens,
-                model: modelName as any,
-            })
-        }
 
         return {
             insurerName: extracted.insurerName || "Unknown Insurer",
@@ -294,9 +287,10 @@ export class OpenAIAIService implements IAIService {
             })
         }
 
+        const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: "gap_detection", model: modelName, provider: "openai" }
         const result = await withTimeoutAndRetry(
             (signal) =>
-                generateObject({
+                withFailureMetering(meter, () => generateObject({
                     // Propagate the wrapper's timeout abort so a timed-out call stops
                     // billing; the wrapper owns retries (SDK default of 2 multiplied
                     // every layer's attempts).
@@ -305,27 +299,19 @@ export class OpenAIAIService implements IAIService {
                     model: this.aiProvider!(modelName as string),
                     schema: GapAnalysisSchema,
                     messages: [{ role: "user", content: parts }],
+                    maxOutputTokens: options?.maxOutputTokens ?? GAP_ANALYSIS_MAX_OUTPUT_TOKENS,
                     temperature: 0.2,
-                }),
+                })),
             "OpenAI gap analysis"
         )
 
         const parsedUsage = parseUsage(result.usage, modelName)
-        if (options?.userId && result.usage) {
-            await trackTokenUsage({
-                userId: options.userId,
-                operationType: "gap_detection",
-                policyId: options.policyId,
-                inputTokens: parsedUsage.inputTokens,
-                outputTokens: parsedUsage.outputTokens,
-                model: modelName as any,
-            })
-        }
+        const object = await validateMetered(meter, result.usage, () => result.object)
 
         return {
-            verifiedMetadata: result.object.verifiedMetadata,
-            gapResults: wrapGapResultsBilingual(result.object.gapResults),
-            acordData: result.object.acordData,
+            verifiedMetadata: object.verifiedMetadata,
+            gapResults: wrapGapResultsBilingual(object.gapResults),
+            acordData: object.acordData,
             usage: parsedUsage,
         }
     }
@@ -412,9 +398,10 @@ export class OpenAIAIService implements IAIService {
             })
         }
 
+        const meter: MeterContext = { userId: options?.userId, policyId: options?.policyId, operationType: "policy_clarity", model: modelName, provider: "openai" }
         const result = await withTimeoutAndRetry(
             (signal) =>
-                generateObject({
+                withFailureMetering(meter, () => generateObject({
                     // Propagate the wrapper's timeout abort so a timed-out call stops
                     // billing; the wrapper owns retries (SDK default of 2 multiplied
                     // every layer's attempts).
@@ -423,25 +410,17 @@ export class OpenAIAIService implements IAIService {
                     model: this.aiProvider!(modelName as string),
                     schema: ClaritySchema,
                     messages: [{ role: "user", content: parts }],
+                    maxOutputTokens: options?.maxOutputTokens ?? CLARITY_MAX_OUTPUT_TOKENS,
                     temperature: 0.2,
-                }),
+                })),
             "OpenAI clarity analysis"
         )
 
         const parsedUsage = parseUsage(result.usage, modelName)
-        if (options?.userId && result.usage) {
-            await trackTokenUsage({
-                userId: options.userId,
-                operationType: "policy_clarity",
-                policyId: options.policyId,
-                inputTokens: parsedUsage.inputTokens,
-                outputTokens: parsedUsage.outputTokens,
-                model: modelName as any,
-            })
-        }
+        const object = await validateMetered(meter, result.usage, () => result.object)
 
         return wrapClarityResultsBilingual({
-            ...result.object,
+            ...object,
             usage: parsedUsage,
         })
     }
