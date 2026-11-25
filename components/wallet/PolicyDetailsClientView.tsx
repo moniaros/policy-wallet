@@ -59,6 +59,7 @@ import { derivePolicyBriefCoverage } from "@/lib/wallet/policy-brief"
 import { resolveStoredSummary } from "@/lib/wallet/summary-language"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { resolveAttention, resolvePrimaryAction } from "@/lib/wallet/policy-attention"
+import { isMarkedNotRenewed } from "@/lib/wallet/lifecycle-note"
 import { deriveRenewalChecklist, upcomingReminderMilestones } from "@/lib/wallet/renewal-outlook"
 import { complianceObligations } from "@/lib/insurance/policy-conditions"
 
@@ -223,6 +224,28 @@ export function PolicyDetailsClient({
     useEffect(() => {
         if (searchParams?.get("q")) setAskAiOpen(true)
     }, [searchParams])
+
+    // B2: the owner's «δεν ανανεώθηκε» on an ended policy (lib/wallet/lifecycle-note.ts).
+    const [notRenewedMarked, setNotRenewedMarked] = useState(() => isMarkedNotRenewed(policy))
+    const [notRenewedPending, setNotRenewedPending] = useState(false)
+    const handleToggleNotRenewed = async () => {
+        if (notRenewedPending) return
+        setNotRenewedPending(true)
+        try {
+            const { setPolicyNotRenewed } = await import("@/app/(protected)/wallet/actions")
+            const result = await setPolicyNotRenewed(policy.id, !notRenewedMarked)
+            if ("error" in result) {
+                toast.error(detailsCopy.notRenewedFailed)
+                return
+            }
+            setNotRenewedMarked(!notRenewedMarked)
+            detailRouter.refresh()
+        } catch {
+            toast.error(detailsCopy.notRenewedFailed)
+        } finally {
+            setNotRenewedPending(false)
+        }
+    }
 
     const handleRequestQuote = async () => {
         if (isRequestingQuote) return
@@ -1217,6 +1240,21 @@ export function PolicyDetailsClient({
                                     suppressStatusAndCountdown
                                     onRequestQuote={isOwner ? handleRequestQuote : undefined}
                                     isRequestingQuote={isRequestingQuote}
+                                    notRenewed={
+                                        isOwner && isExpiredPolicy
+                                            ? {
+                                                  marked: notRenewedMarked,
+                                                  pending: notRenewedPending,
+                                                  onToggle: handleToggleNotRenewed,
+                                                  copy: {
+                                                      mark: detailsCopy.notRenewedMark,
+                                                      hint: detailsCopy.notRenewedHint,
+                                                      marked: detailsCopy.notRenewedMarked,
+                                                      undo: detailsCopy.notRenewedUndo,
+                                                  },
+                                              }
+                                            : undefined
+                                    }
                                     dateSources={{
                                         endDate: policy.acordData?.extraction?.sources?.endDate,
                                         renewalDate: policy.acordData?.extraction?.sources?.renewalDate,

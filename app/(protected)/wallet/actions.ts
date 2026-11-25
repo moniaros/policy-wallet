@@ -655,6 +655,50 @@ export async function flagPolicyExtraction(policyId: string, reason?: string) {
     return { success: true }
 }
 
+const NotRenewedInput = z.object({ policyId: z.string().min(1), notRenewed: z.boolean() })
+
+/**
+ * The owner says an ended policy was not renewed (or takes that back) — B2,
+ * journeys audit 2026-11-25. The home's «Έχετε ανανεωτήριο;» banner stands
+ * down for it; the policy stays `expired` everywhere (lib/wallet/lifecycle-note.ts).
+ *
+ * A public endpoint like every export here: the subject comes from the session,
+ * only the OWNER may say it (it is their statement about their cover, not an
+ * edit a grant-holder makes for them), and only over a policy the lifecycle
+ * already calls expired — never a way to silence a live renewal.
+ */
+export async function setPolicyNotRenewed(policyId: string, notRenewed: boolean) {
+    const parsed = NotRenewedInput.safeParse({ policyId, notRenewed })
+    if (!parsed.success) return { error: "INVALID_INPUT" }
+
+    const authResult = await getAuthenticatedUserOrNull()
+    if (!authResult) return { error: "Unauthorized" }
+
+    const { getPolicyAccess } = await import("@/lib/policy-access")
+    const access = await getPolicyAccess(parsed.data.policyId, {
+        id: authResult.dbUser.id,
+        roles: authResult.dbUser.roles,
+    })
+    if (!access.isOwner || !access.canWrite) return { error: "Unauthorized" }
+
+    const policy = await db.policy.findUnique({
+        where: { id: parsed.data.policyId },
+        select: { id: true, status: true, endDate: true, policyNumber: true, insurerName: true, acordData: true },
+    })
+    if (!policy) return { error: "Policy not found" }
+    if (parsed.data.notRenewed && resolvePolicyLifecycle(policy).status !== "expired") return { error: "NOT_EXPIRED" }
+
+    const { withLifecycleNote } = await import("@/lib/wallet/lifecycle-note")
+    await db.policy.update({
+        where: { id: policy.id },
+        data: { acordData: withLifecycleNote(policy.acordData, parsed.data.notRenewed) as any },
+    })
+
+    revalidatePath("/dashboard")
+    revalidatePath(`/wallet/${policy.id}`)
+    return { success: true }
+}
+
 /**
  * Owner asks for a renewal quote on a policy.
  *

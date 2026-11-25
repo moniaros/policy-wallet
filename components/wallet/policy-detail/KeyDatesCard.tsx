@@ -40,6 +40,17 @@ interface KeyDatesCardProps {
     /** When provided, renders a "request renewal quote" CTA (owner only). */
     onRequestQuote?: () => void
     isRequestingQuote?: boolean
+    /**
+     * B2: the owner's «δεν ανανεώθηκε» on an EXPIRED policy, so the home's
+     * «Έχετε ανανεωτήριο;» banner can stand down (lib/wallet/lifecycle-note.ts).
+     * Passed only for the owner of an expired policy; absent → nothing renders.
+     */
+    notRenewed?: {
+        marked: boolean
+        pending: boolean
+        onToggle: () => void
+        copy: { mark: string; hint: string; marked: string; undo: string }
+    }
     /** Document citations for the extracted dates (flag-gated feature). */
     dateSources?: {
         endDate?: { page?: number; snippet?: string }
@@ -116,6 +127,7 @@ export function KeyDatesCard({
     locale,
     onRequestQuote,
     isRequestingQuote = false,
+    notRenewed,
     dateSources,
     sourceLabels,
     renewalNote,
@@ -163,6 +175,24 @@ export function KeyDatesCard({
             {isExpired && lapseHint && (
                 <div className="-mt-2 mb-5 text-caption text-muted-foreground">
                     <GlossaryHint hint={lapseHint} />
+                </div>
+            )}
+
+            {/* B2: «Έχετε ανανεωτήριο;» on the home leads here. The owner can
+                answer «no» instead of deleting their history to silence it. */}
+            {isExpired && notRenewed && (
+                <div className="pw-subcard mb-5 flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-not-renewed={notRenewed.marked ? "marked" : "open"}>
+                    <p className="text-caption leading-relaxed text-muted-foreground">
+                        {notRenewed.marked ? notRenewed.copy.marked : notRenewed.copy.hint}
+                    </p>
+                    <button
+                        type="button"
+                        onClick={notRenewed.onToggle}
+                        disabled={notRenewed.pending}
+                        className="pw-soft-button shrink-0 disabled:opacity-60"
+                    >
+                        {notRenewed.marked ? notRenewed.copy.undo : notRenewed.copy.mark}
+                    </button>
                 </div>
             )}
 

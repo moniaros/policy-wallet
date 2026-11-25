@@ -40,6 +40,7 @@ import { Bell, Lightbulb, ShieldAlert, Upload } from "lucide-react"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
+import { isMarkedNotRenewed } from "@/lib/wallet/lifecycle-note"
 import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed } from "@/lib/wallet/premium-footprint"
 import { premiumExclusionParts } from "@/lib/wallet/premium-exclusion-note"
 import { deriveRenewalChecklist } from "@/lib/wallet/renewal-outlook"
@@ -966,7 +967,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // wallet. Null on an empty wallet, where the hero's invitation is the one
     // primary and a second ask would be one too many.
     const flow = policyholderFlowCopy(lang)
-    const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired')
+    // B2: a policy the owner marked «δεν ανανεώθηκε» no longer holds the page's
+    // one primary action; it stays expired everywhere else.
+    const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired' && !isMarkedNotRenewed(p))
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
     const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical")
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
@@ -1017,7 +1020,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
         cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}#dates`, how: null,
     } : endedPolicies.length ? {
-        id: "renewal", title: flow.expiredTitle, body: flow.expiredBody.replace('{count}', String(endedPolicies.length)),
+        id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
         cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}#dates`, how: null,
     } : firstOpenSetup ? {
         id: firstOpenSetup.id, title: home.nextStepTitle, body: firstOpenSetup.description ?? "",
