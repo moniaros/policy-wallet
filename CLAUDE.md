@@ -47,7 +47,9 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs these as **blocki
 3. **`lint:i18n-changed`** — fails on hardcoded user-facing strings in `.tsx` (toast literals, `el ? '…' : '…'` ternaries, UI fallback literals). Use translation keys instead. Intentional exceptions: add `// i18n-hardcoded-ignore` on the line.
 4. **`lint:utf8`** — all tracked source must be valid UTF-8. (`lint:encoding` additionally scans for mojibake.)
 5. **`type-check`** — `tsc --noEmit` under `strict`.
-6. **Unit tests** — `vitest --run tests/unit`, then a production **build**.
+6. **Unit tests** — on a pull request, the tests related to the change (`vitest --changed`) plus the string guards; on every push to NEW-UI, the full `vitest --run tests/unit`. The **build** runs on Vercel (every preview and every production deploy), not in CI.
+
+CI skips **draft** pull requests (it runs when one is marked ready) and docs-only changes, and `npm audit` runs weekly in its own workflow (`.github/workflows/dependency-audit.yml`). Actions minutes are a shared monthly allowance: run the guardrails locally and push once, not after every fix.
 
 E2E (Playwright) is **not** in CI — run it locally before merging UI changes. (`verify:migrations` is also local-only.)
 
