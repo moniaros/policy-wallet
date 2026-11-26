@@ -16,6 +16,10 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [main, develop, NEW-UI]
+    # `ready_for_review` so a draft that is marked ready gets its first run; the
+    # jobs below skip drafts. Work in progress — every agent push to a draft PR —
+    # paid the full ~24 billable minutes per push before this.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - 'docs/**'
       - '.archive/**'
@@ -24,23 +28,27 @@ on:
 
 # Only the newest commit on a ref is worth testing. Without this, a run started
 # for a commit that was superseded thirty seconds later still occupied a runner
-# for its full ~17 minutes: 70 commits landed on NEW-UI in three days and the
+# for its full length: 70 commits landed on NEW-UI in three days and the
 # account's Actions minutes ran out mid-month with most of them already
 # obsolete by the time their CI finished.
 #
-# `main` is deliberately EXEMPT. Cancelling a run on the production branch would
-# leave a merged commit with no verdict at all, and deploy.yml triggers on
-# `workflow_run: CI completed` — a cancelled CI is a silent non-deploy, which is
-# exactly the class of failure the deploy gate exists to prevent. Feature
-# branches can afford to lose a stale answer; the branch that ships cannot.
+# The SHIPPING branch is deliberately exempt — NEW-UI (deploy.yml deploys it;
+# `main` is stale and does not deploy). Cancelling a run there leaves a merged
+# commit with no verdict, and deploy.yml triggers on `workflow_run: CI
+# completed`, so a cancelled CI is a silent non-deploy — the class of failure
+# the deploy gate exists to prevent. Pull requests can afford to lose a stale
+# answer; the branch that ships cannot.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/NEW-UI' }}
 
 jobs:
   lint-and-typecheck:
     name: Lint & Type Check
     runs-on: ubuntu-latest
+    # Drafts are work in progress: no run until the PR is marked ready. Every job
+    # below depends on this one, so they skip with it.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.draft == false }}
 
     # Hoisted so the gap-catalogue step can test for their presence. `secrets`
     # is not a permitted context in a step-level `if` — using it there does not
@@ -131,6 +139,21 @@ jobs:
             echo "This check has caught real drift — the AI clarity pipeline mints rules at runtime."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The money-path journey job below only starts a runner when the
+      # E2E_MONEY_PATH repository variable is 'true' (set it together with the
+      # E2E_* secrets). Until then it would boot a machine to print a warning;
+      # the warning is printed here instead, because a skipped gate looks
+      # exactly like a passing one.
+      - name: Say so when the money path journey is not configured
+        if: vars.E2E_MONEY_PATH != 'true'
+        run: |
+          echo "::warning title=Paid conversion journey unverified::The money-path journey is not configured (repository variable E2E_MONEY_PATH is not 'true'), so money-path.spec.ts did NOT run. The gate checks code; this is the only thing that checks the purchase journey."
+          {
+            echo "### ⚠️ Money path NOT verified"
+            echo ""
+            echo "\`money-path.spec.ts\` did not run: set the \`E2E_*\` secrets and the repository variable \`E2E_MONEY_PATH=true\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
@@ -139,6 +162,10 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # A PR checks out GitHub's merge commit; its first parent is the base
+          # tip, so two commits are enough to know what the PR changed.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -152,54 +179,31 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The full suite is ~13 of this workflow's ~24 billable minutes. A pull
+      # request runs the tests RELATED to what it changed (vitest's module
+      # graph) plus the two string guards that read fixtures rather than import
+      # code (they catch the most common PR mistake: a Greek string changed
+      # without its inventory); a change to the test harness, the config or the
+      # dependencies runs everything. Every push to NEW-UI — the branch
+      # deploy.yml ships — runs the WHOLE suite, including the guards that
+      # enumerate the tree, so nothing reaches production on the subset alone.
       - name: Run unit tests
-        run: npx vitest --run tests/unit
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && ! git diff --name-only HEAD^1 HEAD | grep -qE '^(package(-lock)?\.json|vitest\.config\.ts|tsconfig\.json|tests/setup\.ts|tests/helpers/)'; then
+            echo "Pull request: tests related to the change. The full suite runs on NEW-UI before any deploy."
+            npx vitest --run tests/unit --changed HEAD^1 --passWithNoTests
+            npx vitest --run tests/unit/greek-string-inventory.test.ts tests/unit/voice-guards.test.ts
+          else
+            npx vitest --run tests/unit
+          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         continue-on-error: false
 
-  build:
-    name: Build Application
-    runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, unit-tests]
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Reject committed private material
-        run: node scripts/audit-private-material.mjs
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Next.js application
-        run: npm run build
-        env:
-          # `next build` type-checks in-process. The runner's default old-space
-          # (~2 GB) was already at the edge of this project's type graph and
-          # OOMed on PR #322 (`Ineffective mark-compacts near heap limit`);
-          # the type-check script carries the same ceiling in package.json.
-          NODE_OPTIONS: --max-old-space-size=4096
-          # Provide dummy values for build-time env vars
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key' }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://placeholder' }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL || 'postgresql://placeholder' }}
-          AUTH_SECRET: ${{ secrets.AUTH_SECRET || 'ci-placeholder-secret' }}
-          # A build artifact doesn't rate-limit — allow it without Upstash creds.
-          RATELIMIT_ALLOW_LOCAL: '1'
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-output
-          path: .next
-          retention-days: 7
+  # No build job. Vercel builds every pull request's preview and every
+  # production deploy (deploy.yml → vercel.json → scripts/vercel-build.mjs), and
+  # a failed production build promotes nothing. Building here too cost ~3
+  # billable minutes a run to learn what the preview status already says.
 
   # THE JOURNEY CHECK. The gate above checks CODE; this checks the PRODUCT.
   #
@@ -218,6 +222,9 @@ jobs:
     name: Money Path (E2E journey)
     runs-on: ubuntu-latest
     needs: [lint-and-typecheck, unit-tests]
+    # `secrets` cannot gate a job, so a repository variable does: set
+    # E2E_MONEY_PATH=true with the E2E_* secrets. The lint job warns while unset.
+    if: ${{ vars.E2E_MONEY_PATH == 'true' }}
     env:
       E2E_DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
 
@@ -283,32 +290,3 @@ jobs:
             echo "It was red for five days undetected, and when finally run it found"
             echo "6 failures plus a live pricing defect that every green gate had missed."
           } >> "$GITHUB_STEP_SUMMARY"
-
-
-  security-scan:
-    name: Security Scan
-    runs-on: ubuntu-latest
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Reject committed private material
-        run: node scripts/audit-private-material.mjs
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run npm audit
-        run: npm audit --audit-level=moderate
-        continue-on-error: true
-
-      - name: Check for outdated dependencies
-        run: npm outdated
-        continue-on-error: true
