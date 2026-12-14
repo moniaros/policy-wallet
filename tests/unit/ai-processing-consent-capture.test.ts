@@ -12,6 +12,7 @@ vi.mock('@/lib/auth-helpers', () => ({
 
 vi.mock('@/lib/db', () => ({
     db: {
+        $transaction: vi.fn((queries) => Promise.all(queries)),
         consentAudit: { create: vi.fn(), findMany: vi.fn() },
         user: { update: vi.fn() },
     },
@@ -135,4 +136,16 @@ describe('POST /api/v1/consents — the cookie it writes back', () => {
         expect(parsed?.categories).toEqual({ necessary: true, analytics: true, marketing: false })
         expect(hasAnalyticsConsent(parsed)).toBe(true)
     })
+})
+
+vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }))
+
+it('returns 503 without setting a consent cookie if the pooler rejects the tenant', async () => {
+    mockAuth.mockResolvedValue(null)
+    mockAuditCreate.mockRejectedValueOnce(new Error('FATAL: (ENOTFOUND) tenant/user postgres.example not found'))
+    const res = await (POST as any)(makeCtx({ consentType: 'cookie', locale: 'en', source: 'web' }))
+    expect(res.status).toBe(503)
+    expect(res.headers.has('set-cookie')).toBe(false)
+    expect((await res.json()).error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(mockUserUpdate).not.toHaveBeenCalled()
 })

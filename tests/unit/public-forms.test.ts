@@ -219,3 +219,16 @@ describe('POST /api/v1/newsletter/subscribe', () => {
         expect(db.formSubmission.update).not.toHaveBeenCalled()
     })
 })
+
+it.each([
+    ['FATAL: (ENOTFOUND) tenant/user postgres.example not found', 503],
+    ['unexpected write error', 500],
+] as const)('does not send contact emails after %s', async (message, status) => {
+    vi.mocked(db.formSubmission.create).mockRejectedValueOnce(new Error(message))
+    const response = await contactPOST(postRequest('http://localhost/api/contact', VALID_CONTACT))
+    expect(response.status).toBe(status)
+    expect((await response.json()).success).toBe(false)
+    expect(sendFormAdminAlert).not.toHaveBeenCalled()
+    expect(sendContactConfirmation).not.toHaveBeenCalled()
+    expect(createBrevoContact).not.toHaveBeenCalled()
+})

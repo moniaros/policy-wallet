@@ -1,3 +1,4 @@
+import { reportPoolerOutage } from "@/lib/observability/database-outage"
 import { z } from "zod"
 import { NextResponse } from "next/server"
 import * as Sentry from "@sentry/nextjs"
@@ -131,13 +132,14 @@ export async function POST(req: Request) {
         })
         submissionId = row.id
     } catch (error) {
-        Sentry.captureException(error, { tags: { context: "contact_form_persist" } })
+        const unavailable = reportPoolerOutage(error, "contact_form_persist")
+        if (!unavailable) Sentry.captureException(error, { tags: { context: "contact_form_persist" } })
         return NextResponse.json(
             {
                 success: false,
                 message: "Αποτυχία αποστολής. Παρακαλώ προσπαθήστε ξανά σε λίγο.",
             },
-            { status: 500 }
+            { status: unavailable ? 503 : 500 }
         )
     }
 

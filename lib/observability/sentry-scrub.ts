@@ -338,3 +338,20 @@ export function resolveSentryEnvironment(env: {
 
     return (env.nodeEnv || "").trim() || "development"
 }
+
+// POLICYWALLET-24/25: an injected listener wrapper crashes both React and
+// Vercel Analytics. Sentry stores the throwing frame last, caller first.
+export function scrubEventForBrowser(event: import("@sentry/nextjs").ErrorEvent) {
+    const exceptions = event.exception?.values
+    if (exceptions?.length === 1) {
+        const [exception] = exceptions
+        const frames = exception.stacktrace?.frames
+        if (exception.type === "TypeError" &&
+            exception.value === "Cannot read properties of null (reading 'tagName')" &&
+            frames?.at(-1)?.function === "addEL_hook" &&
+            frames.at(-2)?.function === "top.addEventListener") {
+            return null
+        }
+    }
+    return scrubEvent(event)
+}

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { globSync } from "glob"
-import { FILTERED, SENSITIVE_PATH_SEGMENTS, redactSensitiveQueryParams, scrubBreadcrumb, scrubEvent, scrubText } from "@/lib/observability/sentry-scrub"
+import { FILTERED, SENSITIVE_PATH_SEGMENTS, redactSensitiveQueryParams, scrubBreadcrumb, scrubEvent, scrubEventForBrowser, scrubText } from "@/lib/observability/sentry-scrub"
 import { emailDomain, emailFingerprint, redactEmails } from "@/lib/observability/pii"
 
 /**
@@ -238,4 +238,18 @@ describe("no call site hands a raw address to Sentry", () => {
 
         expect(offenders, `raw address passed to Sentry:\n${offenders.join("\n")}`).toEqual([])
     })
+})
+
+it("filters the injected listener failure while still scrubbing ordinary tagName errors", () => {
+    const frames = [{ function: "top.addEventListener" }, { function: "addEL_hook" }]
+    const exception = {
+        type: "TypeError",
+        value: "Cannot read properties of null (reading 'tagName')",
+        stacktrace: { frames },
+    }
+    const event = { type: undefined, exception: { values: [exception] }, request: { url: "https://example.org/?token=secret" } }
+    expect(scrubEventForBrowser(event)).toBeNull()
+    frames[1].function = "signup"
+    expect(scrubEventForBrowser(event)?.request?.url).not.toContain("secret")
+    expect(scrubEventForBrowser(event)).not.toBeNull()
 })

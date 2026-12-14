@@ -1,3 +1,4 @@
+import { reportPoolerOutage } from "@/lib/observability/database-outage"
 import { z } from "zod"
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { withApiGuard } from "@/lib/api-guard"
@@ -66,50 +67,57 @@ export const POST = withApiGuard(
         const source = payload.source
         const userAgent = req.headers.get("user-agent") || null
 
-        const authUser = await getAuthenticatedUserOrNull()
-        const userId = authUser?.dbUser.id || null
+        try {
+            const authUser = await getAuthenticatedUserOrNull()
+            const userId = authUser?.dbUser.id || null
 
-        // ai_processing consent gates LLM access to the user's documents — it must
-        // be attributable to an account, unlike the anonymous cookie banner path.
-        if (consentType === "ai_processing" && !userId) {
-            return createApiError("UNAUTHORIZED", "AI processing consent requires an authenticated user", 401, undefined, locale)
-        }
-
-        await db.consentAudit.create({
-            data: {
-                userId,
-                consentType,
-                policyVersion,
-                locale,
-                source,
-                categories,
-                ipAddress: ip,
-                userAgent,
-                accepted: true,
-                acceptedAt: new Date(),
-            },
-        })
-
-        if (userId) {
-            const baseUpdate: Record<string, unknown> = {
-                consentLocale: locale,
-                consentUpdatedAt: new Date(),
+            // ai_processing consent gates LLM access to the user's documents — it must
+            // be attributable to an account, unlike the anonymous cookie banner path.
+            if (consentType === "ai_processing" && !userId) {
+                return createApiError("UNAUTHORIZED", "AI processing consent requires an authenticated user", 401, undefined, locale)
             }
 
-            if (consentType === "cookie") {
-                baseUpdate.cookieConsentVersion = policyVersion
-            } else if (consentType === "terms") {
-                baseUpdate.termsVersionAccepted = policyVersion
-            } else if (consentType === "privacy") {
-                baseUpdate.privacyVersionAccepted = policyVersion
-            } else if (consentType === "ai_processing") {
-                baseUpdate.aiProcessingConsentVersion = policyVersion
-            }
-
-            await db.user.update({
-                where: { id: userId },
-                data: baseUpdate,
+            const audit = db.consentAudit.create({
+                data: {
+                    userId,
+                    consentType,
+                    policyVersion,
+                    locale,
+                    source,
+                    categories,
+                    ipAddress: ip,
+                    userAgent,
+                    accepted: true,
+                    acceptedAt: new Date(),
+                },
             })
+
+            if (userId) {
+                const baseUpdate: Record<string, unknown> = {
+                    consentLocale: locale,
+                    consentUpdatedAt: new Date(),
+                }
+
+                if (consentType === "cookie") {
+                    baseUpdate.cookieConsentVersion = policyVersion
+                } else if (consentType === "terms") {
+                    baseUpdate.termsVersionAccepted = policyVersion
+                } else if (consentType === "privacy") {
+                    baseUpdate.privacyVersionAccepted = policyVersion
+                } else if (consentType === "ai_processing") {
+                    baseUpdate.aiProcessingConsentVersion = policyVersion
+                }
+
+                await db.$transaction([audit, db.user.update({
+                    where: { id: userId },
+                    data: baseUpdate,
+                })])
+            } else {
+                await audit
+            }
+        } catch (error) {
+            if (!reportPoolerOutage(error, "consent_persist")) throw error
+            return createApiError("SERVICE_UNAVAILABLE", "Consent could not be recorded. Please try again later.", 503, undefined, locale)
         }
 
         const response = createApiResponse(

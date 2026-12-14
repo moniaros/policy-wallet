@@ -32,10 +32,8 @@ export async function GET() {
             },
             version: process.env.npm_package_version || 'unknown'
         })
-    } catch (error) {
+    } catch {
         const responseTime = Date.now() - startTime
-
-        console.error('Health check failed:', error)
 
         return NextResponse.json({
             status: 'unhealthy',
@@ -47,7 +45,7 @@ export async function GET() {
             performance: {
                 responseTimeMs: responseTime
             },
-            error: error instanceof Error ? error.message : 'Unknown error'
+            error: 'Database unavailable'
         }, { status: 503 })
     }
 }
