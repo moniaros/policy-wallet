@@ -16,6 +16,7 @@ type RawExtractionPayload = {
     startDate?: unknown
     endDate?: unknown
     premiumAmount?: unknown
+    premiumCurrency?: unknown
     issueDate?: unknown
     premiumFrequency?: unknown
     renewalDate?: unknown
@@ -243,7 +244,9 @@ export function enrichExtractionPayload(
                 || baseAcord?.policy?.premiumFrequency || null,
             premium: {
                 ...(baseAcord?.policy?.premium || {}),
-                amount: Number.isFinite(Number(payload.premiumAmount))
+                ...(/^[A-Za-z]{3}$/.test(asText(payload.premiumCurrency))
+                    ? { currency: asText(payload.premiumCurrency).toUpperCase() } : {}),
+                amount: payload.premiumAmount != null && String(payload.premiumAmount).trim() !== '' && Number.isFinite(Number(payload.premiumAmount))
                     ? Number(payload.premiumAmount)
                     : (baseAcord?.policy?.premium?.amount ?? null),
             }

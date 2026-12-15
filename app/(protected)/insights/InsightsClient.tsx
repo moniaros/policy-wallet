@@ -22,6 +22,7 @@ import type { InsightsData } from "./actions"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { StatGrid, StatTile } from "@/components/ui/StatTile"
+import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { provenanceCitation, provenanceOf } from "@/lib/gaps/provenance"
 import { provenanceLabel, provenanceLabelWithCitation } from "@/components/gaps/provenance-label"
@@ -250,6 +251,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                 <div className="min-w-0">
                     <h1 className="text-h3 font-semibold tracking-tight text-foreground">{p.heading}</h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{p.subheading}</p>
+                    <Link href="/renewals/review" prefetch={false} className="pw-primary-button mt-3">{reviewCopy[language].title}</Link>
                 </div>
 
                 {/* ── KPI tiles ── */}

@@ -17,6 +17,8 @@ import {
     Euro,
 } from "lucide-react"
 import { toast } from "sonner"
+import Link from "next/link"
+import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { formatCurrencyFull } from "@/lib/agent/format"
@@ -361,6 +363,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
                 <div className="min-w-0">
                     <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.title}</h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
+                    <Link href="/renewals/review" prefetch={false} className="pw-primary-button mt-3">{reviewCopy[language].title}</Link>
                 </div>
 
                 {/* Six fact tiles on the shared StatTile — the accent tints the
@@ -516,7 +519,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
                                                     </span>
                                                 </td>
                                                 <td data-label={t.premium} className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
-                                                    {r.premiumAmount ? formatCurrencyFull(r.premiumAmount, language === "el" ? "el" : "en") : "—"}
+                                                    {r.premiumAmount != null ? formatCurrencyFull(r.premiumAmount, language === "el" ? "el" : "en") : "—"}
                                                 </td>
                                                 <td data-label={t.expires} className="px-4 py-3 text-center text-muted-foreground">
                                                     {formatDate(r.policyEndDate)}

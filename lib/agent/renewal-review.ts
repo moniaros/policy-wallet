@@ -1,0 +1,91 @@
+import { parseDocumentDate, toIsoDateString } from "@/lib/dates/document-date"
+import { calendarDaysUntil } from "@/lib/policy-status"
+
+// Only these scalars leave the server. In particular, never send a general
+// ACORD diff (which can include names, health history and extraction metadata).
+const amounts = {
+    sum: "policy.sumInsured", vehicle: "vehicle.insuredValue", excess: "vehicle.deductible",
+    property: "property.insuredValue", theft: "property.theftCoverageLimit",
+}
+const flags = {
+    glass: "vehicle.glassBreakage", roadside: "vehicle.hasRoadsideAssistance", damage: "vehicle.ownVehicleDamage",
+    fire: "property.fireCoverageIncluded", flood: "property.floodCoverageIncluded", quake: "property.earthquakeCoverageIncluded",
+}
+const paths = { ...amounts, ...flags }
+export type TermKey = keyof typeof paths
+export type ReviewDocument = {
+    id: string
+    effectiveFrom: Date | null
+    uploadedAt: Date
+    documentKind: string | null
+    extractionCache: unknown
+}
+function record(value: unknown): Record<string, unknown> {
+    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
+}
+function amount(value: unknown) {
+    return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null
+}
+const currencies = new Set(Intl.supportedValuesOf("currency"))
+const frequencies = ["annual", "semiannual", "quarterly", "monthly", "one_off"] as const
+
+function read(doc: ReviewDocument) {
+    const extraction = record(record(doc.extractionCache).extraction)
+    const kind = doc.documentKind ?? extraction.documentKind
+    if (kind && kind !== "policy_schedule" && kind !== "renewal_notice") return null
+    const data = record(extraction.acordData)
+    const policy = record(data.policy)
+    const premium = record(policy.premium)
+    const currency = String(premium.currency ?? extraction.premiumCurrency ?? "").trim().toUpperCase()
+    const frequency = policy.premiumFrequency ?? premium.frequency ?? extraction.premiumFrequency
+    const date = doc.effectiveFrom ?? parseDocumentDate(policy.effectiveDate ?? extraction.startDate)
+    const values = {} as Record<TermKey, number | boolean | null>
+    for (const key of Object.keys(paths) as TermKey[]) {
+        const [section, field] = paths[key].split(".")
+        const legacy = section === "vehicle" ? data.motor : section === "property" ? data.home : null
+        const value = record(data[section])[field] ?? record(legacy)[field]
+        values[key] = key in amounts ? amount(value) : typeof value === "boolean" ? value : null
+    }
+    return {
+        id: doc.id, date: toIsoDateString(date), notice: kind === "renewal_notice",
+        // Provider adapters use 0 for missing top-level amounts. Only the
+        // per-document envelope retains the distinction between absent and zero.
+        premium: amount(premium.amount),
+        currency: currencies.has(currency) ? currency : null,
+        frequency: frequencies.find(f => f === frequency) ?? null,
+        values,
+    }
+}
+
+export function compareTerms(documents: ReviewDocument[]) {
+    const sources = [...documents].sort((a,b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
+        .map(read).filter(d => d !== null)
+    // An undated or unread schedule could be the latest term. Never silently
+    // skip it, or compare two uploads of the same term as a renewal.
+    const dated = sources.filter(d => d.date).sort((a,b) => b.date!.localeCompare(a.date!))
+    const after = dated[0] ?? sources[0] ?? null
+    const before = dated.find(d => d.date !== after?.date) ?? null
+    const ambiguous = sources.length !== dated.length ||
+        [after, before].some(term => term && dated.filter(d => d.date === term.date).length > 1)
+    const pair = Boolean(after && before && !ambiguous)
+    const comparable = pair && after && before && after.currency && before.currency === after.currency &&
+        after.frequency && before.frequency === after.frequency
+    const delta = comparable && after?.premium != null && before?.premium != null
+        ? (Math.round(after.premium * 100) - Math.round(before.premium * 100)) / 100 : null
+    const percent = delta !== null && before?.premium ? delta / before.premium : null
+    const fields = (Object.keys(paths) as TermKey[]).filter(key =>
+        after?.values[key] != null || before?.values[key] != null)
+    const missing = fields.filter(key => before?.values[key] == null || after?.values[key] == null)
+    const changed = fields.filter(key => pair && !missing.includes(key) &&
+        before?.values[key] !== after?.values[key] &&
+        (!(key in amounts) || (after?.currency && after.currency === before?.currency)))
+    return { before, after, ambiguous, pair, delta, percent, fields, changed, partial: missing.length > 0,
+        needsEvidence: delta === null || !fields.length || missing.length > 0,
+        hasChanges: changed.length > 0 || (delta !== null && delta !== 0) }
+}
+
+export function reviewWindow(date: Date | null, now: Date) {
+    if (!date) return "unknown"
+    const days = calendarDaysUntil(date, now)
+    return days < 0 ? "past" : days <= 60 ? "due" : "later"
+}

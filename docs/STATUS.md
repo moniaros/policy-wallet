@@ -1,9 +1,10 @@
 # Status
 
 ## Current phase
-Production and development databases were restored on the Free plan. The wallet changes are live on NEW-UI at 836ec75c. The marketing redesign is prepared for release via CI. Paid checkout and notification delivery still need end-to-end verification.
+Production and development databases were restored on the Free plan. The wallet and marketing changes are live on NEW-UI at 6e173db4. Agent portfolio review is local on codex/agent-renewal-review. Paid checkout and notification delivery still need end-to-end verification.
 
 ## Done
+- Dec 15 (agent review, local) — Renewals and Insights link to /renewals/review. Expiry groups cover the visible book. Changes and evidence filters cover 25 policies per page. Comparisons use existing document extractions and link to both sources. New extractions retain premium currency. No migration, backfill, scheduled job or automatic client contact. Chrome checks used fixtures. Live authenticated data remains untested.
 - Dec 15 (marketing) — Restored the original homepage film with interactive examples. Role selection now updates the page, pricing and signup. Greek and English FAQs feed JSON-LD and llms.txt. No database changes.
 - Dec 15 (production) — Restored Supabase connectivity and deployed the wallet and error-handling changes recorded below.
 - Dec 14 (wallet review, local) — Added owner-only coverage search, same-item comparisons, prior-term premium checks, benefit and date reminders. No database changes. Live sign-in and notification delivery remain unverified while the projects are paused.

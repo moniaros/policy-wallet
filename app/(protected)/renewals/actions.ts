@@ -1,6 +1,8 @@
 "use server"
 
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
+import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
 import { db } from "@/lib/db"
 import { formatDate } from "@/lib/i18n/format"
 import { notifyCounterparty } from "@/lib/notifications"
@@ -34,6 +36,7 @@ export async function getAgentRenewals(filters?: {
     timeframe?: "7" | "15" | "30" | "60" | "90" | "all"
 }): Promise<RenewalView[]> {
     const { dbUser } = await getAuthenticatedUser()
+    const policy = await visibleRenewalPolicies(dbUser)
 
     const statusFilter = filters?.status && filters.status !== "all"
         ? { status: filters.status }
@@ -52,7 +55,7 @@ export async function getAgentRenewals(filters?: {
 
     const renewals = await db.policyRenewal.findMany({
         where: {
-            agentUserId: dbUser.id,
+            agentUserId: dbUser.id, policy,
             ...statusFilter,
             ...dateFilter,
         },
@@ -91,7 +94,7 @@ export async function getAgentRenewals(filters?: {
         policyNumber: r.policy.policyNumber,
         insurerName: r.policy.insurerName,
         lineOfBusiness: r.policy.lineOfBusiness,
-        premiumAmount: r.policy.premiumAmount ? Number(r.policy.premiumAmount) : null,
+        premiumAmount: hasRecordedPremium(r.policy) ? Number(r.policy.premiumAmount) : null,
         customerName: r.policy.owner.name || r.policy.owner.email,
         customerId: r.policy.owner.id,
         policyEndDate: r.policyEndDate.toISOString(),
@@ -133,9 +136,10 @@ export async function updateRenewalOutcome(
     }
 ): Promise<{ success: boolean; error?: string }> {
     const { dbUser } = await getAuthenticatedUser()
+    const policy = await visibleRenewalPolicies(dbUser)
 
     const renewal = await db.policyRenewal.findFirst({
-        where: { id: renewalId, agentUserId: dbUser.id },
+        where: { id: renewalId, agentUserId: dbUser.id, policy },
         include: {
             policy: { select: { id: true, ownerUserId: true, policyNumber: true, insurerName: true } },
         },
@@ -214,46 +218,47 @@ export async function getRenewalStats(): Promise<{
     premiumAtRisk: number
 }> {
     const { dbUser } = await getAuthenticatedUser()
+    const policy = await visibleRenewalPolicies(dbUser)
     const now = new Date()
     const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
     const monthFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
     const [total, pending, overdue, completedThisMonth, lapsedThisMonth, expiringThisWeek, expiringThisMonth, atRiskPolicies] = await Promise.all([
-        db.policyRenewal.count({ where: { agentUserId: dbUser.id } }),
-        db.policyRenewal.count({ where: { agentUserId: dbUser.id, status: "pending" } }),
-        db.policyRenewal.count({ where: { agentUserId: dbUser.id, status: "overdue" } }),
+        db.policyRenewal.count({ where: { agentUserId: dbUser.id, policy } }),
+        db.policyRenewal.count({ where: { agentUserId: dbUser.id, policy, status: "pending" } }),
+        db.policyRenewal.count({ where: { agentUserId: dbUser.id, policy, status: "overdue" } }),
         db.policyRenewal.count({
             where: {
-                agentUserId: dbUser.id,
+                agentUserId: dbUser.id, policy,
                 status: "completed",
                 outcomeAt: { gte: monthStart },
             },
         }),
         db.policyRenewal.count({
             where: {
-                agentUserId: dbUser.id,
+                agentUserId: dbUser.id, policy,
                 outcome: "lapsed",
                 outcomeAt: { gte: monthStart },
             },
         }),
         db.policyRenewal.count({
             where: {
-                agentUserId: dbUser.id,
+                agentUserId: dbUser.id, policy,
                 status: "pending",
                 policyEndDate: { gte: startOfAthensDay(now), lte: weekFromNow },
             },
         }),
         db.policyRenewal.count({
             where: {
-                agentUserId: dbUser.id,
+                agentUserId: dbUser.id, policy,
                 status: "pending",
                 policyEndDate: { gte: startOfAthensDay(now), lte: monthFromNow },
             },
         }),
         db.policyRenewal.findMany({
             where: {
-                agentUserId: dbUser.id,
+                agentUserId: dbUser.id, policy,
                 status: { in: ["pending", "overdue"] },
             },
             include: {
@@ -285,6 +290,7 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     error?: string
 }> {
     const { dbUser } = await getAuthenticatedUser()
+    const policy = await visibleRenewalPolicies(dbUser, true)
     // Sending renewal reminders from the renewals list is the "renewal automation"
     // feature (Agent Pro and Agency). This is the only send action; Agent Free and
     // Starter can read the expiring list but not send from it.
@@ -297,7 +303,7 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     let sent = 0
     for (const id of renewalIds) {
         const renewal = await db.policyRenewal.findFirst({
-            where: { id, agentUserId: dbUser.id, status: { in: ["pending", "overdue"] } },
+            where: { id, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
             include: {
                 policy: {
                     select: {
