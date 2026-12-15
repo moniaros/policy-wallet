@@ -16,7 +16,7 @@
  * WHAT IT CLAIMS: for the households built below. The live pages are measured
  * on a seeded household by tests/measure/dashboard-assets.spec.ts.
  */
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, within } from "@testing-library/react"
 import Link from "next/link"
 import { LanguageProvider } from "@/contexts/LanguageContext"
@@ -366,6 +366,10 @@ const toWalletPolicy = (row: Row): Policy => ({
 })
 
 describe("the wallet lays out the server's rows and decides nothing about them", () => {
+    // The browser's lifecycle must see the same instant as the server fixture.
+    beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW) })
+    afterEach(() => { vi.useRealTimers() })
+
     const serverRows = rowsFor(HOUSEHOLD).rows
     const policies = HOUSEHOLD.map(toWalletPolicy)
     const wallet = (props: Partial<React.ComponentProps<typeof PolicyWallet>> = {}) =>

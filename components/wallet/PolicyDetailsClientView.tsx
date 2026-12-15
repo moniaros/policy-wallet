@@ -223,6 +223,12 @@ export function PolicyDetailsClient({
 
     useEffect(() => {
         if (searchParams?.get("q")) setAskAiOpen(true)
+        const section = searchParams?.get("section")
+        if (section === "coverage" || section === "dates") {
+            setForcedOpen(section)
+            const frame = requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView?.({ block: "start" }))
+            return () => cancelAnimationFrame(frame)
+        }
     }, [searchParams])
 
     // B2: the owner's «δεν ανανεώθηκε» on an ended policy (lib/wallet/lifecycle-note.ts).

@@ -1,5 +1,8 @@
 "use client"
 
+import { WalletReview } from "./WalletReview"
+import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
+import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { PolicyWallet } from "@/components/wallet/PolicyWallet"
 import React, { useRef } from "react"
 import type { Policy, WalletAssetRow } from "@/components/wallet/types"
@@ -22,6 +25,7 @@ import { getOrRegisterServiceWorker } from "@/lib/push/register"
 import { firstNameLabel, policyLabel } from '@/lib/wallet/policy-identity'
 
 interface PolicyWalletClientProps {
+    review?: PortfolioReview
     initialStatusFilter?: string
     policies: Policy[]
     /** PW-ASSET-01: present only when the `wallet.assets` flag is on. */
@@ -39,12 +43,13 @@ interface PolicyWalletClientProps {
     tier?: 'free' | 'plus' | 'pro'
 }
 
-export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
+export function PolicyWalletClient({ review, initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
     const router = useRouter()
     const { t } = useLanguage()
     const previousStatusesRef = useRef<Map<string, string>>(new Map())
     const announcedRef = useRef<Set<string>>(new Set())
     const [isBatchUploadOpen, setIsBatchUploadOpen] = React.useState(false)
+    const [pair, setPair] = React.useState<string[]>([])
     const [isCompareOpen, setIsCompareOpen] = React.useState(false)
     // AI-processing consent: policy awaiting analysis while the consent modal is open
     const [consentPendingPolicyId, setConsentPendingPolicyId] = React.useState<string | null>(null)
@@ -86,7 +91,7 @@ export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, p
     const hasComparablePolicies = React.useMemo(() => {
         const lobCounts = new Map<string, number>()
         for (const p of comparablePolicies) {
-            lobCounts.set(p.lineOfBusiness, (lobCounts.get(p.lineOfBusiness) || 0) + 1)
+            lobCounts.set(branchFamilyId(p.lineOfBusiness), (lobCounts.get(branchFamilyId(p.lineOfBusiness)) || 0) + 1)
         }
         return [...lobCounts.values()].some(count => count >= 2)
     }, [comparablePolicies])
@@ -318,16 +323,14 @@ export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, p
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.wallet.manageTrack}</p>
             </header>
 
-            {hasComparablePolicies && (
+            {review?.rows.length ? (
+                <WalletReview review={review} compare={hasComparablePolicies ? ids => {
+                    setPair(ids)
+                    setIsCompareOpen(true)
+                } : undefined} />
+            ) : hasComparablePolicies && (
                 <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-                    <button
-                        type="button"
-                        onClick={() => setIsCompareOpen(true)}
-                        className="pw-soft-button cursor-pointer"
-                    >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
+                    <button type="button" className="pw-soft-button" onClick={() => setIsCompareOpen(true)}>
                         {t.wallet.comparePolicies}
                     </button>
                 </div>
@@ -402,6 +405,8 @@ export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, p
 
             {hasComparablePolicies && (
                 <PolicyComparison
+                    key={pair.join(",")}
+                    selectedPolicyIds={pair}
                     policies={comparablePolicies.map(p => ({
                         id: p.id,
                         policyNumber: p.policyNumber,
@@ -415,7 +420,7 @@ export function PolicyWalletClient({ initialStatusFilter, policies, assetRows, p
                         acordData: p.acordData as any,
                     }))}
                     isOpen={isCompareOpen}
-                    onClose={() => setIsCompareOpen(false)}
+                    onClose={() => { setIsCompareOpen(false); setPair([]) }}
                 />
             )}
 

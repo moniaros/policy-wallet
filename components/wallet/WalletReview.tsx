@@ -1,0 +1,177 @@
+"use client"
+
+import { useId, useState } from "react"
+import Link from "next/link"
+import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck } from "lucide-react"
+import { useLanguage } from "@/contexts/LanguageContext"
+import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
+import { walletReviewCopy } from "@/lib/i18n/wallet-review"
+import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
+import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
+import { coverageNameKey, premiumChange, reminderFile } from "@/lib/wallet/review-tools"
+
+type Row = PortfolioReview["rows"][number]
+const action = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4"
+const item = "min-w-0 border-t border-border py-3 first:border-0"
+const field = "min-h-11 min-w-0 max-w-full rounded-lg border border-border bg-background px-3 text-base text-foreground"
+const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ς", "σ")
+
+function Cost({ row }: { row: Row }) {
+    const { language } = useLanguage()
+    const c = walletReviewCopy[language]
+    const [input, setInput] = useState("")
+    const price = (value: number) => formatCurrency(value, language, { currency: row.currency, decimals: 2 })
+    if (!row.premium) return <p>{c.unavailable}</p>
+    const change = premiumChange(row.premium, input)
+    return <div>
+        <p>{c.premium} · <strong className="tabular-nums">{price(row.premium)}</strong></p>
+        <label className="my-2 flex flex-wrap items-center gap-2">
+            {c.previous} ({row.currency})
+            <input className={field + " w-32"} inputMode="decimal" autoComplete="off" value={input}
+                onChange={event => setInput(event.target.value)} aria-invalid={!!input && !change} />
+        </label>
+        <output className="font-semibold" aria-live="polite">
+            {input && (!change ? c.invalid : change.difference === 0 ? c.equal :
+                <>{change.difference > 0 ? c.higher : c.lower} · {price(Math.abs(change.difference))} ({formatNumber(change.percent, language, { style: "percent", maximumFractionDigits: 1 })})</>)}
+        </output>
+    </div>
+}
+
+function Calendar({ today, end, benefit = false }: { today: string; end: string; benefit?: boolean }) {
+    const { language } = useLanguage()
+    const c = walletReviewCopy[language]
+    const [date, setDate] = useState(() => {
+        const suggested = new Date(Date.parse(benefit ? today : end) + (benefit ? 7 : -30) * 86400000).toISOString().slice(0, 10)
+        if (suggested > end) return end
+        if (suggested <= today && today < end) return new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10)
+        return suggested < today ? today : suggested
+    })
+    function download() {
+        const link = document.createElement("a")
+        link.href = URL.createObjectURL(new Blob([reminderFile(date, language, new Date(), benefit)], { type: "text/calendar;charset=utf-8" }))
+        link.download = "policywallet-" + date + ".ics"
+        document.body.append(link)
+        link.click()
+        link.remove()
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }
+    return <details>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">{c.calendar}</summary>
+        <div className="flex flex-wrap items-end gap-2">
+            <label className="grid min-w-0 gap-1">{c.reminder}
+                <input className={field} type="date" min={today} max={end} value={date} onChange={e => setDate(e.target.value)} />
+            </label>
+            <button type="button" className="pw-soft-button min-h-11" disabled={!date || date < today || date > end} onClick={download}>{c.download}</button>
+        </div>
+        <p className="mt-2 text-muted-foreground">{c.privacy}</p>
+    </details>
+}
+
+export function WalletReview({ review, compare }: { review: PortfolioReview; compare?: (ids: string[]) => void }) {
+    const { language, t } = useLanguage()
+    const c = walletReviewCopy[language]
+    const { rows, pairs, dates, today } = review
+    const [open, setOpen] = useState<"cover" | "cost" | "dates" | null>(null)
+    const [query, setQuery] = useState("")
+    const panel = useId()
+    if (!rows.length) return null
+    const next = dates[0]
+    const benefits = rows.filter(r => r.checkup || r.perks.length)
+    const options = [
+        { key: "cover", icon: ShieldCheck, hint: c.search },
+        { key: "cost", icon: Layers, hint: pairs.length ? c.overlap + " · " + pairs.length : c.previous },
+        { key: "dates", icon: CalendarDays, hint: rows.some(row => row.checkup) ? c.checkup : next && c[next.kind] + " · " + formatDate(next.date, language) },
+    ] as const
+    const needle = normalize(query.trim())
+    const matches = (value: string) => normalize(value).includes(needle)
+    const results = rows.map(row => ({
+        ...row, covers: row.covers.filter(v => matches(v.name + " " + v.explanation)),
+        exclusions: row.exclusions.filter(matches),
+    })).filter(r => !needle || r.covers.length || r.exclusions.length)
+    return <section className="mx-auto max-w-7xl px-4 pt-4 text-sm sm:px-6 lg:px-8" aria-label={c.heading}>
+        <div className="overflow-hidden rounded-2xl border border-border bg-card [overflow-wrap:anywhere]">
+            <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {options.map(({ key, icon: Icon, hint }) => <button key={key} type="button" aria-expanded={open === key}
+                    aria-controls={panel} onClick={() => setOpen(open === key ? null : key)}
+                    className="flex min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-muted/50 aria-expanded:bg-primary/10">
+                    <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1"><span className="block font-semibold">{c[key]}</span>
+                        {hint && <span className="block text-caption text-muted-foreground">{hint}</span>}
+                    </span>
+                    <ChevronDown aria-hidden className={open === key ? "size-4 rotate-180" : "size-4"} />
+                </button>)}
+            </div>
+            <div id={panel} hidden={!open} className="border-t border-border p-4 sm:p-5">
+                <p className="mb-3 text-muted-foreground">{c.scope}</p>
+                {open === "cover" && <>
+                    <input type="search" className={field + " mb-3 w-full"} placeholder={c.search} aria-label={c.search} value={query} onChange={e => setQuery(e.target.value)} />
+                    {!results.length && <p role="status">{c.noResults}</p>}
+                    {results.map(row => <article key={row.id} className={item}>
+                        <h3 className="mb-2 font-semibold">{row.label}</h3>
+                        {!row.covers.length && !row.exclusions.length && <p>{c.missing}</p>}
+                        {row.covers.map((v, i) => <details key={i} className="border-b border-border">
+                            <summary className="min-h-11 cursor-pointer py-3">{v.name} · <span className={v.status === "included" ? "text-primary" : "text-muted-foreground"}>{c[v.status]}</span></summary>
+                            {v.explanation && <p className="mb-2">{v.explanation}</p>}
+                            {v.limit && <p>{c.limit} · {v.limit}</p>}
+                            {v.deductible && <p>{c.deductible} · {v.deductible}</p>}
+                            {!v.explanation && !v.limit && !v.deductible && <p className="pb-2">{c.unknown}</p>}
+                        </details>)}
+                        {row.exclusions.map((text, i) => <p key={i} className="mt-2">{c.excluded} · {text}</p>)}
+                        <Link className={action} href={`/wallet/${row.id}?section=coverage#coverage`}>{c.terms}<ArrowUpRight aria-hidden className="size-4" /></Link>
+                    </article>)}
+                </>}
+                <div hidden={open !== "cost"}>
+                    {!pairs.length && <p>{c.none}</p>}
+                    {pairs.map(({ left, right, shared }) => <div key={left + "-" + right} className="mb-3 rounded-xl bg-muted/50 p-3">
+                        {!shared.length && <h3 className="font-semibold">{rows[left].label} + {rows[right].label}</h3>}
+                        {!shared.length && <p className="mt-1">{c.same}</p>}
+                        {shared.map(name => <div key={name} className="mt-2">
+                            <p>{c.match} · <strong>{name}</strong></p>
+                            {[left, right].map(index => {
+                                const row = rows[index]
+                                const terms = row.covers.filter(v => v.status === "included" && coverageNameKey(v.name) === coverageNameKey(name))
+                                return <div key={row.id} className="mt-2 border-l-2 border-primary/30 pl-3">
+                                    <strong>{row.label}</strong>
+                                    {terms.map((v, i) => <p key={i}>
+                                        {v.limit && <span>{c.limit} · {v.limit}</span>}
+                                        {v.deductible && <span className="block">{c.deductible} · {v.deductible}</span>}
+                                        {!v.limit && !v.deductible && c.unknown}
+                                    </p>)}
+                                </div>
+                            })}
+                        </div>)}
+                        {compare && <button type="button" className={action} onClick={() => compare([rows[left].id, rows[right].id])}>{c.compare}</button>}
+                    </div>)}
+                    {!!pairs.length && <p className="mb-3">{c.caution}</p>}
+                    <p className="mb-2 text-muted-foreground">{c.help}</p>
+                    {rows.map(row => <article key={row.id} className={item}>
+                        <h3 className="mb-1 font-semibold">{row.label}</h3>
+                        <Cost row={row} />
+                    </article>)}
+                </div>
+                {open === "dates" && <>
+                    <h3 className="font-semibold">{c.benefits}</h3>
+                    {!benefits.length && <p className="my-2">{c.noPerks}</p>}
+                    {benefits.map(row => <article key={row.id} className={item}>
+                        <h4 className="font-semibold">{row.label}</h4>
+                        {row.checkup && <><p>{c.checkup} · {row.checkup === "confirmed_by_document" ? c.confirmed : c.confirm}</p>
+                            <Link className={action} href="/wellness">{c.wellness}</Link></>}
+                        {row.perks.map((perk, i) => <div key={i} className="mt-2">
+                            <strong>{perk.name}</strong>{perk.limit && <> · {perk.limit}</>}
+                            <p>{perk.description}</p>
+                        </div>)}
+                        <Calendar today={today} end={row.end} benefit />
+                    </article>)}
+                    {dates.map(({ index, kind, date }) => <article key={index + kind} className={item}>
+                        <h4 className="font-semibold"><time dateTime={date}>{formatDate(date, language)}</time> · {c[kind]}</h4>
+                        <Link className={action} href={`/wallet/${rows[index].id}?section=dates#dates`}>{rows[index].label}</Link>
+                        <Calendar today={today} end={date} />
+                    </article>)}
+                    <Link className={action} href="/account/notifications">{c.preferences}</Link>
+                </>}
+                <AiDisclaimer />
+            </div>
+        </div>
+        {compare && <button type="button" className={action} onClick={() => compare([])}>{t.wallet.comparePolicies}</button>}
+    </section>
+}

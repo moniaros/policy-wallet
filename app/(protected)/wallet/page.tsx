@@ -3,6 +3,7 @@ export const runtime = 'nodejs'
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { PolicyWalletClient } from "@/components/wallet/PolicyWalletClient"
+import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
 import type { Policy } from "@/components/wallet/types"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
@@ -240,6 +241,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     const listedRows = [...ownRows, ...familyRows]
     const t = getTranslations(language)
     const now = new Date()
+    const review = buildPortfolioReview(mappedPolicies.slice(0, ownRows.length), language, now)
     const assetRows = (await withAssetArrangement("wallet", () =>
         buildAssetRows(
             mappedPolicies.map((policy, index) => ({
@@ -267,7 +269,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
 
     return (
         <div className="pw-page-shell">
-            <PolicyWalletClient initialStatusFilter={status} policies={mappedPolicies} assetRows={assetRows} preferPolicyList={view === "policies"} user={user} showTour={showTour} tier={tier} />
+            <PolicyWalletClient review={review} initialStatusFilter={status} policies={mappedPolicies} assetRows={assetRows} preferPolicyList={view === "policies"} user={user} showTour={showTour} tier={tier} />
         </div>
     )
 }
