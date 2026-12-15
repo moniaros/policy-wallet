@@ -1,9 +1,11 @@
 # Status
 
 ## Current phase
-**Database work is on hold by the owner's decision (25 November 2026); product work continues on a local stack.** Production's database has been unreachable since 24 November 14:53 UTC (`/api/health` 503; neither Supabase project resolves in DNS). Nothing has been deployed since: PW-ASSET-01 Stage 1 (#419) and the journeys/costs work (#421) are merged into NEW-UI and wait for a database to deploy against. GitHub Actions jobs are not starting at all (each run ends in ~2s with no runner) — most likely the account's Actions minutes or spending limit.
+Production and development databases were restored on the Free plan. The wallet changes are live on NEW-UI at 836ec75c. The marketing redesign is prepared for release via CI. Paid checkout and notification delivery still need end-to-end verification.
 
 ## Done
+- Dec 15 (marketing) — Restored the original homepage film with interactive examples. Role selection now updates the page, pricing and signup. Greek and English FAQs feed JSON-LD and llms.txt. No database changes.
+- Dec 15 (production) — Restored Supabase connectivity and deployed the wallet and error-handling changes recorded below.
 - Dec 14 (wallet review, local) — Added owner-only coverage search, same-item comparisons, prior-term premium checks, benefit and date reminders. No database changes. Live sign-in and notification delivery remain unverified while the projects are paused.
 - Dec 14 (local, undeployed) — POLICYWALLET-22/23 share the ongoing pooler outage (health still 503). Contact and consent now return 503 for this failure and report one sanitized incident. POLICYWALLET-24/25 share an injected listener stack, filtered in browser reporting only.
 - **Policyholder journeys and platform costs reviewed** ([journeys](audits/policyholder-journeys-2026-11-25.md), [costs](audits/platform-costs-2026-11-25.md)) and fixed in #421. Launch-gating, now fixed: account takeover of an agent-created account by signing up first (A1); questionnaire link, signed-in password reset and passkey loop (A8–A10); password reset past the first 50 accounts (A11); an agent writing into a wallet nobody accepted (A12); the paywalled «Ανάλυση κάλυψης» and «not yet» forever (A4, A5); all-clear over an empty wallet (A6); the empty state's AI and «EU servers» claims (A7); «0,00 €» for an unread premium (A17); export without extracted data or documents (A14); win-back mail after a deletion request (A15); Brevo without consent (A16); stale-language uploads (A20); orphaned PDFs on delete (A13); upgrade doors that cannot take money or do not unlock (A2, A3).
@@ -15,22 +17,21 @@
 - Earlier: PW-ASSET-01 Stage 1 (#419), founder skills (#413), `scripts/local-stack.sh`.
 
 ## In progress
-- Nothing building. Waiting on the owner's eval to switch the gap step to flash-lite and set thinking levels (both knobs exist, defaults unchanged). Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
+- Marketing changes follow the NEW-UI release workflow. Waiting on the owner's eval to switch the gap step to flash-lite and set thinking levels (both knobs exist, defaults unchanged). Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- **Both Supabase projects** (production `cquudefwfwrmvpftuhyl`, dev `lzqvtvjggylcujenlelh`): restore is withheld from agents; owner action in the dashboard. Blocks every deploy, the H-012 profile, PW-ASSET-01 Stage 2, and CI's `verify:gap-catalogue`.
-- **GitHub Actions not running** — check Settings → Billing → Actions minutes/spending limit.
+- The marketing preview runs without database credentials. Server-side consent logging and live signup still need a connected preview.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Consumer checkout stays restricted pending statutory online withdrawal.
 
 ## Top risks ranked
-1. If the production project was removed rather than paused, plan rows, the gap catalogue and migration history must be rebuilt (all data is the owner's test data).
+1. The marketing redesign has been tested locally. Live signup, consent persistence and paid checkout need verification before release.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, verified on unit tests and an in-memory harness only — never against a real Supabase Auth. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
 5. Previews are reported to reach the production database (PREVIEW-USES-STAGING-SUPABASE); unverified.
 
 ## Next 3 actions
-1. Owner: restore production Supabase, confirm `/api/health` healthy, re-enable Actions minutes, then run `Deploy to Vercel` from NEW-UI — and walk sign-up → upload → wallet on the preview first.
+1. Verify both signup roles, consent logging and signup through to the wallet on a connected preview.
 2. Owner decisions listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
-3. Restore dev so CI goes green; then the H-012 profile and PW-ASSET-01 Stage 2.
+3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

@@ -61,20 +61,12 @@ export const siteConfig = {
      * authoritative; EN must carry the identical meaning.
      */
     definition: {
-        // Gap findings are a Family output and this sentence ships inside the
-        // SAME SoftwareApplication node that advertises the €0 offer — so the
-        // clause names its plan. It used to promise "what to fix first": advice
-        // in platform voice, in the sentence AI engines quote verbatim (IDD;
-        // SEO review 2026-10 S1). The product finds and explains; the
-        // ασφαλιστής advises.
-        el: "Το PolicyWallet είναι πλατφόρμα οργάνωσης και κατανόησης ασφαλιστηρίων για την ελληνική αγορά. Διαβάζει τα ασφαλιστήριά σας και εξηγεί τι αναφέρουν — και, με το Family, ποια κενά βρέθηκαν και τι να ρωτήσετε τον ασφαλιστή σας. Δεν πουλάμε ασφάλειες και δεν παίρνουμε προμήθεια.",
-        en: "PolicyWallet is a platform for organising and understanding insurance policies in the Greek market. It reads your policies and explains what they say — and, with Family, which gaps were found and what to ask your insurance agent. We do not sell insurance and we take no commission.",
+        el: "Το PolicyWallet είναι πλατφόρμα οργάνωσης και κατανόησης ασφαλιστηρίων για την ελληνική αγορά. Οι ασφαλισμένοι βλέπουν καλύψεις, εξαιρέσεις και λήξεις. Οι ασφαλιστές και οι μεσίτες οργανώνουν τις ανανεώσεις των πελατών τους. Δεν πουλάμε ασφάλειες και δεν παίρνουμε προμήθεια.",
+        en: "PolicyWallet is a platform for organising and understanding insurance policies in the Greek market. Policyholders can review coverage, exclusions and expiry dates. Insurance agents and brokers can track client renewals. We do not sell insurance and we take no commission.",
     },
-    // App-wide fallback meta (root layout). Kept in step with the home meta:
-    // no "fix first" (a Plus output) and no free-fusion.
     description: {
-        el: "Πλατφόρμα οργάνωσης και κατανόησης ασφαλιστηρίων: διαβάζουμε τα ασφαλιστήριά σας και εξηγούμε τι γράφουν. Δεν πουλάμε ασφάλειες. Στα ελληνικά και στα αγγλικά.",
-        en: "A platform for organising and understanding insurance policies: we read your policies and explain what they say. We do not sell insurance. Greek and English.",
+        el: "Δείτε καλύψεις, εξαιρέσεις και πιθανές επικαλύψεις στα ασφαλιστήριά σας. Οι ασφαλιστές και οι μεσίτες οργανώνουν τις ανανεώσεις των πελατών τους.",
+        en: "See what your insurance covers, check exclusions and spot possible overlaps. Agents and brokers can organise client policies and track renewals.",
     },
     // The product domain is policywallet.gr — a .com address here is rendered
     // publicly on /contact and in JSON-LD, and is not a mailbox we control.

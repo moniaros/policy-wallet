@@ -8,7 +8,7 @@ import type { MarketingLocale } from "@/lib/marketing/positioning"
 
 type Connection = EventTarget & { saveData?: boolean; effectiveType?: string }
 
-export function HeroVideo({ locale }: { locale: MarketingLocale }) {
+export function HeroVideo({ locale, suspended = false }: { locale: MarketingLocale; suspended?: boolean }) {
     const copy = presentationCopy[locale]
     const videoRef = useRef<HTMLVideoElement>(null)
     const userPaused = useRef(false)
@@ -38,7 +38,7 @@ export function HeroVideo({ locale }: { locale: MarketingLocale }) {
         if (!enabled || failed || !video) return
         let visible = false
         const sync = () => {
-            if (visible && document.visibilityState === "visible" && !userPaused.current) {
+            if (!suspended && visible && document.visibilityState === "visible" && !userPaused.current) {
                 video.play().catch(() => setPlaying(false))
             } else {
                 video.pause()
@@ -55,7 +55,7 @@ export function HeroVideo({ locale }: { locale: MarketingLocale }) {
             document.removeEventListener("visibilitychange", sync)
             video.pause()
         }
-    }, [enabled, failed])
+    }, [enabled, failed, suspended])
 
     const togglePlayback = () => {
         const video = videoRef.current
@@ -76,7 +76,7 @@ export function HeroVideo({ locale }: { locale: MarketingLocale }) {
                 alt={copy.videoPosterAlt}
                 fill
                 priority
-                sizes="100vw"
+                sizes="(max-width: 850px) 100vw, 56vw"
                 className="object-cover object-center"
             />
             {enabled && !failed && (

@@ -1,5 +1,6 @@
 "use client"
 
+import { PROFESSIONAL_NAV_LABEL } from "@/lib/nav/public-nav"
 import Link from "next/link"
 import { CookieSettingsButton } from "@/components/compliance/CookieSettingsButton"
 import { FormEvent, useMemo, useState } from "react"
@@ -11,6 +12,7 @@ import { localizeHref } from "@/lib/seo/locale-links"
 import { getSocialProfiles, siteConfig } from "@/lib/seo/site"
 
 interface PublicMegaFooterProps {
+    audience?: "agent" | "policyholder"
     locale: "el" | "en"
 }
 
@@ -41,7 +43,7 @@ function FooterLinks({ links }: { links: { href: string; label: string }[] }) {
     )
 }
 
-export function PublicMegaFooter({ locale }: PublicMegaFooterProps) {
+export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
     const isGreek = locale === "el"
     const t = (el: string, en: string) => (isGreek ? el : en)
     // EN context navigates within the /en tree (unmirrored targets stay Greek).
@@ -70,9 +72,9 @@ export function PublicMegaFooter({ locale }: PublicMegaFooterProps) {
     const productLinks = [
         { href: l("/platform"), label: t("Πώς δουλεύει η ανάλυση", "How the analysis works") },
         { href: l("/needs"), label: t("Έλεγχος αναγκών", "Needs check") },
-        { href: l("/pricing"), label: t("Τιμές", "Pricing") },
+        { href: l(audience === "agent" ? "/pricing?audience=agent" : "/pricing"), label: t("Τιμές", "Pricing") },
         { href: l("/compare"), label: t("Σύγκριση με τις άλλες επιλογές", "How we compare") },
-        { href: l("/solutions/agents"), label: t("Για ασφαλιστές", "For insurance agents") },
+        { href: l("/solutions/agents"), label: PROFESSIONAL_NAV_LABEL[locale] },
     ]
     const learnLinks = [
         { href: l("/guides"), label: t("Οδηγοί ασφάλισης", "Insurance guides") },
@@ -173,7 +175,7 @@ export function PublicMegaFooter({ locale }: PublicMegaFooterProps) {
                                 {t("Είμαι ασφαλισμένος", "I am insured")}
                             </Link>
                             <Link href={l("/solutions/agents")} className="pw-primary-button pw-btn-sm">
-                                {t("Είμαι ασφαλιστής", "I am an insurance agent")}
+                                {PROFESSIONAL_NAV_LABEL[locale]}
                                 <ArrowRight aria-hidden className="h-4 w-4" />
                             </Link>
                         </div>

@@ -1,3 +1,4 @@
+import { PROFESSIONAL_NAV_LABEL } from "@/lib/nav/public-nav"
 import Link from "next/link"
 import { PolicyholderExamples } from "@/components/landing/PolicyholderExamples"
 import { HomeCategoryCards } from "./HomeCategoryCards"
@@ -6,11 +7,13 @@ import { ReadingProof } from "./ReadingProof"
 import { ArrowRight } from "lucide-react"
 import { localizeHref, authHref } from "@/lib/seo/locale-links"
 import type { LandingLocale } from "@/types/landing-content"
-import { LandingHeader } from "@/components/landing/LandingHeader"
+import { LandingExperience } from "./LandingExperience"
+import { ClientPortfolioDashboardWidget } from "./AgentWidgets"
+import { BROKER_RENEWALS } from "@/app/(public)/solutions/agents/faqs"
+import { presentationCopy } from "@/lib/i18n/presentation"
+import { firstLook } from "@/lib/marketing/first-look"
 import { LandingCtaLink } from "@/components/landing/LandingCtaLink"
-import { PublicMegaFooter } from "@/components/landing/PublicMegaFooter"
 import { WhyDifferent } from "@/components/landing/WhyDifferent"
-import { GrafiHero } from "@/components/landing/GrafiHero"
 import { HowItWorks } from "@/components/landing/grafi/HowItWorks"
 import { WhoItIsFor } from "@/components/landing/grafi/WhoItIsFor"
 import { PricingPreview } from "@/components/landing/PricingPreview"
@@ -41,62 +44,80 @@ export function WorldClassLanding({
     pricingPlans = [],
 }: WorldClassLandingProps) {
     const isGreek = locale === "el"
-    const t = (el: string, en: string) => (isGreek ? el : en)
     // EN context navigates within the /en tree (unmirrored targets stay Greek).
     const l = (href: string) => localizeHref(href, locale)
 
+    const professionalContent = (
+        <>
+            <section id="solutions" className="mx-auto grid max-w-page items-center gap-8 px-6 py-14 lg:grid-cols-2 lg:gap-16 lg:px-12 lg:py-20">
+                <div>
+                    <h2 className="text-h2 font-semibold leading-tight tracking-tight">{BROKER_RENEWALS.q[locale]}</h2>
+                    <p className="my-6 max-w-[48ch] text-lead leading-relaxed">{BROKER_RENEWALS.a[locale]}</p>
+                    <Link href={l("/pricing?audience=agent")} className="pw-primary-button">
+                        {firstLook[locale].plans} <ArrowRight aria-hidden size={18} />
+                    </Link>
+                </div>
+                <div className="min-w-0">
+                    <ClientPortfolioDashboardWidget isGreek={isGreek} />
+                    <p className="mt-4 text-center text-sm">{presentationCopy[locale].professionalSample}</p>
+                </div>
+            </section>
+            <ReadingProof locale={locale} />
+            <WhyDifferent locale={locale} />
+            <div className="flex flex-wrap justify-center gap-4 px-6 pb-16">
+                <Link href={authHref("/auth/signup?role=agent&source=landing_cta", locale)} className="pw-primary-button">
+                    {firstLook[locale].agentStart} <ArrowRight aria-hidden size={18} />
+                </Link>
+                <Link href={l("/solutions/agents")} className="pw-secondary-button">
+                    {firstLook[locale].agentLink}
+                </Link>
+            </div>
+        </>
+    )
+
     return (
-        <div
-            className={`pw-home min-h-screen bg-white text-neutral-900 selection:bg-brand-green/20 selection:text-neutral-900 dark:bg-slate-900 dark:text-white`}
-        >
-            <LandingHeader locale={locale} />
+        <LandingExperience locale={locale} professionalContent={professionalContent}>
+            <ReadingProof locale={locale} />
+            <WhoItIsFor locale={locale} />
+            <WhyDifferent locale={locale} />
+            <HowItWorks locale={locale} />
+            <PricingPreview locale={locale} plans={pricingPlans} />
+            <PolicyholderExamples locale={locale} />
+            <HomeCategoryCards locale={locale} />
+            <PartnerPerksSection offers={partnerOffers} isGreek={isGreek} />
+            <HomeLearning locale={locale} />
+            <HomeFaq locale={locale} />
+            <section className="px-6 pb-24 lg:px-12">
+                <div className="relative mx-auto max-w-page overflow-hidden rounded-2xl bg-brand-green px-6 py-16 text-center sm:px-8 lg:py-28">
 
-            <main id="main-content" tabIndex={-1} className="">
-                <GrafiHero locale={locale} />
-                <ReadingProof locale={locale} />
-                <HowItWorks locale={locale} />
-                <WhoItIsFor locale={locale} />
-                <PolicyholderExamples locale={locale} />
-                <HomeCategoryCards locale={locale} />
-                <HomeLearning locale={locale} />
-                <WhyDifferent locale={locale} />
-                <PartnerPerksSection offers={partnerOffers} isGreek={isGreek} />
-                <PricingPreview locale={locale} plans={pricingPlans} />
-                <HomeFaq locale={locale} />
-                <section className="px-6 pb-24 lg:px-12">
-                    <div className="relative mx-auto max-w-page overflow-hidden rounded-2xl bg-brand-green px-6 py-16 text-center sm:px-8 lg:py-28">
-
-                        <div className="relative">
-                            <h2 className="mb-4 text-h2 leading-tight font-semibold tracking-[-0.03em] text-balance text-white lg:text-h1">
-                                {pick(FINAL_ACTION_HEADING, locale)}
-                            </h2>
-                            <p className="mx-auto mb-10 max-w-[460px] text-lead text-white/80">
-                                {pick(CTA_REASSURANCE, locale)}
-                            </p>
-                            <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-                                <LandingCtaLink
-                                    href={authHref("/auth/signup?role=policyholder&source=landing_cta", locale)}
-                                    locale={locale}
-                                    location="final_cta"
-                                    className="pw-primary-button-inverse pw-btn-lg"
-                                >
-                                    {pick(PRIMARY_ACTION, locale)}
-                                    <ArrowRight aria-hidden className="h-4 w-4" />
-                                </LandingCtaLink>
-                                <Link
-                                    href={l("/solutions/agents")}
-                                    className="pw-secondary-button-inverse pw-btn-lg"
-                                >
-                                    {t("Είμαι ασφαλιστής", "I am an insurance agent")}
-                                </Link>
-                            </div>
+                    <div className="relative">
+                        <h2 className="mb-4 text-h2 leading-tight font-semibold tracking-[-0.03em] text-balance text-white lg:text-h1">
+                            {pick(FINAL_ACTION_HEADING, locale)}
+                        </h2>
+                        <p className="mx-auto mb-10 max-w-[460px] text-lead text-white/80">
+                            {pick(CTA_REASSURANCE, locale)}
+                        </p>
+                        <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+                            <LandingCtaLink
+                                href={authHref("/auth/signup?role=policyholder&source=landing_cta", locale)}
+                                locale={locale}
+                                location="final_cta"
+                                className="pw-primary-button-inverse pw-btn-lg"
+                            >
+                                {pick(PRIMARY_ACTION, locale)}
+                                <ArrowRight aria-hidden className="h-4 w-4" />
+                            </LandingCtaLink>
+                            <Link
+                                href={l("/solutions/agents")}
+                                className="pw-secondary-button-inverse pw-btn-lg"
+                            >
+                                {PROFESSIONAL_NAV_LABEL[locale]}
+                            </Link>
                         </div>
                     </div>
-                </section>
+                </div>
+            </section>
 
-            </main>
-
-            <PublicMegaFooter locale={locale} />
-        </div>
+        </LandingExperience>
     )
 }

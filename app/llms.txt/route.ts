@@ -1,3 +1,4 @@
+import { landingContent } from "@/lib/landing/content"
 import { getSiteOrigin, siteConfig } from "@/lib/seo/site"
 import { enPathFor, marketingPages } from "@/lib/seo/marketing-pages"
 import { guides } from "@/lib/guides/content"
@@ -19,6 +20,17 @@ export function GET() {
         `- [${title}](${origin}${path})${note ? `: ${note}` : ""}`
     const pages = Object.entries(marketingPages)
 
+    const useCases = (locale: "el" | "en") => {
+        const agents = marketingPages["solutions-agents"]
+        const page = locale === "el" ? agents : agents.en!
+        return [
+            ...landingContent.faq.items
+                .filter(item => ["faq-overlap", "faq-premium", "faq-benefits"].includes(item.id))
+                .map(item => link(item.question[locale], landingContent.seo[locale].path + "#" + item.id, item.answer[locale])),
+            link(page.title, locale === "el" ? agents.path : enPathFor(agents.path), page.description),
+        ]
+    }
+
     const lines = [
         "# PolicyWallet",
         "",
@@ -27,6 +39,12 @@ export function GET() {
         `> ${siteConfig.definition.en}`,
         "",
         "Greek is the primary language; pages with an English version are listed under «English».",
+        "",
+        "## Για ασφαλισμένους, ασφαλιστές και μεσίτες",
+        ...useCases("el"),
+        "",
+        "## For policyholders, agents and brokers",
+        ...useCases("en"),
         "",
         "## Σελίδες",
         link("Αρχική", "/", siteConfig.description.el),

@@ -71,16 +71,19 @@ export function PricingPreview({
                         className="mb-4 text-h2 font-semibold leading-[1.1] tracking-[-0.03em] text-neutral-900 lg:text-h1 dark:text-white"
                     >
                         {t(
-                            "Τα ασφαλιστήριά σας, σε ένα μέρος.",
-                            "Your policies, in one place.",
+                            "Πλάνα για ασφαλισμένους",
+                            "Plans for policyholders",
                         )}
                     </h2>
                     <p className="mx-auto max-w-[560px] text-lead leading-relaxed text-neutral-600 dark:text-slate-300">
                         {t(
-                            "Διαλέξτε πλάνο με τις λειτουργίες που χρειάζεστε: οργάνωση εγγράφων, ανάλυση και υπενθυμίσεις. Δείτε τι περιλαμβάνει το καθένα πριν επιλέξετε.",
-                            "Choose a plan with the features you need: document organisation, analysis and reminders. Check what each includes before choosing.",
+                            "Συγκρίνετε πόσα ασφαλιστήρια χωρά κάθε πλάνο και ποιες αναλύσεις και υπενθυμίσεις περιλαμβάνει.",
+                            "Compare policy limits, analysis tools and reminders across plans.",
                         )}
                     </p>
+                    <Link href={localizeHref("/pricing?audience=agent", locale)} className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4">
+                        {t("Πλάνα για ασφαλιστές και μεσίτες", "Plans for agents and brokers")} <ArrowRight aria-hidden size={16} />
+                    </Link>
                 </div>
 
                 {/* §6: the recommender rides with the price — the slider's

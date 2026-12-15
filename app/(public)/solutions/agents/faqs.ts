@@ -4,6 +4,17 @@
 // component (build failed with "AGENT_FAQS.map is not a function").
 // Same pattern as lib/product/lob-faqs.ts.
 
+export const BROKER_RENEWALS = {
+    q: {
+        el: "Πώς οργανώνει ένας μεσίτης ασφαλίσεων τις ανανεώσεις;",
+        en: "How can insurance brokers prepare for renewals?",
+    },
+    a: {
+        el: "Στο Agent Starter βλέπετε ποια ασφαλιστήρια λήγουν σύντομα. Ελέγξτε τους όρους και σημειώστε τι πρέπει να επιβεβαιώσετε με κάθε εταιρεία. Από το Agent Pro μπορείτε να στείλετε υπενθυμίσεις και να ετοιμάσετε αναφορές με τα στοιχεία σας.",
+        en: "Agent Starter lists policies approaching expiry. Check the terms and note what to confirm with each insurer. From Agent Pro you can send reminders and prepare branded reports.",
+    },
+}
+
 /**
  * The agent-side adversarial questions, answered in the agent's own register.
  * Exported because the route wrappers emit FAQPage JSON-LD from this exact
@@ -18,10 +29,11 @@ export const AGENT_FAQS: { q: { el: string; en: string }; a: { el: string; en: s
             en: "Is PolicyWallet a CRM for insurance agencies?",
         },
         a: {
-            el: "Προσφέρει εργαλεία οργάνωσης πελατών και ανάγνωσης ασφαλιστηρίων. Η πρόσβαση στα έγγραφα περιορίζεται από τον ρόλο, τη σχέση με τον πελάτη και τις άδειες μέσα στην εφαρμογή.",
-            en: "It provides tools for organising clients and reading policies. Document access is limited by role, the client relationship and permissions in the app.",
+            el: "Όχι. Το PolicyWallet προσφέρει εργαλεία οργάνωσης πελατών και ανάγνωσης ασφαλιστηρίων. Η πρόσβαση στα έγγραφα περιορίζεται από τον ρόλο, τη σχέση με τον πελάτη και τις άδειες μέσα στην εφαρμογή.",
+            en: "No. PolicyWallet provides tools for organising clients and reading policies. Document access is limited by role, the client relationship and permissions in the app.",
         },
     },
+    BROKER_RENEWALS,
     {
         q: {
             el: "Ποιος βλέπει τα δεδομένα του πελάτη μου;",

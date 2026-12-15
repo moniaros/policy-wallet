@@ -13,28 +13,120 @@
 .pw-public h1 { font-size: clamp(2.2rem, 4.5vw, 4.5rem); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
 .pw-public h2 { text-wrap: balance; }
 .pw-public :is(.pw-primary-button,.pw-secondary-button,.pw-primary-button-inverse,.pw-secondary-button-inverse) { border-radius: 12px; }
-/* The film fills the hero; a light scrim protects dark brand copy in every shot. */
-.pw-public-hero { position: relative; isolation: isolate; background: #F7FAF8; color: #143B33; }
-.pw-public-hero::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(247,250,248,.98) 0%, rgba(247,250,248,.96) 36%, rgba(247,250,248,.88) 54%, rgba(247,250,248,.2) 78%, rgba(247,250,248,.08) 100%); }
-.pw-public-hero-grid { display: grid; align-items: center; max-width: 1440px; margin-inline: auto; min-height: 680px; }
-.pw-public-hero-copy { position: relative; z-index: 2; width: 58%; padding: 64px clamp(24px,4vw,64px); }
-.pw-public-hero-media { position: absolute; inset: 0; }
-.pw-public-hero input { color: #10312B; background: white; }
-.pw-public-hero button[type="submit"] { background: #143B33; color: white; }
-.pw-public-hero button[type="submit"]:hover { background: #29685B; }
+
+/* Keep the film unobstructed beside the copy. The media layer owns the full hero. */
+.pw-public-hero {
+  position: relative; isolation: isolate; color: #143b33; background: #f7faf8;
+  --film-left: max(47%, calc(50% - 44px));
+}
+.pw-public-hero-grid {
+  display: grid; align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  max-width: 1440px; margin: auto;
+}
+.pw-public-hero-copy { padding: clamp(40px,4.1vw,64px) clamp(24px,3.8vw,56px); }
+.pw-public-hero-media { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pw-hero-film { position: absolute; inset: 0 0 0 var(--film-left); }
+.pw-hero-film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pw-hero-film::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, #f7faf8, rgb(247 250 248 / .83) 6%, transparent 28%), linear-gradient(0deg, #0b241e70, transparent 34%);
+}
+.pw-hero-film-control {
+  position: absolute; z-index: 1; pointer-events: auto; top: 24px; right: max(28px,calc((100vw - 1344px)/2));
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  color: white; background: rgb(12 40 33 / .84); border: 1px solid #ffffff85;
+}
+.pw-hero-film-control:hover { background: #143b33; }
+.pw-sample-launch {
+  position: relative; display: flex; align-items: center; gap: 16px; text-align: left; align-self: end; justify-self: center;
+  background: #fff; padding: 14px 20px; margin: 0 70px 26px 0; border-radius: 16px;
+  box-shadow: 0 10px 32px #0f271e30; transition: background-color .16s ease;
+}
+.pw-sample-launch:hover { background: #e4f4e9; }
+.pw-sample-launch small { display: block; font-size: .79rem; color: #456259; }
+.pw-sample-launch strong { display: block; font-size: 1.06rem; letter-spacing: -.015em; }
+.pw-sample-launch svg:first-child { padding: 10px; box-sizing: content-box; background: #e2f2e9; border-radius: 12px; }
+.pw-example { margin: auto; color: #143b33; max-height: calc(100dvh - 24px); overscroll-behavior: contain; }
+.pw-example::backdrop { background: #071e1ab0; }
+html:has(.pw-example[open]) { overflow: hidden; }
+.pw-example-top button { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #ffffff19; }
+.pw-example-top button:hover { background: #ffffff30; }
+.pw-public-hero h1 { font-size: clamp(2.25rem,3.8vw,3.45rem); letter-spacing: -.045em; }
+.pw-public-hero h1 span { color: #286e57; }
+.pw-public-hero-copy > p { line-height: 1.5; color: #35584e; font-size: clamp(1rem,1.36vw,1.2rem); }
+.pw-public-hero input { color: #10312B; background: white; min-width: 0; border-color: #9fb8af; }
+.pw-public-hero :is(button[type="submit"],.pw-primary-button) { background: #143B33; color: white; border-radius: 12px; }
+.pw-public-hero :is(button[type="submit"],.pw-primary-button):hover { background: #29685B; }
 .pw-public-hero form { color: #10312B; }
+.pw-public-hero :is(a,button,input):focus-visible { outline: 3px solid #347962; outline-offset: 3px; }
+.pw-demo-link { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; margin-top: 6px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.pw-role-switch, .pw-example-switch { display: inline-flex; align-items: stretch; background: #e4efe8; border-radius: 14px; padding: 4px; max-width: 100%; }
+.pw-role-switch { margin-bottom: 24px; border: 1px solid #cddfd5; }
+.pw-public-hero button { cursor: pointer; }
+.pw-role-switch button, .pw-example-switch button { min-height: 44px; padding: 6px 16px; font-weight: 600; font-size: .9rem; line-height: 1.25; border-radius: 10px; }
+.pw-role-switch button[aria-pressed=true] { background: #174437; color: white; }
+.pw-example { width: min(510px, calc(100% - 24px)); justify-self: center; border-radius: 26px; background: #143b33; padding: 0 7px 7px; box-shadow: 0 32px 65px -28px #133d3659,0 6px 16px #113e3410; }
+.pw-example-top { display: flex; align-items: center; gap: 10px; color: white; font-size: .875rem; font-weight: 600; padding: 10px 14px; }
+.pw-example-top svg { color: #a0efc9; }
+.pw-example-body { background: #fff; padding: clamp(18px,2.1vw,32px); border-radius: 20px; }
+.pw-example-switch { display: flex; background: #eef4f1; }
+.pw-example-switch button { flex: 1; }
+.pw-example-switch button[aria-pressed=true] { background: white; box-shadow: 0 1px 5px #143b3326; }
+.pw-example-title { display: flex; align-items: center; gap: 14px; margin: 24px 0 14px; }
+.pw-example-title > svg { flex: none; box-sizing: content-box; padding: 12px; border-radius: 16px; background: #d7f0e2; }
+.pw-example-title strong { display: block; font-size: clamp(1.05rem,1.5vw,1.35rem); letter-spacing: -.025em; line-height: 1.25; }
+.pw-example-title p { margin-top: 3px; color: #516b64; font-size: .875rem; }
+.pw-example table { width: 100%; font-size: .94rem; font-variant-numeric: tabular-nums; text-align: right; }
+.pw-example :is(th,td) { text-align: right; padding: 11px 3px; border-bottom: 1px solid #dfe9e4; }
+.pw-example th[scope=row] { text-align: left; font-weight: 600; }
+.pw-example thead th { font-size: .8rem; color: #516b64; font-weight: 500; }
+.pw-example-tip { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 14px; font-size: .91rem; line-height: 1.5; background: #f0f7ef; border-radius: 12px; }
+.pw-example-tip svg { flex-shrink: 0; margin-top: 2px; }
 @media (max-width: 1023px) {
   .pw-public { --public-header-height: 72px; }
-  .pw-public-hero-grid { min-height: calc(100svh - var(--public-header-height)); align-items: end; }
-  .pw-public-hero-copy { width: 100%; padding: 220px 24px 88px; }
-  .pw-public-hero::after { background: linear-gradient(180deg, rgba(247,250,248,.12) 0%, rgba(247,250,248,.86) 28%, rgba(247,250,248,.96) 48%, #F7FAF8 100%); }
   .pw-public main#main-content { padding-top: calc(var(--public-header-height) + 32px); }
+  .pw-public-hero-copy { padding: 40px 24px; }
+  .pw-sample-launch { gap: 10px; padding: 12px; }
+  .pw-role-switch button,.pw-example-switch button { padding-inline: 10px; font-size: .84rem; }
+  .pw-example table { font-size: .84rem; }
 }
-
-.pw-public-hero button[type="submit"] { border-radius: 12px; }
-
-.pw-hero-film { position: absolute; inset: 0; overflow: hidden; }
-.pw-hero-film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.pw-hero-film-control { position: absolute; z-index: 3; right: 24px; bottom: 24px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #143B33; color: white; }
-.pw-hero-film-control:hover { background: #1C4E44; }
-.pw-hero-film-control:focus-visible { outline: 2px solid #143B33; outline-offset: 4px; }
+@media (max-width: 850px) {
+  .pw-public-hero { --film-height: min(66vw, 370px); }
+  .pw-public-hero-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: auto var(--film-height); }
+  .pw-public-hero-copy { padding: 24px 20px 4px; max-width: 590px; margin: auto; width: 100%; }
+  .pw-hero-film { inset: auto 0 0; height: var(--film-height); }
+  .pw-hero-film::after { background: linear-gradient(#f7faf8, transparent 18%, transparent 58%, #0b241e82); }
+  .pw-hero-film-control { right: 14px; top: 24px; }
+  .pw-sample-launch { justify-self: start; margin: 0 12px 14px 16px; gap: 8px; padding: 10px 14px; border-radius: 12px; }
+  .pw-sample-launch svg:first-child { display: none; }
+  .pw-sample-launch strong { font-size: .96rem; }
+  .pw-sample-launch small { font-size: .75rem; }
+  .pw-public-hero h1 { font-size: clamp(2rem,8.7vw,2.85rem); }
+  .pw-role-switch { margin-bottom: 18px; }
+  .pw-example-switch button { padding-inline: 6px; }
+  .pw-example-body { padding: 14px; }
+  .pw-example-title { margin: 18px 0 6px; }
+  .pw-example :is(th,td) { padding: 9px 2px; }
+}
+@media (max-width: 639px) and (max-height: 700px) {
+  .pw-public-hero-copy { padding: 14px 14px 0; }
+  .pw-role-switch { margin-bottom: 10px; }
+  .pw-public-hero h1 { font-size: clamp(1.7rem,8.5vw,2.4rem); }
+  .pw-public-hero-copy > p { margin-top: 10px; font-size: .94rem; }
+  .pw-public-hero-copy > div:last-child { margin-top: 12px; }
+}
+@media (max-width: 639px) {
+  .pw-public-hero form { flex-direction: row; }
+  .pw-public-hero button[type="submit"] { padding-inline: 12px; font-size: .88rem; }
+}
+.pw-public-hero .pw-hero-film-control:focus-visible, .pw-example-top button:focus-visible { outline: 3px solid white; box-shadow: 0 0 0 6px #143b33; }
+@media (max-width: 639px) {
+  .pw-role-switch button { font-size: clamp(.75rem,3.5vw,.9rem); padding-inline: 7px; }
+  .pw-public-hero-copy > p { line-height: 1.44; }
+  .pw-public-hero-copy .pw-demo-link { margin-top: 0; font-size: .94rem; }
+}
+@media (min-width: 851px) and (max-height: 820px) {
+  .pw-public-hero-copy { padding-block: 36px; }
+  .pw-public-hero h1 { font-size: clamp(2.2rem, 3.75vw, 3.25rem); }
+  .pw-role-switch { margin-bottom: 18px; }
+}

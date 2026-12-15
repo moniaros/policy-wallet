@@ -185,7 +185,7 @@ function CookieConsentBannerInner() {
         // `pointer-events-none` on the wrapper, `pointer-events-auto` on the card.
         //
         // This element is `inset-x-0` — full width — at z-120, but the card
-        // inside it is `max-w-4xl mx-auto`. So on a wide screen the strip either
+        // inside it is `max-w-5xl mx-auto`. So on a wide screen the strip either
         // side of the card is INVISIBLE and still on top of everything, and it
         // was swallowing clicks: measured at 1280px, `elementFromPoint` over the
         // wallet's "Add policy" button returned this div, not the button. The
@@ -195,31 +195,31 @@ function CookieConsentBannerInner() {
         <div
             ref={bannerRef}
             data-shell
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] p-4 md:p-6"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] p-2 md:p-3"
         >
             {/* max-h + scroll: with preferences expanded on a 320x568 phone the
                 card ran to 890px and its top 338px — including the collapse
                 button — sat above the viewport with no way to reach them.
                 dvh, not vh, so the mobile URL bar cannot eat the cap. */}
-            <div className="pointer-events-auto mx-auto max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto rounded-3xl border border-slate-200/70 bg-white/95 p-5 shadow-2xl backdrop-blur dark:border-slate-700/70 dark:bg-slate-900/95">
-                <div className="flex flex-col gap-4">
+            <div className="pointer-events-auto mx-auto max-h-[calc(100dvh-2rem)] max-w-5xl overflow-y-auto rounded-2xl border border-slate-200/70 bg-white/95 px-4 py-3 [@media(max-height:610px)]:py-2 shadow-2xl backdrop-blur dark:border-slate-700/70 dark:bg-slate-900/95">
+                <div className={expanded ? "flex flex-col gap-3" : "grid gap-x-6 gap-y-1 lg:grid-cols-[1fr_auto] lg:items-center"}>
                     <div>
-                        <h2 className="text-lg font-black text-slate-900 dark:text-white">{copy.title}</h2>
-                        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{copy.description}</p>
+                        <h2 className="text-sm font-bold text-slate-900 dark:text-white [@media(max-height:610px)]:sr-only">{copy.title}</h2>
+                        <p className="mt-1 text-xs leading-normal text-slate-600 dark:text-slate-300">{copy.description}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="grid grid-cols-[1.25fr_1fr_auto] items-center gap-x-2 text-xs sm:flex sm:gap-x-3 lg:col-start-1">
                         <button
                             type="button"
                             onClick={() => setExpanded((current) => !current)}
-                            className="min-h-11 rounded-full border border-slate-300 px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="min-h-11 py-1 underline underline-offset-4 font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
                             {expanded ? copy.hidePreferences : copy.managePreferences}
                         </button>
-                        <a href={`/privacy?lang=${routeLanguage}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:text-primary-hover dark:text-mint dark:hover:text-mint/80">
+                        <a href={`/privacy?lang=${routeLanguage}`} className="inline-flex min-h-11 items-center justify-center text-center font-semibold text-primary hover:text-primary-hover dark:text-mint dark:hover:text-mint/80">
                             {copy.privacyLink}
                         </a>
-                        <a href={`/terms?lang=${routeLanguage}`} className="inline-flex min-h-11 items-center font-semibold text-primary hover:text-primary-hover dark:text-mint dark:hover:text-mint/80">
+                        <a href={`/terms?lang=${routeLanguage}`} className="inline-flex min-h-11 items-center justify-center text-center font-semibold text-primary hover:text-primary-hover dark:text-mint dark:hover:text-mint/80">
                             {copy.termsLink}
                         </a>
                     </div>
@@ -266,7 +266,7 @@ function CookieConsentBannerInner() {
                         </div>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={expanded ? "flex flex-wrap gap-2" : "grid grid-cols-2 gap-2 lg:col-start-2 lg:row-start-1 lg:row-span-2"}>
                         <button
                             type="button"
                             disabled={saving}
@@ -280,7 +280,7 @@ function CookieConsentBannerInner() {
                                     "banner_necessary_only"
                                 )
                             }
-                            className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="min-h-11 rounded-xl border border-slate-300 px-2 py-2 text-xs min-[360px]:text-sm font-semibold text-slate-700 dark:text-slate-200 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
                             {copy.necessaryOnly}
                         </button>
@@ -297,7 +297,7 @@ function CookieConsentBannerInner() {
                                     "banner_accept_all"
                                 )
                             }
-                            className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#1A2420]"
+                            className="min-h-11 rounded-xl bg-primary px-2 py-2 text-xs min-[360px]:text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#1A2420]"
                         >
                             {copy.acceptAll}
                         </button>

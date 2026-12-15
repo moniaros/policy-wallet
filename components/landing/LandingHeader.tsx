@@ -6,6 +6,7 @@ import { trackLandingEvent } from "@/lib/landing/analytics"
 import type { LandingLocale } from "@/types/landing-content"
 
 interface LandingHeaderProps {
+    audience: "policyholder" | "agent"
     locale: LandingLocale
 }
 
@@ -14,7 +15,7 @@ interface LandingHeaderProps {
  * Keeping this thin wrapper lets the landing page fire its page-view + nav-CTA
  * events without special-casing the shared header.
  */
-export function LandingHeader({ locale }: LandingHeaderProps) {
+export function LandingHeader({ locale, audience }: LandingHeaderProps) {
     useEffect(() => {
         trackLandingEvent("page_view_landing", {
             locale,
@@ -25,6 +26,7 @@ export function LandingHeader({ locale }: LandingHeaderProps) {
     return (
         <PublicHeader
             locale={locale}
+            audience={audience}
             ctaSource="landing_nav"
             onPrimaryCtaClick={() =>
                 trackLandingEvent("cta_clicked_hero", {

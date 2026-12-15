@@ -207,8 +207,8 @@ export const PROMISE: { lead: Bilingual; accent: Bilingual } = {
     // approved repositioning (docs/marketing/03-COPY-pass1 §1.2). The storage
     // line demotes to HERO_SUBHEAD below, and the rotating headline is gone:
     // one visitor, one value proposition, one <h1>.
-    lead: { el: "Καταλάβετε εύκολα", en: "Know what your policies" },
-    accent: { el: "τι γράφουν τα ασφαλιστήριά σας.", en: "actually cover." },
+    lead: { el: "Δείτε τι καλύπτουν", en: "Know what your" },
+    accent: { el: "τα ασφαλιστήριά σας.", en: "insurance covers." },
 }
 
 /** The hero email-capture CTA — same single-source rule as PRIMARY_ACTION. */
@@ -219,8 +219,8 @@ export const HERO_EMAIL_CTA: Bilingual = {
 
 /** The demoted feature line — the old slide-1 headline, now the fixed sub-head. */
 export const HERO_SUBHEAD: Bilingual = {
-    el: "Συγκεντρώστε τα ασφαλιστήριά σας από διαφορετικές εταιρείες. Δείτε τις καλύψεις, τα ποσά και τις ημερομηνίες τους με απλά λόγια.",
-    en: "Bring together policies from different insurers. See their cover, amounts and dates in plain language.",
+    el: "Ανεβάστε τα ασφαλιστήριά σας από εταιρείες στην Ελλάδα. Δείτε όρια, εξαιρέσεις, πιθανές επικαλύψεις και λήξεις.",
+    en: "Bring together your policies from insurers in Greece. Check limits, exclusions, possible overlaps and renewal dates.",
 }
 
 
@@ -391,8 +391,8 @@ export const WHY_NOW: readonly { title: Bilingual; body: Bilingual }[] = [
 export const CTA_REASSURANCE: Bilingual = {
     // The policy cap is read from the entitlement source (lib/marketing/limit-statement.ts),
     // never typed: the free-tier promise has drifted four times when it was.
-    el: `${FREE_PLAN_LIMIT.el}. Χωρίς κάρτα. Αναβάθμιση όποτε τη χρειαστείτε.`,
-    en: `${FREE_PLAN_LIMIT.en}. No card required. Upgrade when you need to.`,
+    el: `${FREE_PLAN_LIMIT.el}. Χωρίς κάρτα.`,
+    en: `${FREE_PLAN_LIMIT.en}. No card required.`,
 }
 
 /**

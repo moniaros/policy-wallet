@@ -1,5 +1,6 @@
 "use client"
 
+import { PROFESSIONAL_NAV_LABEL } from "@/lib/nav/public-nav"
 import Link from "next/link"
 import { productCategories } from "@/lib/product/catalog"
 import { ChevronDown } from "lucide-react"
@@ -42,7 +43,7 @@ export function SolutionsDropdown({ language, className = "" }: SolutionsDropdow
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const label = t("Προϊόντα", "Products")
     const individualsLabel = t("Για ιδιώτες", "For individuals")
-    const agentsLabel = t("Για ασφαλιστές", "For insurance agents")
+    const agentsLabel = PROFESSIONAL_NAV_LABEL[language]
 
     useEffect(() => {
         const onPointerDown = (event: MouseEvent) => {
@@ -173,7 +174,7 @@ export function SolutionsMobileGroup({ language, onNavigate, className = "" }: S
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const label = t("Προϊόντα", "Products")
     const individualsLabel = t("Για ιδιώτες", "For individuals")
-    const agentsLabel = t("Για ασφαλιστές", "For insurance agents")
+    const agentsLabel = PROFESSIONAL_NAV_LABEL[language]
 
     return (
         <div className={`space-y-3 ${className}`}>

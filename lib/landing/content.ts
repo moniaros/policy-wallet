@@ -113,6 +113,30 @@ export const landingContent: LandingContentModel = {
                 },
             },
             {
+                id: "faq-overlap",
+                question: { el: "Έχω την ίδια κάλυψη σε δύο ασφαλιστήρια;", en: "Do two of my policies cover the same thing?" },
+                answer: {
+                    el: "Το PolicyWallet επισημαίνει πιθανή επικάλυψη όταν βρίσκει την ίδια κάλυψη για το ίδιο αντικείμενο, όπως το ίδιο αυτοκίνητο, σε περιόδους που συμπίπτουν. Συγκρίνετε όρια, απαλλαγές και εξαιρέσεις με τον ασφαλιστή σας πριν αλλάξετε κάτι.",
+                    en: "PolicyWallet flags a possible overlap when policies list the same cover for the same item, such as a car, during overlapping dates. Compare limits, deductibles and exclusions with your agent before making changes.",
+                },
+            },
+            {
+                id: "faq-premium",
+                question: { el: "Πληρώνω περισσότερα από πέρυσι;", en: "Am I paying more than last year?" },
+                answer: {
+                    el: "Συμπληρώστε το προηγούμενο ασφάλιστρο για να δείτε τη διαφορά από το τρέχον. Ελέγξτε αν άλλαξε η διάρκεια ή η κάλυψη. Η σύγκριση αφορά τα δικά σας ασφάλιστρα και δεν υπολογίζει πιθανή εξοικονόμηση.",
+                    en: "Enter your previous premium to see how much it changed. Check whether the policy period or cover also changed. This compares your own premiums and does not estimate savings or compare market prices.",
+                },
+            },
+            {
+                id: "faq-benefits",
+                question: { el: "Πώς θα θυμηθώ τον ετήσιο προληπτικό έλεγχο;", en: "How can I remember to use my annual check-up?" },
+                answer: {
+                    el: "Αν το ασφαλιστήριό σας αναφέρει προληπτικό έλεγχο, επιβεβαιώστε τους όρους και τα συνεργαζόμενα κέντρα. Προσθέστε υπενθύμιση στο ημερολόγιό σας για να κλείσετε ραντεβού.",
+                    en: "If your policy lists a check-up, confirm eligibility and participating clinics. Add a reminder to your calendar to book the appointment.",
+                },
+            },
+            {
                 id: "faq-do-you-sell-insurance",
                 question: { el: "Μου πουλάτε ασφάλεια;", en: "Are you going to sell me insurance?" },
                 answer: {
@@ -191,9 +215,8 @@ export const landingContent: LandingContentModel = {
         el: {
             locale: "el",
             path: "/",
-            title: "Τι πραγματικά καλύπτουν τα ασφαλιστήριά σας | PolicyWallet",
-            description:
-                "Οργανώστε τα ασφαλιστήριά σας, διαβάστε τους όρους σε απλή γλώσσα και δείτε τι χρειάζεται έλεγχο. Οι λειτουργίες διαφέρουν ανά πλάνο.",
+            title: "Καλύψεις και ανανεώσεις ασφαλιστηρίων | PolicyWallet",
+            description: siteConfig.description.el,
             keywords: [
                 "έλεγχος ασφάλισης",
                 "κενά κάλυψης",
@@ -201,18 +224,16 @@ export const landingContent: LandingContentModel = {
                 "οργάνωση ασφαλιστηρίων",
                 "PolicyWallet",
             ],
-            ogTitle: "Τι πραγματικά καλύπτουν τα ασφαλιστήριά σας | PolicyWallet",
-            ogDescription:
-                "Δείτε τι γράφει κάθε ασφαλιστήριο.",
+            ogTitle: "Καλύψεις και ανανεώσεις ασφαλιστηρίων | PolicyWallet",
+            ogDescription: siteConfig.description.el,
             twitterTitle: "PolicyWallet | Τα ασφαλιστήριά σας, με απλά λόγια",
-            twitterDescription: "Ένα μέρος για τα έγγραφα, τις καλύψεις και τις ημερομηνίες σας.",
+            twitterDescription: siteConfig.description.el,
         },
         en: {
             locale: "en",
             path: "/en",
-            title: "Know what your policies actually cover | PolicyWallet",
-            description:
-                "Organise your policies, read terms in plain language and see what needs checking. Features vary by plan.",
+            title: "Insurance coverage and renewals | PolicyWallet",
+            description: siteConfig.description.en,
             keywords: [
                 "insurance check",
                 "coverage gaps",
@@ -220,11 +241,10 @@ export const landingContent: LandingContentModel = {
                 "insurance policy organiser",
                 "PolicyWallet",
             ],
-            ogTitle: "Know what your policies actually cover | PolicyWallet",
-            ogDescription:
-                "See what each policy says.",
+            ogTitle: "Insurance coverage and renewals | PolicyWallet",
+            ogDescription: siteConfig.description.en,
             twitterTitle: "PolicyWallet | Your policies, in plain language",
-            twitterDescription: "A place for your policy documents, covers and dates.",
+            twitterDescription: siteConfig.description.en,
         },
     },
 }

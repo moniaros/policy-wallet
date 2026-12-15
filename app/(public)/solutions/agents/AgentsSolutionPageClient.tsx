@@ -35,17 +35,18 @@ export default function AgentSolutionsPage() {
                     <div className="mb-16 grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]"
                     >
                         <div>
-                        <h1 className="mb-6 max-w-[920px] text-h1 font-semibold leading-[1.05] tracking-[-0.035em] text-[#0F172A] dark:text-white lg:text-display text-balance">
-                            {t("Όλοι οι πελάτες σας σε μία οθόνη.", "All your clients on one screen.")}
+                        <p className="mb-4 font-semibold text-primary dark:text-brand-accent">{presentationCopy[language].professionalTitle}</p>
+                        <h1 className="mb-6 max-w-[920px] text-h1 font-semibold leading-[1.05] tracking-[-0.035em] text-[#0F172A] dark:text-white lg:text-[clamp(3rem,4.4vw,4.5rem)] text-balance">
+                            {t("Ποιον πελάτη καλείτε για ανανέωση σήμερα;", "Know who to call before renewal.")}
                         </h1>
                         <p className="max-w-[760px] text-lead leading-relaxed text-[#475569] dark:text-slate-300">
                             {t(
-                                "Οργανώστε τα ασφαλιστήρια των πελατών σας. Δείτε λήξεις, ερωτήσεις και σημεία που χρειάζονται έλεγχο, σύμφωνα με τα δικαιώματα πρόσβασής σας.",
-                                "Organise your clients' policies. See expiry dates, questions and points to check, according to your access rights."
+                                "Βρείτε τις επόμενες λήξεις. Πριν από κάθε κλήση, ελέγξτε τα όρια και τις εξαιρέσεις.",
+                                "See which client policies expire first. Review limits and exclusions before each call and flag questions for the insurer."
                             )}
                         </p>
 
-                        <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row">
+                        <div className="mt-6 flex flex-wrap items-center gap-3">
                             <Link href={authHref("/auth/signup?role=agent", language)} className="pw-primary-button pw-btn-lg">
                                 {t("Ξεκινήστε δωρεάν", "Start free")}
                                 <ArrowRight aria-hidden className="h-4 w-4" />
@@ -58,7 +59,7 @@ export default function AgentSolutionsPage() {
                             </Link>
                         </div>
                         </div>
-                        <div className="rounded-2xl bg-primary-soft p-5 sm:p-8">
+                        <div className="rounded-2xl bg-primary-soft p-3 sm:p-6">
                             <ClientPortfolioDashboardWidget isGreek={isGreek} />
                             <p className="mt-3 text-sm leading-relaxed text-foreground">{presentationCopy[language].professionalSample}</p>
                         </div>
@@ -68,7 +69,7 @@ export default function AgentSolutionsPage() {
                         outline jumped h1 → h3, so a screen-reader user
                         navigating by heading could not tell what they belong to. */}
                     <h2 className="mb-8 text-h2 leading-[1.1] font-semibold tracking-[-0.03em] text-[#0F172A] dark:text-white text-balance">
-                        {t("Τι κάνει για εσάς", "What it does for you")}
+                        {t("Πριν και μετά την επικοινωνία με τον πελάτη", "Before and after the renewal call")}
                     </h2>
 
                     <div className="grid gap-6 lg:grid-cols-3">
@@ -79,7 +80,7 @@ export default function AgentSolutionsPage() {
                             </div>
                             <div className="p-6">
                                 <h3 className="mb-2 text-h3 font-semibold leading-tight text-[#0F172A] dark:text-white">
-                                    {t("Ελέγχουμε κάθε ασφαλιστήριο με κανόνες", "We check every policy against rules")}
+                                    {t("Εντοπίστε σημεία για έλεγχο", "Spot terms worth checking")}
                                 </h3>
                                 <p className="text-body-lg leading-relaxed text-[#475569] dark:text-slate-300">
                                     {presentationCopy[language === "en" ? "en" : "el"].agentReading}
@@ -94,7 +95,7 @@ export default function AgentSolutionsPage() {
                             </div>
                             <div className="p-6">
                                 <h3 className="mb-2 text-h3 font-semibold leading-tight text-[#0F172A] dark:text-white">
-                                    {t("Έτοιμες υπενθυμίσεις", "Reminders in one click")}
+                                    {t("Έτοιμες υπενθυμίσεις", "Personalised renewal reminders")}
                                 </h3>
                                 <p className="text-body-lg leading-relaxed text-[#475569] dark:text-slate-300">
                                     {t(
@@ -104,7 +105,7 @@ export default function AgentSolutionsPage() {
                                         // (PW-CONTENT-02, E36) — Starter has the expiring-policies
                                         // LIST, not the send.
                                         "Στείλτε στον πελάτη μια υπενθύμιση με το όνομά του, πριν λήξει το ασφαλιστήριό του — από το Agent Pro.",
-                                        "Send your client a reminder with their name on it, before their policy runs out — from Agent Pro."
+                                        "Send your client a reminder with their name on it, before their policy expires — from Agent Pro."
                                     )}
                                 </p>
                             </div>
@@ -117,7 +118,7 @@ export default function AgentSolutionsPage() {
                             </div>
                             <div className="p-6">
                                 <h3 className="mb-2 text-h3 font-semibold leading-tight text-[#0F172A] dark:text-white">
-                                    {t("Αναφορές με το δικό σας όνομα", "Reports with your own name on them")}
+                                    {t("Αναφορές με το δικό σας όνομα", "Branded client reports")}
                                 </h3>
                                 <p className="text-body-lg leading-relaxed text-[#475569] dark:text-slate-300">
                                     {t(
@@ -142,7 +143,7 @@ export default function AgentSolutionsPage() {
                         <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
                             <p className="mb-3 text-caption font-semibold uppercase tracking-[0.15em] text-[#29685B] dark:text-brand-accent">01</p>
                             <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Στέλνετε το ασφαλιστήριο", "You send the policy")}
+                                {t("Στέλνετε το ασφαλιστήριο", "Upload client policies")}
                             </h3>
                             <p className="text-body text-[#475569] dark:text-slate-300">
                                 {t("Έως 10 αρχεία με μία κίνηση. Το πελατολόγιό σας το ανεβάζετε χωριστά — έως 100 πελάτες στο Agent Starter.", "Up to 10 files in a single step. Your client list imports separately — up to 100 clients on Agent Starter.")}
@@ -152,7 +153,7 @@ export default function AgentSolutionsPage() {
                         <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
                             <p className="mb-3 text-caption font-semibold uppercase tracking-[0.15em] text-[#29685B] dark:text-brand-accent">02</p>
                             <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Το διαβάζουμε", "We read it")}
+                                {t("Το διαβάζουμε", "Review the terms")}
                             </h3>
                             <p className="text-body text-[#475569] dark:text-slate-300">
                                 {t("Βλέπετε τα αποτελέσματα των διαθέσιμων ελέγχων και τα στοιχεία στα οποία βασίστηκαν.", "See the results of available checks and the information behind them.")}
@@ -162,7 +163,7 @@ export default function AgentSolutionsPage() {
                         <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
                             <p className="mb-3 text-caption font-semibold uppercase tracking-[0.15em] text-[#29685B] dark:text-brand-accent">03</p>
                             <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Δίνετε την αναφορά", "You hand over the report")}
+                                {t("Δίνετε την αναφορά", "Share your findings")}
                             </h3>
                             <p className="text-body text-[#475569] dark:text-slate-300">
                                 {t("Καθαρή αναφορά με το όνομά σας, έτοιμη να τη δώσετε στον πελάτη (από το Agent Pro).", "A clear report with your name on it, ready to hand to your client (from Agent Pro).")}
@@ -180,8 +181,8 @@ export default function AgentSolutionsPage() {
                         </h3>
                         <p className="mb-3 text-body-lg leading-relaxed text-[#475569] dark:text-slate-300">
                             {t(
-                                "Απεριόριστοι πελάτες. Κάθε μέλος της ομάδας βλέπει μόνο ό,τι του αναλογεί. Λίστα λήξεων και αναφορές με το όνομά σας.",
-                                "Unlimited clients. Each team member sees only what is theirs. A list of what is running out, and reports with your name on them."
+                                "Το Agency προσφέρει πρόσβαση ανά ρόλο, λίστα ανανεώσεων και αναφορές με τα στοιχεία του γραφείου σας.",
+                                "With Agency, each team member has access based on their role. Track upcoming renewals and prepare reports with your agency’s details."
                             )}
                         </p>
                         {AGENT_STARTER ? (
@@ -238,69 +239,20 @@ export default function AgentSolutionsPage() {
                 </div>
             </section>
 
-            {/* The market context an intermediary already lives in, landed on the
-                three things this product actually provides.
-
-                DELIBERATELY NOT a claim about commercial or specialty lines.
-                H-010 records that `AcordData` has objects for motor, property and
-                health and NONE for cyber, business or pension — a customer who
-                uploads a cyber policy gets editorial and nothing extracted. So
-                the interconnected-exposure framing stays FRAMING, and every
-                promise below is one the product demonstrably keeps: a shared
-                record, plain-language cover, and access the client controls. */}
-            <section className="bg-[#F8FAFC] dark:bg-slate-900 px-6 py-20 lg:px-12 lg:py-28">
-                <div className="mx-auto max-w-[1040px]">
-                    <h2 className="mb-4 text-center text-h2 font-semibold tracking-[-0.03em] text-[#0F172A] dark:text-white lg:text-h1">
-                        {t("Το τοπίο του κινδύνου αλλάζει.", "The risk landscape is changing.")}
+            <section className="px-6 pb-20 lg:px-12">
+                <div className="mx-auto max-w-[1040px] rounded-2xl bg-primary-soft p-6 sm:p-10">
+                    <p className="mb-3 text-sm font-semibold">{presentationCopy[language].homeSample}</p>
+                    <h2 className="max-w-[32ch] text-h2 font-semibold leading-tight">
+                        {t("«Αν πλημμυρίσει το σπίτι μου, καλύπτομαι;»", "“Am I covered if my home floods?”")}
                     </h2>
-                    <p className="mx-auto mb-4 max-w-[720px] text-center text-body text-[#475569] dark:text-slate-300">
-                        {t(
-                            "Πόλεμοι, ακραίος καιρός ή ένα πρόβλημα σε προμηθευτή μπορούν να επηρεάσουν την ίδια επιχείρηση. Οι κίνδυνοι συχνά συνδέονται μεταξύ τους.",
-                            "Geopolitics, climate change, supply chain dependencies and emerging technologies are making exposures increasingly interconnected."
-                        )}
-                    </p>
-                    <p className="mx-auto mb-10 max-w-[720px] text-center text-body font-semibold text-[#0F172A] dark:text-white">
-                        {t(
-                            "Για να προετοιμαστεί μια επιχείρηση, χρειάζεται και συζήτηση. Ο πελάτης, ο ασφαλιστής και η ασφαλιστική πρέπει να ξέρουν τι καλύπτεται και τι μένει έξω.",
-                            "Resilience is not built on capacity alone. It is built on dialogue, transparency and collaboration between the client, the intermediary and the insurer."
-                        )}
-                    </p>
-
-                    <div className="grid gap-4 md:grid-cols-3">
-                        <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-                            <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Διάλογος", "Dialogue")}
-                            </h3>
-                            <p className="text-body text-[#475569] dark:text-slate-300">
-                                {t(
-                                    "Ο πελάτης βλέπει τα ίδια στοιχεία με εσάς. Η κουβέντα ξεκινά από κοινή βάση, όχι από ένα PDF που δεν άνοιξε ποτέ.",
-                                    "Your client sees what you see. The conversation starts from a shared record, not from a PDF they never opened."
-                                )}
-                            </p>
+                    <div className="mt-6 grid gap-6 md:grid-cols-2">
+                        <div>
+                            <h3 className="mb-2 font-semibold">{t("Τι γράφει το έγγραφο", "What the document says")}</h3>
+                            <p>{t("Η κάλυψη για ζημιές από νερό αναφέρει διαρροή σωλήνα. Στη συγκεκριμένη σελίδα δεν αναφέρεται πλημμύρα.", "The water damage clause mentions leaking pipes. This page says nothing about flooding.")}</p>
                         </div>
-
-                        <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-                            <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Διαφάνεια", "Transparency")}
-                            </h3>
-                            <p className="text-body text-[#475569] dark:text-slate-300">
-                                {t(
-                                    "Τι καλύπτεται, τι δεν καλύπτεται και πότε λήγει — σε απλά ελληνικά, με παραπομπή στο ίδιο το έγγραφο.",
-                                    "What is covered, what is not, and when it ends — in plain language, pointing back to the document itself."
-                                )}
-                            </p>
-                        </div>
-
-                        <div className="rounded-2xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-                            <h3 className="mb-2 text-title font-semibold text-[#0F172A] dark:text-white">
-                                {t("Συνεργασία", "Collaboration")}
-                            </h3>
-                            <p className="text-body text-[#475569] dark:text-slate-300">
-                                {t(
-                                    "Ο πελάτης σάς δίνει πρόσβαση ο ίδιος και τη διακόπτει όποτε θέλει. Η σχέση παραμένει δική του — και δική σας.",
-                                    "Your client grants you access with one click and withdraws it whenever they choose. The relationship stays theirs — and yours."
-                                )}
-                            </p>
+                        <div>
+                            <h3 className="mb-2 font-semibold">{t("Τι να ρωτήσετε την εταιρεία", "What to ask the insurer")}</h3>
+                            <p>{t("«Μπορείτε να μου στείλετε τον πίνακα καλύψεων και να επιβεβαιώσετε αν περιλαμβάνεται η πλημμύρα, με ποιο όριο και ποια απαλλαγή;»", "“Could you send the cover schedule and confirm whether it includes flooding? If so, what limit and deductible apply?”")}</p>
                         </div>
                     </div>
                 </div>
@@ -314,7 +266,7 @@ export default function AgentSolutionsPage() {
                         id="agents-faq-heading"
                         className="mb-8 text-h2 font-semibold leading-[1.1] tracking-[-0.03em] text-[#0F172A] dark:text-white"
                     >
-                        {t("Συχνές ερωτήσεις ασφαλιστών", "Common questions from agents")}
+                        {t("Ερωτήσεις για το γραφείο σας", "Questions from agents and brokers")}
                     </h2>
                     <div className="space-y-8">
                         {AGENT_FAQS.map((item) => (

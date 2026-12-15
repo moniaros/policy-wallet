@@ -51,8 +51,8 @@ export function WhyDifferent({ locale }: { locale: MarketingLocale }) {
                         className={styles.heading}
                     >
                         {t(
-                            "Κανείς δεν μας πληρώνει για να σας πούμε κάτι συγκεκριμένο.",
-                            "Nobody pays us to tell you a particular thing.",
+                            "Δεν πουλάμε ασφάλειες. Εσείς επιλέγετε τι μοιράζεστε.",
+                            "We don’t sell insurance. You control what you share.",
                         )}
                     </h2>
                     <p className="mt-6 text-lead leading-relaxed text-fg-secondary">

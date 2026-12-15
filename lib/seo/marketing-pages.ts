@@ -171,16 +171,16 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     "solutions-agents": {
         path: "/solutions/agents",
-        title: "Λογισμικό με AI για ασφαλιστικούς πράκτορες",
+        title: "Ανανεώσεις για ασφαλιστές και μεσίτες",
         description:
-            "Οργανώστε πελάτες και ασφαλιστήρια, βρείτε ημερομηνίες ανανέωσης και ετοιμάστε αναφορές. Εργαλεία για την καθημερινή δουλειά ασφαλιστών και γραφείων.",
-        keywords: ["λογισμικό ασφαλιστικού πράκτορα", "CRM ασφαλιστών"],
-        breadcrumb: "Για ασφαλιστές",
+            "Οργανώστε τα ασφαλιστήρια των πελατών σας και δείτε ποια λήγουν πρώτα. Από το Agent Pro στείλτε υπενθυμίσεις και ετοιμάστε αναφορές με τα στοιχεία σας.",
+        keywords: ["λογισμικό ασφαλιστικού πράκτορα", "ανανεώσεις ασφαλιστηρίων", "μεσίτες ασφαλίσεων"],
+        breadcrumb: "Ασφαλιστές και μεσίτες",
         en: {
-            title: "AI software for insurance agents",
+            title: "Policy renewals for agents and brokers",
             description:
-                "Organise clients and policies, find renewal dates and prepare reports. Explore tools for the everyday work of insurance advisers and their agencies.",
-            breadcrumb: "For Agents",
+                "Organise client policies and see which expire first. Review terms before each renewal call. Send reminders and prepare branded reports from Agent Pro.",
+            breadcrumb: "Agents and brokers",
         },
     },
     "product-motor": {

@@ -37,7 +37,7 @@ export function PublicHeader({ locale, audience = "policyholder", ctaSource, onP
     const elActive = isGreek
     const enActive = !isGreek
     const t = (el: string, en: string) => (isGreek ? el : en)
-    const l = (href: string) => localizeHref(href, locale)
+    const l = (href: string) => localizeHref(audience === "agent" && href === "/pricing" ? "/pricing?audience=agent" : href, locale)
 
     // During static prerender of the ROOT route, usePathname() reports the
     // emitted filename rather than the URL, so the language toggle derived

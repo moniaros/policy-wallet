@@ -108,7 +108,7 @@ export function LoBPageShell({ children, locale, audience = "policyholder" }: Lo
                 </section>
             </main>
 
-            <PublicMegaFooter locale={locale} />
+            <PublicMegaFooter locale={locale} audience={audience} />
         </div>
     )
 }

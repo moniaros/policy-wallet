@@ -65,6 +65,13 @@ export function buildLandingJsonLd(locale: LandingLocale) {
         // string as the pricing page's node — one identity, not two), not the
         // page's meta snippet.
         description: siteConfig.definition[locale],
+        audience: (locale === "el"
+            ? ["Ασφαλισμένοι", "Ασφαλιστές", "Μεσίτες ασφαλίσεων"]
+            : ["Policyholders", "Insurance agents", "Insurance brokers"]
+        ).map(audienceType => ({ "@type": "Audience", audienceType })),
+        featureList: locale === "el"
+            ? ["Σύγκριση καλύψεων", "Έλεγχος πιθανών επικαλύψεων", "Παρακολούθηση ανανεώσεων"]
+            : ["Coverage comparison", "Possible overlap checks", "Renewal tracking"],
         publisher: { "@id": `${baseUrl}/#organization` },
     }
 

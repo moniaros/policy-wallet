@@ -15,6 +15,8 @@ import { PRIMARY_ACTION_SHORT } from "@/lib/marketing/positioning"
 
 export type NavLabel = { el: string; en: string }
 
+export const PROFESSIONAL_NAV_LABEL = { el: "Ασφαλιστές & μεσίτες", en: "Agents & brokers" }
+
 export type PublicNavItem =
     | { key: string; kind: "link"; href: string; label: NavLabel }
     /** Rendered via SolutionsDropdown (desktop) / SolutionsMobileGroup (mobile). */
@@ -29,7 +31,7 @@ export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
     // The second audience gets a front door of its own (owner, 2026-10-08):
     // inside the dropdown, agents learned about the product one click later
     // than policyholders, and only if they opened a menu named for branches.
-    { key: "agents", kind: "link", href: "/solutions/agents", label: { el: "Για ασφαλιστές", en: "For agents" } },
+    { key: "agents", kind: "link", href: "/solutions/agents", label: PROFESSIONAL_NAV_LABEL },
     // A tool, not a page. Every other entry here explains PolicyWallet; this
     // one does something for the visitor before they have decided anything,
     // which is why it sits in the primary nav rather than the footer.

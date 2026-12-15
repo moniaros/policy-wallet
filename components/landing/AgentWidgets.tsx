@@ -50,13 +50,7 @@ function BrowserChrome({
 // ── Widget 1: Client Portfolio Dashboard ──────────────────────────────
 
 export function ClientPortfolioDashboardWidget({ isGreek }: { isGreek: boolean }) {
-    const [loaded, setLoaded] = useState(false)
     const t = (el: string, en: string) => (isGreek ? el : en)
-
-    useEffect(() => {
-        const timer = setTimeout(() => setLoaded(true), 350)
-        return () => clearTimeout(timer)
-    }, [])
 
     // Lettered placeholders, the same convention BrandedReportWidget already
     // uses for insurers below. The mock needs a row label; inventing a person
@@ -71,10 +65,10 @@ export function ClientPortfolioDashboardWidget({ isGreek }: { isGreek: boolean }
     // · 12 Ευκαιρίες") went with it: a portfolio size we invented, presented as
     // the page's biggest numbers.
     const clients = [
+        { initial: t("Β", "B"), name: t("Πελάτης Β", "Client B"), policies: t("Υγεία", "Health"), badge: t("Λήγει σε 8 μέρες", "Expires in 8 days"), type: "warn" as const },
+        { initial: t("Δ", "D"), name: t("Πελάτης Δ", "Client D"), policies: t("Κατοικία", "Home"), badge: t("Κενό κάλυψης", "Coverage gap"), type: "critical" as const },
         { initial: t("Α", "A"), name: t("Πελάτης Α", "Client A"), policies: t("Αυτοκίνητο + Σπίτι", "Car + Home"), badge: t("Ενεργό", "Active"), type: "ok" as const },
-        { initial: t("Β", "B"), name: t("Πελάτης Β", "Client B"), policies: t("Υγεία", "Health"), badge: t("Λήγει σε 8 μέρες", "Runs out in 8 days"), type: "warn" as const },
         { initial: t("Γ", "C"), name: t("Πελάτης Γ", "Client C"), policies: t("Αυτοκίνητο", "Car"), badge: t("Ενεργό", "Active"), type: "ok" as const },
-        { initial: t("Δ", "D"), name: t("Πελάτης Δ", "Client D"), policies: t("Κατοικία", "Home"), badge: t("Κενό κάλυψης", "Cover gap"), type: "critical" as const },
     ]
 
     return (
@@ -89,11 +83,11 @@ export function ClientPortfolioDashboardWidget({ isGreek }: { isGreek: boolean }
                 <div className="mb-4 flex items-center justify-between">
                     <div>
                         <p className="text-body-sm font-semibold text-neutral-900 dark:text-white">{t("Οι πελάτες σας", "Your clients")}</p>
-                        <p className="text-micro text-muted-foreground dark:text-slate-400">{t("Πρώτα όποιος σας χρειάζεται", "Whoever needs you first")}</p>
+                        <p className="text-micro text-muted-foreground dark:text-slate-400">{t("Λήξεις και εκκρεμότητες", "Renewals and open questions")}</p>
                     </div>
                     <div className="flex items-center gap-1.5 rounded-full border border-[#A7F3D0] dark:border-brand-green/50 bg-status-success-tint px-2.5 py-1">
                         <Shield className="h-3 w-3 text-primary dark:text-brand-accent" />
-                        <span className="text-micro font-semibold text-primary dark:text-brand-accent">{t("Έλεγχος ενεργός", "Scan in progress")}</span>
+                        <span className="text-micro font-semibold text-primary dark:text-brand-accent">{t("Δείγμα", "Sample")}</span>
                     </div>
                 </div>
 
@@ -108,8 +102,7 @@ export function ClientPortfolioDashboardWidget({ isGreek }: { isGreek: boolean }
                                     : c.type === "warn"
                                       ? "border-status-warning-edge"
                                       : "border-neutral-200 dark:border-slate-800"
-                            } ${loaded ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
-                            style={{ transitionDelay: `${i * 100 + 640}ms` }}
+                            }`}
                         >
                             <div
                                 className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-micro font-bold ${
@@ -123,7 +116,7 @@ export function ClientPortfolioDashboardWidget({ isGreek }: { isGreek: boolean }
                                 {c.initial}
                             </div>
                             <div className="min-w-0 flex-1">
-                                <div className="mb-0.5 flex items-center justify-between gap-2">
+                                <div className="mb-0.5 flex flex-wrap items-center justify-between gap-2">
                                     <span className="truncate text-caption font-semibold text-neutral-900 dark:text-white">{c.name}</span>
                                     <span
                                         className={`flex-shrink-0 rounded-full px-2 py-0.5 text-kicker font-semibold ${
