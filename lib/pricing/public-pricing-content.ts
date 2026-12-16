@@ -9,6 +9,18 @@ import { DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
 const PLUS_FACTS = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === "plus")!
 const FAMILY_FACTS = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === "pro")!
 
+function agentPricing(id: string) {
+    const facts = DEFAULT_PLAN_FACTS.find(p => p.id === id)!
+    return {
+        monthly: { value: facts.monthlyEur, period: { el: "/μήνα", en: "/month" } },
+        annual: {
+            value: facts.annualEur!,
+            period: { el: "/έτος", en: "/year" },
+            savings: annualSavingsLabel(facts.monthlyEur, facts.annualEur!),
+        },
+    }
+}
+
 export type PricingAudience = "policyholder" | "agent"
 export type BillingPeriod = "monthly" | "annual"
 
@@ -370,12 +382,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 description: { el: "Για ανεξάρτητους συμβούλους", en: "For independent advisors" },
                 badge: { el: "Δημοφιλές", en: "Popular" },
                 isHighlighted: true,
-                pricing: {
-                    monthly: {
-                        value: 29,
-                        period: { el: "/μήνα", en: "/month" },
-                    },
-                },
+                pricing: agentPricing("agent-starter"),
                 features: [
                     { claim: "agent.clients", label: { el: "100 πελάτες", en: "100 clients" }, included: true, highlight: true },
                     { claim: "agent.analysesPerMonth", label: { el: "50 αναλύσεις τον μήνα", en: "50 analyses a month" }, included: true, highlight: true },
@@ -393,12 +400,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 checkoutPlanId: "agent-pro",
                 name: { el: "Agent Pro", en: "Agent Pro" },
                 description: { el: "Για ομάδες παραγωγής", en: "For sales teams" },
-                pricing: {
-                    monthly: {
-                        value: 79,
-                        period: { el: "/μήνα", en: "/month" },
-                    },
-                },
+                pricing: agentPricing("agent-pro"),
                 features: [
                     { claim: "agent.clients", label: { el: "500 πελάτες", en: "500 clients" }, included: true, highlight: true },
                     { claim: "agent.analysesPerMonth", label: { el: "150 αναλύσεις τον μήνα", en: "150 analyses a month" }, included: true, highlight: true },
@@ -415,12 +417,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 name: { el: "Agency", en: "Agency" },
                 description: { el: "Για γραφεία σε ανάπτυξη", en: "For growing brokerages" },
                 isContactPlan: true,
-                pricing: {
-                    monthly: {
-                        value: 199,
-                        period: { el: "/μήνα", en: "/month" },
-                    },
-                },
+                pricing: agentPricing("agent-agency"),
                 features: [
                     { claim: "agent.clients", label: { el: "Απεριόριστοι πελάτες", en: "Unlimited clients" }, included: true, highlight: true },
                     { claim: "agent.analysesPerMonth", label: { el: "400 αναλύσεις τον μήνα", en: "400 analyses a month" }, included: true, highlight: true },

@@ -15,7 +15,7 @@
 
 import { FEATURE_GATES, canRunDeepAnalysis, tierUnlocks } from "@/lib/monetization/feature-gates"
 import { DEFAULT_AGENT_ENTITLEMENT_LIMITS, DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
-import type { AgentTier, PlanTier } from "@/types/subscription-entitlements"
+import type { AgentTier, PlanTier, AgentEntitlementLimits, EntitlementLimits } from "@/types/subscription-entitlements"
 
 export type B2cClaimKey =
     | "policies"
@@ -59,9 +59,9 @@ export function isAgentClaim(key: ClaimKey): key is AgentClaimKey {
     return key.startsWith("agent.")
 }
 
-export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier): ClaimValue {
+export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier, limits?: EntitlementLimits | AgentEntitlementLimits): ClaimValue {
     if (isAgentClaim(key)) {
-        const l = DEFAULT_AGENT_ENTITLEMENT_LIMITS[tier as AgentTier]
+        const l = limits && "maxCustomers" in limits ? limits : DEFAULT_AGENT_ENTITLEMENT_LIMITS[tier as AgentTier]
         switch (key) {
             case "agent.clients":
                 return l.maxCustomers
@@ -90,7 +90,7 @@ export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier): ClaimValue
                 return true
         }
     }
-    const l = DEFAULT_ENTITLEMENT_LIMITS[tier as PlanTier]
+    const l = limits && "policies" in limits ? limits : DEFAULT_ENTITLEMENT_LIMITS[tier as PlanTier]
     switch (key as B2cClaimKey) {
         case "policies":
             return l.policies

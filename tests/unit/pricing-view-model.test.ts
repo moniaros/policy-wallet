@@ -19,7 +19,7 @@ import { publicPricingContent } from '@/lib/pricing/public-pricing-content'
 const CAN_CHARGE = { available: true, reason: null } as const
 
 function synthetic(): CatalogPlan[] {
-    return buildSyntheticCatalog()
+    return structuredClone(buildSyntheticCatalog())
 }
 
 describe('formatEur', () => {
@@ -96,10 +96,42 @@ describe('buildPublicPricingContent', () => {
         expect(built.agent.plans).toHaveLength(publicPricingContent.agent.plans.length)
     })
 
-    it('a plan missing from the catalog renders its template card unchanged', () => {
-        const catalog = synthetic().filter((p) => p.id !== 'agent-agency')
-        const built = buildPublicPricingContent(catalog, CAN_CHARGE)
-        const agency = built.agent.plans.find((p) => p.key === 'agent-agency')!
-        expect(agency.pricing.monthly.value).toBe(199)
+    it('keeps retired and missing rows out of both cards and comparison cells', () => {
+        const catalog = synthetic().filter(p => p.id !== 'agent-agency')
+        catalog.find(p => p.id === 'agent-free')!.isActive = false
+        const { agent } = buildPublicPricingContent(catalog, CAN_CHARGE)
+        expect(agent.plans.map(p => p.key)).toEqual(['agent-starter', 'agent-pro'])
+        for (const row of agent.comparisonRows) expect(Object.keys(row.values)).toEqual(['agent-starter', 'agent-pro'])
+    })
+
+    it('reflects admin names, ordering, trials and limits without sharing internal fields', () => {
+        const catalog = synthetic()
+        const pro = catalog.find(p => p.id === 'agent-pro')!
+        Object.assign(pro, { sortOrder: 0, displayName: 'Broker Team', trialDays: 9, effectiveAnnualEur: 715 })
+        Object.assign(pro.entitlements, { aiAnalysesPerMonth: 82, maxCustomers: null, commissionTracking: false })
+        const { agent } = buildPublicPricingContent(catalog, CAN_CHARGE)
+        expect(agent.plans[1]).toMatchObject({
+            name: { el: 'Broker Team', en: 'Broker Team' }, trialDays: 9, checkoutPlanId: 'agent-pro',
+        })
+        expect(agent.plans[1].pricing.annual?.value).toBe(715)
+        const features = agent.plans[1].features
+        expect(features.find(f => f.claim === 'agent.analysesPerMonth')?.label.en).toBe('82 analyses a month')
+        expect(features.find(f => f.claim === 'agent.commissionTracking')?.included).toBe(false)
+        expect(agent.comparisonRows.find(r => r.claim === 'agent.clients')?.values['agent-pro']).toMatchObject({ en: 'Unlimited' })
+        expect(agent.comparisonRows.find(r => r.claim === 'agent.analysesPerMonth')?.values['agent-pro']).toBe('82')
+        expect(JSON.stringify(agent)).not.toContain('monthlyTokenBudget')
+    })
+
+    it('updates both languages and the FAQ without mutating the shared template', () => {
+        const catalog = synthetic()
+        const free = catalog.find(p => p.id === 'ph-free')!
+        Object.assign(free.entitlements, { policies: 7 })
+        const { policyholder } = buildPublicPricingContent(catalog, CAN_CHARGE)
+        expect(policyholder.plans[0].features[0].label.en).toBe('Up to 7 policies')
+        expect(policyholder.comparisonRows[0].values.free).toBe('7')
+        expect(policyholder.faqItems[0].answer.el).toContain('7')
+        expect(publicPricingContent.policyholder.comparisonRows[0].values.free).toBe('3')
+        free.isPublic = false
+        expect(buildPublicPricingContent(catalog, CAN_CHARGE).policyholder.faqItems[0].answer.en).not.toContain('free plan')
     })
 })

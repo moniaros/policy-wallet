@@ -20,8 +20,8 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4421
-# inline entries: 5109 across 252 files
-# ternary entries: 299 across 50 files
+# inline entries: 5130 across 253 files
+# ternary entries: 301 across 51 files
 # call entries: 1079 across 81 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -4702,14 +4702,18 @@ inline	app/(public)/platform/PlatformSections.tsx	"Κάθε εταιρεία γ�
 inline	app/(public)/platform/PlatformSections.tsx	"Κάθε κενό κάλυψης προκύπτει από συγκεκριμένο έλεγχο στα στοιχεία του ασφαλιστηρίου σας. Κρατάμε ποιος έλεγχος το βρήκε και σε ποια στοιχεία στηρίχτηκε. Έτσι μπορείτε να ζητήσετε να ελεγχθεί ή να διορθωθεί."
 inline	app/(public)/platform/PlatformSections.tsx	"Οι κανόνες βρίσκουν τα σημεία που χρειάζονται έλεγχο. Η τεχνητή νοημοσύνη τα εξηγεί με απλά λόγια. Δεν προσθέτει δικά της κενά κάλυψης και δεν αποφασίζει πόσο σοβαρά είναι."
 inline	app/(public)/platform/PlatformSections.tsx	"Τι γίνεται αν το ασφαλιστήριο δεν αναφέρει κάτι;"
+inline	app/(public)/pricing/PricingPageClient.tsx	"Άνοιγμα διαχείρισης"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Έως τις"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Ασφαλής πληρωμή μέσω Stripe"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Ασφαλιστές & γραφεία"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Για νέες συνδρομές, έως τις"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Για ποιον είναι"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Δεν ήταν δυνατή η έναρξη της πληρωμής. Δοκιμάστε ξανά."
+inline	app/(public)/pricing/PricingPageClient.tsx	"Δεν υπάρχουν διαθέσιμα πλάνα αυτήν τη στιγμή."
 inline	app/(public)/pricing/PricingPageClient.tsx	"Διαλέξτε το πλάνο που σας ταιριάζει"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Διαχείριση λογαριασμού"
+inline	app/(public)/pricing/PricingPageClient.tsx	"Διαχείριση πλάνων"
+inline	app/(public)/pricing/PricingPageClient.tsx	"Επεξεργασία"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Επιλογή πλάνου"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Ετήσια χρέωση"
 inline	app/(public)/pricing/PricingPageClient.tsx	"Ιδιώτες"
@@ -8237,10 +8241,27 @@ inline	lib/prevention/reminders.ts	'Το μικρό βήμα που επιλέξ
 inline	lib/pricing/annual-savings.ts	`Εξοικονομείτε περίπου ${formatPlanPrice(saved, "el")} τον χρόνο`
 inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
 inline	lib/pricing/checkout-unavailable-copy.ts	"Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο."
+inline	lib/pricing/pricing-view-model.ts	"Αναλύσεις AI με βάση τη διαθέσιμη χρήση"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστα πρότυπα ερωτηματολογίων"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστα"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστες"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστη ομάδα"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστοι πελάτες"
+inline	lib/pricing/pricing-view-model.ts	"Απεριόριστοι"
+inline	lib/pricing/pricing-view-model.ts	"Μαζική εισαγωγή χωρίς όριο"
+inline	lib/pricing/pricing-view-model.ts	"ασφαλιστήρια χωρίς αριθμητικό όριο"
+inline	lib/pricing/pricing-view-model.ts	`${n} ${unit("ανάλυση", "αναλύσεις")} τον μήνα`
+inline	lib/pricing/pricing-view-model.ts	`${n} ${unit("μέλος", "μέλη")} ομάδας`
+inline	lib/pricing/pricing-view-model.ts	`${n} ${unit("πελάτης", "πελάτες")}`
+inline	lib/pricing/pricing-view-model.ts	`${n} ${unit("πρότυπο", "πρότυπα")} ερωτηματολογίων`
+inline	lib/pricing/pricing-view-model.ts	`${value} ${value === 1 ? "γραμμή" : "γραμμές"}`
+inline	lib/pricing/pricing-view-model.ts	`Έως ${n} ${unit("ασφαλιστήριο", "ασφαλιστήρια")}`
+inline	lib/pricing/pricing-view-model.ts	`Εισαγωγή έως ${n} ${unit("γραμμή", "γραμμές")}`
+inline	lib/pricing/pricing-view-model.ts	first.answer.el.replace(FREE_UP_TO.el, limit.el.toLocaleLowerCase("el"))
+inline	lib/pricing/pricing-view-model.ts	name
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/έτος"
-inline	lib/pricing/public-pricing-content.ts	"/μήνα"
-inline	lib/pricing/public-pricing-content.ts	"/μήνα"
+inline	lib/pricing/public-pricing-content.ts	"/έτος"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
@@ -9713,6 +9734,8 @@ ternary	lib/invites/redeem-invite.ts	`του/της ${ownerName}`
 ternary	lib/landing/seo.ts	["Ασφαλισμένοι", "Ασφαλιστές", "Μεσίτες ασφαλίσεων"]
 ternary	lib/landing/seo.ts	["Σύγκριση καλύψεων", "Έλεγχος πιθανών επικαλύψεων", "Παρακολούθηση ανανεώσεων"]
 ternary	lib/notifications/risk-events.ts	`${first.el} και ${changed.length - 1} ακόμη αλλαγές.`
+ternary	lib/pricing/pricing-view-model.ts	"γραμμές"
+ternary	lib/pricing/pricing-view-model.ts	"γραμμή"
 ternary	lib/services/ai/mock-ai.service.ts	{ extractionSources: { insurerName: { page: 1, snippet: 'Mock Insurance Co. — Ασφαλιστήριο Συμβόλαιο' }, endDate: { page: 2, snippet: 'Λήξη ασφάλισης: όπως ορίζεται στον πίνακα καλύψεων' }, premiumAmount: { page: 2, snippet: 'Ετήσια ολικά ασφάλιστρα: €500,00' }, }, }
 ternary	lib/services/collaboration-reminders.service.ts	"ανοιχτές συζητήσεις"
 ternary	lib/services/collaboration-reminders.service.ts	"ανοιχτή συζήτηση"

@@ -1,7 +1,7 @@
 "use server"
 
 import { db } from "@/lib/db"
-import { revalidatePath, revalidateTag } from "next/cache"
+import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { logAdminAction, verifyAdminRole } from "@/lib/admin/admin-guard"
 import { computePlanDiff, parsePlanUpdateForm } from "@/lib/admin/plan-update"
@@ -10,6 +10,8 @@ import { PLAN_CATALOG_CACHE_TAG } from "@/lib/pricing/plan-catalog"
 // Every surface that renders plan prices/facts — revalidated on save so an
 // admin edit lands everywhere without waiting out the cache TTL.
 const PLAN_FACT_PATHS = [
+    "/",
+    "/en",
     "/pricing",
     "/en/pricing",
     "/auth/signup/confirmation",
@@ -84,10 +86,9 @@ export async function updatePlan(formData: FormData) {
         { planId, version: newVersion, changes: diff }
     )
 
-    // Next 16 signature: the 'max' profile marks tagged entries stale
-    // immediately (the admin pages themselves read the raw table, so the
-    // editor is fresh regardless — this refreshes the pricing surfaces).
-    revalidateTag(PLAN_CATALOG_CACHE_TAG, "max")
+    // Expire the catalog before regenerating public pages, including the first
+    // request immediately after a save.
+    updateTag(PLAN_CATALOG_CACHE_TAG)
     for (const path of PLAN_FACT_PATHS) revalidatePath(path)
     revalidatePath(`/admin/plans/${planId}`)
 

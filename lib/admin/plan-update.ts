@@ -22,7 +22,7 @@ export const PlanScalarUpdateSchema = z.object({
     displayName: z.string().trim().min(1).max(60),
     /** VAT-inclusive advertised monthly price (EUR). */
     price: z.number().min(0).max(999),
-    /** null = no explicit annual price → checkout falls back to 12× monthly. */
+    /** null = no explicit annual price → checkout uses the seeded annual amount or 12× monthly. */
     annualPrice: z.number().min(0).max(9999).nullable(),
     trialDays: z.number().int().min(0).max(90),
     isActive: z.boolean(),

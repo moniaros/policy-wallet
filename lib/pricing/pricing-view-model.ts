@@ -13,6 +13,8 @@
  * go stale.
  */
 
+import { planClaim, UNSTATED, type ClaimKey } from "@/lib/marketing/plan-claims"
+import { FREE_UP_TO } from "@/lib/marketing/limit-statement"
 import type { CatalogPlan } from "@/lib/pricing/plan-catalog"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
 import { publicCheckoutAvailability, type CheckoutAvailability } from "@/lib/pricing/stripe-mode"
@@ -55,10 +57,56 @@ function withCheckoutAvailability(
     return { ...plan, checkoutUnavailableReason: checkout.reason }
 }
 
-function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan | undefined): PublicPricingPlan | null {
-    if (!cat) return plan // no catalog row — render the template as-is (fallback)
-    if (!cat.isPublic) return null
+function countLabel(key: ClaimKey, n: number | null): LocalizedText {
+    const unit = (one: string, many: string) => n === 1 ? one : many
+    if (key === "policies") return n === null
+        ? { el: "ασφαλιστήρια χωρίς αριθμητικό όριο", en: "Policies with no fixed count limit" }
+        : { el: `Έως ${n} ${unit("ασφαλιστήριο", "ασφαλιστήρια")}`, en: `Up to ${n} ${unit("policy", "policies")}` }
+    if (key === "agent.clients") return n === null
+        ? { el: "Απεριόριστοι πελάτες", en: "Unlimited clients" }
+        : { el: `${n} ${unit("πελάτης", "πελάτες")}`, en: `${n} ${unit("client", "clients")}` }
+    if (key === "agent.analysesPerMonth") return n === null
+        ? { el: "Αναλύσεις AI με βάση τη διαθέσιμη χρήση", en: "AI analyses subject to usage limits" }
+        : { el: `${n} ${unit("ανάλυση", "αναλύσεις")} τον μήνα`, en: `${n} ${unit("analysis", "analyses")} a month` }
+    if (key === "agent.bulkImportRows") return n === null
+        ? { el: "Μαζική εισαγωγή χωρίς όριο", en: "Unlimited client import" }
+        : { el: `Εισαγωγή έως ${n} ${unit("γραμμή", "γραμμές")}`, en: `Bulk import up to ${n} ${unit("row", "rows")}` }
+    if (key === "agent.questionnaireTemplates") return n === null
+        ? { el: "Απεριόριστα πρότυπα ερωτηματολογίων", en: "Unlimited questionnaire templates" }
+        : { el: `${n} ${unit("πρότυπο", "πρότυπα")} ερωτηματολογίων`, en: `${n} questionnaire ${unit("template", "templates")}` }
+    return n === null
+        ? { el: "Απεριόριστη ομάδα", en: "Unlimited team members" }
+        : { el: `${n} ${unit("μέλος", "μέλη")} ομάδας`, en: `${n} team ${unit("member", "members")}` }
+}
 
+function comparisonValue(key: ClaimKey, cat: CatalogPlan) {
+    const value = planClaim(key, cat.tierKey, cat.entitlements)
+    if (typeof value === "boolean") return value
+    if (value === UNSTATED || (key === "agent.analysesPerMonth" && value === null)) return "—"
+    if (key === "agent.questionnaireTemplates") return value !== 0
+    if (value === null) {
+        if (key === "agent.clients") return { el: "Απεριόριστοι", en: "Unlimited" }
+        if (key === "agent.bulkImportRows") return { el: "Απεριόριστες", en: "Unlimited" }
+        return { el: "Απεριόριστα", en: "Unlimited" }
+    }
+    if (key === "agent.bulkImportRows") return {
+        el: `${value} ${value === 1 ? "γραμμή" : "γραμμές"}`,
+        en: `${value} ${value === 1 ? "row" : "rows"}`,
+    }
+    return String(value)
+}
+
+function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan): PublicPricingPlan {
+    const features = plan.features.flatMap(feature => {
+        if (!feature.claim) return [feature]
+        const value = planClaim(feature.claim, cat.tierKey, cat.entitlements)
+        if (value === UNSTATED) return []
+        if (typeof value === "boolean") return [{ ...feature, included: value }]
+        if (value === planClaim(feature.claim, cat.tierKey)) return [feature]
+        if (value === 0) return []
+        return [{ ...feature, label: countLabel(feature.claim, value), included: true }]
+    })
+    const name = cat.displayName.trim()
     const monthlyUnchanged = plan.pricing.monthly.value === cat.monthlyEur
     const monthly = { ...plan.pricing.monthly, value: cat.monthlyEur }
 
@@ -73,6 +121,8 @@ function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan | undefined): Publi
 
     return {
         ...plan,
+        name: name && name !== plan.name.en ? { el: name, en: name } : plan.name,
+        features,
         ...(cat.trialDays > 0 ? { trialDays: cat.trialDays } : {}),
         pricing: { monthly, ...(annual ? { annual } : {}) },
     }
@@ -94,14 +144,34 @@ export function buildPublicPricingContent(
     const byId = new Map(catalog.map((p) => [p.id, p]))
     const build = (audience: PricingAudience): PublicPricingAudienceContent => {
         const template = publicPricingContent[audience]
-        const plans = template.plans
-            .map((plan) => {
-                const planId = plan.checkoutPlanId ?? PLAN_ID_BY_TEMPLATE_KEY[plan.key]
-                const built = buildPlan(plan, planId ? byId.get(planId) : undefined)
-                return built ? withCheckoutAvailability(built, checkout) : null
-            })
-            .filter((plan): plan is PublicPricingPlan => plan != null)
-        return { ...template, plans }
+        // A missing individual row must not revive an offer. The catalog
+        // loader already supplies a complete fallback during an outage.
+        const visible = template.plans.flatMap(plan => {
+            const cat = byId.get(plan.checkoutPlanId ?? PLAN_ID_BY_TEMPLATE_KEY[plan.key])
+            if (!cat?.isPublic || !cat.isActive || cat.planType !== audience) return []
+            return [{ plan: withCheckoutAvailability(buildPlan(plan, cat), checkout), cat }]
+        }).sort((a, b) => a.cat.sortOrder - b.cat.sortOrder)
+        const plans = visible.map(({ plan }) => plan)
+        const comparisonRows = template.comparisonRows.map(row => ({
+            ...row,
+            values: Object.fromEntries(visible.map(({ plan, cat }) => [
+                plan.key, row.claim ? comparisonValue(row.claim, cat) : row.values[plan.key],
+            ])),
+        }))
+        let faqItems = template.faqItems
+        if (audience === "policyholder") {
+            const free = visible.find(({ plan }) => plan.key === "free")?.cat
+            if (!free || free.monthlyEur !== 0) faqItems = faqItems.slice(1)
+            else if ("policies" in free.entitlements) {
+                const limit = countLabel("policies", free.entitlements.policies)
+                const [first, ...others] = faqItems
+                faqItems = [{ ...first, answer: {
+                    el: first.answer.el.replace(FREE_UP_TO.el, limit.el.toLocaleLowerCase("el")),
+                    en: first.answer.en.replace(FREE_UP_TO.en, limit.en.toLowerCase()),
+                } }, ...others]
+            }
+        }
+        return { ...template, plans, comparisonRows, faqItems }
     }
     return { policyholder: build("policyholder"), agent: build("agent") }
 }

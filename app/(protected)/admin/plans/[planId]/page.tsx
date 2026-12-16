@@ -10,7 +10,8 @@ import {
     entitlementFieldKinds,
 } from "@/lib/pricing/entitlement-schema"
 import { resolveTierKey } from "@/lib/pricing/plan-catalog"
-import { defaultEntitlementsForTier } from "@/lib/pricing/plan-defaults"
+import { formatEur } from "@/lib/pricing/pricing-view-model"
+import { DEFAULT_ANNUAL_PRICE_BY_PLAN, defaultEntitlementsForTier } from "@/lib/pricing/plan-defaults"
 
 const inputClass = "pw-input pw-input-sm"
 const labelClass = "block text-sm font-medium text-stone-600 dark:text-stone-400 mb-1"
@@ -50,9 +51,12 @@ export default async function AdminPlanEditPage({
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-8">
-            <div className="mb-6">
+            <div className="mb-6 flex justify-between">
                 <Link href="/admin/plans" className="text-sm text-primary hover:underline">
                     ← All plans
+                </Link>
+                <Link href={planType === "agent" ? "/pricing?audience=agent" : "/pricing"} className="text-sm text-primary hover:underline">
+                    View public pricing →
                 </Link>
             </div>
             <h1 className="text-3xl font-bold mb-1 text-stone-900 dark:text-stone-100">
@@ -103,7 +107,7 @@ export default async function AdminPlanEditPage({
                             <input id="page-f2" name="price" type="number" step="0.01" min="0" max="999" required defaultValue={Number(plan.price)} className={inputClass} />
                         </div>
                         <div>
-                            <label htmlFor="page-f3" className={labelClass}>Annual price (€, incl. VAT — empty = 12× monthly)</label>
+                            <label htmlFor="page-f3" className={labelClass}>Annual price (€, incl. VAT — empty = {DEFAULT_ANNUAL_PRICE_BY_PLAN[plan.id] == null ? "12× monthly" : formatEur(DEFAULT_ANNUAL_PRICE_BY_PLAN[plan.id])})</label>
                             <input id="page-f3" name="annualPrice" type="number" step="0.01" min="0" max="9999" defaultValue={plan.annualPrice == null ? "" : Number(plan.annualPrice)} className={inputClass} />
                         </div>
                         <div>
@@ -121,7 +125,7 @@ export default async function AdminPlanEditPage({
                             </label>
                             <label className="flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300">
                                 <input name="isPublic" type="checkbox" defaultChecked={plan.isPublic} className="h-4 w-4" />
-                                Shown on pricing
+                                Show on pricing when purchasable
                             </label>
                         </div>
                     </div>

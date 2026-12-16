@@ -276,8 +276,7 @@ export const DEFAULT_AGENT_ENTITLEMENT_LIMITS: Record<AgentTier, AgentEntitlemen
 export const DEFAULT_ANNUAL_PRICE_BY_PLAN: Record<string, number> = {
     "ph-plus": 39, // Plus   — UI: €39/yr (monthly €4.99 × 12 = €59.88)
     "ph-pro": 79, // Family  — UI: €79/yr (monthly €8.99 × 12 = €107.88)
-    // B2B is sold monthly. Annual is 10× monthly (two months free) and is not
-    // advertised on the pricing page; it exists so an annual checkout has a price.
+    // Fallback annual amounts when no explicit price is set in the agent catalog.
     "agent-starter": 290,
     "agent-pro": 790,
     "agent-agency": 1990,

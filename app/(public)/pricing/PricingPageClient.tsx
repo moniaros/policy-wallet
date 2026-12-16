@@ -5,6 +5,7 @@ import { presentationCopy } from "@/lib/i18n/presentation"
 import "@/components/landing/product-stage.css"
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
+import { loadPlanManagement } from "./admin-panel"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { activePromotions, formatPromotionEnd } from "@/lib/pricing/promotions"
@@ -47,6 +48,17 @@ export default function PricingPage({
 }) {
     const router = useRouter()
     const [session, setSession] = useState<any>(null)
+    const userId = session?.user?.id
+    const [management, setManagement] = useState<Awaited<ReturnType<typeof loadPlanManagement>>>(null)
+    const adminTable = userId && management?.userId === userId ? management?.table : null
+    useEffect(() => {
+        if (!userId) return
+        let current = true
+        loadPlanManagement().then(result => {
+            if (current) setManagement(result)
+        }).catch(() => { /* The public pricing page remains usable if the admin panel fails. */ })
+        return () => { current = false }
+    }, [userId])
     const { language, setLanguage } = useLanguage()
     const [audience, setAudience] = useState<PricingAudience>("policyholder")
     const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly")
@@ -59,6 +71,10 @@ export default function PricingPage({
     const l = (href: string) => localizeHref(href, language)
 
     const labels = {
+        manage: { el: "Διαχείριση πλάνων", en: "Manage plans" },
+        allPlans: { el: "Άνοιγμα διαχείρισης", en: "Open admin page" },
+        edit: { el: "Επεξεργασία", en: "Edit" },
+        unavailable: { el: "Δεν υπάρχουν διαθέσιμα πλάνα αυτήν τη στιγμή.", en: "No plans are available right now." },
         promoOffer: {
             el: "για {months} μήνες με τον κωδικό",
             en: "for {months} months with code",
@@ -244,6 +260,15 @@ export default function PricingPage({
             <main id="main-content" tabIndex={-1}>
             <section className="px-4 pb-5 pt-24 sm:px-6 lg:px-8 lg:pt-28">
                 <div className="mx-auto max-w-7xl text-center">
+                    {adminTable && (
+                        <details className="mb-6 rounded-xl border border-primary/30 bg-primary-soft p-4 text-left text-sm dark:bg-slate-900">
+                            <summary className="cursor-pointer font-semibold text-primary">{labels.manage[language]}</summary>
+                            <div className="mt-4">{adminTable}</div>
+                            <Link prefetch={false} href="/admin/plans" className="mt-3 inline-block font-medium underline">
+                                {labels.allPlans[language]}
+                            </Link>
+                        </details>
+                    )}
                     <h1 className="mb-4 text-h1 font-semibold leading-[1.05] tracking-[-0.03em] text-[#0F172A] lg:text-display dark:text-white">
                         {labels.heading[language]}
                     </h1>
@@ -310,7 +335,7 @@ export default function PricingPage({
                                 derived from the same object Stripe was
                                 configured from, so the banner disappears on
                                 its own rather than outliving the code. */}
-                            {aud === "agent" &&
+                            {pricingContent[aud].plans.some(p => p.checkoutPlanId) && aud === "agent" &&
                                 activePromotions("agent", stripeMode).map((promo) => (
                                     <div
                                         key={promo.code}
@@ -385,21 +410,29 @@ export default function PricingPage({
             {AUDIENCES.map((aud) => (
                 <section key={aud} hidden={audience !== aud} className="px-4 pb-20 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-7xl">
-                        <div className={`grid grid-cols-1 gap-8 ${pricingContent[aud].plans.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
+                        {!pricingContent[aud].plans.length && <p className="text-center">{labels.unavailable[language]}</p>}
+                        <div className={`grid grid-cols-1 gap-8 ${pricingContent[aud].plans.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" :
+                            pricingContent[aud].plans.length === 3 ? "md:grid-cols-3" :
+                            pricingContent[aud].plans.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "mx-auto max-w-md"}`}>
                             {pricingContent[aud].plans.map((plan) => (
-                                <PricingCard
-                                    key={plan.key}
-                                    // A visitor without a session is sent to signup,
-                                    // never to checkout (handleSelectPlan), so the
-                                    // "purchases paused" notice is for signed-in users
-                                    // only: the public site never says a door is closed.
-                                    plan={session ? plan : { ...plan, checkoutUnavailableReason: undefined }}
-                                    language={language}
-                                    billingPeriod={billingPeriod}
-                                    actionLabel={getPlanActionLabel(plan)}
-                                    isLoading={loadingPlanKey === plan.key}
-                                    onSelectPlan={handleSelectPlan}
-                                />
+                                <div key={plan.key} className="flex min-w-0 flex-col gap-3">
+                                    {adminTable && <Link prefetch={false} className="mb-2 self-center text-sm font-medium text-primary underline"
+                                        href={`/admin/plans/${plan.checkoutPlanId ?? (plan.key === "free" ? "ph-free" : plan.key)}`}>
+                                        {labels.edit[language]} · {plan.name[language]}
+                                    </Link>}
+                                    <PricingCard
+                                        // A visitor without a session is sent to signup,
+                                        // never to checkout (handleSelectPlan), so the
+                                        // "purchases paused" notice is for signed-in users
+                                        // only: the public site never says a door is closed.
+                                        plan={session ? plan : { ...plan, checkoutUnavailableReason: undefined }}
+                                        language={language}
+                                        billingPeriod={billingPeriod}
+                                        actionLabel={getPlanActionLabel(plan)}
+                                        isLoading={loadingPlanKey === plan.key}
+                                        onSelectPlan={handleSelectPlan}
+                                    />
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -424,7 +457,7 @@ export default function PricingPage({
             <PartnerPerksSection offers={partnerOffers} isGreek={language === "el"} id="partner-perks" />
 
             {AUDIENCES.map((aud) => (
-                <section key={aud} hidden={audience !== aud} className="bg-white px-4 py-20 dark:bg-slate-900/50 sm:px-6 lg:px-8">
+                <section key={aud} hidden={audience !== aud || !pricingContent[aud].plans.length} className="bg-white px-4 py-20 dark:bg-slate-900/50 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-6xl">
                         <h2 className="mb-12 text-center text-h2 font-semibold tracking-[-0.03em] text-[#0F172A] lg:text-h1 dark:text-white">
                             {pricingContent[aud].comparisonTitle[language]}
