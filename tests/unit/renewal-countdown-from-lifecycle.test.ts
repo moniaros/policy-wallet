@@ -32,7 +32,7 @@ vi.mock("@/lib/db", () => ({
             update: vi.fn(async () => ({})),
             updateMany: (...a: any[]) => renewalUpdateMany(...a),
         },
-        customerRelationship: { findFirst: vi.fn(async () => ({ agentUserId: "agent-1" })) },
+        customerRelationship: { findMany: vi.fn(async () => [{ agentUserId: "agent-1" }]) },
         accessGrant: { findMany: vi.fn(async () => []) },
         userTask: { findFirst: vi.fn(async () => null), create: (args: any) => taskCreate(args) },
         notificationEvent: { findFirst: vi.fn(async () => null), count: vi.fn(async () => 0), create: vi.fn(async () => ({})) },

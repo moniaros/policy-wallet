@@ -211,12 +211,15 @@ export async function runRenewalCheck(): Promise<RenewalRunSummary> {
                     },
                 })
 
-                // Find agent relationship for this policyholder
-                const relationship = await db.customerRelationship.findFirst({
+                // A customer can have separate advisors for different lines.
+                // One cycle has one servicing advisor. Prefer its current advisor
+                // while eligible, otherwise use the oldest eligible connection.
+                const relationships = await db.customerRelationship.findMany({
                     where: {
                         policyholderUserId: policy.ownerUserId,
                         status: { in: ["active", "pending_activation"] },
                     },
+                    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
                     select: { agentUserId: true },
                 })
 
@@ -224,7 +227,9 @@ export async function runRenewalCheck(): Promise<RenewalRunSummary> {
                 // (uploaded by them, or an active policy-scoped grant). A bare
                 // relationship confers no visibility.
                 let visibleAgentUserId: string | null = null
-                if (relationship?.agentUserId) {
+                const current = existingRenewal?.agentUserId
+                if (current) relationships.sort((a, b) => Number(b.agentUserId === current) - Number(a.agentUserId === current))
+                for (const relationship of relationships) {
                     const aid = relationship.agentUserId
                     let grantedSet = grantedPolicyIdsCache.get(aid)
                     if (grantedSet === undefined) {
@@ -243,6 +248,7 @@ export async function runRenewalCheck(): Promise<RenewalRunSummary> {
                         )
                     ) {
                         visibleAgentUserId = aid
+                        break
                     }
                 }
 

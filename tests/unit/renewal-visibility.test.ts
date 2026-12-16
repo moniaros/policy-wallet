@@ -10,7 +10,7 @@ vi.mock("@/lib/db", () => ({
             update: vi.fn(async () => ({})),
             updateMany: vi.fn(async () => ({ count: 0 })),
         },
-        customerRelationship: { findFirst: vi.fn() },
+        customerRelationship: { findMany: vi.fn() },
         // getGrantedPolicyIds (real) reads this — return no grants by default.
         accessGrant: { findMany: vi.fn(async () => []) },
         userTask: { findFirst: vi.fn(async () => null), create: vi.fn(async () => ({})) },
@@ -52,7 +52,7 @@ describe("runRenewalCheck — agent notifications respect policy visibility (A1)
         vi.mocked(db.accessGrant.findMany).mockResolvedValue([] as any)
         vi.mocked(db.userTask.findFirst).mockResolvedValue(null as any)
         // A relationship exists between this customer and the agent.
-        vi.mocked(db.customerRelationship.findFirst).mockResolvedValue({ agentUserId: AGENT } as any)
+        vi.mocked(db.customerRelationship.findMany).mockResolvedValue([{ agentUserId: AGENT }] as any)
     })
 
     it("does NOT notify the agent about a policy the CUSTOMER uploaded (no grant)", async () => {
@@ -84,6 +84,16 @@ describe("runRenewalCheck — agent notifications respect policy visibility (A1)
         )
     })
 
+    it("finds the broker with the specific grant even if another agent is listed first", async () => {
+        vi.mocked(db.policy.findMany).mockResolvedValue([expiringPolicy(CUSTOMER)] as any)
+        vi.mocked(db.customerRelationship.findMany).mockResolvedValue([{ agentUserId: AGENT }, { agentUserId: "broker" }] as any)
+        vi.mocked(db.accessGrant.findMany).mockResolvedValueOnce([]).mockResolvedValueOnce([{ scope: "policy:pol-1" }] as any)
+        expect((await runRenewalCheck()).agentNotificationsSent).toBe(1)
+        expect(db.policyRenewal.create).toHaveBeenCalledWith(
+            expect.objectContaining({ data: expect.objectContaining({ agentUserId: "broker" }) })
+        )
+    })
+
     it("DOES notify the agent when they hold an active policy-scoped grant", async () => {
         // Customer-uploaded policy, but the agent has a grant for it.
         vi.mocked(db.policy.findMany).mockResolvedValue([expiringPolicy(CUSTOMER)] as any)
@@ -108,7 +118,7 @@ describe("runRenewalCheck — the query finds every real policy, not only status
         vi.clearAllMocks()
         vi.mocked(db.policyRenewal.findUnique).mockResolvedValue(null as any)
         vi.mocked(db.accessGrant.findMany).mockResolvedValue([] as any)
-        vi.mocked(db.customerRelationship.findFirst).mockResolvedValue(null as any)
+        vi.mocked(db.customerRelationship.findMany).mockResolvedValue([])
         vi.mocked(db.policy.findMany).mockResolvedValue([] as any)
     })
 
