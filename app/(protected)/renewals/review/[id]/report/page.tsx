@@ -21,7 +21,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             coverageEndDate: true, documents: reviewDocuments },
     })
     if (!policy) notFound()
-    const comparison = compareTerms(policy.documents)
+    const comparison = compareTerms(policy.documents, policy.policyNumber)
     if (!comparison.pair) notFound()
     const profile = await db.agentProfile.findUnique({
         where: { userId: dbUser.id },

@@ -40,8 +40,10 @@ describe("agent portfolio", () => {
             .toEqual({ due: 30, urgent: 30, missing: 1, followUps: 2 })
     })
     it("links ranked commissions to the specific policy", () => {
-        render(<PortfolioOverview revenue={revenueProtection([policy], null, now)} pending={[]}
+        render(<PortfolioOverview suppressed={true} preview="<p>Weekly</p>" revenue={revenueProtection([policy], null, now)} pending={[]}
             labels={{ p1: "Insurer 100" }} digest={portfolioDigest([policy], [], now)} />)
+        expect(screen.getByText("Weekly email is off.")).toBeTruthy()
+        expect(screen.getByTitle("Preview weekly email").getAttribute("sandbox")).toBe("")
         expect(screen.getByText("Insurer 100").closest("a")?.getAttribute("href")).toBe("/renewals/review?focus=p1")
     })
     it("keeps document links and commissions out of the branded print view and requires confirmation", () => {

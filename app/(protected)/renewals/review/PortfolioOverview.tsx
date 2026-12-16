@@ -8,12 +8,14 @@ import type { revenueProtection, portfolioDigest } from "@/lib/agent/portfolio"
 import type { ReviewTask } from "@/lib/agent/review-tasks"
 
 type Props = {
+    preview: string
+    suppressed: boolean
     digest: ReturnType<typeof portfolioDigest>
     revenue: ReturnType<typeof revenueProtection> | null
     labels: Record<string, string>
     pending: (ReviewTask & { late: boolean })[]
 }
-export function PortfolioOverview({ digest, revenue, labels, pending }: Props) {
+export function PortfolioOverview({ preview, suppressed, digest, revenue, labels, pending }: Props) {
     const { language } = useLanguage()
     const t = workflowCopy[language]
     const focus = (id: string) => "/renewals/review?focus=" + encodeURIComponent(id)
@@ -25,7 +27,11 @@ export function PortfolioOverview({ digest, revenue, labels, pending }: Props) {
                     {([[t.due, digest.due], [t.soon, digest.urgent], [t.next, digest.followUps], [t.missing, digest.missing]] as const)
                         .map(([label, value]) => <div className="flex justify-between gap-3" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 </dl>
-                <p className="mb-2 text-xs text-muted-foreground">{t.monday}</p>
+                <p className="mb-2 text-xs text-muted-foreground">{suppressed ? t.off : t.monday}</p>
+                <details className="mb-2">
+                    <summary className="cursor-pointer underline">{t.emailPreview}</summary>
+                    <iframe title={t.emailPreview} sandbox="" loading="lazy" srcDoc={preview} className="h-96 w-full border-0" />
+                </details>
                 <Link href="/account/notifications" className="underline">{t.preferences}</Link>
             </details>
             <details className="pw-card pw-pad" open={pending.some(p => p.late)}>
@@ -33,7 +39,7 @@ export function PortfolioOverview({ digest, revenue, labels, pending }: Props) {
                 <ul className="my-2 max-h-60 overflow-auto">
                     {pending.map(p => <li key={p.id} className="border-t py-2">
                         <Link prefetch={false} className="underline" href={focus(p.policyId)}>
-                            {labels[p.policyId] || t.task} · {p.assignedToMe ? t.me : p.name || t.teammate} · {formatDate(p.due, language)}
+                            {labels[p.policyId] || t.task} · {p.assignedToMe ? t.me : p.name || t.teammate}{p.due && " · " + formatDate(p.due, language)}
                             {p.late && " · " + t.late}
                         </Link>
                     </li>)}

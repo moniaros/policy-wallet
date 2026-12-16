@@ -1,5 +1,9 @@
 export const workflowCopy = {
     en: {
+        emailPreview: "Preview weekly email", off: "Weekly email is off.",
+        read: "Read documents with AI for comparison", reading: "Reading documents…",
+        consent: "Both the policyholder and reviewer need to allow AI processing.",
+        readError: "Could not read the documents. Check access, files and analysis limits.",
         task: "Review a policy renewal", open: "Open portfolio review", team: "Reviewer", me: "Me", teammate: "Team member",
         follow: "Follow-up date", schedule: "Save follow-up", complete: "Mark reviewed", reopen: "Reopen",
         reviewed: "Reviewed", pending: "Follow-up", late: "Overdue", saveError: "Could not save. Refresh the review and check access.",
@@ -21,6 +25,10 @@ export const workflowCopy = {
         disclaimer: "This summary covers selected recorded terms. The original policy and renewal documents govern.",
     },
     el: {
+        emailPreview: "Προεπισκόπηση εβδομαδιαίου email", off: "Το εβδομαδιαίο email είναι απενεργοποιημένο.",
+        read: "Ανάγνωση εγγράφων με AI για σύγκριση", reading: "Ανάγνωση εγγράφων…",
+        consent: "Ο ασφαλισμένος και ο σύμβουλος πρέπει να επιτρέψουν την επεξεργασία με AI.",
+        readError: "Η ανάγνωση απέτυχε. Ελέγξτε την πρόσβαση, τα αρχεία και τα όρια ανάλυσης.",
         task: "Έλεγχος ανανέωσης ασφαλιστηρίου", open: "Έλεγχος χαρτοφυλακίου", team: "Υπεύθυνος ελέγχου", me: "Εγώ", teammate: "Μέλος ομάδας",
         follow: "Ημερομηνία επανελέγχου", schedule: "Αποθήκευση επανελέγχου", complete: "Ολοκλήρωση ελέγχου", reopen: "Νέος έλεγχος",
         reviewed: "Ελέγχθηκε", pending: "Επανέλεγχος", late: "Σε καθυστέρηση", saveError: "Η αποθήκευση απέτυχε. Ανανεώστε τη σελίδα και ελέγξτε την πρόσβασή σας.",

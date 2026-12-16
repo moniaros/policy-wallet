@@ -1,5 +1,8 @@
 "use server"
 
+import { currencyOf, premiumTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
+import { startOfAthensMonth } from "@/lib/policy-status"
+
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
@@ -15,6 +18,7 @@ export type RenewalView = {
     insurerName: string
     lineOfBusiness: string
     premiumAmount: number | null
+    premiumCurrency: string | null
     customerName: string
     customerId: string
     policyEndDate: string
@@ -66,7 +70,7 @@ export async function getAgentRenewals(filters?: {
                     policyNumber: true,
                     insurerName: true,
                     lineOfBusiness: true,
-                    premiumAmount: true,
+                    premiumAmount: true, premiumCurrency: true,
                     owner: {
                         select: { id: true, name: true, email: true },
                     },
@@ -94,6 +98,7 @@ export async function getAgentRenewals(filters?: {
         policyNumber: r.policy.policyNumber,
         insurerName: r.policy.insurerName,
         lineOfBusiness: r.policy.lineOfBusiness,
+        premiumCurrency: currencyOf(r.policy),
         premiumAmount: hasRecordedPremium(r.policy) ? Number(r.policy.premiumAmount) : null,
         customerName: r.policy.owner.name || r.policy.owner.email,
         customerId: r.policy.owner.id,
@@ -215,14 +220,14 @@ export async function getRenewalStats(): Promise<{
     lapsedThisMonth: number
     expiringThisWeek: number
     expiringThisMonth: number
-    premiumAtRisk: number
+    premiumAtRisk: PremiumTotals
 }> {
     const { dbUser } = await getAuthenticatedUser()
     const policy = await visibleRenewalPolicies(dbUser)
     const now = new Date()
     const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
     const monthFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const monthStart = startOfAthensMonth(now)
 
     const [total, pending, overdue, completedThisMonth, lapsedThisMonth, expiringThisWeek, expiringThisMonth, atRiskPolicies] = await Promise.all([
         db.policyRenewal.count({ where: { agentUserId: dbUser.id, policy } }),
@@ -262,15 +267,12 @@ export async function getRenewalStats(): Promise<{
                 status: { in: ["pending", "overdue"] },
             },
             include: {
-                policy: { select: { premiumAmount: true } },
+                policy: { select: { premiumAmount: true, premiumCurrency: true } },
             },
         }),
     ])
 
-    const premiumAtRisk = atRiskPolicies.reduce(
-        (sum, r) => sum + (r.policy.premiumAmount ? Number(r.policy.premiumAmount) : 0),
-        0
-    )
+    const premiumAtRisk = premiumTotals(atRiskPolicies.map(r => r.policy))
 
     return {
         total,

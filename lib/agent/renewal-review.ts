@@ -1,3 +1,4 @@
+import { assessRenewalMatch } from "@/lib/wallet/renewal-match"
 import { parseDocumentDate, toIsoDateString } from "@/lib/dates/document-date"
 import { calendarDaysUntil } from "@/lib/policy-status"
 
@@ -57,7 +58,12 @@ function read(doc: ReviewDocument) {
     }
 }
 
-export function compareTerms(documents: ReviewDocument[]) {
+export function unreadTerms(documents: ReviewDocument[]) {
+    const terms = documents.filter(d => d.documentKind === "policy_schedule" || d.documentKind === "renewal_notice")
+    return terms.length < 2 ? [] : terms.filter(d => !record(d.extractionCache).extraction).slice(0, 2)
+}
+
+export function compareTerms(documents: ReviewDocument[], storedPolicyNumber?: string | null) {
     const sources = [...documents].sort((a,b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
         .map(read).filter(d => d !== null)
     // An undated or unread schedule could be the latest term. Never silently
@@ -67,7 +73,13 @@ export function compareTerms(documents: ReviewDocument[]) {
     const before = dated.find(d => d.date !== after?.date) ?? null
     const ambiguous = sources.length !== dated.length ||
         [after, before].some(term => term && dated.filter(d => d.date === term.date).length > 1)
-    const pair = Boolean(after && before && !ambiguous)
+    const mismatch = documents.some(d => {
+        if (d.id !== after?.id && d.id !== before?.id) return false
+        const extraction = record(record(d.extractionCache).extraction)
+        const number = extraction.policyNumber ?? record(record(extraction.acordData).policy).policyNumber
+        return typeof number === "string" && !assessRenewalMatch({ storedPolicyNumber, extractedPolicyNumber: number }).matches
+    })
+    const pair = Boolean(after && before && !ambiguous && !mismatch)
     const comparable = pair && after && before && after.currency && before.currency === after.currency &&
         after.frequency && before.frequency === after.frequency
     const delta = comparable && after?.premium != null && before?.premium != null
@@ -79,7 +91,7 @@ export function compareTerms(documents: ReviewDocument[]) {
     const changed = fields.filter(key => pair && !missing.includes(key) &&
         before?.values[key] !== after?.values[key] &&
         (!(key in amounts) || (after?.currency && after.currency === before?.currency)))
-    return { before, after, ambiguous, pair, delta, percent, fields, changed, partial: missing.length > 0,
+    return { before, after, mismatch, ambiguous, pair, delta, percent, fields, changed, partial: missing.length > 0,
         needsEvidence: delta === null || !fields.length || missing.length > 0,
         hasChanges: changed.length > 0 || (delta !== null && delta !== 0) }
 }

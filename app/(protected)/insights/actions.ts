@@ -1,5 +1,9 @@
 "use server"
 
+import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
+import { currencyOf, premiumTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
+import { startOfAthensMonth } from "@/lib/policy-status"
+
 import { liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -26,7 +30,7 @@ export interface InsightsData {
     policyBreakdown: {
         lineOfBusiness: string
         count: number
-        totalPremium: number
+        totalPremium: PremiumTotals
     }[]
     renewalTimeline: {
         policyId: string
@@ -37,6 +41,7 @@ export interface InsightsData {
         lineOfBusiness: string
         endDate: string
         daysUntilExpiry: number
+        premiumCurrency: string | null
         premiumAmount: number
     }[]
     opportunityMetrics: {
@@ -53,8 +58,8 @@ export interface InsightsData {
     /** Manager deal-review (MEDIC §K Next): book-level qualification health. */
     qualification: import('@/lib/medic/portfolio').QualificationHealth
     premiumSummary: {
-        totalPremium: number
-        avgPremiumPerCustomer: number
+        totalPremium: PremiumTotals
+        avgPremiumPerCustomer: PremiumTotals
         avgPoliciesPerCustomer: number
     }
     recentGaps: {
@@ -74,7 +79,7 @@ export interface InsightsData {
         renewedThisMonth: number
         lapsedThisMonth: number
         renewalRate: number
-        premiumAtRisk: number
+        premiumAtRisk: PremiumTotals
     }
 }
 
@@ -115,7 +120,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             policyNumber: true,
             insurerName: true,
             lineOfBusiness: true,
-            premiumAmount: true,
+            premiumAmount: true, premiumCurrency: true,
             endDate: true,
             ownerUserId: true,
             status: true,
@@ -130,20 +135,19 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     const policies = allPolicies.filter((p) => isPremiumBearing(p))
 
     // Group by line of business
-    const lobMap = new Map<string, { count: number; totalPremium: number }>()
+    const lobMap = new Map<string, typeof policies>()
     for (const p of policies) {
         const lob = p.lineOfBusiness || 'other'
-        const existing = lobMap.get(lob) || { count: 0, totalPremium: 0 }
-        existing.count++
-        existing.totalPremium += Number(p.premiumAmount ?? 0)
+        const existing = lobMap.get(lob) || []
+        existing.push(p)
         lobMap.set(lob, existing)
     }
 
     const policyBreakdown = Array.from(lobMap.entries())
         .map(([lineOfBusiness, data]) => ({
             lineOfBusiness,
-            count: data.count,
-            totalPremium: data.totalPremium,
+            count: data.length,
+            totalPremium: premiumTotals(data),
         }))
         .sort((a, b) => b.count - a.count)
 
@@ -173,6 +177,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             lineOfBusiness: p.lineOfBusiness || 'other',
             endDate: endDate.toISOString(),
             daysUntilExpiry: calendarDaysUntil(endDate, now),
+            premiumCurrency: currencyOf(p),
             premiumAmount: Number(p.premiumAmount ?? 0),
         }))
         .filter(item => item.daysUntilExpiry >= 0 && item.daysUntilExpiry <= 90)
@@ -231,8 +236,8 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     )
 
     // 5. Premium summary
-    const totalPremium = policies.reduce((sum, p) => sum + (Number(p.premiumAmount ?? 0)), 0)
-    const avgPremiumPerCustomer = totalCustomers > 0 ? totalPremium / totalCustomers : 0
+    const totalPremium = premiumTotals(policies)
+    const avgPremiumPerCustomer = totalCustomers > 0 ? totalPremium.map(t => ({ ...t, amount: t.amount / totalCustomers })) : []
     const avgPoliciesPerCustomer = totalCustomers > 0 ? policies.length / totalCustomers : 0
 
     // 6. Recent gaps across customers — only on policies the agent may see
@@ -257,27 +262,26 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     })
 
     // 7. Renewal metrics
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const monthStart = startOfAthensMonth(now)
 
+    const policy = await visibleRenewalPolicies(authResult.dbUser)
     const [totalTracked, pendingRenewals, overdueRenewals, renewedThisMonth, lapsedThisMonth, atRiskRenewals] = await Promise.all([
-        db.policyRenewal.count({ where: { agentUserId: agentId } }),
-        db.policyRenewal.count({ where: { agentUserId: agentId, status: "pending" } }),
-        db.policyRenewal.count({ where: { agentUserId: agentId, status: "overdue" } }),
+        db.policyRenewal.count({ where: { policy, agentUserId: agentId } }),
+        db.policyRenewal.count({ where: { policy, agentUserId: agentId, status: "pending" } }),
+        db.policyRenewal.count({ where: { policy, agentUserId: agentId, status: "overdue" } }),
         db.policyRenewal.count({
-            where: { agentUserId: agentId, status: "completed", outcomeAt: { gte: monthStart } },
+            where: { policy, agentUserId: agentId, status: "completed", outcomeAt: { gte: monthStart } },
         }),
         db.policyRenewal.count({
-            where: { agentUserId: agentId, outcome: "lapsed", outcomeAt: { gte: monthStart } },
+            where: { policy, agentUserId: agentId, outcome: "lapsed", outcomeAt: { gte: monthStart } },
         }),
         db.policyRenewal.findMany({
-            where: { agentUserId: agentId, status: { in: ["pending", "overdue"] } },
-            include: { policy: { select: { premiumAmount: true } } },
+            where: { policy, agentUserId: agentId, status: { in: ["pending", "overdue"] } },
+            include: { policy: { select: { premiumAmount: true, premiumCurrency: true } } },
         }),
     ])
 
-    const premiumAtRisk = atRiskRenewals.reduce(
-        (sum, r) => sum + (r.policy.premiumAmount ? Number(r.policy.premiumAmount) : 0), 0
-    )
+    const premiumAtRisk = premiumTotals(atRiskRenewals.map(r => r.policy))
     const renewalRate = renewalRateOf(renewedThisMonth, lapsedThisMonth)
 
     return {
@@ -323,7 +327,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             renewedThisMonth,
             lapsedThisMonth,
             renewalRate,
-            premiumAtRisk: Math.round(premiumAtRisk),
+            premiumAtRisk,
         },
     }
 }

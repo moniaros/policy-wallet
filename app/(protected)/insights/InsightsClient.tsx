@@ -1,5 +1,8 @@
 "use client"
 
+import { formatTotals } from "@/lib/agent/premium-totals"
+import { formatCurrency } from "@/lib/i18n/format"
+
 import { useMemo } from "react"
 import { motion } from "framer-motion"
 import {
@@ -37,23 +40,6 @@ interface InsightsClientProps {
 }
 
 /* ─── Helpers ─────────────────────────────────────── */
-
-const fmt = (n: number, lang: string) =>
-    new Intl.NumberFormat(resolveLocale(lang), {
-        style: "currency",
-        currency: "EUR",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(n)
-
-const fmtCompact = (n: number, lang: string) =>
-    new Intl.NumberFormat(resolveLocale(lang), {
-        style: "currency",
-        currency: "EUR",
-        notation: "compact",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 1,
-    }).format(n)
 
 const fmtNum = (n: number, lang: string) =>
     new Intl.NumberFormat(resolveLocale(lang), {
@@ -177,13 +163,13 @@ export function InsightsClient({ data }: InsightsClientProps) {
     const kpis = useMemo(() => [
         {
             label: p.totalPremium,
-            value: fmtCompact(data.premiumSummary.totalPremium, lang),
+            value: formatTotals(data.premiumSummary.totalPremium, lang),
             icon: DollarSign,
             accent: "brand" as const,
         },
         {
             label: p.avgPremiumPerCustomer,
-            value: fmt(data.premiumSummary.avgPremiumPerCustomer, lang),
+            value: formatTotals(data.premiumSummary.avgPremiumPerCustomer, lang),
             icon: TrendingUp,
             accent: "neutral" as const,
         },
@@ -208,9 +194,9 @@ export function InsightsClient({ data }: InsightsClientProps) {
         { value: data.portfolioHealth.inactiveCustomers, className: "text-muted-foreground", dot: "bg-muted-foreground", label: p.inactive },
     ], [data.portfolioHealth, p])
 
-    /* Premium breakdown max */
-    const maxPremium = useMemo(() =>
-        Math.max(...data.policyBreakdown.map(p => p.totalPremium), 1),
+    /* Compare policy counts across lines. Monetary units can differ. */
+    const maxCount = useMemo(() =>
+        Math.max(...data.policyBreakdown.map(p => p.count), 1),
         [data.policyBreakdown]
     )
 
@@ -239,7 +225,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
             { label: p.renewed, value: data.renewalMetrics.renewedThisMonth },
             { label: p.lapsed, value: data.renewalMetrics.lapsedThisMonth },
             { label: p.renewalRate, value: `${data.renewalMetrics.renewalRate}%` },
-            { label: p.premiumAtRisk, value: fmt(data.renewalMetrics.premiumAtRisk, lang) },
+            { label: p.premiumAtRisk, value: formatTotals(data.renewalMetrics.premiumAtRisk, lang) },
         ]
         : []
 
@@ -319,7 +305,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                         ) : (
                             <div className="mt-4 space-y-3">
                                 {data.policyBreakdown.map((item) => {
-                                    const pct = (item.totalPremium / maxPremium) * 100
+                                    const pct = (item.count / maxCount) * 100
                                     return (
                                         <div key={item.lineOfBusiness}>
                                             <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -328,7 +314,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                                 </span>
                                                 <span className="flex flex-shrink-0 items-baseline gap-3 tabular-nums">
                                                     <span className="text-caption text-muted-foreground">{item.count} {p.policiesAbbr}</span>
-                                                    <span className="text-sm font-semibold text-foreground">{fmt(item.totalPremium, lang)}</span>
+                                                    <span className="text-sm font-semibold text-foreground">{formatTotals(item.totalPremium, lang)}</span>
                                                 </span>
                                             </div>
                                             <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
@@ -471,7 +457,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                                 })}
                                             </span>
                                             <p className="mt-1 text-caption tabular-nums text-muted-foreground">
-                                                {fmt(item.premiumAmount, lang)}
+                                                {item.premiumCurrency ? formatCurrency(item.premiumAmount, lang, { currency: item.premiumCurrency }) : "—"}
                                             </p>
                                         </div>
                                     </li>

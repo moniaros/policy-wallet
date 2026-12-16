@@ -7,9 +7,9 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { workflowCopy } from "@/lib/i18n/review-workflow"
 import { formatDate } from "@/lib/i18n/format"
 import type { ReviewTask } from "@/lib/agent/review-tasks"
-import { saveReview } from "./actions"
+import { readComparison, saveReview } from "./actions"
 
-export type Workflow = { tasks: ReviewTask[]; reviewers: { id: string; name: string }[]; report: boolean }
+export type Workflow = { canRead?: boolean; tasks: ReviewTask[]; reviewers: { id: string; name: string }[]; report: boolean }
 type Props = { workflow: Workflow; id: string; expiry: string | null; pair: boolean }
 
 export function ReviewControls(props: Props) {
@@ -19,6 +19,7 @@ export function ReviewControls(props: Props) {
     const tasks = workflow.tasks.length ? workflow.tasks : [undefined]
     return <div className="space-y-3 border-t pt-3">
         <p className="text-xs text-muted-foreground">{t.private}</p>
+        {workflow.canRead && <ReadTerms id={id} />}
         {tasks.map(task => <TaskForm key={task ? task.id + task.version : "new"} {...props} task={task} />)}
         {workflow.report && (pair ? <a href={`/renewals/review/${id}/report`} target="_blank" rel="noopener noreferrer"
             className="pw-soft-button">{t.preview}</a> : <p className="text-xs text-muted-foreground">{t.noPair}</p>)}
@@ -76,4 +77,23 @@ function TaskForm({ id, expiry, workflow, task }: Props & { task?: ReviewTask })
         </fieldset>
         {error && <p role="alert">{t.saveError}</p>}
     </form>
+}
+
+function ReadTerms({ id }: { id: string }) {
+    const { language } = useLanguage()
+    const t = workflowCopy[language]
+    const [busy, start] = useTransition()
+    const [error, setError] = useState("")
+    const router = useRouter()
+    return <div>
+        <button type="button" className="pw-soft-button" disabled={busy} onClick={() => start(async () => {
+            setError("")
+            try {
+                const result = await readComparison(id)
+                if (result !== "completed") setError(result === "consent" ? t.consent : t.readError)
+                router.refresh()
+            } catch { setError(t.readError) }
+        })}>{busy ? t.reading : t.read}</button>
+        {error && <p role="alert">{error}</p>}
+    </div>
 }

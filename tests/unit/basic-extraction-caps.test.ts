@@ -371,3 +371,25 @@ describe("the bounds do not starve a legitimate wallet", () => {
         expect(dailySpendCeiling("lots")).toBe(DEFAULT_DAILY_SPEND_CEILING)
     })
 })
+
+describe("comparison-only extraction", () => {
+    it("caches the selected offer without activating a new period or changing the policy", async () => {
+        Object.assign(state.docs[0], { source: "agent", documentKind: "renewal_notice" })
+        const before = structuredClone(state.policy)
+        const { svc, read } = orchestrator()
+        expect((await svc.extractBasicSummary("pol-1", OWNER, { documentId: "doc-1" })).status).toBe("completed")
+        expect(read).toHaveBeenCalledWith("pol-1", "doc-1")
+        expect(state.docs[0].extractionCache).toBeTruthy()
+        expect(state.policy).toEqual(before)
+        expect((await svc.extractBasicSummary("pol-1", OWNER)).status).toBe("blocked")
+        expect(extractPolicyData).toHaveBeenCalledTimes(1)
+    })
+    it("leaves policy and documents intact on a failed comparison", async () => {
+        Object.assign(state.docs[0], { source: "agent", documentKind: "policy_schedule" })
+        const before = structuredClone([state.policy, state.docs])
+        extractPolicyData.mockRejectedValueOnce(new Error("provider unavailable"))
+        const { svc } = orchestrator()
+        expect((await svc.extractBasicSummary("pol-1", OWNER, { documentId: "doc-1" })).status).toBe("failed")
+        expect([state.policy, state.docs]).toEqual(before)
+    })
+})

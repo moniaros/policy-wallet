@@ -21,7 +21,8 @@ import Link from "next/link"
 import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
-import { formatCurrencyFull } from "@/lib/agent/format"
+import { formatCurrency } from "@/lib/i18n/format"
+import { formatTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
 import { formatDate as formatDateShared } from "@/lib/i18n/format"
 import { daysLeftLabel } from "@/lib/wallet/days-left-label"
 import { EmptyState, RenewalPreviewRow } from "@/components/ui/EmptyState"
@@ -160,7 +161,7 @@ interface Props {
         lapsedThisMonth: number
         expiringThisWeek: number
         expiringThisMonth: number
-        premiumAtRisk: number
+        premiumAtRisk: PremiumTotals
     }
 }
 
@@ -373,7 +374,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
                     <StatTile icon={Clock} label={t.expiringThisMonth} value={stats.expiringThisMonth} accent="brand" />
                     <StatTile icon={ShieldAlert} label={t.overdue} value={stats.overdue} accent="critical" />
                     <StatTile icon={CheckCircle2} label={t.completedThisMonth} value={stats.completedThisMonth} accent="positive" />
-                    <StatTile icon={Euro} label={t.premiumAtRisk} value={formatCurrencyFull(stats.premiumAtRisk, language === "el" ? "el" : "en")} accent="warning" />
+                    <StatTile icon={Euro} label={t.premiumAtRisk} value={formatTotals(stats.premiumAtRisk, language)} accent="warning" />
                     <StatTile icon={TrendingUp} label={t.totalTracked} value={stats.total} />
                 </div>
 
@@ -519,7 +520,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
                                                     </span>
                                                 </td>
                                                 <td data-label={t.premium} className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
-                                                    {r.premiumAmount != null ? formatCurrencyFull(r.premiumAmount, language === "el" ? "el" : "en") : "—"}
+                                                    {r.premiumAmount != null && r.premiumCurrency ? formatCurrency(r.premiumAmount, language, { currency: r.premiumCurrency, decimals: 2 }) : "—"}
                                                 </td>
                                                 <td data-label={t.expires} className="px-4 py-3 text-center text-muted-foreground">
                                                     {formatDate(r.policyEndDate)}

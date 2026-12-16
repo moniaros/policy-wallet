@@ -92,7 +92,7 @@ import { validateDocumentForIngestion, readLocalText } from "@/lib/ingestion/doc
 import { EXTRACTION_PROBE, resolveExtractionInput } from "@/lib/services/ai/extraction-input"
 import { toValidatedAIDocument, type ValidatedAIDocument } from "@/lib/ingestion/validated-document"
 import { USER_RESOLVABLE_REVIEW_REASONS, type DocumentValidationResult } from "@/lib/ingestion/types"
-import { selectSourceDocument } from "@/lib/wallet/renewal-chain"
+import { analysisSources, selectSourceDocument } from "@/lib/wallet/renewal-chain"
 import { isPlaceholderInsurerName, isPlaceholderPolicyNumber } from "@/lib/wallet/policy-identity"
 import {
     EXTRACTION_EMPTY_CODE,
@@ -414,8 +414,11 @@ export class PolicyAnalysisOrchestratorService {
      */
     async extractBasicSummary(
         policyId: string,
-        userId: string
+        userId: string,
+        comparison?: { documentId: string }
     ): Promise<{ status: "completed" | "needs_review" | "blocked" | "failed" | "in_progress"; reason?: string; code?: string }> {
+        const comparisonId = comparison?.documentId
+        if (comparison && !comparisonId) return { status: "blocked", reason: "missing_source" }
         const policy = await this.loadAuthorizedPolicy(policyId, userId)
 
         // GDPR Art. 9 consent gate — same as the deep pipeline: no document
@@ -427,7 +430,7 @@ export class PolicyAnalysisOrchestratorService {
         if (!owner?.aiProcessingConsentVersion) {
             return { status: "blocked", reason: "ai_consent_missing" }
         }
-        if (preventionPersonalizationEnabled() && userId !== policy.ownerUserId) {
+        if ((comparisonId || preventionPersonalizationEnabled()) && userId !== policy.ownerUserId) {
             const actor = await db.user.findUnique({ where: { id: userId }, select: { aiProcessingConsentVersion: true } })
             if (!actor?.aiProcessingConsentVersion) return { status: 'blocked', reason: 'ai_consent_missing' }
         }
@@ -447,7 +450,12 @@ export class PolicyAnalysisOrchestratorService {
             // version changes on any prompt, model or env change, so a stored
             // result is never one the current pipeline would not produce.
             const cacheVersion = await getExtractionCacheVersion()
-            const source = selectSourceDocument(policy.documents) ?? null
+            const source = comparisonId
+                ? policy.documents.find(d => d.id === comparisonId && !d.supersededById &&
+                    (!d.validationStatus || d.validationStatus === "validated") &&
+                    (d.documentKind === "renewal_notice" || d.documentKind === "policy_schedule"))
+                : selectSourceDocument(analysisSources(policy.documents))
+            if (!source || (comparisonId && !cacheVersion)) return { status: "blocked", reason: "missing_source" }
             let extraction: AIPolicyExtractionResponse | null =
                 source?.documentHash && cacheVersion
                     ? await getCachedExtraction(policyId, source.documentHash, source.id, cacheVersion)
@@ -461,7 +469,7 @@ export class PolicyAnalysisOrchestratorService {
                 // the wallet says in Greek; nothing is discarded.
                 const refusal = await this.basicExtractionRefusal(userId)
                 if (refusal) {
-                    await this.markBasicExtractionBlocked(policyId, policy.acordData, refusal)
+                    if (!comparisonId) await this.markBasicExtractionBlocked(policyId, policy.acordData, refusal)
                     return { status: "blocked", reason: refusal }
                 }
 
@@ -472,7 +480,7 @@ export class PolicyAnalysisOrchestratorService {
                 const reservation = await reserveTokens(userId, estimate)
                 if (reservation && !reservation.allowed) {
                     const reason = reservation.reason || "insufficient_tokens"
-                    await this.markBasicExtractionBlocked(policyId, policy.acordData, reason)
+                    if (!comparisonId) await this.markBasicExtractionBlocked(policyId, policy.acordData, reason)
                     return { status: "blocked", reason }
                 }
                 const releaseReservation = async () => {
@@ -488,7 +496,7 @@ export class PolicyAnalysisOrchestratorService {
                     return { status: "in_progress", reason: "extraction_in_flight" }
                 }
                 try {
-                    prepared = await this.prepareDocument(policyId)
+                    prepared = await this.prepareDocument(policyId, source.id)
                     // Bytes in hand: a legacy row hashed only now may already
                     // carry a result for this version.
                     extraction = cacheVersion
@@ -504,6 +512,14 @@ export class PolicyAnalysisOrchestratorService {
                     await releaseReservation()
                     await claim.release()
                 }
+            }
+            // Stop before metadata, policy state, renewal reconciliation or review closure.
+            if (comparisonId) {
+                const saved = await db.policyDocument.updateMany({
+                    where: { id: comparisonId, policyId, supersededById: null, extractedAt: { not: null } },
+                    data: { processingStatus: "completed" },
+                })
+                return saved.count ? { status: "completed" } : { status: "failed" }
             }
             const documentId = prepared?.documentId ?? source!.id
             const metadata = this.buildMetadata(policy, extraction)
@@ -542,7 +558,7 @@ export class PolicyAnalysisOrchestratorService {
             // Composition reads the documents themselves; on the stored-result
             // path nothing was read yet, so it loads them here (flag-gated, 0 in
             // production).
-            const benefitComposition = preventionPersonalizationEnabled() ? await this.composeBenefitDocuments(policyId, userId, prepared ?? await this.prepareDocument(policyId), extraction, null) : null
+            const benefitComposition = preventionPersonalizationEnabled() ? await this.composeBenefitDocuments(policyId, userId, prepared ?? await this.prepareDocument(policyId, source.id), extraction, null) : null
             const basicAcord = {
                 ...((policy.acordData as Record<string, unknown>) || {}),
                 ...(extraction.acordData || {}),
@@ -577,7 +593,7 @@ export class PolicyAnalysisOrchestratorService {
                 },
             })
             await db.policyDocument.updateMany({
-                where: { policyId, ...(benefitComposition ? { id: { in: benefitComposition.documents.filter(d => d.status !== 'failed').map(d => d.id) } } : {}) },
+                where: { policyId, ...(benefitComposition ? { id: { in: benefitComposition.documents.filter(d => d.status !== 'failed').map(d => d.id) } } : { id: documentId }) },
                 data: { processingStatus: "completed" },
             })
             if (benefitComposition?.documents.some(d => d.status === 'failed')) await db.policyDocument.updateMany({ where: { policyId, id: { in: benefitComposition.documents.filter(d => d.status === 'failed').map(d => d.id) } }, data: { processingStatus: 'failed' } })
@@ -606,6 +622,7 @@ export class PolicyAnalysisOrchestratorService {
 
             return { status: "completed" }
         } catch (error) {
+            if (comparisonId) return { status: "failed", reason: "comparison_failed" }
             // The gate refused the stored document before any model saw it.
             // Not a technical failure and never a discard: the file is kept and
             // the wallet names the reason. (Before this branch existed, the
@@ -867,7 +884,7 @@ export class PolicyAnalysisOrchestratorService {
 
         // No document, no run. `prepareDocument` used to discover this only
         // after a run row existed and the policy already read «analysing».
-        if (!policy.documents?.length) {
+        if (!selectSourceDocument(analysisSources(policy.documents ?? []))) {
             return db.policyAnalysisRun.create({
                 data: {
                     policyId,
@@ -967,7 +984,7 @@ export class PolicyAnalysisOrchestratorService {
             data: { status: "analyzing" },
         })
         await db.policyDocument.updateMany({
-            where: { policyId },
+            where: { policyId, id: selectSourceDocument(analysisSources(policy.documents))!.id },
             data: { processingStatus: "processing" },
         })
 
@@ -2308,6 +2325,7 @@ export class PolicyAnalysisOrchestratorService {
             includesDocumentContext: false,
             execute: async () => {
                 decidedGapSlugs = await this.persistAnalysisArtifacts({
+                    documentId: docStep.result.documentId,
                     runId,
                     language,
                     policy,
@@ -2959,7 +2977,7 @@ export class PolicyAnalysisOrchestratorService {
         primaryExtraction: AIPolicyExtractionResponse, runId: string | null): Promise<BenefitComposition> {
         const policy = await this.loadAuthorizedPolicy(policyId, userId)
         const candidates = await db.policyDocument.findMany({ where: { policyId, supersededById: null }, orderBy: { effectiveFrom: 'asc' } })
-        const relevant = candidates.filter(d => d.id === primary.documentId || !d.documentKind || ['policy_schedule', 'renewal_notice', 'certificate', 'terms_and_conditions'].includes(d.documentKind))
+        const relevant = analysisSources(candidates).filter(d => d.id === primary.documentId || !d.documentKind || ['policy_schedule', 'renewal_notice', 'certificate', 'terms_and_conditions'].includes(d.documentKind))
         const selected = [relevant.find(d => d.id === primary.documentId)!, ...relevant.filter(d => d.id !== primary.documentId)].filter(Boolean).slice(0, 8)
         const additionalUsage = { inputTokens: 0, outputTokens: 0 }
         const documents: ContractDocument[] = []
@@ -3062,7 +3080,7 @@ export class PolicyAnalysisOrchestratorService {
             where: { policyId },
             orderBy: { uploadedAt: "desc" },
         })
-        const document = (selectedDocumentId ? candidates.find(d => d.id === selectedDocumentId && !d.supersededById) : selectSourceDocument(candidates)) ?? null
+        const document = (selectedDocumentId ? candidates.find(d => d.id === selectedDocumentId && !d.supersededById) : selectSourceDocument(analysisSources(candidates))) ?? null
         if (!document) {
             throw new OrchestrationError("No policy document uploaded", {
                 code: "MISSING_DOCUMENT",
@@ -3491,6 +3509,7 @@ export class PolicyAnalysisOrchestratorService {
     }
 
     private async persistAnalysisArtifacts(params: {
+        documentId: string
         runId: string
         language: "en" | "el"
         policy: any
@@ -3822,7 +3841,7 @@ export class PolicyAnalysisOrchestratorService {
 
             const benefitDocuments = preventionPersonalizationEnabled() ? (mergedAcord as any).extraction?.benefitComposition?.documents as BenefitComposition['documents'] | undefined : undefined
             await tx.policyDocument.updateMany({
-                where: { policyId: policy.id, ...(benefitDocuments ? { id: { in: benefitDocuments.filter(d => d.status !== 'failed').map(d => d.id) } } : {}) },
+                where: { policyId: policy.id, ...(benefitDocuments ? { id: { in: benefitDocuments.filter(d => d.status !== 'failed').map(d => d.id) } } : { id: params.documentId }) },
                 data: { processingStatus: "completed" },
             })
             if (benefitDocuments?.some(d => d.status === 'failed')) await tx.policyDocument.updateMany({ where: { policyId: policy.id, id: { in: benefitDocuments.filter(d => d.status === 'failed').map(d => d.id) } }, data: { processingStatus: 'failed' } })

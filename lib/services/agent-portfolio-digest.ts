@@ -14,6 +14,13 @@ export function digestMessage(summary: Digest, lang: "el" | "en") {
         t.next + " · " + summary.followUps, t.missing + " · " + summary.missing]
 }
 
+export function digestHtml(summary: Digest, lang: "el" | "en") {
+    const t = workflowCopy[lang]
+    const lines = digestMessage(summary, lang)
+    return getBaseEmailTemplate(`<h2>${t.digest}</h2><p>${lines.join("<br>")}</p>
+        <a href="${getSiteOrigin()}/renewals/review">${t.open}</a>`, lang)
+}
+
 // The existing Monday job supplies the Athens week and active-account cutoff.
 // No client identifiers, policy numbers or financial figures leave the app.
 export async function runAgentDigest(now: Date, week: string, since: Date) {
@@ -36,9 +43,7 @@ export async function runAgentDigest(now: Date, week: string, since: Date) {
             }
             const lang = resolveUserLanguage(agent.preferredLanguage)
             const t = workflowCopy[lang]
-            const lines = digestMessage(summary, lang)
-            const html = getBaseEmailTemplate(`<h2>${t.digest}</h2><p>${lines.join("<br>")}</p>
-                <a href="${getSiteOrigin()}/renewals/review">${t.open}</a>`, lang)
+            const html = digestHtml(summary, lang)
             const sent = await emit({
                 event: "weekly_digest", userId: agent.id, only: ["email"],
                 dedupeKey: `agent_portfolio:${week}`,

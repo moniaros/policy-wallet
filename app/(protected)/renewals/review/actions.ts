@@ -6,7 +6,10 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { isAgentRole } from "@/lib/auth/require-agent"
 import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
 import { eligibleReviewers, reviewLink, taskKey } from "@/lib/agent/review-tasks"
-import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
+import { reviewDocuments } from "@/lib/agent/portfolio-data"
+import { unreadTerms } from "@/lib/agent/renewal-review"
+import { getPolicyAccess } from "@/lib/policy-access"
+import { canAgentTriggerManualAnalysis, resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { workflowCopy } from "@/lib/i18n/review-workflow"
 import { db } from "@/lib/db"
@@ -78,4 +81,25 @@ export async function saveReview(data: z.infer<typeof input>) {
     revalidatePath("/tasks")
     revalidatePath("/dashboard/agent")
     return true
+}
+
+export async function readComparison(policyId: string) {
+    const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles) || !z.string().min(1).max(128).safeParse(policyId).success ||
+        !(await resolveAgentEntitlements(dbUser.id)).isPaid) return "blocked"
+    const policy = await db.policy.findFirst({
+        where: { ...await visibleRenewalPolicies(dbUser), id: policyId },
+        select: { documents: reviewDocuments },
+    })
+    if (!policy) return "blocked"
+    const { PolicyAnalysisOrchestratorService } = await import("@/lib/services/analysis/policy-analysis-orchestrator.service")
+    const service = new PolicyAnalysisOrchestratorService()
+    for (const doc of unreadTerms(policy.documents)) {
+        if (!(await getPolicyAccess(policyId, dbUser)).canAnalyze ||
+            !(await canAgentTriggerManualAnalysis(dbUser.id, dbUser.roles)).allowed) return "blocked"
+        const result = await service.extractBasicSummary(policyId, dbUser.id, { documentId: doc.id })
+        if (result.status !== "completed") return result.reason === "ai_consent_missing" ? "consent" : "blocked"
+    }
+    revalidatePath("/renewals/review")
+    return "completed"
 }

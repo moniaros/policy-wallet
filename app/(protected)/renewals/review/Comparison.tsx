@@ -13,7 +13,7 @@ export function Comparison({ comparison: c, policyId }: { comparison: ReturnType
     const amount = (n: number | null, currency?: string | null) => currency
         ? formatCurrency(n, language, { currency, decimals: 2 })
         : formatNumber(n, language, { maximumFractionDigits: 2 })
-    const reason = c.ambiguous ? t.ambiguous : !c.pair ? t.needPair : c.delta === null ? t.basis : null
+    const reason = c.mismatch ? t.mismatch : c.ambiguous ? t.ambiguous : !c.pair ? t.needPair : c.delta === null ? t.basis : null
     return <>
             {reason && <p>{reason}</p>}
             {c.pair && !c.fields.length && <p>{t.noTerms}</p>}

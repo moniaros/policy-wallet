@@ -55,6 +55,7 @@ export function isTermBearing(doc: ChainDocument): boolean {
  * @param newestFirst documents ordered `uploadedAt` descending
  */
 interface SourceDocument {
+    source?: string | null
     documentKind?: string | null
     effectiveFrom?: Date | string | null
     supersededById?: string | null
@@ -64,6 +65,12 @@ function effectiveTime(doc: SourceDocument): number | null {
     if (!doc.effectiveFrom) return null
     const value = new Date(doc.effectiveFrom).getTime()
     return Number.isFinite(value) ? value : null
+}
+
+// A professional may attach an offer for comparison before the client
+// decides. It is evidence for a review, never a new in-force term.
+export function analysisSources<T extends SourceDocument>(documents: readonly T[]) {
+    return documents.filter(d => !(d.source === "agent" && d.documentKind === "renewal_notice"))
 }
 
 export function selectSourceDocument<T extends SourceDocument>(
