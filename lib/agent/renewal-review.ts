@@ -91,9 +91,11 @@ export function compareTerms(documents: ReviewDocument[], storedPolicyNumber?: s
     const changed = fields.filter(key => pair && !missing.includes(key) &&
         before?.values[key] !== after?.values[key] &&
         (!(key in amounts) || (after?.currency && after.currency === before?.currency)))
-    return { before, after, mismatch, ambiguous, pair, delta, percent, fields, changed, partial: missing.length > 0,
+    const basisChanges = (["currency", "frequency"] as const).filter(key =>
+        pair && before?.[key] && after?.[key] && before[key] !== after[key])
+    return { before, after, basisChanges, mismatch, ambiguous, pair, delta, percent, fields, changed, partial: missing.length > 0,
         needsEvidence: delta === null || !fields.length || missing.length > 0,
-        hasChanges: changed.length > 0 || (delta !== null && delta !== 0) }
+        hasChanges: basisChanges.length > 0 || changed.length > 0 || (delta !== null && delta !== 0) }
 }
 
 export function reviewWindow(date: Date | null, now: Date) {

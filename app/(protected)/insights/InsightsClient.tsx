@@ -457,7 +457,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                                 })}
                                             </span>
                                             <p className="mt-1 text-caption tabular-nums text-muted-foreground">
-                                                {item.premiumCurrency ? formatCurrency(item.premiumAmount, lang, { currency: item.premiumCurrency }) : "—"}
+                                                {item.premiumCurrency ? formatCurrency(item.premiumAmount, lang, { currency: item.premiumCurrency, decimals: 2 }) : "—"}
                                             </p>
                                         </div>
                                     </li>

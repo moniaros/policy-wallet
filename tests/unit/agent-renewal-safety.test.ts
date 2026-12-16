@@ -22,3 +22,12 @@ it("never labels dollar premiums as euros or adds them together", () => {
     expect(totals).toEqual([{ currency: "EUR", amount: 500 }, { currency: "USD", amount: 1000 }])
     expect(formatTotals(totals, "en")).toContain("$")
 })
+it("flags a changed currency or payment frequency without inventing a price delta", () => {
+    const terms = (currency: string, frequency: string) => ({
+        extraction: { acordData: { policy: { premium: { currency, frequency, amount: 100 } } } },
+    })
+    expect(compareTerms([
+        { ...schedule, extractionCache: terms("EUR", "annual") },
+        { ...offer, extractionCache: terms("USD", "monthly") },
+    ])).toMatchObject({ basisChanges: ["currency", "frequency"], hasChanges: true, delta: null })
+})

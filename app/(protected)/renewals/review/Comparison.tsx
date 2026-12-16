@@ -33,7 +33,8 @@ export function Comparison({ comparison: c, policyId }: { comparison: ReturnType
                 </tr></thead>
                 <tbody>
                     {(["premium", "currency", "frequency", ...c.fields] as const).map(key => {
-                        const changed = key === "premium" ? !!c.delta : key !== "frequency" && key !== "currency" && c.changed.includes(key)
+                        const changed = key === "premium" ? !!c.delta :
+                            key === "frequency" || key === "currency" ? c.basisChanges.includes(key) : c.changed.includes(key)
                         return <tr key={key} className={changed ? "border-t bg-muted font-semibold" : "border-t"}>
                             <th className="p-2 font-medium" scope="row">{t[key]}</th>
                             {sources.map((s,i) => {

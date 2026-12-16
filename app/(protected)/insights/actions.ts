@@ -10,7 +10,7 @@ import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { getAgentPolicyVisibilityWhere } from "@/lib/agent-visibility"
 import { resolvePolicyLifecycle, calendarDaysUntil } from "@/lib/policy-status"
-import { isPremiumBearing } from "@/lib/wallet/premium-footprint"
+import { hasRecordedPremium, isPremiumBearing } from "@/lib/wallet/premium-footprint"
 import { isAgentRole } from "@/lib/auth/require-agent"
 import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import {
@@ -42,7 +42,7 @@ export interface InsightsData {
         endDate: string
         daysUntilExpiry: number
         premiumCurrency: string | null
-        premiumAmount: number
+        premiumAmount: number | null
     }[]
     opportunityMetrics: {
         total: number
@@ -178,7 +178,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             endDate: endDate.toISOString(),
             daysUntilExpiry: calendarDaysUntil(endDate, now),
             premiumCurrency: currencyOf(p),
-            premiumAmount: Number(p.premiumAmount ?? 0),
+            premiumAmount: hasRecordedPremium(p) ? Number(p.premiumAmount) : null,
         }))
         .filter(item => item.daysUntilExpiry >= 0 && item.daysUntilExpiry <= 90)
         .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry)

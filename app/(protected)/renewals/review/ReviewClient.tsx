@@ -98,7 +98,7 @@ function PolicyReview({ row, focused }: { row: Row; focused?: boolean }) {
             <div className="space-y-1 tabular-nums">
                 {c.delta !== null && <p className="font-semibold">{t.delta} {c.delta > 0 && "+"}{amount(c.delta, c.after?.currency)}
                     {c.percent !== null && ` (${formatNumber(c.percent, language, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })})`}</p>}
-                {!!c.changed.length && <p>{t.terms} · {c.changed.length}</p>}
+                {(c.changed.length + c.basisChanges.length > 0) && <p>{t.terms} · {c.changed.length + c.basisChanges.length}</p>}
                 {!!row.workflow?.tasks.length && <p className="font-semibold">{row.workflow.tasks.every(task => task.done) ? w.reviewed : w.pending}</p>}
                 {(c.needsEvidence || !row.expiry) && <p className="font-medium text-muted-foreground">{t.evidence}</p>}
             </div>
