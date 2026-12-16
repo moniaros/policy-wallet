@@ -1,9 +1,12 @@
 export const runtime = 'nodejs'
 
 import Link from "next/link"
+import { getPlanTableRows } from "@/lib/admin/plan-table"
+import { verifyAdminRole } from "@/lib/admin/admin-guard"
 import { PlanTable } from "./PlanTable"
 
-export default function AdminPlansPage() {
+export default async function AdminPlansPage() {
+    await verifyAdminRole()
     return (
         <div className="max-w-6xl mx-auto px-4 py-8">
             <h1 className="text-3xl font-bold mb-2 text-stone-900 dark:text-stone-100">Manage Plans</h1>
@@ -17,7 +20,7 @@ export default function AdminPlansPage() {
                 <Link href="/pricing">View public pricing</Link>
                 <Link href="/pricing?audience=agent">View agent pricing</Link>
             </div>
-            <PlanTable />
+            <PlanTable plans={await getPlanTableRows()} />
         </div>
     )
 }

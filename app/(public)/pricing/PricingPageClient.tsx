@@ -5,6 +5,7 @@ import { presentationCopy } from "@/lib/i18n/presentation"
 import "@/components/landing/product-stage.css"
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
+import { PlanTable } from "@/app/(protected)/admin/plans/PlanTable"
 import { loadPlanManagement } from "./admin-panel"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -50,7 +51,7 @@ export default function PricingPage({
     const [session, setSession] = useState<any>(null)
     const userId = session?.user?.id
     const [management, setManagement] = useState<Awaited<ReturnType<typeof loadPlanManagement>>>(null)
-    const adminTable = userId && management?.userId === userId ? management?.table : null
+    const adminTable = userId && management?.userId === userId ? management?.plans : null
     useEffect(() => {
         if (!userId) return
         let current = true
@@ -263,7 +264,7 @@ export default function PricingPage({
                     {adminTable && (
                         <details className="mb-6 rounded-xl border border-primary/30 bg-primary-soft p-4 text-left text-sm dark:bg-slate-900">
                             <summary className="cursor-pointer font-semibold text-primary">{labels.manage[language]}</summary>
-                            <div className="mt-4">{adminTable}</div>
+                            <div className="mt-4"><PlanTable plans={adminTable} /></div>
                             <Link prefetch={false} href="/admin/plans" className="mt-3 inline-block font-medium underline">
                                 {labels.allPlans[language]}
                             </Link>
