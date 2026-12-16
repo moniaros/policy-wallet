@@ -1,4 +1,5 @@
 import { startOfAthensDay, athensWeekday, NON_LIVE_POLICY_STATUSES, resolvePolicyLifecycle, expiryWindowWhere } from "@/lib/policy-status"
+import { runAgentDigest } from "./agent-portfolio-digest"
 import { db } from "../db"
 import { emit, isChannelSuppressed } from "../notifications/dispatch"
 import { getWeeklyDigestEmail } from "../email/templates/weekly-digest"
@@ -306,5 +307,6 @@ export async function runWeeklyDigestJob(): Promise<WeeklyDigestSummary> {
         }
     }
 
-    return { emailsSent, skipped, errors }
+    const agents = await runAgentDigest(now, isoWeekKey(now), new Date(now.getTime() - DIGEST_ACTIVE_WITHIN_MS))
+    return { emailsSent: emailsSent + agents.emailsSent, skipped: skipped + agents.skipped, errors: errors + agents.errors }
 }

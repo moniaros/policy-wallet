@@ -13,6 +13,7 @@ import { isUnauthoredBranch } from "@/lib/gaps/assessment-coverage"
 import { classifyUrgencyTier } from "@/lib/agent/format"
 import { db as prisma } from "@/lib/db"
 import { computeAgentBookRevenue, MAX_PLAUSIBLE_ANNUAL_PREMIUM } from "@/lib/agent/revenue"
+import { currentTaskLabels } from "@/lib/agent/review-tasks"
 import { commissionOn } from "@/lib/agent/commission"
 import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
@@ -62,7 +63,7 @@ export default async function DashboardPage() {
     const policyVisibilityWhere = await getAgentPolicyVisibilityWhere(agentId)
 
     // Fetch policies and customers
-    const [policies, relationships, opportunities, agentProfile, analysisRunCount, agentTasks] = await Promise.all([
+    const [policies, relationships, opportunities, agentProfile, analysisRunCount, taskCandidates] = await Promise.all([
         prisma.policy.findMany({
             where: policyVisibilityWhere,
             // policyNumber/insurerName/acordData feed resolvePolicyLifecycle — the
@@ -137,9 +138,13 @@ export default async function DashboardPage() {
             where: { userId: agentId, status: "pending", dueDate: { lte: endOfToday } },
             orderBy: { dueDate: "asc" },
             take: 5,
-            select: { id: true, title: true, dueDate: true, priority: true },
+            select: { id: true, title: true, dueDate: true, priority: true, type: true, actionUrl: true, creatorUserId: true },
         }),
     ])
+
+    const taskLabels = await currentTaskLabels(dbUser, taskCandidates)
+    const agentTasks = taskCandidates.filter(t => t.type !== "renewal_review" || taskLabels.has(t.id))
+        .map(t => ({ ...t, title: [t.title, taskLabels.get(t.id)].filter(Boolean).join(" · ") }))
 
     // Real per-line commission rates the agent configured on /commissions — the
     // Revenue Pulse used to invent a flat 15% (and call premium/12 "revenue").

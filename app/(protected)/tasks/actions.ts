@@ -1,5 +1,6 @@
 "use server"
 
+import { currentTaskLabels } from "@/lib/agent/review-tasks"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -108,13 +109,15 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
     })
 
     // Map Generic Tasks
+    const labels = await currentTaskLabels(authResult.dbUser, tasks)
     tasks.forEach((t: any) => {
+        if (t.type === "renewal_review" && !labels.has(t.id)) return
         items.push({
             id: t.id,
             source: 'task',
             type: t.type as any,
             title: t.title,
-            description: t.description || undefined,
+            description: labels.get(t.id) || t.description || undefined,
             priority: t.priority as any,
             status: 'pending',
             createdAt: t.createdAt,

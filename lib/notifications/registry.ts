@@ -1620,7 +1620,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Η εβδομάδα σας στο PolicyWallet", en: "Your week at PolicyWallet" },
             message: { el: "Η εβδομαδιαία σύνοψη του χαρτοφυλακίου σας.", en: "Your weekly portfolio summary." },
         },
-        triggerCondition: "weekly-digest cron, for users with something to report",
+        triggerCondition: "weekly-digest cron, for policyholders and advisors with something to report",
         category: "engagement",
         priority: "low",
         channels: EMAIL_LED,

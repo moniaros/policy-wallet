@@ -1,11 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
-import { ArrowLeft, CheckCircle2, ChevronDown, FileText } from "lucide-react"
+import { type ReactNode, useState } from "react"
+import { ArrowLeft, CheckCircle2, ChevronDown } from "lucide-react"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { compareTerms, reviewWindow } from "@/lib/agent/renewal-review"
+import { Comparison } from "./Comparison"
+import { ReviewControls, type Workflow } from "./ReviewControls"
+import { workflowCopy } from "@/lib/i18n/review-workflow"
 import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
@@ -19,13 +22,15 @@ type Row = {
     insurer: string
     branch: string
     expiry: string | null
+    workflow?: Workflow
     comparison: ReturnType<typeof compareTerms>
 }
-type Props = { rows: Row[]; page: number; pages: number; period: Period; counts: Record<Period, number> }
+type Props = { focused?: boolean; children?: ReactNode; rows: Row[]; page: number; pages: number; period: Period; counts: Record<Period, number> }
 
-export function ReviewClient({ rows, page, pages, period, counts }: Props) {
+export function ReviewClient({ children, focused, rows, page, pages, period, counts }: Props) {
     const { language } = useLanguage()
     const t = reviewCopy[language]
+    const w = workflowCopy[language]
     const [filter, setFilter] = useState<"all" | "changes" | "evidence">("all")
     const views = {
         all: rows, changes: rows.filter(r => r.comparison.hasChanges),
@@ -39,6 +44,8 @@ export function ReviewClient({ rows, page, pages, period, counts }: Props) {
                 <h1 className="text-h3 font-semibold tracking-tight">{t.title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{t.intro}</p>
             </header>
+            {children}
+            {focused ? <Link className="pw-soft-button" href="/renewals/review">{w.back}</Link> : <>
             <nav aria-label={t.expiry} className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {(["due", "unknown", "past", "later"] as const).map(key =>
                     <Link key={key} href={href(key)} prefetch={false} aria-current={key === period ? "page" : undefined}
@@ -58,9 +65,10 @@ export function ReviewClient({ rows, page, pages, period, counts }: Props) {
                         {t[key]} ({views[key].length})
                     </button>)}
             </div>
+            </>}
             <div className="space-y-3">
-                {views[filter].map(row => <PolicyReview key={row.id} row={row} />)}
-                {!views[filter].length && <p role="status" className="pw-card pw-pad-roomy text-center">{t.empty}</p>}
+                {views[filter].map(row => <PolicyReview key={row.id} row={row} focused={focused} />)}
+                {!views[filter].length && <p role="status" className="pw-card pw-pad-roomy text-center">{focused ? w.empty : t.empty}</p>}
             </div>
             {pages > 1 && <div className="flex items-center justify-center gap-3 text-sm">
                 {page > 1 && <Link className="pw-soft-button" href={href(period, page - 1)}>{t.previous}</Link>}
@@ -72,16 +80,15 @@ export function ReviewClient({ rows, page, pages, period, counts }: Props) {
     </div>
 }
 
-function PolicyReview({ row }: { row: Row }) {
+function PolicyReview({ row, focused }: { row: Row; focused?: boolean }) {
     const { language } = useLanguage()
     const t = reviewCopy[language]
     const c = row.comparison
-    const sources = [c.before, c.after]
+    const w = workflowCopy[language]
     const amount = (n: number | null, currency?: string | null) => currency
         ? formatCurrency(n, language, { currency, decimals: 2 })
         : formatNumber(n, language, { maximumFractionDigits: 2 })
-    const reason = c.ambiguous ? t.ambiguous : !c.pair ? t.needPair : c.delta === null ? t.basis : null
-    return <details className="pw-card group text-sm">
+    return <details open={focused} className="pw-card group text-sm">
         <summary className="flex cursor-pointer flex-wrap items-center gap-3 pw-pad">
             <div className="min-w-0 flex-auto basis-52 [overflow-wrap:anywhere]">
                 <strong className="block">{row.customer || t.unnamed}</strong>
@@ -92,44 +99,15 @@ function PolicyReview({ row }: { row: Row }) {
                 {c.delta !== null && <p className="font-semibold">{t.delta} {c.delta > 0 && "+"}{amount(c.delta, c.after?.currency)}
                     {c.percent !== null && ` (${formatNumber(c.percent, language, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" })})`}</p>}
                 {!!c.changed.length && <p>{t.terms} · {c.changed.length}</p>}
+                {!!row.workflow?.tasks.length && <p className="font-semibold">{row.workflow.tasks.every(task => task.done) ? w.reviewed : w.pending}</p>}
                 {(c.needsEvidence || !row.expiry) && <p className="font-medium text-muted-foreground">{t.evidence}</p>}
             </div>
             <span className="ml-auto inline-flex items-center gap-2 font-medium">{c.pair ? t.compare : t.verify}
                 <ChevronDown size={16} className="group-open:rotate-180" /></span>
         </summary>
         <div className="space-y-3 border-t pw-pad">
-            {reason && <p>{reason}</p>}
-            {c.pair && !c.fields.length && <p>{t.noTerms}</p>}
-            {c.hasChanges && <p>{t.check}</p>}
-            {c.pair && c.partial && <p>{t.partial}</p>}
-            {c.after && <table className="w-full table-fixed text-left text-xs tabular-nums [overflow-wrap:anywhere] sm:text-sm">
-                <thead><tr><th scope="col" className="p-2">{t.field}</th>
-                    {sources.map((s, i) => <th scope="col" key={i} className="p-2 align-top">
-                        {i ? t.after : t.before}
-                        {s && <a className="mt-1 block font-normal underline" target="_blank" rel="noopener noreferrer"
-                            href={`/api/v1/policies/${row.id}/documents/${s.id}`}>
-                            <FileText size={14} className="mr-1 inline" />{s.date ? formatDate(s.date, language) : t.source}
-                            {s.notice && <span className="block">{t.notice}</span>}
-                        </a>}
-                    </th>)}
-                </tr></thead>
-                <tbody>
-                    {(["premium", "currency", "frequency", ...c.fields] as const).map(key => {
-                        const changed = key === "premium" ? !!c.delta : key !== "frequency" && key !== "currency" && c.changed.includes(key)
-                        return <tr key={key} className={changed ? "border-t bg-muted font-semibold" : "border-t"}>
-                            <th className="p-2 font-medium" scope="row">{t[key]}</th>
-                            {sources.map((s,i) => {
-                                const value = !s ? null : key === "premium" ? amount(s.premium, s.currency)
-                                    : key === "frequency" ? s.frequency && t[s.frequency]
-                                    : key === "currency" ? s.currency : s.values[key]
-                                return <td key={i} className="p-2">{typeof value === "boolean" ? value ? t.yes : t.no
-                                    : typeof value === "number" ? amount(value) : value ?? "—"}</td>
-                            })}
-                        </tr>
-                    })}
-                </tbody>
-            </table>}
-            <p className="text-xs text-muted-foreground">{t.scope}</p>
+            <Comparison comparison={c} policyId={row.id} />
+            {row.workflow && <ReviewControls workflow={row.workflow} id={row.id} expiry={row.expiry} pair={c.pair} />}
             <Link href={`/customers/${row.customerId}/policy/${row.id}`} className="pw-soft-button">{t.open}</Link>
         </div>
     </details>
