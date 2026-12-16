@@ -376,7 +376,7 @@ export async function registerUser(formData: FormData) {
 
         {
             const verificationToken = await generateVerificationToken(email)
-            const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(email)}`
+            const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(email)}${language === "en" ? "&lang=en" : ""}`
             const template = getEmailVerificationTemplate(language, confirmLink)
             await sendEmail({
                 to: email,
@@ -438,7 +438,7 @@ export async function resendVerificationEmail(email: string, language: "el" | "e
 
     try {
         const verificationToken = await generateVerificationToken(normalizedEmail)
-        const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(normalizedEmail)}`
+        const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(normalizedEmail)}${language === "en" ? "&lang=en" : ""}`
         const template = getEmailVerificationTemplate(language, confirmLink)
         const result = await sendEmail({
             to: normalizedEmail,
@@ -484,7 +484,7 @@ export async function resetPasswordForEmail(email: string, language: "el" | "en"
         }
 
         const resetToken = await generatePasswordResetToken(normalizedEmail)
-        const resetLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(normalizedEmail)}`
+        const resetLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/reset-password?token=${resetToken.token}&email=${encodeURIComponent(normalizedEmail)}${language === "en" ? "&lang=en" : ""}`
         const template = getPasswordResetTemplate(language, resetLink)
         const result = await sendEmail({
             to: normalizedEmail,

@@ -401,10 +401,16 @@ export async function triggerOnboardingAnalysis(policyId: string): Promise<Onboa
                     const { classifyAnalysisFailure } = await import("@/lib/services/policy-discard")
                     return { success: false, status: "failed", error: classifyAnalysisFailure({ blockedReason: basic.reason }).code }
                 }
-                return {
-                    success: basic.status === "completed",
-                    status: basic.status === "completed" ? "completed" : "failed",
+                // A failed basic reading has no queued executor to finish it.
+                // Keep the upload retryable without overwriting a concurrent success.
+                if (basic.status === "failed") {
+                    await db.policy.updateMany({
+                        where: { id: policyId, ownerUserId: dbUser.id, status: "analyzing" },
+                        data: { status: "incomplete" },
+                    })
+                    return { success: false, status: "failed" }
                 }
+                return { success: true, status: "completed" }
             }
         }
 

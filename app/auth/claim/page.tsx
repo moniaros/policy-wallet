@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { addressProvenBy, rowIsClaimed } from "@/lib/auth/account-claim"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
-import { ClaimAccountClient } from "./ClaimAccountClient"
+import { ClaimAccountClient, MissingProfile } from "./ClaimAccountClient"
 
 export const dynamic = "force-dynamic"
 
@@ -27,7 +27,7 @@ export default async function ClaimAccountPage() {
 
     const email = normalizeEmail(user.email)
     const row = await db.user.findUnique({ where: { email }, select: { roles: true, termsVersionAccepted: true } })
-    if (!row) redirect("/auth/signin")
+    if (!row) return <MissingProfile />
     if (rowIsClaimed(row)) redirect(getPostLoginRedirectByRole(row.roles))
 
     // Verified claims (getClaims checks the token), never a decoded cookie.

@@ -183,7 +183,7 @@ export default function ForgotPasswordPage() {
                                         className={`${inputBase} pl-11`}
                                     />
                                 </div>
-                                <FormError id="forgot-email-error">{errors.email?.message ?? null}</FormError>
+                                <FormError id="forgot-email-error">{errors.email ? INVALID_EMAIL_MSG[lang] : null}</FormError>
                             </div>
 
                             <Button type="submit" size="lg" loading={submitting} className="w-full">

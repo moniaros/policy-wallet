@@ -345,7 +345,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 preferPolicyList={preferPolicyList || showTour}
                 user={user}
                 onViewPolicy={(policyId) => router.push(`/wallet/${policyId}`)}
-                onAddManually={() => router.push('/wallet/add')}
+                onAddManually={() => router.push('/wallet/add?method=manual')}
                 onUploadDocument={() => router.push('/wallet/add?method=upload')}
                 onBatchUpload={() => setIsBatchUploadOpen(true)}
                 // `/wallet/[id]/share` has never existed — this control 404'd.
@@ -367,7 +367,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                     {t.wallet.portfolioReport.button}
                 </a>
             )}
-            {tier === 'free' && policies.length > 0 && (
+            {tier === 'free' && !hasAnalyzing && policies.some(p => p.acordData?.extraction) && (
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
                     <UpgradeTriggerCard
                         featureKey="full_ai_policy_analysis"

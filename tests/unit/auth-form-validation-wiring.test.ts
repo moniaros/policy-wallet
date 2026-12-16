@@ -84,7 +84,8 @@ describe('public auth form validation wiring', () => {
             expect(
                 src,
                 'signin must report that failure with the localized copy.fillAllFields'
-            ).toMatch(/setError\(copy\.fillAllFields\)/)
+            ).toContain('setError("fillAllFields")')
+            expect(src).toContain('{copy[error]}')
         })
 
         it('says WHICH field is empty, not just that something is', () => {

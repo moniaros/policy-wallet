@@ -277,8 +277,10 @@ ${schemaPromptBlock(PromptSchema)}`
           ],
           maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
           temperature: 0.1,
-          // Unset by default: no thinking config is sent (thinking-level.ts, B4).
-          ...geminiThinkingOptions('extraction'),
+          // On two one-page schedules Flash used >15,350 of the 16,000
+          // output tokens for reasoning and truncated both JSON objects.
+          // Keep the spend cap and respect an explicit per-step override.
+          ...geminiThinkingOptions('extraction', modelName === 'gemini-3-flash-preview' ? 'low' : undefined),
         })),
         'Gemini extraction generateObject'
       )

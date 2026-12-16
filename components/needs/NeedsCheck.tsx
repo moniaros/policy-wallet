@@ -345,18 +345,21 @@ export function NeedsCheck({ locale }: { locale: "el" | "en" }) {
 
                     <div className="mt-10 rounded-2xl border border-[#DCEBDA] bg-[#F0FDF4] p-6 dark:border-[#29685B]/40 dark:bg-[#29685B]/15">
                         <h3 className="mb-2 text-title font-semibold tracking-tight text-[#0F172A] dark:text-white">
-                            {t("Θέλετε την απάντηση, όχι τη λίστα;", "Want the answer, not the list?")}
+                            {t("Ελέγξτε τα ασφαλιστήριά σας", "Check your policies")}
                         </h3>
                         <p className="mb-5 text-body leading-relaxed text-[#334155] dark:text-slate-300">
                             {t(
-                                "Φτιάξτε λογαριασμό και ανεβάστε τα ασφαλιστήριά σας. Κρατάμε αυτές τις απαντήσεις — δεν θα τις ξαναδώσετε — και σας λέμε ποια από τα παραπάνω τα έχετε ήδη και ποια όχι.",
-                                "Create an account and upload your policies. We keep these answers — you will not give them again — and tell you which of the above you already have and which you do not.",
+                                "Ανεβάστε τα ασφαλιστήριά σας για να δείτε ποιες καλύψεις έχετε ήδη.",
+                                "Upload your policies to see which cover you already have.",
                             )}
                         </p>
                         <div className="flex flex-wrap items-center gap-4">
                             <Link href={authHref("/auth/signup", locale)} className="pw-primary-button pw-btn-lg">
                                 {t("Δημιουργήστε λογαριασμό", "Create your account")}
                                 <ArrowRight aria-hidden className="h-4 w-4" />
+                            </Link>
+                            <Link href={authHref("/auth/signin", locale)} className="font-semibold underline underline-offset-4">
+                                {t("Σύνδεση", "Sign in")}
                             </Link>
                             <button
                                 type="button"
@@ -368,8 +371,8 @@ export function NeedsCheck({ locale }: { locale: "el" | "en" }) {
                         </div>
                         <p className="mt-4 text-body-sm text-[#5B6A7A] dark:text-slate-400">
                             {t(
-                                "Οι απαντήσεις σας μένουν στον περιηγητή σας μέχρι να φτιάξετε λογαριασμό. Δεν στέλνονται πουθενά μέχρι τότε.",
-                                "Your answers stay in your browser until you create an account. Nothing is sent anywhere before that.",
+                                "Οι απαντήσεις μένουν σε αυτό το πρόγραμμα περιήγησης. Όταν συνδεθείτε ως ασφαλισμένος, θα αποθηκευτούν στο προφίλ σας.",
+                                "Your answers stay in this browser. Signing in as a policyholder saves them to your profile.",
                             )}
                         </p>
                     </div>

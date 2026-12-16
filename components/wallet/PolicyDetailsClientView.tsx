@@ -1591,7 +1591,7 @@ export function PolicyDetailsClient({
                                 and the scattered ones are gone rather than moved
                                 twice. Contextual locks stay with their capability;
                                 this is the only place that ADVERTISES. */}
-                            {isOwner && tier !== 'pro' && (
+                            {isOwner && tier !== 'pro' && !isAnalyzing && policy.acordData?.extraction && (
                                 <PremiumInsightCards
                                     triggerSource="policy_detail_plan_slot"
                                     returnTo={`/wallet/${policy.id}#documents`}

@@ -1,3 +1,4 @@
+import { AuthSessionMissingError } from '@supabase/supabase-js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock Supabase client
@@ -18,21 +19,33 @@ vi.mock('@/lib/db', () => ({
     },
 }));
 
+vi.mock('next/navigation', () => ({
+    redirect: (path: string) => { throw new Error('redirect:' + path) },
+}));
+
+import { createClient } from '@/lib/supabase/server';
+import { db } from '@/lib/db';
+import { getAuthenticatedUser } from '@/lib/auth-helpers';
+
 describe('Auth Helpers', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
     describe('getAuthenticatedUser', () => {
-        it('should return user when authenticated', async () => {
-            // This is a placeholder test
-            // Actual implementation would mock Supabase and database responses
-            expect(true).toBe(true);
+        it('sends a signed-in identity without a profile to claim instead of looping through sign-in', async () => {
+            const client = await createClient();
+            vi.mocked(client.auth.getUser).mockResolvedValue({ data: { user: { email: 'qa@example.org' } }, error: null } as Awaited<ReturnType<typeof client.auth.getUser>>);
+            vi.mocked(createClient).mockResolvedValueOnce(client);
+            vi.mocked(db.user.findUnique).mockResolvedValueOnce(null);
+            await expect(getAuthenticatedUser()).rejects.toThrow('redirect:/auth/claim');
         });
 
-        it('should redirect when not authenticated', async () => {
-            // Placeholder for redirect test
-            expect(true).toBe(true);
+        it('sends anonymous visitors to sign-in', async () => {
+            const client = await createClient();
+            vi.mocked(client.auth.getUser).mockResolvedValue({ data: { user: null }, error: new AuthSessionMissingError() });
+            vi.mocked(createClient).mockResolvedValueOnce(client);
+            await expect(getAuthenticatedUser()).rejects.toThrow('redirect:/auth/signin');
         });
     });
 

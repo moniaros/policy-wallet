@@ -328,7 +328,11 @@ export function PolicyWallet({
 
             </details>
 
-            <ImportantNotices notices={notices} onSelect={onViewPolicy} />
+            {notices.length === 0 && policies.some(policy => policy.status === 'analyzing') ? (
+                <p role="status" className="mb-4 px-1 text-caption text-muted-foreground">{t.wallet.analysisNotifications.inProgress}</p>
+            ) : (
+                <ImportantNotices notices={notices} onSelect={onViewPolicy} />
+            )}
 
             {statusFilter !== 'all' && <button type="button" className="pw-soft-button mb-4" onClick={() => setStatusFilter('all')}>{t.policyholderExperience.allPolicies}</button>}
             <div className="mb-4">
@@ -336,6 +340,7 @@ export function PolicyWallet({
                     <div className="relative group w-full sm:max-w-md">
                         <input
                             type="text"
+                            id="tour-search"
                             aria-label={t.wallet.searchPlaceholder}
                             placeholder={t.wallet.searchPlaceholder}
                             value={searchQuery}

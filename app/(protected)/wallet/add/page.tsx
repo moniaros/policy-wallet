@@ -8,7 +8,8 @@ import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { deepAnalysisAvailableFor, deepAnalysisPlanName } from "@/lib/wallet/analysis-state"
 
-export default async function AddPolicyPage() {
+export default async function AddPolicyPage({ searchParams }: { searchParams: Promise<{ method?: string }> }) {
+    const manual = (await searchParams).method === "manual"
     const { dbUser } = await getAuthenticatedUser()
     const [insurers, types, capacity, advisor, entitlements] = await Promise.all([
         getInsurers(),
@@ -27,6 +28,8 @@ export default async function AddPolicyPage() {
 
     return (
         <AddPolicyClient
+            key={manual ? "manual" : "upload"}
+            manual={manual}
             insurers={insurers}
             types={types}
             hasAiConsent={Boolean(dbUser.aiProcessingConsentVersion)}

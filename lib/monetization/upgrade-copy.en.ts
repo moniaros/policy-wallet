@@ -41,9 +41,9 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
         successCta: "Continue to analysis",
     },
     advanced_gap_detection: {
-        headline: "See what the coverage gap means",
-        body: "We detected a possible coverage gap. Upgrade to see what it means, where it comes from and what you can do.",
-        primaryCta: "See the coverage gap",
+        headline: "Check for possible coverage gaps",
+        body: "Full analysis checks for possible gaps and explains what to discuss with your insurance adviser.",
+        primaryCta: "See how the check works",
         secondaryCta: "Not now",
         benefits: [
             "Full explanation of each gap with evidence",

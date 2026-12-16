@@ -1,9 +1,8 @@
 /**
- * Gemini 3 thinking level is an env knob per step, and OFF by default
+ * Gemini 3 thinking level is an env knob per step, and model-specific by default
  * (platform-costs audit 2026-11-25, B4).
  *
- * Unset, no step sends any thinking configuration — the request is exactly
- * what it was. Set, each step sends its own level and only its own, as
+ * Only Gemini 3 Flash extraction defaults to low reasoning. Set, each step sends its own level and only its own, as
  * `providerOptions.google.thinkingConfig.thinkingLevel`. A value that is not a
  * level is ignored rather than failing an analysis. Non-Gemini providers never
  * receive it.
@@ -90,14 +89,14 @@ const metadata: PolicyMetadata = {
 const checklist = [{ key: "k", title: { en: "t", el: "τ" }, description: { en: "d", el: "δ" }, checks: ["c"] }]
 const doc = asValidatedForTests({ data: "QUJDRA==", mimeType: "application/pdf" })
 
-async function runAnalysisCalls() {
+async function runAnalysisCalls(modelOverride?: string) {
     generateObject.mockReset()
     generateObject
         .mockResolvedValueOnce({ object: { insurerName: "Εθνική", policyNumber: "1", lineOfBusiness: "motor", startDate: "2026-01-01", endDate: "2027-01-01", premiumAmount: 1 }, usage: {} })
         .mockResolvedValueOnce({ object: { gapResults: [] }, usage: {} })
         .mockResolvedValueOnce({ object: { plainLanguageSummary: "Σύνοψη" }, usage: {} })
     const service = new GeminiAIService("k")
-    await service.extractPolicyData(doc, {})
+    await service.extractPolicyData(doc, { modelOverride })
     await service.analyzeGaps(null, metadata, [{ slug: "s", name: "n", description: null, checkCriteria: "c" }], {})
     await service.analyzePolicyClarity(null, metadata, checklist, {})
     return generateObject.mock.calls.map((call) => call[0] as Record<string, any>)
@@ -106,7 +105,17 @@ async function runAnalysisCalls() {
 describe("Gemini extraction, gap and clarity calls", () => {
     beforeEach(clearLevels)
 
-    it("default: no call carries providerOptions at all", async () => {
+    it("limits Flash extraction reasoning without changing other steps or overriding configuration", async () => {
+        const [extract, gap, clarity] = await runAnalysisCalls("gemini-3-flash-preview")
+        expect(extract.providerOptions.google.thinkingConfig.thinkingLevel).toBe("low")
+        expect(gap.providerOptions).toBeUndefined()
+        expect(clarity.providerOptions).toBeUndefined()
+        vi.stubEnv("GEMINI_THINKING_LEVEL_EXTRACTION", "medium")
+        const [custom] = await runAnalysisCalls("gemini-3-flash-preview")
+        expect(custom.providerOptions.google.thinkingConfig.thinkingLevel).toBe("medium")
+    })
+
+    it("other models receive no thinking configuration by default", async () => {
         const calls = await runAnalysisCalls()
         expect(calls).toHaveLength(3)
         for (const call of calls) expect("providerOptions" in call).toBe(false)

@@ -1,10 +1,12 @@
 # Status
 
 ## Current phase
-Production and development databases were restored on the Free plan. The first agent portfolio review is live on NEW-UI at cd8b5c26. The next phase is local on codex/agent-review-workflows. Paid checkout and notification delivery still need end-to-end verification.
+Production and development databases were restored on the Free plan. Agent portfolio workflows are live on NEW-UI at 7c1664ff. Policyholder auth, extraction and wallet fixes are local on codex/policyholder-prod-check. Paid checkout and notification delivery still need end-to-end verification.
 
 ## Done
-- Dec 15 (agent workflows, local) — The existing Monday job now also prepares a private weekly agent digest under the weekly email preference. /renewals/review shows open work and a commissionTracking-gated dashboard. The brandedReport entitlement controls the printable per-policy comparison. Follow-ups use UserTask per creator, policy and coverage end. Team managers with seats can delegate only to active colleagues with independent access. Reopening replaces the last decision. No migration. Chrome used fixtures, with no live email or database writes.
+- Dec 16 (production QA) — A dedicated test account completed onboarding, notification history, preference and language changes, and sign-out. Two seeded motor fixtures verified coverage search, overlap, premium comparison, perks and private calendar export. These checks did not rely on PDF extraction.
+- Dec 16 (local fixes) — Corrected missing-profile redirects, auth language switching, recovery links, manual entry, failed onboarding status and premature summary and gap claims. Fixed off-screen mobile tour controls. Public assessment results now offer sign-in.
+- Dec 16 (agent workflows, production) — The existing Monday job now also prepares a private weekly agent digest under the weekly email preference. /renewals/review shows open work and a commissionTracking-gated dashboard. The brandedReport entitlement controls the printable per-policy comparison. Follow-ups use UserTask per creator, policy and coverage end. Team managers with seats can delegate only to active colleagues with independent access. Reopening replaces the last decision. No migration. Chrome used fixtures, with no live email or database writes.
 - Dec 15 (agent review, production) — Renewals and Insights link to /renewals/review. Expiry groups cover the visible book. Changes and evidence filters cover 25 policies per page. Comparisons use existing document extractions and link to both sources. New extractions retain premium currency. No migration, backfill, scheduled job or automatic client contact. Chrome checks used fixtures. Live authenticated data remains untested.
 - Dec 15 (marketing) — Restored the original homepage film with interactive examples. Role selection now updates the page, pricing and signup. Greek and English FAQs feed JSON-LD and llms.txt. No database changes.
 - Dec 15 (production) — Restored Supabase connectivity and deployed the wallet and error-handling changes recorded below.
@@ -19,21 +21,22 @@ Production and development databases were restored on the Free plan. The first a
 - Earlier: PW-ASSET-01 Stage 1 (#419), founder skills (#413), `scripts/local-stack.sh`.
 
 ## In progress
-- Marketing changes follow the NEW-UI release workflow. Waiting on the owner's eval to switch the gap step to flash-lite and set thinking levels (both knobs exist, defaults unchanged). Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
+- Marketing changes follow the NEW-UI release workflow. The local Gemini 3 Flash extraction default is low. Check field accuracy and reasoning counts before release. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
+- Production extraction failed on both synthetic PDFs. Logs show length termination after 15,361 and 15,356 reasoning tokens against a 16,000 output cap. The motor upload stayed analyzing after document failure. Health upload was discarded. No live provider validation of the local fix yet.
 - The marketing preview runs without database credentials. Server-side consent logging and live signup still need a connected preview.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Consumer checkout stays restricted pending statutory online withdrawal.
 
 ## Top risks ranked
-1. The marketing redesign has been tested locally. Live signup, consent persistence and paid checkout need verification before release.
+1. Production uploads can fail before any summary is returned. The marketing redesign has been tested locally. Live signup, consent persistence and paid checkout need verification before release.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, verified on unit tests and an in-memory harness only — never against a real Supabase Auth. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
 5. Previews are reported to reach the production database (PREVIEW-USES-STAGING-SUPABASE); unverified.
 
 ## Next 3 actions
-1. Verify both signup roles, consent logging and signup through to the wallet on a connected preview.
+1. Retest both PDFs, manual save, account recovery and signup on a connected preview before promoting.
 2. Owner decisions listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

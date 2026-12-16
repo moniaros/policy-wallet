@@ -75,7 +75,7 @@ export function PolicyTable({
         <div className="pw-card overflow-hidden p-0">
             {/* Wide content scrolls inside its own container — the page never scrolls sideways. */}
             <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left">
+                <table id="tour-policy-table" className="w-full min-w-[760px] text-left">
                     <thead>
                         <tr className="border-b border-border">
                             <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{columns.policy}</th>

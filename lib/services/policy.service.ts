@@ -1039,8 +1039,8 @@ export class PolicyService extends BaseService {
                     en: 'Analysis not completed',
                 },
                 message: {
-                    el: 'Το έγγραφο που ανεβάσατε δεν μπόρεσε να αναλυθεί, οπότε δεν αποθηκεύτηκε. Δοκιμάστε ξανά με καθαρότερο αντίγραφο.',
-                    en: 'The document you uploaded could not be analysed, so it was not saved. Please try again with a clearer copy.',
+                    el: 'Η ανάλυση απέτυχε και το έγγραφο δεν αποθηκεύτηκε. Δοκιμάστε ξανά αργότερα ή προσθέστε τα στοιχεία χειροκίνητα.',
+                    en: 'The document you uploaded could not be analysed, so it was not saved. Try again later or enter the details manually.',
                 },
                 relatedObjectType: 'policy',
             })

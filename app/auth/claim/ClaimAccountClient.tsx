@@ -12,6 +12,20 @@ import { Button } from "@/src/design-system"
 import { authHref } from "@/lib/seo/locale-links"
 import { claimAccountFromSession, signOut } from "../actions"
 
+export function MissingProfile() {
+    const { t } = useLanguage()
+    return (
+        <AuthShell>
+            <div className="space-y-5 text-center">
+                <p role="alert">{t.auth.claim.missingProfile}</p>
+                <form action={signOut}>
+                    <Button type="submit" size="lg">{t.auth.claim.sessionSignInLink}</Button>
+                </form>
+            </div>
+        </AuthShell>
+    )
+}
+
 /**
  * The person completes an advisor-created account (proven address: accept the
  * terms here) or asks for the link that proves it (unproven: the session ends

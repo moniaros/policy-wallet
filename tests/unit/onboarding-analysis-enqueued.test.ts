@@ -21,7 +21,7 @@ vi.mock("@/lib/auth-helpers", () => ({
 
 const { db } = vi.hoisted(() => ({
     db: {
-        policy: { findFirst: vi.fn(), update: vi.fn(async (_a?: unknown) => ({})) },
+        policy: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn(async (_a?: unknown) => ({})) },
         policyAnalysisRun: { findFirst: vi.fn() },
         user: { findUnique: vi.fn(async () => ({ roles: "policyholder" })) },
         policyholderProfile: { upsert: vi.fn() },
@@ -82,6 +82,17 @@ beforeEach(() => {
 })
 
 describe("B13: the onboarding reading is enqueued, not executed in the action", () => {
+    it("leaves a failed free reading retryable, without changing a completed policy", async () => {
+        const { canRunDeepAnalysis } = await import("@/lib/monetization/feature-gates")
+        vi.mocked(canRunDeepAnalysis).mockReturnValueOnce(false)
+        extractBasicSummary.mockResolvedValueOnce({ status: "failed", reason: "extraction_failed" })
+        expect(await triggerOnboardingAnalysis("p1")).toEqual({ success: false, status: "failed" })
+        expect(db.policy.updateMany).toHaveBeenCalledWith({
+            where: { id: "p1", ownerUserId: "u1", status: "analyzing" },
+            data: { status: "incomplete" },
+        })
+    })
+
     it("creates the run through the orchestrator's gates, hands it to the queue, and returns the run to poll", async () => {
         const result = await triggerOnboardingAnalysis("p1")
         expect(createRun).toHaveBeenCalledWith("p1", "u1")

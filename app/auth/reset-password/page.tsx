@@ -129,7 +129,7 @@ function ResetPasswordContent() {
         if ("claimed" in result && result.claimed) setClaimed(true)
         setSuccess(true)
         setTimeout(() => {
-            router.push("/auth/signin")
+            router.push(authHref("/auth/signin", authLocale))
         }, 1200)
     }
 

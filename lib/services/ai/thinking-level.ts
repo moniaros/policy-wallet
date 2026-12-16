@@ -1,11 +1,11 @@
 /**
- * Gemini 3 thinking level, per pipeline step — an env knob, OFF by default.
+ * Gemini 3 thinking level, per pipeline step — per-step environment overrides.
  *
  * Gemini 3 thinks at `high` unless told otherwise, and thinking tokens are
  * billed as output: about 65% of extraction cost is output
  * (platform-costs-2026-11-25 §0.2, B4). Structured transcription and
  * translation may not need `high`. Whether they do is an accuracy question,
- * so nothing changes until someone sets a level:
+ * so overrides are configured independently:
  *
  *   GEMINI_THINKING_LEVEL_EXTRACTION
  *   GEMINI_THINKING_LEVEL_GAP
@@ -13,8 +13,8 @@
  *   GEMINI_THINKING_LEVEL_TRANSLATION
  *   GEMINI_THINKING_LEVEL_CLASSIFICATION
  *
- * each one of `minimal | low | medium | high`. Unset (or blank) sends no
- * thinking configuration at all — the request is byte-identical to before. A
+ * each one of `minimal | low | medium | high`. Unset uses the model-specific
+ * default supplied by the caller, if any. A
  * value that is not a level is ignored, with a warning, rather than failing a
  * customer's analysis on a typo. Read per call rather than parsed with
  * lib/env.ts at boot, so a bad value can never stop the app from starting.
@@ -51,11 +51,11 @@ export function geminiThinkingLevel(step: GeminiThinkingStep): GeminiThinkingLev
 
 /**
  * Spread into a Gemini `generateObject` call: `providerOptions` when a level is
- * configured for the step, nothing at all otherwise.
+ * configured for the step or a model-specific fallback applies.
  */
-export function geminiThinkingOptions(step: GeminiThinkingStep): {
+export function geminiThinkingOptions(step: GeminiThinkingStep, fallback?: GeminiThinkingLevel): {
     providerOptions?: { google: { thinkingConfig: { thinkingLevel: GeminiThinkingLevel } } }
 } {
-    const thinkingLevel = geminiThinkingLevel(step)
+    const thinkingLevel = geminiThinkingLevel(step) ?? fallback
     return thinkingLevel ? { providerOptions: { google: { thinkingConfig: { thinkingLevel } } } } : {}
 }

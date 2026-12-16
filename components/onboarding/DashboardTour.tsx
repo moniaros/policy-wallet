@@ -21,7 +21,7 @@ const steps: TourStep[] = [
     {
         targetId: "tour-policy-card-0",
         title: { el: "Το πρώτο σας ασφαλιστήριο!", en: "Your First Policy!" },
-        content: { el: "Εδώ βρίσκεται το νέο σας ασφαλιστήριο. Πατήστε για πλήρη στοιχεία, έγγραφα και AI ανάλυση.", en: "Here lies your newly added policy. Tap it to see full details, documents, and AI insights." },
+        content: { el: "Εδώ βρίσκεται το νέο σας ασφαλιστήριο. Πατήστε για πλήρη στοιχεία, έγγραφα και AI ανάλυση.", en: "Open your policy to see its details, documents and any available analysis." },
         position: "bottom"
     },
     {
@@ -49,7 +49,10 @@ export default function DashboardTour({ onComplete }: DashboardTourProps) {
         // Find target element
         const updatePosition = () => {
             const step = steps[currentStep]
-            const el = document.getElementById(step.targetId)
+            const target = document.getElementById(step.targetId)
+            const el = target?.getClientRects().length ? target : step.targetId === "tour-policy-card-0"
+                ? document.querySelector("#tour-policy-table tbody tr")
+                : null
 
             if (el) {
                 const rect = el.getBoundingClientRect()
@@ -74,11 +77,20 @@ export default function DashboardTour({ onComplete }: DashboardTourProps) {
         }
 
         // Wait for render
-        const timer = setTimeout(updatePosition, 500)
+        const timer = setTimeout(() => {
+            updatePosition()
+            const target = document.getElementById(steps[currentStep].targetId)
+            if (target && target.getBoundingClientRect().bottom > window.innerHeight) {
+                target.scrollIntoView({ block: "center" })
+                updatePosition()
+            }
+        }, 500)
+        window.addEventListener('scroll', updatePosition, true)
         window.addEventListener('resize', updatePosition)
 
         return () => {
             clearTimeout(timer)
+            window.removeEventListener('scroll', updatePosition, true)
             window.removeEventListener('resize', updatePosition)
         }
     }, [currentStep])
@@ -172,17 +184,21 @@ export default function DashboardTour({ onComplete }: DashboardTourProps) {
                 aria-label={stepData.title[lang]}
                 className="absolute pointer-events-auto bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl max-w-sm border border-slate-200 dark:border-slate-800"
                 style={{
-                    top: stepData.position === 'bottom'
-                        ? position.top + position.height + 20
-                        : position.top - 200, // Approximate for top placement
-                    left: Math.max(20, Math.min(window.innerWidth - 340, position.left)) // Clamp to screen
+                    width: "min(340px, calc(100vw - 32px))",
+                    maxHeight: "min(280px, calc(100dvh - 32px))",
+                    overflowY: "auto",
+                    top: Math.max(16, Math.min(window.innerHeight - 296,
+                        stepData.position === "bottom" && position.top + position.height + 300 <= window.innerHeight
+                            ? position.top + position.height + 16
+                            : position.top - 288)),
+                    left: Math.max(16, Math.min(window.innerWidth - 356, position.left)),
                 }}
             >
                 <button
                     type="button"
                     onClick={onComplete}
                     aria-label={lang === "el" ? "Κλείσιμο" : "Close"}
-                    className="absolute top-4 right-4 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    className="absolute top-1 right-1 grid h-11 w-11 place-items-center text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >
                     <X className="w-4 h-4" />
                 </button>

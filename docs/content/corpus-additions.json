@@ -318,5 +318,8 @@
   "call:components/landing/AgentWidgets.tsx::Λήξεις και εκκρεμότητες",
   "call:components/landing/WhyDifferent.tsx::Δεν πουλάμε ασφάλειες. Εσείς επιλέγετε τι μοιράζεστε.",
   "inline:lib/marketing/positioning.ts::${FREE_PLAN_LIMIT.el}. Χωρίς κάρτα.",
-  "call:components/landing/PricingPreview.tsx::Πλάνα για ασφαλιστές και μεσίτες"
+  "call:components/landing/PricingPreview.tsx::Πλάνα για ασφαλιστές και μεσίτες",
+  "call:components/needs/NeedsCheck.tsx::Ελέγξτε τα ασφαλιστήριά σας",
+  "call:components/needs/NeedsCheck.tsx::Οι απαντήσεις μένουν σε αυτό το πρόγραμμα περιήγησης. Όταν συνδεθείτε ως ασφαλισμένος, θα αποθηκευτούν στο προφίλ σας.",
+  "call:components/needs/NeedsCheck.tsx::Σύνδεση"
 ]

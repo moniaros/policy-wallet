@@ -1,3 +1,4 @@
+import { saveNeeds } from "@/lib/needs/storage"
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { render, fireEvent, screen, within } from '@testing-library/react'
 import { NEEDS_STEPS, isStepComplete, type NeedsQuestion } from '@/lib/needs/questions'
@@ -154,4 +155,15 @@ describe('the visitor can finish the form without ticking a single exposure', ()
         fireEvent.click(within(fs()).getByText('Κανένα από αυτά').closest('label')!)
         expect(box(q.choices[0].label.el).checked, 'choosing "none" must clear the real options').toBe(false)
     })
+})
+
+it.each(['el', 'en'] as const)('offers existing policyholders a direct sign-in from completed results in %s', (locale) => {
+    const answers = Object.fromEntries(NEEDS_STEPS.flatMap(step =>
+        step.questions.map(q => [q.id, q.kind === 'multi' ? [] : q.choices[0].value])
+    ))
+    saveNeeds(answers)
+    render(<NeedsCheck locale={locale} />)
+    const suffix = locale === 'en' ? '?lang=en' : ''
+    expect(screen.getByRole('link', { name: locale === 'en' ? 'Sign in' : 'Σύνδεση' }).getAttribute('href')).toBe('/auth/signin' + suffix)
+    expect(screen.getByRole('link', { name: locale === 'en' ? 'Create your account' : 'Δημιουργήστε λογαριασμό' }).getAttribute('href')).toBe('/auth/signup' + suffix)
 })

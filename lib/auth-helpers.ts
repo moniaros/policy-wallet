@@ -32,7 +32,9 @@ export const getAuthenticatedUser = cache(async function getAuthenticatedUser() 
     })
 
     if (!dbUser) {
-        redirect("/auth/signin")
+        // A valid identity without an app profile would bounce from sign-in
+        // straight back to this protected layout. Claim can offer sign-out.
+        redirect("/auth/claim")
     }
 
     // A session reaches a row only once a person claimed it (security review

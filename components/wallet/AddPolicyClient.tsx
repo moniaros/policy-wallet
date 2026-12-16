@@ -3,6 +3,7 @@
 import React, { useState, useTransition, useRef, useCallback } from "react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { toast } from "sonner"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createPolicy, getPolicyAnalysisStatus, getPolicyReviewData, retryPolicyAnalysis, runPolicyAnalysis } from "@/app/(protected)/wallet/actions"
 import { getBranchIcon } from "@/lib/insurance/branch-icons"
@@ -40,6 +41,7 @@ import {
 import { acceptAttribute } from "@/lib/security/file-upload"
 
 interface AddPolicyClientProps {
+    manual?: boolean
     insurers: { id: string, name: string }[]
     types: { id: string, name: string, slug: string }[]
     hasAiConsent: boolean
@@ -92,10 +94,11 @@ function fill(template: string, vars: Record<string, string>): string {
     return template.replace(/\{(\w+)\}/g, (_m, key: string) => vars[key] ?? '')
 }
 
-export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true, deepAnalysisAvailable, deepAnalysisPlan }: AddPolicyClientProps) {
+export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true, deepAnalysisAvailable, deepAnalysisPlan }: AddPolicyClientProps) {
     const { t, language } = useLanguage()
     const locale = language === 'el' ? 'el' : 'en'
     const router = useRouter()
+    const [startDate, setStartDate] = useState("")
     const [isPending, startTransition] = useTransition()
     const [selectedFiles, setSelectedFiles] = useState<File[]>([])
     // Spec v2 §10.2 step 1: the type is a tile, not a <select>. A hidden input
@@ -148,7 +151,7 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
         const formData = new FormData(e.currentTarget)
 
         const nextErrors: { files?: string; lineOfBusiness?: string } = {}
-        if (selectedFiles.length === 0) nextErrors.files = formCopy.uploadDocumentRequired
+        if (!manual && selectedFiles.length === 0) nextErrors.files = formCopy.uploadDocumentRequired
         setFieldErrors(nextErrors)
 
         if (Object.keys(nextErrors).length > 0) {
@@ -163,7 +166,7 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
         // server mints the placeholders the extraction will replace
         // (lib/wallet/policy-identity.ts). The client used to mint them here.
 
-        if (!aiConsent) {
+        if (!manual && !aiConsent) {
             pendingFormDataRef.current = formData
             setConsentModalOpen(true)
             return
@@ -219,7 +222,7 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                     return
                 }
                 setGate(null)
-                if (result.policyId) {
+                if (result.policyId && primary) {
                     // Supporting files join the policy one by one through the
                     // documents route, which gates each as an attachment. A
                     // refused attachment never blocks the policy that exists.
@@ -457,6 +460,7 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                             {reviewCopy.uploadAgain}
                                         </span>
                                     </button>
+                                    <Link href="/wallet/add?method=manual" className="pw-soft-button text-center">{t.wallet.manualEntry}</Link>
 
                                     <button
                                         type="button"
@@ -741,7 +745,12 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
 
                 <form onSubmit={handleSubmit} className="space-y-8">
 
-                    {/* Step 2 — File Upload Section */}
+                    {manual ? (
+                        <>
+                            <h1 className="text-xl font-semibold">{t.wallet.manualEntry}</h1>
+                            <PolicyCapacityNotice capacity={capacity} onSeePlans={() => setLimitModalOpen(true)} />
+                        </>
+                    ) : (
                     <div className="pw-card pw-pad">
 
 
@@ -876,18 +885,22 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                         </div>
                     </div>
 
+                    )}
+                    <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
+                        {manual ? t.wallet.uploadDocument : t.wallet.manualEntry}
+                    </Link>
                     <div className="space-y-2">
                         <label htmlFor="add-lineOfBusiness" className="block text-sm font-semibold">{t.wallet.coverageType}</label>
-                        <select id="add-lineOfBusiness" name="lineOfBusiness" value={selectedBranch}
+                        <select required={manual} id="add-lineOfBusiness" name="lineOfBusiness" value={selectedBranch}
                             onChange={(event) => setSelectedBranch(event.target.value)} className="pw-input" aria-describedby="category-hint">
-                            <option value="">{t.policyholderExperience.automaticType}</option>
+                            <option value="">{manual ? t.wallet.selectOrEmpty : t.policyholderExperience.automaticType}</option>
                             {types.map((item) => <option key={item.id} value={item.slug}>{t.policyTypes[item.slug as keyof typeof t.policyTypes] || item.name}</option>)}
                         </select>
-                        <p id="category-hint" className="text-sm text-muted-foreground">{t.policyholderExperience.typeHint}</p>
+                        <p hidden={manual} id="category-hint" className="text-sm text-muted-foreground">{t.policyholderExperience.typeHint}</p>
                     </div>
 
-                    <details className="pw-card pw-pad">
-                        <summary className="cursor-pointer min-h-11 py-2 text-sm font-semibold">{t.policyholderExperience.optionalDetails}</summary>
+                    <details open={manual || undefined} className="pw-card pw-pad">
+                        <summary className="cursor-pointer min-h-11 py-2 text-sm font-semibold">{manual ? t.wallet.policyDetails : t.policyholderExperience.optionalDetails}</summary>
                         <div className="flex items-center gap-3 mb-6">
                             <div className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center text-muted-foreground">
                                 <FileText className="w-5 h-5" />
@@ -905,11 +918,11 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                         <label htmlFor="add-insurerName" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                             {t.wallet.insurerProvider}
                                         </label>
-                                        <span className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
+                                        <span hidden={manual} className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
                                     </div>
                                     <div className="relative">
                                         <select
-                                            id="add-insurerName"
+                                            required={manual} id="add-insurerName"
                                             name="insurerName"
                                             className="pw-input appearance-none"
                                         >
@@ -931,12 +944,12 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                     <label htmlFor="add-policyNumber" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                                         {t.wallet.policyNumber}
                                     </label>
-                                    <span className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
+                                    <span hidden={manual} className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
                                 </div>
                                 <div className="relative">
                                     <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                                     <input
-                                        id="add-policyNumber"
+                                        required={manual} id="add-policyNumber"
                                         type="text"
                                         name="policyNumber"
                                         placeholder={formCopy.policyNumberPlaceholder}
@@ -945,12 +958,17 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                 </div>
                             </div>
 
-                            {/* Dates - OPTIONAL */}
+                            {manual && (
+                                <label className="block text-sm font-semibold">
+                                    {t.wallet.annualPremium} (€) · {t.wallet.optional}
+                                    <input type="number" min="0" step="0.01" name="premiumAmount" className="pw-input mt-2" />
+                                </label>
+                            )}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <label htmlFor="add-startDate" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1 block">{t.wallet.startDate}</label>
                                     <input
-                                        id="add-startDate"
+                                        onChange={event => setStartDate(event.target.value)} required={manual} id="add-startDate"
                                         type="date"
                                         name="startDate"
                                         className="pw-input"
@@ -959,7 +977,8 @@ export function AddPolicyClient({ insurers, types, hasAiConsent, policyCapacity 
                                 <div className="space-y-2">
                                     <label htmlFor="add-endDate" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1 block">{t.wallet.endDate}</label>
                                     <input
-                                        id="add-endDate"
+                                        min={manual && startDate && Number.isFinite(Date.parse(startDate)) ? new Date(Date.parse(startDate) + 86400000).toISOString().slice(0, 10) : undefined}
+                                        required={manual} id="add-endDate"
                                         type="date"
                                         name="endDate"
                                         className="pw-input"

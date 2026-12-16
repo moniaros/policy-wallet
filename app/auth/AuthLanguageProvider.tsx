@@ -22,12 +22,17 @@ import { StaticLanguageProvider } from "@/contexts/LanguageContext"
  */
 function AuthLanguagePin({ children }: { children: React.ReactNode }) {
     const pathname = usePathname()
-    const requested = useSearchParams().get("lang")
+    const params = useSearchParams()
+    const requested = params.get("lang")
     const language = requested === "en" ? "en" : "el"
 
     // Switching language stays on this page rather than leaving the flow —
     // the counterpart is the same route with the other marker.
-    const counterpart = `${pathname}${language === "en" ? "" : "?lang=en"}`
+    // Preserve the return path, recovery token and invitation context.
+    const query = new URLSearchParams(params.toString())
+    if (language === "en") query.delete("lang")
+    else query.set("lang", "en")
+    const counterpart = query.size ? `${pathname}?${query}` : pathname
 
     return (
         <StaticLanguageProvider language={language} counterpartPath={counterpart}>

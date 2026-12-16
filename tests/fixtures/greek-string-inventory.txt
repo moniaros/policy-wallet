@@ -19,10 +19,10 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4420
+# bundle entries: 4421
 # inline entries: 5109 across 252 files
 # ternary entries: 294 across 47 files
-# call entries: 1078 across 81 files
+# call entries: 1079 across 81 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -697,6 +697,7 @@ bundle	auth.claim.emailCta	"Επιβεβαίωση email"
 bundle	auth.claim.emailHeading	"Ολοκληρώστε τη δημιουργία του λογαριασμού σας"
 bundle	auth.claim.emailIgnore	"Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Δεν θα δημιουργηθεί λογαριασμός."
 bundle	auth.claim.emailSubject	"Ολοκληρώστε τη δημιουργία του λογαριασμού σας - PolicyWallet"
+bundle	auth.claim.missingProfile	"Δεν βρέθηκε προφίλ PolicyWallet. Αποσυνδεθείτε και δοκιμάστε άλλον λογαριασμό ή επικοινωνήστε με την υποστήριξη."
 bundle	auth.claim.pendingBody	"Στείλαμε σύνδεσμο στο {email}. Ανοίξτε τον για να επιβεβαιώσετε τη διεύθυνση και να ολοκληρώσετε την εγγραφή."
 bundle	auth.claim.pendingTitle	"Ελέγξτε το email σας"
 bundle	auth.claim.sessionFailed	"Δεν ολοκληρώθηκε. Δοκιμάστε ξανά."
@@ -4120,7 +4121,7 @@ bundle	wallet.review.confirm	"Επιβεβαίωση & αποθήκευση"
 bundle	wallet.review.confirmBlockedNotice	"Κάποια πεδία χρειάζονται συμπλήρωση ή επιβεβαίωση πριν την αποθήκευση."
 bundle	wallet.review.coverageType	"Τύπος κάλυψης"
 bundle	wallet.review.deepAnalysisNotInPlan	"Διαβάσαμε τα βασικά στοιχεία. Ο έλεγχος κενών κάλυψης περιλαμβάνεται στο {plan}."
-bundle	wallet.review.discardedHint	"Δεν αποθηκεύτηκε τίποτα, ώστε να μην μείνει στο πορτοφόλι σας ένα ασφαλιστήριο χωρίς στοιχεία. Δοκιμάστε ξανά με καθαρότερο αντίγραφο του εγγράφου."
+bundle	wallet.review.discardedHint	"Το ασφαλιστήριο δεν αποθηκεύτηκε. Δοκιμάστε ξανά αργότερα ή συμπληρώστε τα στοιχεία χειροκίνητα."
 bundle	wallet.review.discardedTitle	"Το έγγραφο δεν μπόρεσε να αναλυθεί"
 bundle	wallet.review.edit	"Επεξεργασία στοιχείων"
 bundle	wallet.review.editField	"Επεξεργασία πεδίου"
@@ -9133,13 +9134,13 @@ inline	lib/services/policy-merge.service.ts	"Τα ασφαλιστήρια συ�
 inline	lib/services/policy-merge.service.ts	"Το διπλό ασφαλιστήριο παραμένει ως ξεχωριστή εγγραφή."
 inline	lib/services/policy-merge.service.ts	`Το ασφαλιστήριο ${existing.policyNumber} (${existing.insurerName}) υπάρχει δύο φορές — ανέβηκε και από εσάς και από το άλλο μέρος. Η συγχώνευση των δύο εγγραφών χρειάζεται την έγκρισή σας.`
 inline	lib/services/policy-merge.service.ts	`Το διπλότυπο του ${result.policyNumber} συγχωνεύτηκε σε μία εγγραφή.`
+inline	lib/services/policy.service.ts	'Η ανάλυση απέτυχε και το έγγραφο δεν αποθηκεύτηκε. Δοκιμάστε ξανά αργότερα ή προσθέστε τα στοιχεία χειροκίνητα.'
 inline	lib/services/policy.service.ts	'Η ανάλυση δεν ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Η ανάλυση δεν ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Η ανάλυση ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Η ανάλυση ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Η ανάλυση ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Στο έγγραφο που ανεβάσατε δεν βρήκαμε στοιχεία ασφαλιστηρίου — ούτε ασφαλιστική εταιρεία, ούτε αριθμό, ούτε περίοδο κάλυψης. Ελέγξτε αν είναι το σωστό αρχείο· μπορείτε να ανεβάσετε άλλο. Το έγγραφό σας είναι αποθηκευμένο.'
-inline	lib/services/policy.service.ts	'Το έγγραφο που ανεβάσατε δεν μπόρεσε να αναλυθεί, οπότε δεν αποθηκεύτηκε. Δοκιμάστε ξανά με καθαρότερο αντίγραφο.'
 inline	lib/services/policy.service.ts	`Δεν έχετε δικαίωμα να εκτελέσετε ανάλυση ${subject.el}. Ζητήστε δικαίωμα επεξεργασίας από τον κάτοχο του ασφαλιστηρίου.`
 inline	lib/services/policy.service.ts	`Η ανάλυση ${subject.el} δεν ξεκίνησε επειδή εξαντλήθηκε το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα· δοκιμάστε ξανά τότε — το έγγραφό σας είναι αποθηκευμένο.`
 inline	lib/services/policy.service.ts	`Η ανάλυση ${subject.el} δεν ολοκληρώθηκε. Μπορείτε να δοκιμάσετε ξανά.`
@@ -10785,19 +10786,20 @@ call	components/landing/real-screens/RealScreens.tsx	"Κατοικία: ο σε�
 call	components/landing/real-screens/RealScreens.tsx	"Πελάτης"
 call	components/landing/real-screens/RealScreens.tsx	"Το ασφαλιστήριο κατοικίας δεν περιλαμβάνει σεισμό — ρωτήστε τον ασφαλιστή σας πριν την ανανέωση."
 call	components/needs/NeedsCheck.tsx	"Αλλαγή απαντήσεων"
+call	components/needs/NeedsCheck.tsx	"Ανεβάστε τα ασφαλιστήριά σας για να δείτε ποιες καλύψεις έχετε ήδη."
 call	components/needs/NeedsCheck.tsx	"Απαντήστε σε όλες για να συνεχίσετε."
 call	components/needs/NeedsCheck.tsx	"Βήματα"
 call	components/needs/NeedsCheck.tsx	"Δείτε το αποτέλεσμα"
 call	components/needs/NeedsCheck.tsx	"Δεν έχουμε δει τα ασφαλιστήριά σας, οπότε δεν ξέρουμε τι καλύπτεστε. Αυτά είναι τα σημεία που έχουν σημασία για κάποιον στη δική σας κατάσταση — και τι ακριβώς να κοιτάξετε σε καθένα."
 call	components/needs/NeedsCheck.tsx	"Δημιουργήστε λογαριασμό"
-call	components/needs/NeedsCheck.tsx	"Θέλετε την απάντηση, όχι τη λίστα;"
+call	components/needs/NeedsCheck.tsx	"Ελέγξτε τα ασφαλιστήριά σας"
 call	components/needs/NeedsCheck.tsx	"Κρατήσαμε τις απαντήσεις σας από την προηγούμενη φορά."
-call	components/needs/NeedsCheck.tsx	"Οι απαντήσεις σας μένουν στον περιηγητή σας μέχρι να φτιάξετε λογαριασμό. Δεν στέλνονται πουθενά μέχρι τότε."
+call	components/needs/NeedsCheck.tsx	"Οι απαντήσεις μένουν σε αυτό το πρόγραμμα περιήγησης. Όταν συνδεθείτε ως ασφαλισμένος, θα αποθηκευτούν στο προφίλ σας."
 call	components/needs/NeedsCheck.tsx	"Πίσω"
 call	components/needs/NeedsCheck.tsx	"Συνέχεια"
+call	components/needs/NeedsCheck.tsx	"Σύνδεση"
 call	components/needs/NeedsCheck.tsx	"Τι αξίζει να ελέγξετε"
 call	components/needs/NeedsCheck.tsx	"Τι σημαίνει αυτή η κάλυψη"
-call	components/needs/NeedsCheck.tsx	"Φτιάξτε λογαριασμό και ανεβάστε τα ασφαλιστήριά σας. Κρατάμε αυτές τις απαντήσεις — δεν θα τις ξαναδώσετε — και σας λέμε ποια από τα παραπάνω τα έχετε ήδη και ποια όχι."
 call	components/onboarding/QuickStart.tsx	"Από όσα μας είπατε"
 call	components/onboarding/QuickStart.tsx	"Από όσα μας είπατε, δεν προκύπτει κάτι που να χρειάζεται προσοχή τώρα. Αυτό είναι καλό νέο."
 call	components/onboarding/QuickStart.tsx	"Ας ξεκινήσουμε"

@@ -2,7 +2,7 @@
 
 import { useId, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { KeyRound, AlertCircle, ArrowRight, Lock, Mail, Phone, ShieldCheck } from "lucide-react"
 import { startAuthentication } from "@simplewebauthn/browser"
 import { createClient } from "@/lib/supabase/client"
@@ -40,6 +40,9 @@ export default function SignInPage() {
     const router = useRouter()
     const { language, setLanguage, t } = useLanguage()
     const copy = t.auth.signInPage
+    // Resolve notices at render time, even if language changed during a request.
+    type Notice = keyof typeof copy
+    const callbackUrl = safeInternalPath(useSearchParams().get("callbackUrl"), "")
     const pwdRef = useRef<HTMLInputElement | null>(null)
     const identifierRef = useRef<HTMLInputElement | null>(null)
     // Same reason as signup: internal links must carry the pinned language.
@@ -50,7 +53,7 @@ export default function SignInPage() {
     const [phone, setPhone] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [error, setError] = useState<Notice | null>(null)
     const [fieldErrors, setFieldErrors] = useState<{ identifier: boolean; password: boolean }>({
         identifier: false,
         password: false,
@@ -68,15 +71,15 @@ export default function SignInPage() {
     const [resetOtp, setResetOtp] = useState("")
     const [resetPassword, setResetPassword] = useState("")
     const [resetConfirmPassword, setResetConfirmPassword] = useState("")
-    const [resetError, setResetError] = useState<string | null>(null)
-    const [resetNotice, setResetNotice] = useState<string | null>(null)
+    const [resetError, setResetError] = useState<Notice | null>(null)
+    const [resetNotice, setResetNotice] = useState<Notice | null>(null)
     const [resetLoading, setResetLoading] = useState(false)
     // Spec v2 §19.1: the passkey is the FIRST option wherever the browser can
     // do WebAuthn. Identifier-first — the challenge is scoped to the account
     // the email names — so the button asks for the email when it is empty.
     // Hidden again once the deployment answers PASSKEYS_DISABLED.
     const [passkeyState, setPasskeyState] = useState<"idle" | "working" | "hidden">("idle")
-    const [passkeyNotice, setPasskeyNotice] = useState<string | null>(null)
+    const [passkeyNotice, setPasskeyNotice] = useState<Notice | null>(null)
     // Decided after mount: the server renders no button, so the first client
     // paint matches the HTML and the button appears only where WebAuthn exists.
     const [webAuthnAvailable, setWebAuthnAvailable] = useState(false)
@@ -86,7 +89,7 @@ export default function SignInPage() {
         const identifier = email.trim()
         if (!identifier) {
             setTab("email")
-            setPasskeyNotice(copy.passkeyNeedsEmail)
+            setPasskeyNotice("passkeyNeedsEmail")
             identifierRef.current?.focus()
             return
         }
@@ -101,7 +104,7 @@ export default function SignInPage() {
             if (options.status === 404) {
                 const payload = await options.json().catch(() => null)
                 if (payload?.error?.code === "PASSKEYS_DISABLED") { setPasskeyState("hidden"); return }
-                setPasskeyNotice(copy.passkeyUnavailable)
+                setPasskeyNotice("passkeyUnavailable")
                 setPasskeyState("idle")
                 return
             }
@@ -117,11 +120,10 @@ export default function SignInPage() {
             const { data: session } = await verify.json()
             window.localStorage.setItem("pw_quick_identifier", identifier)
             // "" when unusable, so the server-chosen route below takes over.
-            const callbackUrl = safeInternalPath(new URLSearchParams(window.location.search).get("callbackUrl"), "")
             router.refresh()
             router.push(callbackUrl || session?.redirectTo || "/dashboard")
         } catch {
-            setPasskeyNotice(copy.passkeyFailed)
+            setPasskeyNotice("passkeyFailed")
             setPasskeyState("idle")
         }
     }
@@ -162,7 +164,7 @@ export default function SignInPage() {
             // sign-in was the odd one out (WCAG 3.3.1).
             const invalid = { identifier: !identifier, password: !password }
             setFieldErrors(invalid)
-            setError(copy.fillAllFields)
+            setError("fillAllFields")
             setLoading(false)
             ;(invalid.identifier ? identifierRef.current : pwdRef.current)?.focus()
             return
@@ -181,14 +183,14 @@ export default function SignInPage() {
                 // infrastructure detail a visitor should never see. Map the
                 // stable error code to localized copy and fall back generic.
                 if (signInError.message.toLowerCase().includes("confirm")) {
-                    setError(copy.accountNotVerified)
+                    setError("accountNotVerified")
                     setShowResend(true)
                 } else if (signInError.code === "invalid_credentials") {
-                    setError(copy.invalidCredentials)
+                    setError("invalidCredentials")
                 } else if (signInError.code === "over_request_rate_limit") {
-                    setError(copy.tooManyRequests)
+                    setError("tooManyRequests")
                 } else {
-                    setError(copy.signInFailed)
+                    setError("signInFailed")
                 }
                 return
             }
@@ -197,15 +199,11 @@ export default function SignInPage() {
                 window.localStorage.setItem("pw_quick_identifier", identifier)
             }
 
-            const callbackUrl = safeInternalPath(
-                new URLSearchParams(window.location.search).get("callbackUrl"),
-                "",
-            )
             const roleRoute = getPostLoginRedirectByRole(String(data.user?.user_metadata?.role || ""))
             router.refresh()
             router.push(callbackUrl || roleRoute)
         } catch {
-            setError(copy.signInFailed)
+            setError("signInFailed")
         } finally {
             setLoading(false)
         }
@@ -229,20 +227,20 @@ export default function SignInPage() {
     // Greek rejections inside the English dialog (and the old English literals
     // "OTP error"/"OTP sent" would leak the other way). `code` is the contract;
     // copy stays bilingual on this side.
-    const otpCopyForCode = (code: string | undefined, fallback: string) => {
+    const otpCopyForCode = (code: string | undefined, fallback: Notice): Notice => {
         switch (code) {
-            case "otp_sent": return copy.otpSentIfExists
-            case "otp_invalid": return copy.otpInvalid
-            case "otp_expired": return copy.otpExpired
-            case "invalid_request": return copy.otpRequestFailed
-            case "otp_send_failed": return copy.otpRequestFailed
-            case "service_unavailable": return copy.resetUnavailable
-            case "password_updated": return copy.passwordUpdated
-            case "account_not_found": return copy.resetFailed
-            case "update_failed": return copy.resetFailed
+            case "otp_sent": return "otpSentIfExists"
+            case "otp_invalid": return "otpInvalid"
+            case "otp_expired": return "otpExpired"
+            case "invalid_request": return "otpRequestFailed"
+            case "otp_send_failed": return "otpRequestFailed"
+            case "service_unavailable": return "resetUnavailable"
+            case "password_updated": return "passwordUpdated"
+            case "account_not_found": return "resetFailed"
+            case "update_failed": return "resetFailed"
             // An account nobody has completed is finished through the emailed
             // link, which asks for the terms (lib/auth/account-claim.ts).
-            case "claim_link_sent": return copy.claimLinkSent
+            case "claim_link_sent": return "claimLinkSent"
             default: return fallback
         }
     }
@@ -256,16 +254,16 @@ export default function SignInPage() {
                 body: JSON.stringify({ action: "request_otp", email: resetEmail.trim(), language: locale }),
             })
             const payload = await response.json()
-            if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, copy.otpRequestFailed)); return }
-            setResetNotice(otpCopyForCode(payload.code, copy.otpSentIfExists))
+            if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, "otpRequestFailed")); return }
+            setResetNotice(otpCopyForCode(payload.code, "otpSentIfExists"))
             setResetStep("verify")
-        } catch { setResetError(copy.otpRequestFailed) } finally { setResetLoading(false) }
+        } catch { setResetError("otpRequestFailed") } finally { setResetLoading(false) }
     }
 
     const submitReset = async () => {
         setResetError(null); setResetNotice(null)
-        if (resetPassword.length < 8) { setResetError(copy.passwordMinLength); return }
-        if (resetPassword !== resetConfirmPassword) { setResetError(copy.passwordsDoNotMatch); return }
+        if (resetPassword.length < 8) { setResetError("passwordMinLength"); return }
+        if (resetPassword !== resetConfirmPassword) { setResetError("passwordsDoNotMatch"); return }
         setResetLoading(true)
         try {
             const response = await fetch("/api/auth/reset-password", {
@@ -274,9 +272,9 @@ export default function SignInPage() {
                 body: JSON.stringify({ action: "reset_with_otp", email: resetEmail.trim(), otp: resetOtp.trim(), password: resetPassword, language: locale }),
             })
             const payload = await response.json()
-            if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, copy.resetFailed)); return }
-            setResetNotice(otpCopyForCode(payload.code, copy.passwordUpdated)); setResetStep("success")
-        } catch { setResetError(copy.resetFailed) } finally { setResetLoading(false) }
+            if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, "resetFailed")); return }
+            setResetNotice(otpCopyForCode(payload.code, "passwordUpdated")); setResetStep("success")
+        } catch { setResetError("resetFailed") } finally { setResetLoading(false) }
     }
 
     const inputBase = AUTH_INPUT_CLASS
@@ -292,7 +290,7 @@ export default function SignInPage() {
                 not accepting anything new. */}
             {hasSocial && (
                 <div className="mt-g-6">
-                    <SocialAuthRow role="policyholder" locale={locale} next="/" />
+                    <SocialAuthRow role="policyholder" locale={locale} next={callbackUrl || "/"} />
                     <AuthDivider label={locale === "el" ? "ή" : "or"} />
                 </div>
             )}
@@ -303,7 +301,7 @@ export default function SignInPage() {
                     {error && (
                         <div role="alert" className={`mb-g-4 ${AUTH_NOTICE_GAP_CLASS}`}>
                             <AlertCircle aria-hidden className="mt-0.5 size-4 flex-shrink-0" />
-                            {error}
+                            {copy[error]}
                         </div>
                     )}
                     {showResend && (
@@ -325,7 +323,7 @@ export default function SignInPage() {
                                 {passkeyState !== "working" && <KeyRound aria-hidden className="size-4" />}
                                 {copy.passkeyButton}
                             </Button>
-                            {passkeyNotice && <p role="status" className="mt-g-2 text-g-caption text-fg-secondary">{passkeyNotice}</p>}
+                            {passkeyNotice && <p role="status" className="mt-g-2 text-g-caption text-fg-secondary">{copy[passkeyNotice]}</p>}
                             <p className="mt-g-2 text-center text-g-caption text-fg-secondary">{copy.passkeyOrPassword}</p>
                         </div>
                     )}
@@ -445,8 +443,8 @@ export default function SignInPage() {
                                 : (copy.resetStepVerify)}
                         </p>
 
-                        {resetError && <p role="alert" className={`mb-g-3 ${AUTH_NOTICE_GAP_CLASS}`}>{resetError}</p>}
-                        {resetNotice && <p role="status" className={`mb-g-3 ${AUTH_NOTICE_COVERED_CLASS}`}>{resetNotice}</p>}
+                        {resetError && <p role="alert" className={`mb-g-3 ${AUTH_NOTICE_GAP_CLASS}`}>{copy[resetError]}</p>}
+                        {resetNotice && <p role="status" className={`mb-g-3 ${AUTH_NOTICE_COVERED_CLASS}`}>{copy[resetNotice]}</p>}
 
                         {/* Every field in this dialog was placeholder-only: no
                             <label>, no aria-label, so each one's accessible
