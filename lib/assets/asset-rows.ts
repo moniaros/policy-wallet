@@ -81,7 +81,7 @@ export function buildAssetRows<P extends AssetRowPolicy>(
                         daysUntilExpiry: status.daysUntilExpiry,
                         // Only a definite "never analysed" is said. A page that
                         // did not load the field says nothing about it.
-                        analysed: policy.lastAnalyzedAt === undefined ? undefined : Boolean(policy.lastAnalyzedAt),
+                        analysed: policy.lastAnalyzedAt === undefined ? undefined : Boolean(policy.lastAnalyzedAt || (policy.acordData as { extraction?: unknown } | null)?.extraction),
                     })),
                     resolveAssetCost(asset.policies, now),
                     copy.assets,

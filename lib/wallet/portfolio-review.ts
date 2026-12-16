@@ -54,6 +54,7 @@ export function buildPortfolioReview(owned: Policy[], language: Language, now: D
         const currency = premiumCurrencyOf(p)
         return {
             id: p.id, label: [p.nickname || p.insurerName, p.policyNumber].filter(Boolean).join(" · "),
+            hasDocument: Boolean(p.documents?.length),
             end, renewal: renewal && athensDate(renewal) >= today && athensDate(renewal) !== end ? athensDate(renewal) : null,
             premium: hasRecordedPremium(p) && /^[A-Z]{3}$/.test(currency) ? Number(p.premiumAmount) : null,
             currency, checkup, covers: coverages(p.acordData, language),

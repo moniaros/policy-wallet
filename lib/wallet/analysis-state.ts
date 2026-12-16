@@ -22,7 +22,7 @@
  *   `failed`            — the reading did not complete for another reason.
  *   `basic_not_in_plan` — the basic details were read; the gap check is not in
  *                         this plan and will not run on it.
- *   `pending`           — the plan includes the gap check and it has not run.
+ *   `pending`           — no document reading, or an available deep check has not run.
  *
  * A stored processing error counts only while the row is still in the state
  * that error put it in (`action_needed` / `incomplete`): a later successful
@@ -108,5 +108,7 @@ export function resolvePolicyAnalysisState(
 
     if (stored === "analyzing" || stored === "processing") return "reading"
     if (policy.lastAnalyzedAt) return "analysed"
-    return options.deepAnalysisAvailable ? "pending" : "basic_not_in_plan"
+    if (stored === "incomplete") return "failed"
+    const basicRead = Boolean((policy.acordData as { extraction?: unknown } | null)?.extraction)
+    return !options.deepAnalysisAvailable && basicRead ? "basic_not_in_plan" : "pending"
 }

@@ -769,7 +769,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                 </h1>
                             </div>
 
-                            <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{t.policyholderExperience.uploadLead}</p>
+                            <p hidden={planFull} className="mb-5 text-sm leading-relaxed text-muted-foreground">{t.policyholderExperience.uploadLead}</p>
                             {/* The plan's room, before any file is chosen (B4). */}
                             <PolicyCapacityNotice
                                 capacity={capacity}
@@ -876,7 +876,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                 </div>
                             )}
 
-                            <div className="mt-4 flex items-center gap-2 p-3 bg-primary-tint dark:bg-primary/10 rounded-xl border border-primary-soft dark:border-primary/20">
+                            <div hidden={planFull} className="mt-4 flex items-center gap-2 p-3 bg-primary-tint dark:bg-primary/10 rounded-xl border border-primary-soft dark:border-primary/20">
                                 <Shield className="w-4 h-4 text-primary dark:text-mint" />
                                 <p className="text-xs font-semibold text-primary dark:text-mint">
                                     {t.wallet.aiExtraction}
@@ -886,6 +886,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                     </div>
 
                     )}
+                    {!planFull && <>
                     <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
                         {manual ? t.wallet.uploadDocument : t.wallet.manualEntry}
                     </Link>
@@ -893,7 +894,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                         <label htmlFor="add-lineOfBusiness" className="block text-sm font-semibold">{t.wallet.coverageType}</label>
                         <select required={manual} id="add-lineOfBusiness" name="lineOfBusiness" value={selectedBranch}
                             onChange={(event) => setSelectedBranch(event.target.value)} className="pw-input" aria-describedby="category-hint">
-                            <option value="">{manual ? t.wallet.selectOrEmpty : t.policyholderExperience.automaticType}</option>
+                            <option value="">{manual ? t.wallet.selectTypePlaceholder : t.policyholderExperience.automaticType}</option>
                             {types.map((item) => <option key={item.id} value={item.slug}>{t.policyTypes[item.slug as keyof typeof t.policyTypes] || item.name}</option>)}
                         </select>
                         <p hidden={manual} id="category-hint" className="text-sm text-muted-foreground">{t.policyholderExperience.typeHint}</p>
@@ -926,7 +927,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                             name="insurerName"
                                             className="pw-input appearance-none"
                                         >
-                                            <option value="">{t.wallet.selectOrEmpty}</option>
+                                            <option value="">{manual ? t.wallet.selectProvider : t.wallet.selectOrEmpty}</option>
                                             {insurers.map(i => (
                                                 <option key={i.id} value={i.name}>{i.name}</option>
                                             ))}
@@ -988,10 +989,11 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                         </div>
                     </details>
 
+                    </>}
                     {/* Submit Button */}
                     <button
                         type="submit"
-                        disabled={isPending || planFull}
+                        hidden={planFull} disabled={isPending || planFull}
                         className="pw-primary-button w-full"
                     >
                         <span className="relative z-10 flex items-center justify-center gap-2">

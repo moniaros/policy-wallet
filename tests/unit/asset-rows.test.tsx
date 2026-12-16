@@ -115,6 +115,12 @@ describe("a policy whose document was not properly read never turns its asset gr
         expect(priced.view.costExclusions).toHaveLength(1)
     })
 
+    it("keeps premium cents and recognises a basic extraction without a deep run", () => {
+        const row = only([stored("basic", "motor", { ...YARIS, extraction: { analysisRunId: null } }, 210, { premiumAmount: 412.50, lastAnalyzedAt: null })])
+        expect(row.view.notes).toEqual([])
+        expect(row.view.cost?.text).toContain("412,50")
+    })
+
     it("a policy typed in by hand and never analysed is said beside the statement", () => {
         const row = only([stored("typed", "motor", YARIS, 210, { lastAnalyzedAt: null })])
         expect(row.view.statusText).toBe("Σε ισχύ έως 22/06/2027")

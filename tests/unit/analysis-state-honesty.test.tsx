@@ -48,8 +48,13 @@ describe("resolvePolicyAnalysisState — one word per situation", () => {
         }
     })
 
+    it("never claims a manual entry or a failed reading has a summary", () => {
+        expect(resolvePolicyAnalysisState({ status: "active", acordData: null }, { deepAnalysisAvailable: false })).toBe("pending")
+        expect(resolvePolicyAnalysisState({ status: "incomplete" }, { deepAnalysisAvailable: false })).toBe("failed")
+    })
+
     it("a stale error under a later successful reading names nothing", () => {
-        const stale = { ...blocked("AI_CONSENT_REQUIRED"), status: "active" }
+        const stale = { ...basicRead, acordData: { ...blocked("AI_CONSENT_REQUIRED").acordData, ...basicRead.acordData } }
         expect(resolvePolicyAnalysisState(stale, { deepAnalysisAvailable: false })).toBe("basic_not_in_plan")
     })
 

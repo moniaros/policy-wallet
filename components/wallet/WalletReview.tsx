@@ -108,7 +108,7 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                     {!results.length && <p role="status">{c.noResults}</p>}
                     {results.map(row => <article key={row.id} className={item}>
                         <h3 className="mb-2 font-semibold">{row.label}</h3>
-                        {!row.covers.length && !row.exclusions.length && <p>{c.missing}</p>}
+                        {!row.covers.length && !row.exclusions.length && <p>{row.hasDocument ? c.missing : c.noDocument}</p>}
                         {row.covers.map((v, i) => <details key={i} className="border-b border-border">
                             <summary className="min-h-11 cursor-pointer py-3">{v.name} · <span className={v.status === "included" ? "text-primary" : "text-muted-foreground"}>{c[v.status]}</span></summary>
                             {v.explanation && <p className="mb-2">{v.explanation}</p>}

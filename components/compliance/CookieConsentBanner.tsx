@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useRef, useState } from "react"
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { getCookieBannerCopy } from "@/components/compliance/cookie-banner-copy"
@@ -33,6 +33,19 @@ export function CookieConsentBanner() {
     )
 }
 
+// The signed-in layout owns the document locale, but the banner is its
+// sibling. Subscribe to the same stamp, including profile language changes.
+function subscribeToLocale(notify: () => void) {
+    const observer = new MutationObserver(notify)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-lang-owner"] })
+    return () => observer.disconnect()
+}
+
+function signedInLocale() {
+    const html = document.documentElement
+    return html.dataset.langOwner === "seeded" ? (html.lang === "en" ? "en" : "el") : null
+}
+
 function CookieConsentBannerInner() {
     // Reads only `language`, never `t`: this banner is mounted in the ROOT
     // layout, so it renders on marketing routes where the dictionary is not
@@ -53,12 +66,14 @@ function CookieConsentBannerInner() {
     // with a Greek consent sheet whose legal links forced ?lang=el — on the
     // highest-intent screen in the funnel.
     const requestedLang = useSearchParams().get("lang")
-    const routeLanguage =
+    const profileLocale = useSyncExternalStore(subscribeToLocale, signedInLocale, () => null)
+    const routeLanguage = profileLocale ?? (
         pathname === "/en" || pathname?.startsWith("/en/")
             ? "en"
             : requestedLang === "en"
               ? "en"
               : language
+    )
     const copy = getCookieBannerCopy(routeLanguage)
     const [visible, setVisible] = useState(false)
     const [expanded, setExpanded] = useState(false)

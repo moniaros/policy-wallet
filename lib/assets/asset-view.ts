@@ -200,9 +200,9 @@ function notes(status: AssetStatus, copy: AssetCopy): string[] {
  */
 function money(amount: number, currency: string, language: FormatLanguage): string {
     try {
-        return formatCurrency(amount, language, { currency })
+        return formatCurrency(amount, language, { currency, decimals: Number.isInteger(amount) ? 0 : 2 })
     } catch {
-        return `${formatNumber(amount, language, { maximumFractionDigits: 0 })} ${currency}`
+        return `${formatNumber(amount, language, { maximumFractionDigits: 2 })} ${currency}`
     }
 }
 

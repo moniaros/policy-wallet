@@ -53,6 +53,13 @@ describe("wallet review", () => {
         expect(file).toContain("CLASS:PRIVATE")
         expect(() => reminderFile("2026-02-31", "en")).toThrow()
     })
+    it("explains missing coverage without directing manual entries to an absent document", () => {
+        const entry = policy("manual")
+        entry.acordData = null
+        render(<WalletReview review={buildPortfolioReview([entry], "en", now)} />)
+        fireEvent.click(screen.getByRole("button", { name: /^Coverage/ }))
+        expect(screen.getByText(/No document attached/)).toBeVisible()
+    })
     it("finds coverage, opens the matching pair and shows the previous-price difference", () => {
         const compare = vi.fn()
         render(<WalletReview review={buildPortfolioReview([policy("A"), policy("B")], "en", now)} compare={compare} />)
