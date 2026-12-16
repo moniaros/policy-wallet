@@ -73,6 +73,13 @@ describe.each([
         expect(await landing()).toBe(SIGNIN)
     })
 
+    it("keeps the English invitation language into sign-in and signup", async () => {
+        db.userFindUnique.mockResolvedValueOnce({ preferredLanguage: "en" }).mockResolvedValueOnce({ id: "u1", termsVersionAccepted: "accepted" })
+        expect(await landing()).toBe(SIGNIN + "&lang=en")
+        db.userFindUnique.mockResolvedValueOnce({ preferredLanguage: "en" }).mockResolvedValueOnce(null)
+        expect(await landing()).toBe(SIGNUP + "&lang=en")
+    })
+
     it("an auth identity with no other signal → sign in too", async () => {
         db.userFindUnique.mockResolvedValue({ id: "u1", termsVersionAccepted: null })
         getSupabaseAuthUserByEmail.mockResolvedValue({ id: "sb-1" })

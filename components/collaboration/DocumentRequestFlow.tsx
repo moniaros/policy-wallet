@@ -370,6 +370,12 @@ export function DocumentRequestCard({ request, viewerRole, agentName, onRespond 
                     )}
                 </p>
             </div>
+            {request.status === "uploaded" && request.uploadedDocumentUrl && (
+                <a href={`/api/v1/collaboration/document-requests/${encodeURIComponent(request.id)}`}
+                    className="pw-soft-button" download>
+                    {t.wallet.documentPreview.downloadFile}
+                </a>
+            )}
             {request.status === "pending" && viewerRole === "policyholder" && onRespond && (
                 <BrandActionButton
                     onClick={() => onRespond(request.id)}

@@ -7,7 +7,9 @@ import { formatDate } from "@/lib/i18n/format"
 import { getActivityFeed } from "../../activity/actions"
 import { DashboardClient } from "../DashboardClient"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { getPrimaryRole } from "@/lib/auth/role-routing"
+import { cookies } from "next/headers"
+import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
+import { resolveRequestRole } from "@/lib/auth/role-routing"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { isUnauthoredBranch } from "@/lib/gaps/assessment-coverage"
 import { classifyUrgencyTier } from "@/lib/agent/format"
@@ -27,7 +29,7 @@ import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 
 export default async function DashboardPage() {
     const { dbUser } = await getAuthenticatedUser()
-    const role = getPrimaryRole(dbUser.roles)
+    const role = resolveRequestRole({ app_metadata: { roles: dbUser.roles } }, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
 
     if (role !== "agent") {
         redirect(role === "admin" ? "/admin/dashboard" : "/dashboard")

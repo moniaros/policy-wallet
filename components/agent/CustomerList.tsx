@@ -425,14 +425,14 @@ export function CustomerList({
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <ConsentStatusBadge
+                                            {customerActivationPill(customer) === "activated" ? <ConsentStatusBadge
                                                 status={consentStatusOf(intel?.consentStatus)}
                                                 label={CONSENT_LABELS[consentStatusOf(intel?.consentStatus)]}
-                                            />
+                                            /> : "—"}
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right text-caption text-muted-foreground">{formatLastContact(customer.lastInteractionDate)}</td>
                                         <td className="px-4 py-3">
-                                            {intel && (
+                                            {intel && (customerActivationPill(customer) !== "invited" || intel.recommendedAction === "resend_invite") && (
                                                 <span className={`${pill} ${ACTION_TONES[intel.recommendedAction]}`}>
                                                     {ACTION_LABELS[intel.recommendedAction]}
                                                 </span>

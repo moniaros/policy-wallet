@@ -14,7 +14,7 @@ import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
 import { getGapEngineSnapshot } from "@/lib/services/gap-engine"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
-export default async function AgentPage({ searchParams }: { searchParams: Promise<{ recommendation?: string; benefit?: string; tab?: string }> }) {
+export default async function AgentPage({ searchParams }: { searchParams: Promise<{ recommendation?: string; benefit?: string; advisor?: string; tab?: string }> }) {
     const query = await searchParams
     const { dbUser } = await getAuthenticatedUser()
     const roles = parseRoles(dbUser.roles)
@@ -39,7 +39,7 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
     // and every visibility rule treats that as live — so an advisor who had
     // added this customer but not yet been accepted could already see shared
     // policies while this page showed «no advisor» and offered no disconnect.
-    const customerRelationship = await db.customerRelationship.findFirst({
+    const relationships = await db.customerRelationship.findMany({
         where: {
             policyholderUserId: dbUser.id,
             status: { notIn: ['inactive', 'terminated'] }
@@ -71,6 +71,9 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
         }
     })
 
+    // Never look up a caller-supplied id outside this policyholder's own book.
+    const customerRelationship = query.advisor === "new" ? undefined
+        : relationships.find(rel => rel.id === query.advisor) ?? relationships[0]
     const agentUser = customerRelationship?.agent
     const agentProfile = agentUser?.agentProfile
 
@@ -170,6 +173,10 @@ export default async function AgentPage({ searchParams }: { searchParams: Promis
 
     return (
         <AgentClient
+            key={customerRelationship?.id ?? "new"}
+            advisors={relationships.map(rel => ({
+                id: rel.id, name: rel.agent.name || rel.agent.email, pending: rel.status !== "active",
+            }))}
             canSendDraft={canSendDraft}
             draftSubject={draftSubject}
             initialTab={query.tab === "messages" || draftSubject ? "messages" : "overview"}

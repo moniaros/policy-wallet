@@ -64,7 +64,7 @@ describe('redeemInviteCode — email binding + consent', () => {
         mockAuth.mockResolvedValue({ dbUser: { id: 'alice', email: 'Alice@X.com' } } as any)
         vi.mocked(db.invite.findUnique).mockResolvedValue({ ...baseInvite } as any)
         vi.mocked(db.customerRelationship.updateMany).mockResolvedValue({ count: 0 } as any)
-        vi.mocked(db.user.findUnique).mockResolvedValue({ name: 'Agent Smith' } as any)
+        vi.mocked(db.user.findUnique).mockResolvedValue({ name: 'Agent Smith', email: 'alice@x.com' } as any)
 
         const res = await redeemInviteCode('t')
 
@@ -73,11 +73,15 @@ describe('redeemInviteCode — email binding + consent', () => {
         // The agent is the INVITER, the redeemer the policyholder — and the
         // acceptance is consent on both columns, whether the relationship was
         // pre-created (createAgentInvite) or not (sendClientInvite).
+        expect(db.customerRelationship.updateMany).toHaveBeenCalledWith({
+            where: { agentUserId: 'agent-1', policyholderUserId: 'alice', status: 'pending_activation' },
+            data: { status: 'active', activationStatus: 'activated' },
+        })
         expect(db.customerRelationship.upsert).toHaveBeenCalledWith(
             expect.objectContaining({
                 where: { agentUserId_policyholderUserId: { agentUserId: 'agent-1', policyholderUserId: 'alice' } },
-                create: expect.objectContaining({ status: 'active', activationStatus: 'activated' }),
-                update: expect.objectContaining({ status: 'active', activationStatus: 'activated' }),
+                create: expect.objectContaining({ status: 'pending_activation' }),
+                update: {},
             })
         )
     })

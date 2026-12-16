@@ -260,28 +260,6 @@ export async function redeemInviteCode(code: string) {
     // the relationship backwards and announced nothing.
     await applyInviteRedemption(code, dbUser.id)
 
-    // The agent→client signup invite normally finds its relationship
-    // pre-created `pending_activation` by createAgentInvite; sendClientInvite
-    // (agent onboarding) creates none, so make sure the acceptance lands.
-    // Accepting IS the customer's consent: both status and activationStatus.
-    if (invite.inviteType === "signup" && invite.relationshipType === "agent_client") {
-        await db.customerRelationship.upsert({
-            where: {
-                agentUserId_policyholderUserId: {
-                    agentUserId: invite.inviterUserId,
-                    policyholderUserId: dbUser.id,
-                },
-            },
-            create: {
-                agentUserId: invite.inviterUserId,
-                policyholderUserId: dbUser.id,
-                status: "active",
-                activationStatus: "activated",
-            },
-            update: { status: "active", activationStatus: "activated" },
-        })
-    }
-
     // Get agent name for confirmation
     const agent = await db.user.findUnique({
         where: { id: invite.inviterUserId },

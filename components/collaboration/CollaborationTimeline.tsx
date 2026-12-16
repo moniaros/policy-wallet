@@ -1,5 +1,6 @@
 "use client"
 
+import { threadLabel } from "@/lib/insurance/content/thread-label"
 import { formatDate } from "@/lib/i18n/format"
 import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
 import { useEffect, useMemo, useState } from "react"
@@ -373,7 +374,7 @@ export function CollaborationTimeline({
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2 min-w-0">
                                                 <TypeIcon className={`w-4 h-4 flex-shrink-0 ${typeConfig.color}`} />
-                                                <p className="text-sm font-semibold text-foreground truncate">{thread.subject}</p>
+                                                <p className="text-sm font-semibold text-foreground truncate">{threadLabel(thread.subject, language)}</p>
                                             </div>
                                             <span className="text-kicker uppercase font-bold text-neutral-500 dark:text-neutral-400">{threadPriorityLabel(thread.priority)[language]}</span>
                                         </div>
@@ -400,7 +401,7 @@ export function CollaborationTimeline({
                     ) : (
                         <div className="space-y-4">
                             <div className="flex flex-col items-start gap-2">
-                                <h4 className="text-sm font-bold text-foreground">{selected.subject}</h4>
+                                <h4 className="text-sm font-bold text-foreground">{threadLabel(selected.subject, language)}</h4>
                                 <div className="flex w-full flex-wrap gap-2">
                                     <button onClick={() => runMutation(() => patchThreadStatus("open"))} disabled={busy} className="min-h-11 shrink-0 whitespace-nowrap text-xs px-2 py-1 rounded border border-neutral-300 disabled:opacity-50 dark:border-neutral-600">{t.collaboration.timeline.statusOpen}</button>
                                     <button onClick={() => runMutation(() => patchThreadStatus("resolved"))} disabled={busy} className="min-h-11 shrink-0 whitespace-nowrap text-xs px-2 py-1 rounded border border-primary text-primary disabled:opacity-50 dark:text-mint">{t.collaboration.timeline.statusResolve}</button>
@@ -458,7 +459,7 @@ export function CollaborationTimeline({
                                                     <span className="text-kicker font-bold text-neutral-500 dark:text-neutral-400 uppercase">{t.collaboration.timeline.system}</span>
                                                 )}
                                             </div>
-                                            <p className="text-neutral-600 dark:text-neutral-300">{item.body}</p>
+                                            <p className="text-neutral-600 dark:text-neutral-300">{threadLabel(item.body, language)}</p>
                                         </div>
                                     ))
                                 )}

@@ -35,12 +35,9 @@ export async function applyInviteRedemption(token: string, userId: string) {
     // Spec v2 §13: the family-wallet invite. Email-bound like a share.
     const isFamilyInvite = invite.inviteType === "family"
 
-    // Bind a share/access/client-agent invite to the address it was sent to: a
-    // leaked token must not connect/grant whoever opens the link. Check BEFORE
-    // consuming so a wrong-recipient click leaves the invite valid for the
-    // intended user. (The agent→client signup branch is already email-bound —
-    // its relationship was pre-created keyed on the invited user's id.)
-    if ((isShareInvite || isClientAgentInvite || isFamilyInvite) && invite.inviteeEmail) {
+    // Check the recipient before consuming even a pre-created relationship's
+    // token. Opening the link in another account must leave it usable.
+    if ((isShareInvite || invite.inviteType === "signup" || isFamilyInvite) && invite.inviteeEmail) {
         const redeemer = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
         const redeemerEmail = redeemer?.email?.trim().toLowerCase()
         if (!redeemerEmail || redeemerEmail !== invite.inviteeEmail.trim().toLowerCase()) {
@@ -163,10 +160,21 @@ export async function applyInviteRedemption(token: string, userId: string) {
     }
 
     if (invite.inviteType === "signup") {
-        const activated = await (db.customerRelationship.updateMany as any)({
+        // Advisor onboarding can send an invite without a relationship. Create
+        // only the missing pending row. Never reopen an ended relationship.
+        if (invite.relationshipType === "agent_client") {
+            const pair = { agentUserId: invite.inviterUserId, policyholderUserId: userId }
+            await db.customerRelationship.upsert({
+                where: { agentUserId_policyholderUserId: pair },
+                create: { ...pair, status: "pending_activation", activationStatus: "invited" },
+                update: {},
+            })
+        }
+        const activated = await db.customerRelationship.updateMany({
             where: {
                 agentUserId: invite.inviterUserId,
                 policyholderUserId: userId,
+                status: "pending_activation",
             },
             data: { status: "active", activationStatus: "activated" },
         })

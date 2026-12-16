@@ -1,5 +1,6 @@
 export const runtime = "nodejs"
 
+import { threadLabel } from "@/lib/insurance/content/thread-label"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -22,7 +23,8 @@ export default async function CollaborationThreadPage({
     const { dbUser } = await getAuthenticatedUser()
 
     const thread = await collaborationService.getThreadDetail(dbUser.id, dbUser.roles, id)
-    const t =getTranslations(resolveUserLanguage(dbUser.preferredLanguage))
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
+    const t = getTranslations(language)
     if (!thread) notFound()
 
     const viewerRole =
@@ -91,7 +93,7 @@ export default async function CollaborationThreadPage({
                         Collaboration
                     </p>
                     <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                        {thread.subject}
+                        {threadLabel(thread.subject, language)}
                     </h1>
                 </div>
                 <Link

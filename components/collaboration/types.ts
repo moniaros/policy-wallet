@@ -121,3 +121,8 @@ export const DOCUMENT_TYPE_TAXONOMY = {
 } as const
 
 export type DocumentTypeKey = keyof typeof DOCUMENT_TYPE_TAXONOMY
+
+export function documentLabel(type: string, language: "el" | "en") {
+    return Object.hasOwn(DOCUMENT_TYPE_TAXONOMY, type)
+        ? DOCUMENT_TYPE_TAXONOMY[type as DocumentTypeKey][language] : type
+}

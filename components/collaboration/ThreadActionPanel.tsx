@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { DocumentRequestRespond } from "@/components/collaboration/DocumentRequestFlow"
+import { DocumentRequestCard, DocumentRequestRespond } from "@/components/collaboration/DocumentRequestFlow"
 import { ProposalView, type ProposalDeclineData } from "@/components/collaboration/ProposalCard"
 import type { DocumentRequestData, ProposalData, ViewerRole } from "@/components/collaboration/types"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -42,6 +42,9 @@ export function ThreadActionPanel({
     const lang = language === "el" ? "el" : "en"
     const [uploading, setUploading] = useState(false)
 
+    if (documentRequest?.status === "uploaded") {
+        return <DocumentRequestCard request={documentRequest} viewerRole={viewerRole} agentName={agentName} />
+    }
     if (viewerRole !== "policyholder") return null
 
     const showDoc = documentRequest && documentRequest.status === "pending"
@@ -53,16 +56,9 @@ export function ThreadActionPanel({
         try {
             const formData = new FormData()
             formData.append("file", file)
-            const uploadRes = await fetch("/api/v1/upload", { method: "POST", body: formData })
-            if (!uploadRes.ok) { toast.error(COPY.failed[lang]); return false }
-            const uploadData = await uploadRes.json()
-            const fileUrl =
-                uploadData?.data?.url || uploadData?.data?.fileUrl || uploadData?.url || uploadData?.fileUrl
-            if (!fileUrl) { toast.error(COPY.failed[lang]); return false }
             const patchRes = await fetch(`/api/v1/collaboration/document-requests/${requestId}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ uploadedDocumentUrl: fileUrl }),
+                body: formData,
             })
             if (!patchRes.ok) { toast.error(COPY.failed[lang]); return false }
             toast.success(COPY.uploaded[lang])

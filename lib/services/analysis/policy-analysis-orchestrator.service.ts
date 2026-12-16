@@ -1,3 +1,4 @@
+import { resolveCoverageEndDate } from "@/lib/policy-status"
 import { preventionPersonalizationEnabled } from '@/lib/prevention/flag'
 import { composeBenefits, type ContractDocument } from '@/lib/prevention/compose'
 import type { BenefitComposition } from '@/lib/prevention/contracts'
@@ -569,6 +570,9 @@ export class PolicyAnalysisOrchestratorService {
                     ...(metadata.premiumAmount != null ? { premiumAmount: metadata.premiumAmount } : {}),
                     ...(metadata.coverageSummary ? { coverageSummary: metadata.coverageSummary } : {}),
                     acordData: basicAcord as any,
+                    coverageEndDate: resolveCoverageEndDate({
+                        endDate: metadata.endDate ?? policy.endDate, acordData: basicAcord,
+                    }),
                     status: "active",
                 },
             })
@@ -3756,6 +3760,9 @@ export class PolicyAnalysisOrchestratorService {
         // All writes are atomic: if any step fails, no partial state is
         // persisted. Only the policy+gap swap runs inside the tx now — no
         // per-gap round-trips — so it completes well within the timeout.
+        const resolvedEnd = renewalMatch.matches
+            ? parseDateMaybe(extraction.endDate, policy.endDate)
+            : policy.endDate
         await db.$transaction(async (tx) => {
             await tx.policy.update({
                 where: { id: policy.id },
@@ -3773,9 +3780,8 @@ export class PolicyAnalysisOrchestratorService {
                     startDate: renewalMatch.matches
                         ? parseDateMaybe(extraction.startDate, policy.startDate)
                         : policy.startDate,
-                    endDate: renewalMatch.matches
-                        ? parseDateMaybe(extraction.endDate, policy.endDate)
-                        : policy.endDate,
+                    endDate: resolvedEnd,
+                    coverageEndDate: resolveCoverageEndDate({ endDate: resolvedEnd, acordData: mergedAcord }),
                     premiumAmount:
                         typeof extraction.premiumAmount === "number"
                             ? extraction.premiumAmount

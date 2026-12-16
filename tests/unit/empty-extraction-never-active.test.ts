@@ -179,6 +179,7 @@ describe("the basic-summary path over a document that carries no policy", () => 
         extractPolicyData.mockResolvedValue({ ...PROVIDER_EMPTY, startDate: "2026-01-01", endDate: "2027-01-01", evidence: { sufficient: true } })
         expect((await orchestrator().extractBasicSummary("pol-1", OWNER)).status).toBe("completed")
         expect(updates().at(-1)?.data.status).toBe("active")
+        expect(updates().at(-1)?.data.coverageEndDate).toEqual(new Date("2027-01-01"))
 
         vi.clearAllMocks()
         vi.mocked(db.user.findUnique).mockResolvedValue({ aiProcessingConsentVersion: "2026-07" } as any)

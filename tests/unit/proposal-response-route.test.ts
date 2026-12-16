@@ -60,7 +60,7 @@ const pendingProposal = {
     lineOfBusiness: 'motor',
     premiumAmount: 500,
     premiumCurrency: 'EUR',
-    relationship: { agentUserId: 'agent-1', policyholderUserId: 'client-1' },
+    relationship: { status: 'active', agentUserId: 'agent-1', policyholderUserId: 'client-1' },
 }
 
 const ctx = (body: Record<string, unknown>) => ({
@@ -83,6 +83,13 @@ beforeEach(() => {
 })
 
 describe('PATCH proposal response — accept', () => {
+    it('does not act on a proposal after disconnection', async () => {
+        mockProposalFind.mockResolvedValue({ ...pendingProposal, relationship: { ...pendingProposal.relationship, status: 'terminated' } } as any)
+        const res = await (PATCH as any)(ctx({ status: 'accepted' }))
+        expect(res.status).toBe(403)
+        expect(tx.proposal.update).not.toHaveBeenCalled()
+    })
+
     it('CLOSES the deal already in flight instead of creating a duplicate', async () => {
         mockOppFind.mockResolvedValue({ id: 'opp-1', status: 'quoted' } as any)
 

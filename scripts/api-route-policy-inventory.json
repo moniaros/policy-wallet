@@ -704,6 +704,7 @@
     {
       "route": "v1/collaboration/document-requests/[id]/route.ts",
       "methods": [
+        "GET",
         "PATCH"
       ],
       "policy": {

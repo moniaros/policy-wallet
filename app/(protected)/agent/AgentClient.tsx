@@ -10,6 +10,7 @@ import { Mail, Phone, Globe, ShieldCheck, ShieldOff, Building2, MessageSquare, F
 import { EmptyState as SharedEmptyState } from "@/components/ui/EmptyState"
 import { redeemInviteCode } from "@/app/onboarding/actions"
 import { revokeShare } from "@/app/(protected)/wallet/actions"
+import Link from "next/link"
 import { disconnectFromAgent, inviteAdvisorByEmail, setUnsharedCountDisclosure } from "@/app/(protected)/agent/relationship-actions"
 import { AdvisorPendingActions } from "@/components/dashboard/home/AdvisorPendingActions"
 import { toast } from "sonner"
@@ -64,6 +65,7 @@ interface AgentClientProps {
         photoUrl?: string
         branding?: AgentBranding
     }
+    advisors?: { id: string; name: string; pending: boolean }[]
     relationshipId: string | null
     /** The advisor's request is still pending: show Αποδοχή / Απόρριψη, never «connected» (A12). */
     relationshipPending?: boolean
@@ -208,7 +210,7 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
             if (result.success) {
                 // Already connected → the parent will show the advisor card.
                 if (result.alreadyConnected) {
-                    router.refresh()
+                    router.replace("/agent")
                     return
                 }
                 setSent({ link: result.inviteLink })
@@ -224,7 +226,7 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
         startRedeeming(async () => {
             const result = await redeemInviteCode(code.trim())
             if (result.success) {
-                router.refresh()
+                router.replace("/agent")
             } else {
                 const key = ("error" in result ? result.error : "invalid") as keyof typeof NO_AGENT_COPY.errors
                 setCodeError(NO_AGENT_COPY.errors[key]?.[lang] ?? NO_AGENT_COPY.errors.invalid[lang])
@@ -364,6 +366,7 @@ export function AgentClient({
     user,
     agent,
     relationshipId,
+    advisors = [],
     relationshipPending = false,
     sharedPolicies = [],
     unsharedCountDisclosed = false,
@@ -436,31 +439,19 @@ export function AgentClient({
     useEffect(() => {
         // Fetch both up front so the Documents/Proposals tab badges reflect what's
         // pending from the start — not only after the customer opens each tab.
+        if (relationshipPending) return
         fetchDocumentRequests()
         fetchProposals()
-    }, [fetchDocumentRequests, fetchProposals])
+    }, [fetchDocumentRequests, fetchProposals, relationshipPending])
 
     const handleDocumentUpload = async (requestId: string, file: File): Promise<boolean> => {
         setUploadingRequestId(requestId)
         try {
             const formData = new FormData()
             formData.append("file", file)
-            const uploadRes = await fetch("/api/v1/upload", { method: "POST", body: formData })
-            if (!uploadRes.ok) return false
-
-            const uploadData = await uploadRes.json()
-            const fileUrl =
-                uploadData?.data?.url ||
-                uploadData?.data?.fileUrl ||
-                uploadData?.url ||
-                uploadData?.fileUrl
-
-            if (!fileUrl) return false
-
             const patchRes = await fetch(`/api/v1/collaboration/document-requests/${requestId}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ uploadedDocumentUrl: fileUrl }),
+                body: formData,
             })
             if (!patchRes.ok) {
                 toast.error(pick(PAGE_COPY.responseFailed, language))
@@ -578,11 +569,25 @@ export function AgentClient({
         },
     ]
 
+    const switcher = advisors.length > 0 && (
+        <nav aria-label={pick(PAGE_COPY.kicker, language)} className="mx-auto flex w-full max-w-page-wide flex-wrap gap-2 px-4 pt-4 sm:px-6 lg:px-8">
+            {advisors.map(item => (
+                <Link key={item.id} href={`/agent?advisor=${encodeURIComponent(item.id)}`}
+                    aria-current={relationshipId === item.id ? "page" : undefined}
+                    className="pw-soft-button max-w-full whitespace-normal [overflow-wrap:anywhere] aria-[current=page]:ring-2 aria-[current=page]:ring-primary">
+                    {item.name}{item.pending && <span aria-hidden="true"> •</span>}
+                </Link>
+            ))}
+            <Link href="/agent?advisor=new" className="pw-soft-button">{t.dashboard.home.advisorConnect}</Link>
+        </nav>
+    )
     if (!agent) {
-        return <NoAgentEmptyState language={language === "el" ? "el" : "en"} />
+        return <>{switcher}<NoAgentEmptyState language={language === "el" ? "el" : "en"} /></>
     }
 
     return (
+        <>
+        {switcher}
         <div className="mx-auto w-full max-w-page-wide px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
             <div className="max-w-3xl">
             <h1 className="text-h3 font-semibold tracking-tight text-foreground">{pick(PAGE_COPY.kicker, language)}</h1>
@@ -598,6 +603,7 @@ export function AgentClient({
                     </section>
                 )}
 
+                {(!relationshipPending || sharedPolicies.length > 0) && <>
                 {/* Tabs — real tablist semantics via useTabs (role tab/tabpanel,
                     roving tabindex, arrow keys). */}
                 <div
@@ -699,6 +705,7 @@ export function AgentClient({
                     />
                 )}
                 </div>
+                </>}
             </div>
 
             </div>
@@ -713,6 +720,7 @@ export function AgentClient({
                 onConfirm={handleDisconnect}
             />
         </div>
+        </>
     )
 }
 
@@ -776,9 +784,9 @@ function OverviewTab({
 
                 {/* One primary — the call — and soft pills beside it. */}
                 <div className="mt-5 flex flex-wrap gap-3">
-                    <a href={`tel:${agent.phone}`} className="pw-primary-button pw-btn-sm">
+                    {agent.phone && <a href={`tel:${agent.phone}`} className="pw-primary-button pw-btn-sm">
                         <Phone className="h-4 w-4" aria-hidden="true" /> {pick(PAGE_COPY.call, language)}
-                    </a>
+                    </a>}
                     <a href={`mailto:${agent.email}`} className="pw-soft-button">
                         <Mail className="h-4 w-4" aria-hidden="true" /> Email
                     </a>

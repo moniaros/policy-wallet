@@ -31,7 +31,7 @@ vi.mock('@/lib/db', () => ({
             findUnique: (...a: unknown[]) => userFindUnique(...a),
             create: (...a: unknown[]) => userCreate(...a),
         },
-        invite: { create: (...a: unknown[]) => (inviteCreate as any)(...a) },
+        invite: { updateMany: vi.fn(), create: (...a: unknown[]) => (inviteCreate as any)(...a) },
         accessGrant: { updateMany: (...a: unknown[]) => (grantUpdateMany as any)(...a) },
         healthShare: { updateMany: vi.fn(async () => ({ count: 0 })) },
         activityLog: { create: (...a: unknown[]) => (activityCreate as any)(...a) },
@@ -65,6 +65,8 @@ import { createAgentInvite } from '@/app/(protected)/agent/actions'
 
 const REL = {
     id: 'rel-1',
+    agent: { email: 'advisor@example.com' },
+    customer: { email: 'customer@example.com' },
     status: 'active',
     agentUserId: 'agent-1',
     policyholderUserId: 'client-1',
@@ -82,6 +84,16 @@ describe('terminateRelationshipAsAgent', () => {
         const result = await terminateRelationshipAsAgent('rel-1')
 
         expect(result.success).toBe(true)
+        expect(db.invite.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+            where: expect.objectContaining({
+                consumedAt: null,
+                OR: [
+                    { inviterUserId: 'client-1', inviteeEmail: { equals: REL.agent.email, mode: 'insensitive' } },
+                    { inviterUserId: 'agent-1', inviteeEmail: { equals: REL.customer.email, mode: 'insensitive' } },
+                ],
+            }),
+            data: { expiresAt: expect.any(Date) },
+        }))
         expect(relationshipFindFirst.mock.calls[0]![0].where).toMatchObject({
             id: 'rel-1',
             agentUserId: 'agent-1',

@@ -28,6 +28,7 @@ const MANAGE_BADGE_COPY = {
 interface CollaborationPanelProps {
     policyId: string
     policyNumber: string
+    shareRequest?: number
     initialShares: Share[]
     isOwner: boolean
 }
@@ -70,7 +71,7 @@ const DEFAULT_WALLET_COPY = {
     },
 } as const
 
-export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, isOwner }: CollaborationPanelProps) {
+export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, isOwner, shareRequest = 0 }: CollaborationPanelProps) {
     const { t, language } = useLanguage()
     const walletCopy = t.wallet ?? DEFAULT_WALLET_COPY
     const [revokingId, setRevokingId] = useState<string | null>(null)
@@ -83,6 +84,17 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
     const [loading, setLoading] = useState(false)
     const [inviteLink, setInviteLink] = useState<string | null>(null)
     const [showInviteForm, setShowInviteForm] = useState(false)
+
+    useEffect(() => {
+        if (shareRequest && isOwner) setShowInviteForm(true)
+    }, [shareRequest, isOwner])
+
+    useEffect(() => {
+        if (!showInviteForm) return
+        const input = document.getElementById("collaborator-email")
+        input?.focus({ preventScroll: true })
+        input?.scrollIntoView?.({ block: "center" })
+    }, [showInviteForm, shareRequest])
     const router = useRouter()
 
     useEffect(() => {
@@ -219,6 +231,8 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                     </div>
                     {isOwner && (
                         <button
+                            aria-label={copy.invite}
+                            aria-expanded={showInviteForm}
                             onClick={() => setShowInviteForm(!showInviteForm)}
                             className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-primary/25 transition-all duration-200 active:scale-95"
                         >

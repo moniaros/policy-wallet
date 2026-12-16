@@ -249,7 +249,7 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
         const nextRenewal = upcomingRenewals[0] ?? null
 
         const gaps = gapsByClient.get(clientId) || { total: 0, critical: 0, underReview: 0 }
-        const consentStatus = deriveConsentStatus(rel.customer.aiProcessingConsentVersion)
+        const consentStatus = deriveConsentStatus(rel.status === "active" ? rel.customer.aiProcessingConsentVersion : null)
         const activationStatus =
             rel.status === "pending_activation"
                 ? ("invited" as const)

@@ -45,7 +45,8 @@ export default async function CustomerProfilePage({ params }: Props) {
         where: { id: customer.id },
         select: { aiProcessingConsentVersion: true, emailVerified: true, lastActiveAt: true },
     })
-    const customerAiConsent: CandidateAiConsent = consentSubject
+    const hideConsent = customer.relationshipStatus !== "active" && Boolean(consentSubject?.aiProcessingConsentVersion)
+    const customerAiConsent: CandidateAiConsent = consentSubject && !hideConsent
         ? deriveAiConsentState({ ...consentSubject, hasPassword: await hasPasswordCredential(db, customer.id) })
         : "blocked"
 
@@ -54,6 +55,8 @@ export default async function CustomerProfilePage({ params }: Props) {
             <CustomerProfileClient
                 initialCustomer={customer}
                 agentTier={agentEntitlements.tier}
+                canRequestDocuments={agentEntitlements.limits.documentRequestFlow}
+                canSendProposals={agentEntitlements.limits.proposalFlow}
                 canBrandedReport={canBrandedReport}
                 customerAiConsent={customerAiConsent}
             />

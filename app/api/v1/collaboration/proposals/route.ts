@@ -205,6 +205,7 @@ export const GET = withApiGuard(
         if (status) where.status = status
 
         where.relationship = {
+            status: "active",
             OR: [
                 { agentUserId: auth!.dbUser.id },
                 { policyholderUserId: auth!.dbUser.id },

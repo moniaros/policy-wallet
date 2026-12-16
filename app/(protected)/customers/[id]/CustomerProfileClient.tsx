@@ -28,6 +28,8 @@ import { CardHead } from "@/components/dashboard/home/CardHead"
 interface Props {
     initialCustomer: Customer
     agentTier: AgentTier
+    canRequestDocuments: boolean
+    canSendProposals: boolean
     canBrandedReport: boolean
     /**
      * Whether an AI analysis can run for this customer if the advisor uploads
@@ -62,7 +64,7 @@ const PROFILE_COPY = {
     removing: { el: "Αφαίρεση...", en: "Removing..." },
 } as const
 
-export function CustomerProfileClient({ initialCustomer, agentTier, canBrandedReport, customerAiConsent }: Props) {
+export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDocuments, canSendProposals, canBrandedReport, customerAiConsent }: Props) {
     const router = useRouter()
     const { language, t } = useLanguage()
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false)
@@ -249,9 +251,10 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canBrandedRe
 
     const customerFullName = `${initialCustomer.name} ${initialCustomer.surname}`
 
+    const connected = initialCustomer.relationshipStatus === "active"
     const fabActions: FABAction[] = [
-        { id: "doc-request", label: PROFILE_COPY.requestDocument[language], icon: <FileText className="w-5 h-5" />, onClick: () => setIsDocRequestFormOpen(true) },
-        { id: "proposal", label: PROFILE_COPY.createProposal[language], icon: <Send className="w-5 h-5" />, onClick: () => setIsProposalFormOpen(true) },
+        ...(connected && canRequestDocuments ? [{ id: "doc-request", label: PROFILE_COPY.requestDocument[language], icon: <FileText className="w-5 h-5" />, onClick: () => setIsDocRequestFormOpen(true) }] : []),
+        ...(connected && canSendProposals ? [{ id: "proposal", label: PROFILE_COPY.createProposal[language], icon: <Send className="w-5 h-5" />, onClick: () => setIsProposalFormOpen(true) }] : []),
         { id: "questionnaire", label: PROFILE_COPY.questionnaire[language], icon: <ClipboardList className="w-5 h-5" />, onClick: () => setIsQuestionnaireOpen(true) },
         { id: "add-policy", label: PROFILE_COPY.addPolicy[language], icon: <Plus className="w-5 h-5" />, onClick: () => setIsPolicyModalOpen(true) },
         { id: "create-task", label: PROFILE_COPY.createTask[language], icon: <Plus className="w-5 h-5" />, onClick: () => setIsTaskModalOpen(true) },
@@ -363,13 +366,15 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canBrandedRe
                                             {documentRequests.filter(r => r.status === "pending").length}
                                         </span>
                                     )}
-                                    <button
+                                    {!connected ? null : canRequestDocuments ? <button
                                         type="button"
                                         onClick={() => setIsDocRequestFormOpen(true)}
                                         className="pw-soft-button"
                                     >
                                         + {PROFILE_COPY.newRequest[language]}
-                                    </button>
+                                    </button> : (
+                                        <a className="pw-soft-button" href="/agent/pricing">{t.agentUi.upgrade} · Starter</a>
+                                    )}
                                 </span>
                             }
                         />
@@ -407,13 +412,15 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canBrandedRe
                                             {proposals.filter(p => p.status === "pending").length}
                                         </span>
                                     )}
-                                    <button
+                                    {!connected ? null : canSendProposals ? <button
                                         type="button"
                                         onClick={() => setIsProposalFormOpen(true)}
                                         className="pw-soft-button"
                                     >
                                         + {PROFILE_COPY.newProposal[language]}
-                                    </button>
+                                    </button> : (
+                                        <a className="pw-soft-button" href="/agent/pricing">{t.agentUi.upgrade} · Starter</a>
+                                    )}
                                 </span>
                             }
                         />

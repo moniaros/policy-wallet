@@ -561,41 +561,28 @@ export function PolicyDetailsClient({
         },
     }))
 
-    const handleShare = async () => {
-        const shareUrl = window.location.href
-        // The sanitized values (`displayInsurer`, `displayPolicyNumber`) are
-        // computed below; this handler runs on click, after render, so the
-        // consts are initialized. The raw getters can return an extraction
-        // sentinel ("__PENDING_EXTRACTION__", "PENDING-…"), and the share
-        // sheet is customer-visible output like any other.
-        const shareData = {
-            title: displayInsurer,
-            text: displayPolicyNumber ? `${t.wallet.policyNumber}: ${displayPolicyNumber}` : displayInsurer,
-            url: shareUrl,
-        }
-
-        if (navigator.share) {
-            try {
-                await navigator.share(shareData)
-                return
-            } catch {
-                toast.message(detailsCopy.shareCanceled)
-                return
-            }
-        }
-
-        if (!navigator.clipboard) {
-            toast.error(detailsCopy.shareUnavailable)
+    // A private wallet URL grants no access. Both entry points must reach
+    // the owner's actual permission form, including when Documents is closed.
+    const [branchAgentUpgradeOpen, setBranchAgentUpgradeOpen] = useState(false)
+    const [shareRequest, setShareRequest] = useState(0)
+    const handleShare = () => {
+        if (!isOwner) return
+        if (!canUseCollaboration) {
+            setBranchAgentUpgradeOpen(true)
             return
         }
-
-        try {
-            await navigator.clipboard.writeText(shareUrl)
-            toast.success(detailsCopy.linkCopied)
-        } catch {
-            toast.error(detailsCopy.copyFailed)
-        }
+        setForcedOpen("documents")
+        setShareRequest(n => n + 1)
     }
+
+    useEffect(() => {
+        if (window.location.hash === "#agent" && isOwner) {
+            if (canUseCollaboration) {
+                setForcedOpen("documents")
+                setShareRequest(n => n + 1)
+            } else setBranchAgentUpgradeOpen(true)
+        }
+    }, [isOwner, canUseCollaboration])
 
     const handleCallInsurer = () => {
         if (!insurerPhone) {
@@ -702,7 +689,6 @@ export function PolicyDetailsClient({
 
     // Agent-thread + self-task handlers for the branch action card.
     const [pendingActionId, setPendingActionId] = useState<string | null>(null)
-    const [branchAgentUpgradeOpen, setBranchAgentUpgradeOpen] = useState(false)
 
     const handleAskAgentAction = async (item: BranchActionItem) => {
         if (pendingActionId) return
@@ -1467,10 +1453,10 @@ export function PolicyDetailsClient({
                                 action, so the secondary ones live with the file
                                 they act on. */}
                             <div className="flex flex-wrap gap-2">
-                                <button onClick={handleShare} className="pw-secondary-button min-h-[44px]">
+                                {isOwner && <button onClick={handleShare} className="pw-secondary-button min-h-[44px]">
                                     <Share2 className="h-4 w-4" />
-                                    {detailsCopy.sharePolicy}
-                                </button>
+                                    {t.wallet.shareWithAgent}
+                                </button>}
                                 {firstDocumentHref && (
                                     <button onClick={handleDownloadPrimaryDoc} className="pw-secondary-button min-h-[44px]">
                                         <FileDown className="h-4 w-4" />
@@ -1575,6 +1561,7 @@ export function PolicyDetailsClient({
                                 <CollaborationPanel
                                     policyId={policy.id}
                                     policyNumber={policyNumber}
+                                    shareRequest={shareRequest}
                                     initialShares={serializedShares || []}
                                     isOwner={isOwner}
                                 />

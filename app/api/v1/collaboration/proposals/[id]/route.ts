@@ -85,7 +85,7 @@ export const PATCH = withApiGuard(
         const userId = auth!.dbUser.id
         const isClient = proposal.relationship.policyholderUserId === userId
 
-        if (!isClient) {
+        if (!isClient || proposal.relationship.status !== "active") {
             return NextResponse.json({ error: "Only the client can respond to proposals" }, { status: 403 })
         }
 

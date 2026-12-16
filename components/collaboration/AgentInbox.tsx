@@ -1,5 +1,6 @@
 "use client"
 
+import { threadLabel } from "@/lib/insurance/content/thread-label"
 import React, { useState, useEffect } from "react"
 import {
     Inbox,
@@ -83,7 +84,7 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
         const fallbackClientName = t.collaboration.inbox.clientFallback
         return {
             id: String(thread?.id || ""),
-            subject: String(thread?.subject || ""),
+            subject: threadLabel(String(thread?.subject || ""), language),
             category: String(thread?.category || "general"),
             threadType: String(thread?.threadType || "message"),
             status: String(thread?.status || "open"),
@@ -93,14 +94,14 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
             clientName: String(thread?.clientName || fallbackClientName),
             clientId: String(thread?.clientId || ""),
             unreadCount: Number.isFinite(Number(thread?.unreadCount)) ? Number(thread.unreadCount) : 0,
-            lastMessage: typeof thread?.lastMessage === "string" ? thread.lastMessage : undefined,
+            lastMessage: typeof thread?.lastMessage === "string" ? threadLabel(thread.lastMessage, language) : undefined,
             isWaitingOnYou: Boolean(thread?.isWaitingOnYou),
         }
     }
 
     useEffect(() => {
         fetchThreads()
-    }, [relationshipId])
+    }, [relationshipId, language])
 
     async function fetchThreads() {
         setIsLoading(true)

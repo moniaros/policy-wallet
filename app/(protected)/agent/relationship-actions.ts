@@ -37,7 +37,10 @@ async function terminateRelationship(
                 ? { agentUserId: actorUserId }
                 : { policyholderUserId: actorUserId }),
         },
-        select: { id: true, status: true, agentUserId: true, policyholderUserId: true },
+        select: {
+            id: true, status: true, agentUserId: true, policyholderUserId: true,
+            agent: { select: { email: true } }, customer: { select: { email: true } },
+        },
     })
 
     if (!relationship) {
@@ -53,6 +56,19 @@ async function terminateRelationship(
         db.customerRelationship.update({
             where: { id: relationship.id },
             data: { status: "terminated" },
+        }),
+        // A second, outstanding email must not undo a decline or disconnect.
+        db.invite.updateMany({
+            where: {
+                consumedAt: null,
+                expiresAt: { gt: new Date() },
+                inviteType: { in: ["signup", "share", "policy_share", "access_grant"] },
+                OR: [
+                    { inviterUserId: policyholderUserId, inviteeEmail: { equals: relationship.agent.email, mode: "insensitive" } },
+                    { inviterUserId: agentUserId, inviteeEmail: { equals: relationship.customer.email, mode: "insensitive" } },
+                ],
+            },
+            data: { expiresAt: new Date() },
         }),
         // Access ends with the relationship, in both directions.
         db.accessGrant.updateMany({

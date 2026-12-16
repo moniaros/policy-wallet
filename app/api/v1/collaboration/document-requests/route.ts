@@ -1,3 +1,5 @@
+import { documentLabel } from "@/components/collaboration/types"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { z } from "zod"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { withApiGuard } from "@/lib/api-guard"
@@ -13,8 +15,8 @@ const createDocumentRequestSchema = z.object({
     relationshipId: z.string().min(1),
     documentType: z.string().min(1).max(120),
     instruction: z.string().max(2000).optional(),
-    urgency: z.enum(["normal", "urgent"]).optional(),
-    dueDate: z.string().datetime().optional(),
+    urgency: z.enum(["low", "normal", "urgent"]).optional(),
+    dueDate: z.union([z.string().date(), z.string().datetime()]).optional(),
 })
 
 // POST — Create a document request
@@ -62,15 +64,18 @@ export const POST = withApiGuard(
             )
         }
 
+        const locale = resolveUserLanguage(auth!.dbUser.preferredLanguage)
+        const labelEl = documentLabel(documentType, "el")
+        const label = documentLabel(documentType, locale)
         // Create thread + document request in transaction
         const result = await prisma.$transaction(async (tx) => {
             const thread = await tx.collaborationThread.create({
                 data: {
                     relationshipId,
-                    subject: `Document Request: ${documentType}`,
+                    subject: locale === "el" ? `Αίτημα εγγράφου · ${label}` : `Document request · ${label}`,
                     category: "document_request",
                     threadType: "document_request",
-                    priority: urgency === "urgent" ? "high" : "medium",
+                    priority: urgency === "urgent" ? "high" : urgency === "low" ? "low" : "medium",
                     createdByUserId: agentUserId,
                     assignedToUserId: relationship.policyholderUserId,
                 },
@@ -94,7 +99,7 @@ export const POST = withApiGuard(
                     threadId: thread.id,
                     senderUserId: agentUserId,
                     messageType: "system",
-                    body: `Document requested: ${documentType}`,
+                    body: locale === "el" ? `Ζητήθηκε · ${label}` : `Document requested · ${label}`,
                 },
             })
 
@@ -113,8 +118,8 @@ export const POST = withApiGuard(
                 en: "Your advisor requested a document",
             },
             message: {
-                el: `${requesterName || "Ο σύμβουλός σας"} ζήτησε: ${documentType}. Ανεβάστε το για να συνεχίσει η ομάδα σας.`,
-                en: `${requesterName || "Your advisor"} requested: ${documentType}. Upload it so they can proceed.`,
+                el: `${requesterName || "Ο σύμβουλός σας"} ζήτησε: ${labelEl}. Ανεβάστε το για να συνεχίσει η ομάδα σας.`,
+                en: `${requesterName || "Your advisor"} requested: ${documentLabel(documentType, "en")}. Upload it so they can proceed.`,
             },
             relatedObjectType: "thread",
             relatedObjectId: result.thread.id,
@@ -140,6 +145,7 @@ export const GET = withApiGuard(
 
         // Filter by user's relationships
         where.relationship = {
+            status: "active",
             OR: [
                 { agentUserId: auth!.dbUser.id },
                 { policyholderUserId: auth!.dbUser.id },

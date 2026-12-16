@@ -1,4 +1,6 @@
 
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { authHref } from "@/lib/seo/locale-links"
 import { redeemInvite } from "@/app/auth/actions"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
@@ -74,10 +76,28 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
 
     // 2. If logged in, redeem and redirect to the right home.
     if (authResult) {
+        if (invite.inviteeEmail && normalizeEmail(authResult.dbUser.email) !== normalizeEmail(invite.inviteeEmail)) {
+            const english = resolveUserLanguage(authResult.dbUser.preferredLanguage) === "en"
+            return (
+                <main className="mx-auto max-w-lg p-6">
+                    <h1 className="text-h3">{english ? "This invitation is for another account" : "Η πρόσκληση αφορά άλλο λογαριασμό"}</h1>
+                    <p>{english ? "Sign out and open the invitation with the email it was sent to." : "Αποσυνδεθείτε και ανοίξτε την πρόσκληση με το email στο οποίο στάλθηκε."}</p>
+                    <Link href="/dashboard" className="pw-soft-button mt-4">{english ? "Back to dashboard" : "Επιστροφή στην αρχική"}</Link>
+                </main>
+            )
+        }
         await redeemInvite(token)
         redirect(isClientAgent ? "/dashboard/agent" : "/wallet")
     }
 
+    // Policyholder→advisor: the advisor may or may not already have an account,
+    // so offer BOTH register and log in. Copy follows the inviter's language
+    // (matches the invitation email that was sent).
+    const inviter = await db.user.findUnique({
+        where: { id: invite.inviterUserId },
+        select: { name: true, preferredLanguage: true },
+    })
+    const lang: "el" | "en" = resolveUserLanguage(inviter?.preferredLanguage)
     // 3. Anonymous. Someone who ALREADY has an account signs in and comes back
     // here to accept (journeys audit A18): sending them to signup ended in
     // Supabase's English "User already registered", and the signup page's
@@ -88,25 +108,17 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
     // the invite here once signed in.
     if (!isClientAgent) {
         if (await inviteeHasAccount(invite.inviteeEmail)) {
-            redirect(`/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`)
+            redirect(authHref(`/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`, lang))
         }
-        redirect(`/auth/signup?token=${token}&email=${encodeURIComponent(invite.inviteeEmail)}`)
+        redirect(authHref(`/auth/signup?token=${token}&email=${encodeURIComponent(invite.inviteeEmail)}`, lang))
     }
 
-    // Policyholder→advisor: the advisor may or may not already have an account,
-    // so offer BOTH register and log in. Copy follows the inviter's language
-    // (matches the invitation email that was sent).
-    const inviter = await db.user.findUnique({
-        where: { id: invite.inviterUserId },
-        select: { name: true, preferredLanguage: true },
-    })
-    const lang: "el" | "en" = inviter?.preferredLanguage === "el" ? "el" : "en"
     const inviterName = inviter?.name?.trim() || (lang === "el" ? "Ένα μέλος" : "A member")
 
     // role=agent makes "Create account" land on the agent signup form; the token
     // auto-connects them after signup. "Log in" returns here authed via callbackUrl.
-    const signupHref = `/auth/signup?token=${token}&email=${encodeURIComponent(invite.inviteeEmail)}&role=agent`
-    const loginHref = `/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
+    const signupHref = authHref(`/auth/signup?token=${token}&email=${encodeURIComponent(invite.inviteeEmail)}&role=agent`, lang)
+    const loginHref = authHref(`/auth/signin?callbackUrl=${encodeURIComponent(`/invite/${token}`)}`, lang)
 
     const copy = lang === "el"
         ? {

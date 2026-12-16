@@ -21,7 +21,7 @@
 #
 # bundle entries: 4421
 # inline entries: 5109 across 252 files
-# ternary entries: 294 across 47 files
+# ternary entries: 299 across 50 files
 # call entries: 1079 across 81 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -4757,9 +4757,9 @@ inline	app/(public)/trust/TrustSections.tsx	"Χρησιμοποιούνται τ
 inline	app/api/v1/agent/policies/[id]/branded-report/route.ts	"Δημιουργήθηκε αναφορά για ασφαλιστήριό σας"
 inline	app/api/v1/agent/policies/[id]/branded-report/route.ts	`${agentName || "Ο σύμβουλός σας"} δημιούργησε μια αναφορά με βάση τα ευρήματα αυτού του ασφαλιστηρίου.`
 inline	app/api/v1/collaboration/document-requests/[id]/route.ts	"Ο πελάτης ανέβασε το έγγραφο που ζητήσατε"
-inline	app/api/v1/collaboration/document-requests/[id]/route.ts	`${uploaderName || "Ο πελάτης"} ανέβασε: ${documentRequest.documentType}.`
+inline	app/api/v1/collaboration/document-requests/[id]/route.ts	`${uploaderName || "Ο πελάτης"} ανέβασε: ${labelEl}.`
 inline	app/api/v1/collaboration/document-requests/route.ts	"Ο σύμβουλός σας ζήτησε ένα έγγραφο"
-inline	app/api/v1/collaboration/document-requests/route.ts	`${requesterName || "Ο σύμβουλός σας"} ζήτησε: ${documentType}. Ανεβάστε το για να συνεχίσει η ομάδα σας.`
+inline	app/api/v1/collaboration/document-requests/route.ts	`${requesterName || "Ο σύμβουλός σας"} ζήτησε: ${labelEl}. Ανεβάστε το για να συνεχίσει η ομάδα σας.`
 inline	app/api/v1/collaboration/proposals/[id]/route.ts	"Ελήφθη αντιπρόταση"
 inline	app/api/v1/collaboration/proposals/[id]/route.ts	"Η πρόταση έγινε αποδεκτή"
 inline	app/api/v1/collaboration/proposals/[id]/route.ts	"Η πρόταση απορρίφθηκε"
@@ -9572,6 +9572,9 @@ ternary	app/api/auth/reset-password/route.ts	"Κωδικός επαναφορά�
 ternary	app/api/auth/reset-password/route.ts	"Ο κωδικός ισχύει για 10 λεπτά."
 ternary	app/api/auth/reset-password/route.ts	"Χρησιμοποιήστε τον παρακάτω κωδικό OTP για να ορίσετε νέο κωδικό:"
 ternary	app/api/auth/reset-password/route.ts	`Κωδικός OTP επαναφοράς PolicyWallet: ${otp}. Ισχύει για 10 λεπτά.`
+ternary	app/api/v1/collaboration/document-requests/[id]/route.ts	`Ανέβηκε · ${label}`
+ternary	app/api/v1/collaboration/document-requests/route.ts	`Αίτημα εγγράφου · ${label}`
+ternary	app/api/v1/collaboration/document-requests/route.ts	`Ζητήθηκε · ${label}`
 ternary	app/api/v1/feedback/route.ts	"Βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	"Δεν βρήκατε το άρθρο χρήσιμο"
 ternary	app/api/v1/feedback/route.ts	` και το σχόλιό σας: ${comment}`
@@ -9703,6 +9706,8 @@ ternary	lib/i18n/amount-format.ts	'Δεν έχει καταγραφεί ποσό
 ternary	lib/i18n/amount-format.ts	'Μεταβλητό'
 ternary	lib/i18n/role-copy.ts	"1 στοιχείο που χρειάζεται προσοχή."
 ternary	lib/i18n/role-copy.ts	`${n} στοιχεία που χρειάζονται προσοχή.`
+ternary	lib/insurance/content/thread-label.ts	"Αίτημα εγγράφου"
+ternary	lib/insurance/content/thread-label.ts	"Ανέβηκε"
 ternary	lib/invites/redeem-invite.ts	"του πορτοφολιού"
 ternary	lib/invites/redeem-invite.ts	`του/της ${ownerName}`
 ternary	lib/landing/seo.ts	["Ασφαλισμένοι", "Ασφαλιστές", "Μεσίτες ασφαλίσεων"]

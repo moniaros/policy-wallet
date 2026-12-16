@@ -117,3 +117,12 @@ describe('redeemInvite — share/access email binding', () => {
         expect(inviteFindUnique).not.toHaveBeenCalled()
     })
 })
+
+it('leaves an advisor signup invite untouched when opened by a different policyholder', async () => {
+    inviteFindUnique.mockResolvedValue({ ...shareInvite('alice@example.com'), inviteType: 'signup', relationshipType: 'agent_client' })
+    userFindUnique.mockResolvedValue({ email: 'bob@example.com' })
+    signedInAs('bob')
+    await redeemInvite('tok')
+    expect(inviteUpdate).not.toHaveBeenCalled()
+    expect(relationshipUpdateMany).not.toHaveBeenCalled()
+})
