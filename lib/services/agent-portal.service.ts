@@ -141,13 +141,14 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
         await getGrantedPolicyIds(agentUserId)
     )
 
-    const [relationships, pendingInvites, policiesThisMonth, openOpportunities] =
+    const [relationships, policiesThisMonth, openOpportunities] =
         await Promise.all([
             db.customerRelationship.findMany({
                 where: { agentUserId, status: { not: "terminated" } },
                 select: {
                     id: true,
                     status: true,
+                    activationStatus: true,
                     createdAt: true,
                     lastInteractionAt: true,
                     customer: {
@@ -155,22 +156,17 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
                             id: true,
                             aiProcessingConsentVersion: true,
                             // Only the agent's own uploads + owner-granted policies.
-                            // coverageEndDate (denormalized resolved end date)
-                            // replaces the acordData deserialization + the
-                            // placeholder-prone endDate column.
+                            // The lifecycle resolver needs both identity fields.
+                            // Otherwise every healthy policy beyond 30 days looks incomplete.
                             policiesOwned: {
                                 where: visibilityWhere,
-                                select: { id: true, status: true, startDate: true, endDate: true, acordData: true, coverageEndDate: true, lastAnalyzedAt: true },
+                                select: {
+                                    id: true, status: true, policyNumber: true, insurerName: true,
+                                    startDate: true, endDate: true, acordData: true, coverageEndDate: true, lastAnalyzedAt: true,
+                                },
                             },
                         },
                     },
-                },
-            }),
-            db.invite.count({
-                where: {
-                    inviterUserId: agentUserId,
-                    consumedAt: null,
-                    expiresAt: { gt: now },
                 },
             }),
             db.policy.count({
@@ -189,6 +185,11 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
             }),
         ])
 
+    // This tile opens the Invited customer filter. Count people waiting
+    // for activation, never old or duplicate email links.
+    const pendingInvites = relationships.filter(rel =>
+        rel.status === "pending_activation" && rel.activationStatus === "invited"
+    ).length
     const clientIds = relationships.map((rel) => rel.customer.id)
 
     // The per-client protection score used to be fetched here alongside the gaps
@@ -282,7 +283,8 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
 
         if (nextRenewal && nextRenewal <= expiryHorizon) clientsWithExpiring += 1
         if (gaps.total > 0) clientsWithGaps += 1
-        if (recommendedAction !== "all_good") recommendedFollowUps += 1
+        if (recommendedAction !== "all_good" &&
+            (rel.status === "active" || recommendedAction === "resend_invite")) recommendedFollowUps += 1
     }
 
     const pipelineEstimateEur = openOpportunities.reduce(

@@ -69,6 +69,7 @@ const db = vi.hoisted(() => ({
     relFindMany: vi.fn(),
     relUpdate: vi.fn(),
     relUpdateMany: vi.fn(),
+    consume: vi.fn(),
     policyFindFirst: vi.fn(),
     policyCount: vi.fn(),
     transaction: vi.fn(),
@@ -77,6 +78,7 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
     db: {
         user: { findUnique: (...a: unknown[]) => db.userFindUnique(...a), update: vi.fn() },
+        invite: { updateMany: db.consume },
         customerRelationship: {
             findFirst: (...a: unknown[]) => db.relFindFirst(...a),
             findMany: (...a: unknown[]) => db.relFindMany(...a),
@@ -128,7 +130,7 @@ beforeEach(() => {
     db.relUpdate.mockResolvedValue({})
     txUserRow = null
     txCreator = "agent-1"
-    db.transaction.mockImplementation(async (fn: any) => fn({
+    db.transaction.mockImplementation(async (fn: any) => Array.isArray(fn) ? Promise.all(fn) : fn({
         policy: { create: txPolicyCreate },
         accessGrant: { findFirst: vi.fn(async () => null), create: vi.fn(async () => ({})) },
         user: { findUnique: vi.fn(async () => txUserRow) },
@@ -237,6 +239,13 @@ describe("the policyholder can accept a pending request", () => {
         db.relFindFirst.mockResolvedValue({ id: "rel-1", status: "pending_activation", agentUserId: "agent-1" })
         db.relUpdateMany.mockResolvedValue({ count: 1 })
         expect(await acceptAdvisorRelationship("rel-1")).toEqual({ success: true })
+        expect(db.consume).toHaveBeenCalledWith({
+            where: expect.objectContaining({
+                inviterUserId: "agent-1", inviteeEmail: { equals: "m@x.gr", mode: "insensitive" },
+                inviteType: "signup", relationshipType: "agent_client", consumedAt: null,
+            }),
+            data: { consumedAt: expect.any(Date), inviteeUserId: "cust-1" },
+        })
         // Scoped to the session's own relationships — an id alone never suffices.
         expect(db.relFindFirst.mock.calls[0][0]).toMatchObject({ where: { id: "rel-1", policyholderUserId: "cust-1" } })
         expect(db.relUpdateMany).toHaveBeenCalledWith({

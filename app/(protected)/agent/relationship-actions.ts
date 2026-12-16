@@ -204,10 +204,21 @@ export async function acceptAdvisorRelationship(
     if (relationship.status !== "pending_activation") return { success: false, error: "NOT_PENDING" }
 
     // The same two fields an accepted invite sets (lib/invites/redeem-invite.ts).
-    const flipped = await db.customerRelationship.updateMany({
-        where: { id: relationship.id, status: "pending_activation" },
-        data: { status: "active", activationStatus: "activated" },
-    })
+    const [flipped] = await db.$transaction([
+        db.customerRelationship.updateMany({
+            where: { id: relationship.id, status: "pending_activation" },
+            data: { status: "active", activationStatus: "activated" },
+        }),
+        db.invite.updateMany({
+            where: {
+                inviterUserId: relationship.agentUserId,
+                inviteeEmail: { equals: auth.dbUser.email, mode: "insensitive" },
+                inviteType: "signup", relationshipType: "agent_client",
+                consumedAt: null, expiresAt: { gt: new Date() },
+            },
+            data: { consumedAt: new Date(), inviteeUserId: auth.dbUser.id },
+        }),
+    ])
     if (flipped.count > 0) {
         const { announceRelationshipActivated } = await import("@/lib/invites/redeem-invite")
         await announceRelationshipActivated({
