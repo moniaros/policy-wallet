@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useEffect, useRef, useState } from "react"
+import { Suspense, useId, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { KeyRound, AlertCircle, ArrowRight, Lock, Mail, Phone, ShieldCheck } from "lucide-react"
@@ -37,6 +37,14 @@ function isPhoneLike(value: string) {
 }
 
 export default function SignInPage() {
+    return (
+        <Suspense fallback={<div role="status" aria-busy="true" className="min-h-screen" />}>
+            <SignInForm />
+        </Suspense>
+    )
+}
+
+function SignInForm() {
     const router = useRouter()
     const { language, setLanguage, t } = useLanguage()
     const copy = t.auth.signInPage
