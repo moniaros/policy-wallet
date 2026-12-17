@@ -164,6 +164,17 @@ describe("classifyLexically — real schedules are accepted deterministically", 
         expect(result.negativeType).toBeNull()
     })
 
+    it("recognizes a flattened schedule header followed by contract and insured fields", () => {
+        const sample = "Ασφαλιστηρίου Αριθμός Κλοπής χρημάτων Συμβόλαιο 87654321 Ασφαλιζόμενος: Δείγμα " +
+            "Ασφαλιστική εταιρεία. Περίοδος ασφάλισης 01/01/2026 έως 31/12/2026. Ασφάλιστρα 210. " +
+            "Γενικοί όροι. Ειδικοί όροι. Ασφαλιστική κάλυψη."
+        expect(classify(sample).documentType).toBe("insurance_policy")
+        for (const partial of [sample.replace("87654321", "2026"), sample.replace("Ασφαλιζόμενος: Δείγμα", ""),
+            sample.replace("Ασφαλιστηρίου Αριθμός", ""), sample.replace("Ασφάλιστρα 210.", "")]) {
+            expect(classify(partial).groupsHit).not.toContain("policy_identifier")
+        }
+    })
+
     it("reads a schedule as a policy, not merely as insurance-adjacent", () => {
         expect(classify(GREEK_MOTOR_SCHEDULE).documentType).toBe("insurance_policy")
         expect(classify(GREEK_HOME_SCHEDULE).documentType).toBe("insurance_policy")

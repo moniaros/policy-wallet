@@ -111,6 +111,13 @@ export function classifyLexically(normalizedText: string): LexicalClassification
     // Require the heading and an actual identifier, not merely the word number.
     const heading = normalizedText.slice(0, 1200)
     if (/ασφαλιστηρι/.test(heading) && /αριθμοσ\s*:?\s*\d[\d/.-]{3,}/.test(heading)) groupTermCounts.policy_identifier += 1
+    // Some tabular Greek schedules flatten the header in reverse order.
+    // Require a separate numbered contract and a populated insured-party row.
+    // A definition of these labels in a booklet is insufficient.
+    if (!groupTermCounts.policy_identifier && groupTermCounts.premium && groupTermCounts.period &&
+        /\u03b1\u03c3\u03c6\u03b1\u03bb\u03b9\u03c3\u03c4\u03b7\u03c1\u03b9\u03bf\u03c5\s+\u03b1\u03c1\u03b9\u03b8\u03bc\u03bf\u03c3.{0,400}?\u03c3\u03c5\u03bc\u03b2\u03bf\u03bb\u03b1\u03b9\u03bf\s*:?\s*\d{6,12}(?!\d).{0,180}?\u03b1\u03c3\u03c6\u03b1\u03bb\u03b9\u03b6\u03bf\u03bc\u03b5\u03bd\u03bf\u03c3\s*:\s*\p{L}/u.test(heading)) {
+        groupTermCounts.policy_identifier += 1
+    }
     const groupsHit = EVIDENCE_GROUPS.filter((group) => groupTermCounts[group] > 0)
     const has = (group: EvidenceGroup) => groupTermCounts[group] > 0
 
