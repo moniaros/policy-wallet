@@ -36,6 +36,19 @@ describe('cross-line benefits', () => {
         for (const extra of [{ endDate: '2025-01-01' }, { status: 'cancelled' }]) { const p = read(acord(),extra); expect(p.items[0].state).toBe('historical'); expect(actionsForPolicy(p)).toEqual([]) }
     })
     it('does not use newest unrelated document/run as provenance', () => { const item=read({ perksAndBenefits: [perk] }).items[0]; expect(item.documentId).toBeNull(); expect(item.runId).toBeNull() })
+    it.each([
+        ['One free annual health check-up is included', true, 'free_service'],
+        ['Παρέχεται δωρεάν ετήσιος προληπτικός έλεγχος', true, 'free_service'],
+        ['One free annual health check-up is included', false, 'not_stated'],
+        ['No free annual health check-up is included', true, 'not_stated'],
+        ['A free annual check-up is included only with a paid upgrade', true, 'not_stated'],
+        ['Free parking when booking your annual check-up', true, 'not_stated'],
+    ] as const)('uses only explicit check-up pricing from located text (%s, verified %s)', (snippet, verified, expected) => {
+        const policy = read({ health: { annualCheckupIncluded: true }, extraction: {
+            sources: { 'acordData.health.annualCheckupIncluded': { snippet, verified, page: 1 } },
+        } })
+        expect(policy.items[0].costType).toBe(expected)
+    })
     it('legacy checkup is health even on motor and retains its progress adapter', () => { const p = read({ health: { annualCheckupIncluded: true } }); expect(p.items[0]).toMatchObject({ legacyCheckup: true, domains: ['health'] }) })
     it('explicit false and unknown checkup flags never mint benefits', () => { expect(read({ health: { annualCheckupIncluded: false } }).items).toEqual([]); expect(read({ health: {} }).items).toEqual([]) })
     it('does not duplicate a checkup perk and the older flag', () => { const p=read({ ...acord([{ ...perk, name: {el:'Check-up',en:'Check-up'} }]), health: { annualCheckupIncluded:true } }); expect(p.items).toHaveLength(1); expect(p.items[0].legacyCheckup).toBe(true) })

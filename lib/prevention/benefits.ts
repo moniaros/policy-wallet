@@ -24,6 +24,16 @@ function benefitCost(perk: any, source?: ExtractionSource): PreventionItem['cost
     return 'not_stated'
 }
 
+// A check-up flag says nothing about price. Accept only an explicit, located
+// statement about this service, never a generic "free" elsewhere on the page.
+function checkupCost(source?: ExtractionSource): PreventionItem['costType'] {
+    if (!source?.verified || !source.snippet) return 'not_stated'
+    const clause = fold(source.snippet).replace(/ς/g, "σ")
+    if (/^(?:(?:one|a|an|1) )?free (?:annual |yearly )?(?:health |medical )?check ?up (?:is )?(?:included|provided)$/.test(clause) ||
+        /^(?:παρεχεται |περιλαμβανεται )(?:ενα |1 )?δωρεαν (?:ετησιοσ |ετησιο )?(?:προληπτικοσ ελεγχοσ|check ?up|τσεκ απ)$/.test(clause)) return 'free_service'
+    return 'not_stated'
+}
+
 export interface PolicyInput {
     id: string; nickname?: string | null; policyNumber?: string | null; insurerName?: string | null
     lineOfBusiness: string; status: string; startDate?: Date | string | null; endDate?: Date | string | null; acordData: unknown
@@ -126,7 +136,7 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         else items.push({ id: `checkup:${policy.id}`, policyId: policy.id, kind: 'benefit', legacyCheckup: true,
             title: { el: 'Παροχή check-up', en: 'Check-up benefit' }, description: { el: 'Δείτε τι αναφέρει το ασφαλιστήριο και πώς ζητείται η παροχή.', en: 'Review what the policy states and how to request the benefit.' },
             domains: ['health'], state: historical ? 'historical' : source?.verified && source.snippet ? 'documented' : 'clarify',
-            sourceVersion: digest([provenance, checkup, source]), healthRelated: true, costType: 'not_stated', terms, source, ...provenance })
+            sourceVersion: digest([provenance, checkup, source]), healthRelated: true, costType: checkupCost(source), terms, source, ...provenance })
     }
     return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, items, expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
         domains: [...new Set<AttentionAreaId>([area, ...items.flatMap(i => i.domains)])] }

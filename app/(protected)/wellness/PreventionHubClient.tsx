@@ -88,6 +88,8 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
     const label = item.title[locale] || copy.benefit
     const page = item.source?.verifiedPage ?? item.source?.page
     const historical = item.state === 'historical'
+    const showCheckupSource = item.legacyCheckup && item.state === 'documented' && item.source?.verified && item.source.snippet
+    const network = item.terms.find(term => term.key === 'network' && term.source?.verified)?.source?.snippet
     const stale = progress?.sourceVersion && progress.sourceVersion !== item.sourceVersion
     return <article id={item.id} className="pw-card pw-pad scroll-mt-24" data-testid="prevention-item" data-fact="prevention.item" data-fact-subject={item.id}>
         <div className="flex items-start gap-3">
@@ -107,6 +109,14 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
         {stale && <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">{copy.changed}</p>}
         {item.kind === 'benefit' && <>
             <p className="mt-3 text-sm font-medium">{copy.cost[item.costType ?? 'not_stated']}</p>
+            {showCheckupSource && (
+                <div className="mt-3 rounded-xl bg-muted p-3 text-sm">
+                    <p className="text-caption text-muted-foreground">{copy.source}</p>
+                    <blockquote className="mt-1 break-words">{item.source?.snippet}</blockquote>
+                    {network && <p className="mt-2 break-words"><strong>{copy.term.network}</strong> · {network}</p>}
+                    <p className="mt-2 text-caption text-muted-foreground">{copy.ask}</p>
+                </div>
+            )}
             <dl className="mt-4 grid gap-3 text-sm">
                 {([['beneficiaries', flow.beneficiary], ['frequency', flow.frequency], ['procedure', flow.procedure]] as const).map(([key, title]) => <div key={key}><dt className="font-medium">{title}</dt><dd className="mt-1 text-muted-foreground">{item.terms.find(term => term.key === key)?.value || flow.unknown}</dd></div>)}
             </dl>
