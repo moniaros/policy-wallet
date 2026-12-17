@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4485
-# inline entries: 5141 across 254 files
+# inline entries: 5139 across 254 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -9562,13 +9562,11 @@ inline	lib/subscription-copy.ts	'Μέθοδος Πληρωμής'
 inline	lib/subscription-copy.ts	'Μέχρι {count} ασφαλιστήρια'
 inline	lib/subscription-copy.ts	'Μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό'
 inline	lib/subscription-copy.ts	'Μηνιαία'
-inline	lib/subscription-copy.ts	'Μπορώ να αναβαθμίσω αργότερα;'
 inline	lib/subscription-copy.ts	'Μπορώ να αναβαθμίσω το πλάνο μου;'
 inline	lib/subscription-copy.ts	'Ναι, μπορείτε να αναβαθμίσετε το πλάνο σας οποτεδήποτε.'
 inline	lib/subscription-copy.ts	'Ξεκινήστε Family'
 inline	lib/subscription-copy.ts	'Ξεκινήστε Plus'
 inline	lib/subscription-copy.ts	'Ξεκινήστε Δωρεάν'
-inline	lib/subscription-copy.ts	'Ξεκινήστε δωρεάν και αναβαθμίστε όποτε είστε έτοιμοι'
 inline	lib/subscription-copy.ts	'Οι 12 μηνιαίες πληρωμές κοστίζουν λιγότερο συνολικά'
 inline	lib/subscription-copy.ts	'Οι πληρωμές γίνονται εξ ολοκλήρου μέσα στο Stripe, πιστοποιημένο κατά PCI DSS Level 1. Τα στοιχεία της κάρτας σας δεν περνούν ποτέ από τους δικούς μας διακομιστές και δεν τα αποθηκεύουμε.'
 inline	lib/subscription-copy.ts	'ΠΕΡΙΜΕΝΕΤΕ...'
@@ -9580,6 +9578,7 @@ inline	lib/subscription-copy.ts	'Προτεινόμενο'
 inline	lib/subscription-copy.ts	'Πρόσβαση μέχρι: {date}'
 inline	lib/subscription-copy.ts	'Πόσο κοστίζει η ετήσια συνδρομή;'
 inline	lib/subscription-copy.ts	'Ρωτήστε για το {plan}'
+inline	lib/subscription-copy.ts	'Συγκρίνετε τα όρια, τις υπενθυμίσεις και τις δυνατότητες κάθε πλάνου.'
 inline	lib/subscription-copy.ts	'Συνδρομή & Χρεώσεις'
 inline	lib/subscription-copy.ts	'Συνεργασία με σύμβουλο'
 inline	lib/subscription-copy.ts	'Συχνές Ερωτήσεις'
@@ -9590,7 +9589,6 @@ inline	lib/subscription-copy.ts	'Το Plus κοστίζει {starterAnnual}/έτ
 inline	lib/subscription-copy.ts	'Τρέχον Πλάνο'
 inline	lib/subscription-copy.ts	'Τρέχον Πλάνο'
 inline	lib/subscription-copy.ts	'Υποστήριξη μέσω email'
-inline	lib/subscription-copy.ts	'Φυσικά! Ξεκινήστε με το δωρεάν πλάνο και αναβαθμίστε όποτε χρειάζεστε περισσότερες δυνατότητες.'
 inline	lib/subscription-copy.ts	'Χαρακτηριστικό'
 inline	lib/subscription-copy.ts	'Χειροκίνητος εντοπισμός κενών'
 inline	lib/subscription-copy.ts	'Χωρίς κρυφές χρεώσεις'

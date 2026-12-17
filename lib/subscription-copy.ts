@@ -184,8 +184,8 @@ export const subscriptionCopy = {
                 en: 'Choose a plan'
             },
             subtitle: {
-                el: 'Ξεκινήστε δωρεάν και αναβαθμίστε όποτε είστε έτοιμοι',
-                en: 'Start free and upgrade when you\'re ready'
+                el: 'Συγκρίνετε τα όρια, τις υπενθυμίσεις και τις δυνατότητες κάθε πλάνου.',
+                en: 'Compare policy limits, renewal reminders and what each plan includes.'
             },
         },
         comparison: {
@@ -271,6 +271,7 @@ export const subscriptionCopy = {
     // FAQ Items
     faq: [
         {
+            kind: "upgrade",
             question: {
                 el: 'Μπορώ να αναβαθμίσω το πλάνο μου;',
                 en: 'Can I upgrade my plan?'
@@ -281,6 +282,7 @@ export const subscriptionCopy = {
             },
         },
         {
+            kind: "cancel",
             question: {
                 el: 'Τι συμβαίνει αν ακυρώσω;',
                 en: 'What happens if I cancel?'
@@ -291,6 +293,7 @@ export const subscriptionCopy = {
             },
         },
         {
+            kind: "payment",
             question: {
                 el: 'Ποιες μέθοδοι πληρωμής δέχεστε;',
                 en: 'What payment methods do you accept?'
@@ -301,6 +304,7 @@ export const subscriptionCopy = {
             },
         },
         {
+            kind: "annual",
             question: {
                 el: 'Πόσο κοστίζει η ετήσια συνδρομή;',
                 en: 'How much is an annual subscription?'
@@ -313,6 +317,7 @@ export const subscriptionCopy = {
             },
         },
         {
+            kind: "payment",
             question: {
                 el: 'Είναι ασφαλής η πληρωμή;',
                 en: 'Is payment secure?'
@@ -320,16 +325,6 @@ export const subscriptionCopy = {
             answer: {
                 el: 'Οι πληρωμές γίνονται εξ ολοκλήρου μέσα στο Stripe, πιστοποιημένο κατά PCI DSS Level 1. Τα στοιχεία της κάρτας σας δεν περνούν ποτέ από τους δικούς μας διακομιστές και δεν τα αποθηκεύουμε.',
                 en: "Payments run entirely inside Stripe, which is certified PCI DSS Level 1. Your card details never pass through our servers, and we never store them."
-            },
-        },
-        {
-            question: {
-                el: 'Μπορώ να αναβαθμίσω αργότερα;',
-                en: 'Can I upgrade later?'
-            },
-            answer: {
-                el: 'Φυσικά! Ξεκινήστε με το δωρεάν πλάνο και αναβαθμίστε όποτε χρειάζεστε περισσότερες δυνατότητες.',
-                en: 'Of course! Start with the free plan and upgrade whenever you need more features.'
             },
         },
     ],

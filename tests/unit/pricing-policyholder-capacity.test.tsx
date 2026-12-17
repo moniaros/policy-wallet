@@ -1,13 +1,57 @@
-import { render } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { render, fireEvent } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { PricingComparison } from "@/components/account/PricingComparison"
+import { PlanFactsProvider } from "@/components/monetization/PlanFactsProvider"
 import { PricingCard } from "@/components/pricing/PricingCard"
 import { FeatureComparison } from "@/components/pricing/FeatureComparison"
 import { buildSyntheticCatalog } from "@/lib/pricing/plan-catalog"
 import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
-import { OVERLAP_MINIMUM, OVERLAP_SCOPE } from "@/lib/pricing/public-pricing-content"
+import { carriedPlanAdditions, OVERLAP_MINIMUM, OVERLAP_SCOPE } from "@/lib/pricing/public-pricing-content"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 
+const locale = vi.hoisted(() => ({ language: "en" }))
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => locale }))
+vi.mock("@/lib/journey/funnel", () => ({ trackJourneyEvent: vi.fn() }))
+
 describe.each(["en", "el"] as const)("Individual pricing in %s", language => {
+    it("keeps Free visible on annual billing and avoids promising disabled checkout", () => {
+        locale.language = language
+        const checkout = { available: false, reason: "sandbox_in_production" } as const
+        const catalog = structuredClone(buildSyntheticCatalog())
+        Object.assign(catalog.find(p => p.id === "ph-pro")!.entitlements, { policies: 18 })
+        const { policyholder } = buildPublicPricingContent(catalog, checkout)
+        const { container, getAllByRole } = render(
+            <PlanFactsProvider facts={{ policyholder, tiers: {}, checkout, freePolicyLimit: 1, plusPolicyLimit: 10 }}>
+                <PricingComparison currentPlanId="ph-free" onSelectPlan={vi.fn()} />
+            </PlanFactsProvider>
+        )
+        fireEvent.click(getAllByRole("radio")[1])
+        const [free, plus, family] = getAllByRole("article")
+        expect(free.textContent).toMatch(/€0|0\s*€/u)
+        expect(free.textContent).toContain(BASIC_REMINDER_LABEL[language])
+        expect(free.textContent).not.toContain(OVERLAP_SCOPE[language])
+        expect(plus.textContent).toContain(OVERLAP_SCOPE[language])
+        expect(family.textContent).toContain("18")
+        expect(container.textContent).not.toMatch(/οποτεδήποτε|at any time|payment methods|μέθοδοι πληρωμής/i)
+        expect(container.querySelectorAll("[data-checkout-unavailable]")).toHaveLength(2)
+    })
+
+    it("lists only usable additions and keeps the FAQ honest while purchases are paused", () => {
+        const catalog = structuredClone(buildSyntheticCatalog())
+        Object.assign(catalog.find(p => p.id === "ph-plus")!.entitlements, { policies: 8 })
+        const { plans, faqItems } = buildPublicPricingContent(catalog,
+            { available: false, reason: "sandbox_in_production" }).policyholder
+        const upgrade = faqItems.find(item => item.checkoutQuestion)!
+        expect(upgrade.answer[language]).toMatch(/paused|κλειστές/)
+        const plus = carriedPlanAdditions("ph-plus", language, plans)
+        expect(plus.join(" ")).toContain(OVERLAP_SCOPE[language])
+        expect(plus.join(" ")).toContain("8")
+        expect(plus).toContain(LADDER_LABEL[language])
+        const fromPlus = carriedPlanAdditions("ph-pro", language, plans, "plus")
+        expect(fromPlus.join(" ")).not.toContain(OVERLAP_SCOPE[language])
+        expect(fromPlus).not.toContain(LADDER_LABEL[language])
+    })
+
     it.each([
         { id: "ph-free", limit: 1, full: true, compare: false },
         { id: "ph-free", limit: 2, full: false, compare: true },

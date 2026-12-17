@@ -1,5 +1,7 @@
 "use client"
 
+import { carriedPlanAdditions } from "@/lib/pricing/public-pricing-content"
+import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { siteConfig } from "@/lib/seo/site"
 import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
 import { WithdrawalForm } from "./WithdrawalForm"
@@ -58,7 +60,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     // Can this deployment take money? The server's answer through the plan
     // facts, or the door's refusal if it came back anyway. Either way the buy
     // buttons give way to the pricing card's sentence (journeys audit A2).
-    const { checkout } = usePlanFacts()
+    const { checkout, facts } = usePlanFacts()
     const [checkoutRefused, setCheckoutRefused] = useState(false)
     const canBuy = checkout.available && !checkoutRefused
     const unavailableSentence = checkoutUnavailableSentence(checkout.reason, language)
@@ -86,7 +88,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         else if (limits.policies === 1) lines.push(copy.features.policiesOne)
         else lines.push(`${formatCount(limits.policies)} ${copy.features.policiesMany}`)
 
-        if (limits.notifications) lines.push(copy.features.notifications)
+        lines.push((limits.notifications ? LADDER_LABEL : BASIC_REMINDER_LABEL)[language])
 
         for (const key of Object.keys(FEATURE_ORDER) as FeatureKey[]) {
             if (limits[key]) lines.push(copy.features[key])
@@ -95,6 +97,9 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     }
 
     const included = featureList(data.limits)
+    const additions = data.upgradeTarget
+        ? carriedPlanAdditions(data.upgradeTarget.id, language, facts?.policyholder?.plans, data.tier)
+        : []
 
     const handleUpgrade = async () => {
         if (!data.upgradeTarget) return
@@ -222,6 +227,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                         <p className="mt-1 text-caption text-muted-foreground">
                             {formatPrice(data.upgradeTarget.monthlyEur)} {copy.perMonth} · {copy.upgradeHint}
                         </p>
+                        {additions.length > 0 && (
+                            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+                                {additions.map(line => <li key={line}>{line}</li>)}
+                            </ul>
+                        )}
                         {canBuy ? (
                             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                                 <button
@@ -245,6 +255,9 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-caption leading-snug text-muted-foreground"
                             >
                                 {unavailableSentence}
+                                <Link href="/upgrade" className="mt-2 block font-semibold underline">
+                                    {copy.upgradeCta}
+                                </Link>
                                 <PlanContact language={language} plan={data.upgradeTarget.displayName} billing="monthly" />
                             </p>
                         )}

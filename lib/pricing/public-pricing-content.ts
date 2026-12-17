@@ -47,6 +47,10 @@ export function canComparePolicies(plan: PublicPricingPlan) {
     return plan.policyLimit === null || (plan.policyLimit ?? 0) >= 2
 }
 
+export function walletFeatures(plan: PublicPricingPlan) {
+    return plan.features.filter(f => f.claim !== "duplicateDetection" || canComparePolicies(plan))
+}
+
 export const OVERLAP_SCOPE: LocalizedText = {
     el: "Για ενεργά ασφαλιστήρια που αφορούν το ίδιο όχημα, ακίνητο, κατοικίδιο ή σκάφος.",
     en: "For active policies covering the same vehicle, home, pet or boat.",
@@ -111,6 +115,7 @@ export interface PublicPricingComparisonRow {
 }
 
 export interface PublicPricingFaqItem {
+    checkoutQuestion?: boolean
     question: LocalizedText
     answer: LocalizedText
 }
@@ -331,6 +336,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 },
             },
             {
+                checkoutQuestion: true,
                 question: {
                     el: "Μπορώ να αναβαθμίσω το πλάνο μου;",
                     en: "Can I upgrade my plan?",
@@ -584,3 +590,32 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
     },
 }
 
+/**
+ * What activating the plan adds over the current plan, in the plan's own words:
+ * the included lines of its pricing card that the current card does not carry.
+ * Derived, so a claim the pricing page drops disappears here too.
+ */
+export function carriedPlanAdditions(
+    planId: string,
+    language: "el" | "en",
+    plans = publicPricingContent.policyholder.plans,
+    currentKey = "free",
+): string[] {
+    const plan = plans.find(p => p.checkoutPlanId === planId)
+    const current = plans.find(p => p.key === currentKey)
+    if (!plan || !current) return []
+    const included = walletFeatures(current).filter(f => f.included)
+    return walletFeatures(plan)
+        .filter(f => {
+            if (!f.included) return false
+            if (f.claim === "policies") {
+                return current.policyLimit != null && (plan.policyLimit === null ||
+                    (plan.policyLimit ?? 0) > current.policyLimit)
+            }
+            if (f.claim === "renewalEmail30") return false
+            return !included.some(existing => f.claim ? existing.claim === f.claim : existing.label.el === f.label.el)
+        })
+        .map(f => f.claim === "duplicateDetection"
+            ? f.label[language] + " · " + OVERLAP_SCOPE[language]
+            : f.label[language])
+}

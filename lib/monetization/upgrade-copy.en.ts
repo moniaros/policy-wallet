@@ -125,7 +125,7 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
             `Reminders ${LADDER_LIST.en}`,
             "An email before every expiry",
             `The reminder ${BASIC_WHEN.en} stays on every plan`,
-            "Never miss a renewal again",
+            "Check that reminder emails are enabled in your settings.",
         ],
         trust: TRUST,
         successMessage: "Upgrade complete. The full renewal reminders are active.",

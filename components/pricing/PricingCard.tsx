@@ -9,7 +9,7 @@ import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 // The «purchases are paused» sentence is shared with every in-app upgrade door,
 // so the card and the modal can never say two different things.
 import { CHECKOUT_UNAVAILABLE_COPY as CHECKOUT_UNAVAILABLE } from "@/lib/pricing/checkout-unavailable-copy"
-import { canComparePolicies, OVERLAP_SCOPE } from "@/lib/pricing/public-pricing-content"
+import { walletFeatures, OVERLAP_SCOPE } from "@/lib/pricing/public-pricing-content"
 import type {
     BillingPeriod,
     LocalizedText,
@@ -85,7 +85,7 @@ export function PricingCard({
             </div>
 
             <ul className="mb-8 space-y-3">
-                {plan.features.filter(feature => feature.claim !== "duplicateDetection" || canComparePolicies(plan)).map((feature, idx) => (
+                {walletFeatures(plan).map((feature, idx) => (
                     <li
                         key={`${plan.key}-${idx}`}
                         className={`flex items-start gap-3 ${

@@ -1217,7 +1217,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 items={renewalItems}
                                 totalCount={upcomingRenewals.length}
                                 hasPolicies={policies.length > 0}
-                                showUpgradeTeaser={isFreeTier && upcomingRenewals.length > 0}
+                                showUpgradeTeaser={isFreeTier && !entitlements.limits.notifications && !carriedPlan && upcomingRenewals.length > 0}
                                 labels={{
                                     kicker: home.renewalTimeline,
                                     policiesSuffixOne: home.policiesSuffixOne,

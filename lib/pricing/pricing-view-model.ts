@@ -15,6 +15,7 @@
 
 import { planClaim, UNSTATED, type ClaimKey } from "@/lib/marketing/plan-claims"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
+import { CHECKOUT_UNAVAILABLE_COPY } from "@/lib/pricing/checkout-unavailable-copy"
 import { FREE_UP_TO } from "@/lib/marketing/limit-statement"
 import type { CatalogPlan } from "@/lib/pricing/plan-catalog"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
@@ -167,7 +168,10 @@ export function buildPublicPricingContent(
                 plan.key, row.claim ? comparisonValue(row.claim, cat) : row.values[plan.key],
             ])),
         }))
-        let faqItems = template.faqItems
+        const unavailable = !checkout.available && CHECKOUT_UNAVAILABLE_COPY[checkout.reason ?? "unconfigured"]
+        let faqItems = template.faqItems.map(item =>
+            unavailable && item.checkoutQuestion ? { ...item, answer: unavailable } : item
+        )
         if (audience === "policyholder") {
             const free = visible.find(({ plan }) => plan.key === "free")?.cat
             if (!free || free.monthlyEur !== 0) faqItems = faqItems.slice(1)

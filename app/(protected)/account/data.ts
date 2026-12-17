@@ -87,7 +87,7 @@ export interface PlanData {
     upgradeTarget: { id: string; displayName: string; monthlyEur: number } | null
 }
 
-const NEXT_TIER: Partial<Record<PlanTier, PlanTier>> = { free: "pro", plus: "pro" }
+const NEXT_TIER: Partial<Record<PlanTier, PlanTier>> = { free: "plus", plus: "pro" }
 
 export async function getPlanData(): Promise<PlanData> {
     const { dbUser } = await getAuthenticatedUser()
@@ -128,7 +128,11 @@ export async function getPlanData(): Promise<PlanData> {
         : await getCanonicalPlanForTier(entitlements.tier)
 
     const nextTierKey = NEXT_TIER[entitlements.tier]
-    const nextPlan = nextTierKey ? await getCanonicalPlanForTier(nextTierKey) : null
+    const preferred = nextTierKey ? await getCanonicalPlanForTier(nextTierKey) : null
+    // A Free user at capacity can use Plus. Only suggest Family instead if Plus isn't offered.
+    const nextPlan = !entitlements.isPaid && (!preferred?.isActive || !preferred.isPublic)
+        ? await getCanonicalPlanForTier("pro")
+        : preferred
 
     return {
         tier: entitlements.tier,
@@ -174,7 +178,7 @@ export async function getPlanData(): Promise<PlanData> {
                 (entitlements.limits.monthlyTokenBudget === null || entitlements.limits.monthlyTokenBudget > 0),
         },
         upgradeTarget:
-            nextPlan && nextPlan.isActive
+            nextPlan && nextPlan.isActive && nextPlan.isPublic
                 ? { id: nextPlan.id, displayName: nextPlan.displayName, monthlyEur: nextPlan.monthlyEur }
                 : null,
     }

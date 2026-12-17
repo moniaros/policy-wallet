@@ -140,7 +140,7 @@ export const UPGRADE_COPY_EL: Record<FeatureKey, UpgradeTriggerCopy> = {
             `Υπενθυμίσεις ${LADDER_LIST.el}`,
             "Email πριν από κάθε λήξη",
             `Η υπενθύμιση ${BASIC_WHEN.el} παραμένει σε όλα τα πλάνα`,
-            "Ποτέ ξανά χαμένη ανανέωση",
+            "Ελέγξτε ότι έχετε ενεργοποιήσει τα email υπενθύμισης στις ρυθμίσεις.",
         ],
         trust: TRUST,
         successMessage: "Η αναβάθμιση ολοκληρώθηκε. Οι πλήρεις υπενθυμίσεις ανανέωσης είναι ενεργές.",

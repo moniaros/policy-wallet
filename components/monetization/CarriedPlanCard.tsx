@@ -28,7 +28,7 @@ import { trackJourneyEvent } from "@/lib/journey/funnel"
 import { getUpgradeCopy } from "@/lib/monetization"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { planTierName, subscriptionCopy } from "@/lib/subscription-copy"
-import { publicPricingContent } from "@/lib/pricing/public-pricing-content"
+import { carriedPlanAdditions } from "@/lib/pricing/public-pricing-content"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 import { BillingTrustBox } from "./BillingTrustBox"
 import { usePlanFacts } from "./PlanFactsProvider"
@@ -47,21 +47,7 @@ const PLAN_TIER: Record<string, "plus" | "pro"> = {
     "ph-pro": "pro",
 }
 
-/**
- * What activating the plan adds over the free plan, in the plan's own words:
- * the included lines of its pricing card that the free card does not carry.
- * Derived, so a claim the pricing page drops disappears here too.
- */
-export function carriedPlanAdditions(planId: string, language: "el" | "en"): string[] {
-    const plans = publicPricingContent.policyholder.plans
-    const plan = plans.find((p) => p.checkoutPlanId === planId)
-    const free = plans.find((p) => p.key === "free")
-    if (!plan) return []
-    const freeLines = new Set((free?.features ?? []).filter((f) => f.included).map((f) => f.label.el))
-    return plan.features
-        .filter((f) => f.included && !freeLines.has(f.label.el))
-        .map((f) => f.label[language])
-}
+export { carriedPlanAdditions }
 
 interface CarriedPlanCardProps {
     planId: "ph-plus" | "ph-pro"
@@ -80,12 +66,12 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
 
     const tier = PLAN_TIER[planId]
     // The trial this plan carries (PW-C02-D10): length from the plan row, price of the period that will be charged.
-    const { tierPricing, checkout } = usePlanFacts()
+    const { tierPricing, checkout, facts: catalog } = usePlanFacts()
     const facts = tier ? tierPricing(tier) : null
     const trial = facts ? trialDisclosure(facts.trialDays, billingPeriod === "annual" ? facts.annualEur : facts.monthlyEur, billingPeriod) : null
     const planLabel = tier ? planTierName(tier, language) : planId
     const lang: "el" | "en" = language === "en" ? "en" : "el"
-    const additions = carriedPlanAdditions(planId, lang)
+    const additions = carriedPlanAdditions(planId, lang, catalog?.policyholder?.plans)
     const canBuy = checkout.available && !doorClosed
 
     useEffect(() => {
@@ -106,6 +92,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
         }
     }, [planId, billingPeriod, language])
 
+    if (catalog?.policyholder && !catalog.policyholder.plans.some(p => p.checkoutPlanId === planId)) return null
     if (!visible) return null
 
     const startCheckout = async () => {

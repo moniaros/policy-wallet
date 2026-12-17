@@ -13,6 +13,7 @@ vi.mock('@/lib/db', () => ({ db: { plan: { findMany: (...args: unknown[]) => fin
 import {
     buildSyntheticCatalog,
     getCanonicalPlanForTier,
+    getClientPlanFacts,
     getPlanById,
     getVisiblePlans,
     loadPlanCatalogUncached,
@@ -151,6 +152,21 @@ describe('catalog loading', () => {
             entitlements: { ...DEFAULT_ENTITLEMENT_LIMITS.free, policies: 3 },
         })])
         expect((await loadPlanCatalogUncached())[0].entitlements).toMatchObject({ policies: 1 })
+    })
+
+    it('quotes the new Free wallet schedule even with a legacy full-reminder row', async () => {
+        findMany.mockResolvedValue([
+            dbRow({ id: 'ph-free', tierKey: 'free', price: 0, displayName: 'Free',
+                entitlements: { ...DEFAULT_ENTITLEMENT_LIMITS.free, notifications: true } }),
+            dbRow({ id: 'ph-plus', tierKey: 'plus', displayName: 'Plus',
+                entitlements: { ...DEFAULT_ENTITLEMENT_LIMITS.plus, policies: 8 } }),
+        ])
+        const { policyholder } = await getClientPlanFacts()
+        expect(policyholder!.comparisonRows.find(r => r.claim === 'renewalLadder')!.values)
+            .toEqual({ free: false, plus: true })
+        expect(policyholder!.plans.find(p => p.key === 'free')!.features.map(f => f.claim)).toContain('renewalEmail30')
+        expect(policyholder!.plans.find(p => p.key === 'plus')!.policyLimit).toBe(8)
+        expect(JSON.stringify(policyholder)).not.toContain('monthlyTokenBudget')
     })
 
     it('maps canonical DB rows into serializable DTOs (Decimal-free)', async () => {

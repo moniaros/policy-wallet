@@ -10,7 +10,8 @@ import { trialDisclosure } from '@/lib/pricing/trial-disclosure'
 import { annualSavingsLabel } from '@/lib/pricing/annual-savings'
 import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
 import { formatPlanPrice } from '@/lib/pricing/format-plan-price'
-import { DEFAULT_ENTITLEMENT_LIMITS } from '@/lib/pricing/plan-defaults'
+import { FeatureComparison } from '@/components/pricing/FeatureComparison'
+import { publicPricingContent, walletFeatures, OVERLAP_SCOPE } from '@/lib/pricing/public-pricing-content'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { trackJourneyEvent } from '@/lib/journey/funnel'
 import { checkoutUnavailableSentence } from '@/lib/pricing/checkout-unavailable-copy'
@@ -42,7 +43,6 @@ interface PlanTier {
         savings: Record<string, string> | null
     }
     icon: any
-    features: Array<{ name: string; included: boolean }>
 }
 
 export function PricingComparison({ currentPlanId, checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
@@ -52,13 +52,16 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
 
     // Live admin-managed prices/caps (PlanFactsProvider); the subscription-copy
     // literals below act only as the render fallback inside usePlanFacts.
-    const { tierPricing, freePolicyLimit, plusPolicyLimit, checkout } = usePlanFacts()
+    const { tierPricing, facts, checkout } = usePlanFacts()
     const starterFacts = tierPricing('plus')
     const plusFacts = tierPricing('pro')
     const proTrialDays = plusFacts.trialDays
-    // The Family ceiling comes from the same entitlement source as the other two (it said ∞).
-    const proPolicyLimit = DEFAULT_ENTITLEMENT_LIMITS.pro.policies
-    const asCount = (limit: number | null) => (limit == null ? '∞' : String(limit))
+    const { plans, comparisonRows } = facts?.policyholder ?? publicPricingContent.policyholder
+    const canBuy = checkout.available && !checkoutRefused
+    const availableFaq = copy.faq.filter(item =>
+        (item.kind !== "payment" || canBuy) &&
+        (item.kind !== "annual" || ["ph-plus", "ph-pro"].every(id => plans.some(p => p.checkoutPlanId === id)))
+    )
     const prices = (value: number) => ({ el: formatPlanPrice(value, 'el'), en: formatPlanPrice(value, 'en') })
 
     const selectBillingPeriod = (period: 'monthly' | 'annual') => {
@@ -83,14 +86,8 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
             id: 'ph-free',
             ...copy.tiers.free,
             price: prices(0),
+            annual: { price: prices(0), period: copy.tiers.plus.annual.period, savings: null },
             icon: Shield,
-            features: [
-                { name: copy.features.freePolicy[language], included: true },
-                { name: copy.features.initialExtraction[language], included: true },
-                { name: copy.features.documentStorage[language], included: true },
-                { name: copy.features.advancedAI[language], included: false },
-                { name: copy.features.reminderEmail30[language], included: true },
-            ]
         },
         {
             // Plus (code key `plus`): more policies + the full reminder ladder, NO deep
@@ -102,14 +99,6 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                 ? { ...copy.tiers.plus.annual, price: prices(starterFacts.annualEur), savings: annualSavingsLabel(starterFacts.monthlyEur, starterFacts.annualEur) }
                 : undefined,
             icon: Zap,
-            features: [
-                { name: copy.features.policyLimit[language].replace('{count}', asCount(plusPolicyLimit)), included: true },
-                { name: copy.features.documentStorage[language], included: true },
-                { name: copy.features.reminderLadder[language], included: true },
-                { name: copy.features.basicInsights[language], included: true },
-                { name: copy.features.advancedAI[language], included: false },
-                { name: copy.features.interactiveQA[language], included: false },
-            ]
         },
         {
             id: 'ph-pro',
@@ -126,27 +115,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
             // the generic word "Upgrade" and the cheaper organizer tier was pushed
             // as the recommendation.
             popular: true,
-            features: [
-                { name: copy.features.policyLimit[language].replace('{count}', asCount(proPolicyLimit)), included: true },
-                { name: copy.features.advancedAI[language], included: true },
-                { name: copy.features.interactiveQA[language], included: true },
-                { name: copy.features.reminderLadder[language], included: true },
-                { name: copy.features.advancedAnalytics[language], included: true },
-                { name: copy.features.agentCollaboration[language], included: true },
-            ]
         }
-    ]
-
-    const comparisonFeatures = [
-        { name: copy.features.policyLimitLabel[language], free: asCount(freePolicyLimit), plus: asCount(plusPolicyLimit), pro: asCount(proPolicyLimit) },
-        { name: copy.features.advancedAI[language], free: false, plus: false, pro: true },
-        { name: copy.features.automaticGapDetection[language], free: false, plus: false, pro: true },
-        { name: copy.features.interactiveQA[language], free: false, plus: false, pro: true },
-        { name: copy.features.reminderEmail30[language], free: true, plus: true, pro: true },
-        { name: copy.features.reminderLadder[language], free: false, plus: true, pro: true },
-        { name: copy.features.prioritySupport[language], free: true, plus: true, pro: true },
-        { name: copy.features.advancedAnalytics[language], free: false, plus: false, pro: true },
-        { name: copy.features.agentCollaboration[language], free: false, plus: false, pro: true },
     ]
 
     return (
@@ -158,7 +127,9 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                {tiers.map((tier) => {
+                {plans.map((plan) => {
+                    const tier = tiers.find(t => t.id === (plan.checkoutPlanId ?? 'ph-free'))
+                    if (!tier) return null
                     const isCurrent = currentPlanId === tier.id
                     const isPopular = tier.popular
                     // Free is the floor, not a checkout target — offering "Upgrade"
@@ -196,7 +167,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                     {tier.name[language]}
                                 </h2>
                                 <p className="text-sm text-muted-foreground min-h-10">
-                                    {tier.description[language]}
+                                    {plan.description[language]}
                                 </p>
                             </div>
 
@@ -216,7 +187,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                 )}
                             </div>
 
-                            {billingPeriod === 'annual' && tier.annual && (
+                            {billingPeriod === 'annual' && tier.id !== 'ph-free' && tier.annual && (
                                 <AnnualCostNotice
                                     monthly={tier.id === 'ph-plus' ? starterFacts.monthlyEur : plusFacts.monthlyEur}
                                     annual={tier.id === 'ph-plus' ? starterFacts.annualEur : plusFacts.annualEur}
@@ -224,7 +195,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                 />
                             )}
                             <div className="space-y-3 mb-5 flex-1">
-                                {tier.features.map((feature, i) => (
+                                {walletFeatures(plan).map((feature, i) => (
                                     <div key={i} className={`flex items-start gap-3 text-sm ${feature.included
                                         ? 'text-foreground'
                                         : 'text-muted-foreground line-through decoration-muted-foreground/40'
@@ -235,7 +206,12 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                             }`}>
                                             {feature.included ? <Check role="img" aria-label={copy.features.included[language]} className="w-2.5 h-2.5" /> : <X role="img" aria-label={copy.features.excluded[language]} className="w-2.5 h-2.5" />}
                                         </div>
-                                        <span className="font-medium">{feature.name}</span>
+                                        <span className="font-medium">
+                                            {feature.label[language]}
+                                            {feature.claim === "duplicateDetection" && (
+                                                <span className="mt-1 block text-xs font-normal">{OVERLAP_SCOPE[language]}</span>
+                                            )}
+                                        </span>
                                     </div>
                                 ))}
                             </div>
@@ -293,53 +269,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                     </h2>
                 </div>
 
-                <div role="region" aria-label={copy.headings.comparison.title[language]} tabIndex={0} className="overflow-x-auto rounded-2xl border border-border focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
-                    <table className="w-full text-left border-collapse">
-                        <caption className="sr-only">{copy.headings.comparison.title[language]}</caption>
-                        <thead>
-                            <tr className="bg-muted/50">
-                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-muted-foreground uppercase tracking-widest">{copy.headings.comparison.featureColumn[language]}</th>
-                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-foreground uppercase tracking-widest">{copy.tiers.free.name[language]}</th>
-                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.plus.name[language]}</th>
-                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.pro.name[language]}</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border">
-                            {comparisonFeatures.map((feat, i) => (
-                                <tr key={i} className="hover:bg-muted/40 transition-colors">
-                                    <th scope="row" className="px-3 py-3 sm:px-5 text-sm font-bold text-left text-foreground">{feat.name}</th>
-                                    <td className="px-3 py-3 sm:px-5">
-                                        {typeof feat.free === 'string' ? (
-                                            <span className="text-sm font-bold text-muted-foreground">{feat.free}</span>
-                                        ) : feat.free ? (
-                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
-                                        ) : (
-                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground" />
-                                        )}
-                                    </td>
-                                    <td className="px-3 py-3 sm:px-5">
-                                        {typeof feat.plus === 'string' ? (
-                                            <span className="text-sm font-bold text-primary dark:text-mint">{feat.plus}</span>
-                                        ) : feat.plus ? (
-                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
-                                        ) : (
-                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground/40" />
-                                        )}
-                                    </td>
-                                    <td className="px-3 py-3 sm:px-5">
-                                        {typeof feat.pro === 'string' ? (
-                                            <span className="text-sm font-bold text-primary dark:text-mint">{feat.pro}</span>
-                                        ) : feat.pro ? (
-                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
-                                        ) : (
-                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground/40" />
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <FeatureComparison plans={plans} rows={comparisonRows} language={language} className="rounded-2xl border border-border" />
             </div>
 
             <div className="mt-16 bg-muted/50 rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
@@ -348,11 +278,13 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                     {copy.headings.faq.title[language]}
                 </h2>
                 <div className="grid md:grid-cols-2 gap-8 text-left max-w-4xl mx-auto relative z-10">
-                    {copy.faq.map((item, i) => (
+                    {availableFaq.map((item, i) => (
                         <div key={i}>
                             <h3 className="font-bold text-foreground mb-2">{item.question[language]}</h3>
                             <p className="text-sm text-muted-foreground leading-relaxed">
-                                {item.answer[language]
+                                {item.kind === 'upgrade' && !canBuy
+                                    ? checkoutUnavailableSentence(checkout.reason, language)
+                                    : item.answer[language]
                                     .replace('{starterAnnual}', formatPlanPrice(starterFacts.annualEur, language))
                                     .replace('{plusAnnual}', formatPlanPrice(plusFacts.annualEur, language))}
                             </p>

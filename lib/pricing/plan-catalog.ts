@@ -18,6 +18,8 @@
  * only the backstop.
  */
 
+import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
+import type { PublicPricingAudienceContent } from "@/lib/pricing/public-pricing-content"
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
@@ -106,8 +108,14 @@ function parseEntitlements(
     const schema = planType === "agent" ? AgentEntitlementLimitsSchema : EntitlementLimitsSchema
     const parsed = schema.safeParse(raw)
     if (parsed.success) {
-        // Match enforcement for users with no subscription and legacy Free rows.
-        if (tierKey === "free") return { ...parsed.data, policies: DEFAULT_ENTITLEMENT_LIMITS.free.policies }
+        // A new signup has no subscription row. The scheduler reads the default
+        // Free limits in resolveUserEntitlements, even when a legacy Free row
+        // has the full schedule. Leave those existing subscriptions untouched.
+        if (tierKey === "free") return {
+            ...parsed.data,
+            policies: DEFAULT_ENTITLEMENT_LIMITS.free.policies,
+            notifications: DEFAULT_ENTITLEMENT_LIMITS.free.notifications,
+        }
         return parsed.data
     }
     // Legacy informational shape (pre-2026-07 rows) or a malformed edit —
@@ -235,6 +243,8 @@ export interface ClientPlanFacts {
             { planId: string; monthlyEur: number; annualEur: number; trialDays: number }
         >
     >
+    /** Public copy and comparison values only. No raw entitlement or budget data. */
+    policyholder?: Pick<PublicPricingAudienceContent, "plans" | "comparisonRows">
     freePolicyLimit: number | null
     plusPolicyLimit: number | null
     /**
@@ -259,12 +269,15 @@ export async function getClientPlanFacts(): Promise<ClientPlanFacts> {
             trialDays: plan.trialDays,
         }
     }
+    const checkout = publicCheckoutAvailability()
+    const { plans, comparisonRows } = buildPublicPricingContent(await getPlanCatalog(), checkout).policyholder
     const free = await getCanonicalPlanForTier("free")
     const plus = await getCanonicalPlanForTier("plus")
     return {
         tiers,
         freePolicyLimit: (free?.entitlements as EntitlementLimits | undefined)?.policies ?? null,
         plusPolicyLimit: (plus?.entitlements as EntitlementLimits | undefined)?.policies ?? null,
-        checkout: publicCheckoutAvailability(),
+        checkout,
+        policyholder: { plans, comparisonRows },
     }
 }
