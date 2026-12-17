@@ -1,3 +1,5 @@
+import { getTranslations } from "@/lib/i18n"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { withApiGuard } from "@/lib/api-guard"
 import { createApiResponse } from "@/lib/api-utils"
 import { db } from "@/lib/db"
@@ -17,7 +19,16 @@ export const GET = withApiGuard({ auth: { mode: "user" } }, async ({ auth }) => 
         orderBy: { endDate: "asc" },
     })
     const catalogue = await loadCatalogueInsurers()
-    const response = createApiResponse({ generatedAt: new Date().toISOString(), rows: offlineCardRows(policies, (name) => matchVerifiedCallCentre(catalogue, name)) })
+    const language = resolveUserLanguage(auth!.dbUser.preferredLanguage)
+    const response = createApiResponse({
+        language,
+        // Existing workers read copy. The second dictionary lets an offline
+        // navigation switch languages without storing a second personal card.
+        copy: getTranslations(language).offline,
+        alternateCopy: getTranslations(language === "el" ? "en" : "el").offline,
+        generatedAt: new Date().toISOString(),
+        rows: offlineCardRows(policies, (name) => matchVerifiedCallCentre(catalogue, name)),
+    })
     response.headers.set("Cache-Control", "private, no-store")
     return response
 })

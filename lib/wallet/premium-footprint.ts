@@ -1,3 +1,5 @@
+import { resolveInsurerDisplay } from './insurer-registry'
+import { displayPolicyNumber } from './policy-identity'
 import { resolvePolicyLifecycle, type PolicyStatus } from '@/lib/policy-status'
 import { IN_FORCE_KEYS } from '@/lib/wallet/policy-status-view'
 
@@ -6,6 +8,7 @@ export type PremiumPolicyLike = {
     policyNumber?: string | null
     insurerName?: string | null
     status?: string | null
+    startDate?: Date | string | null
     endDate?: string | Date | null
     premiumAmount?: unknown
     premiumCurrency?: string | null
@@ -44,9 +47,9 @@ export function isPremiumBearing(policy: PremiumPolicyLike, now: Date = new Date
 }
 
 export interface PremiumFootprint {
-    /** Annual premium of the policies actually in force today. */
+    /** Total recorded term premiums of policies in force today. */
     total: number
-    /** How many policies contributed to `total`. */
+    /** In-force policies excluding other priced currencies, including those missing a price. */
     countedPolicies: number
     /** The currency `total` is denominated in — the majority one in force. */
     currency: string
@@ -102,13 +105,17 @@ export function selectPremiumBearingPolicies<T extends PremiumPolicyLike>(
         }
         if (!PREMIUM_BEARING_STATUSES.has(lifecycle.status)) continue
 
-        const key = (policy.policyNumber || '').trim().toLowerCase()
+        // A policy number is local to the issuing insurer. Use the same
+        // canonical brand as the wallet so its total agrees with the home page.
+        const number = displayPolicyNumber(policy.policyNumber)?.toLowerCase()
+        const insurer = resolveInsurerDisplay(policy.insurerName).displayName.toLowerCase()
+        const key = number && insurer ? JSON.stringify([insurer, number]) : null
         if (!key) {
             unnumbered.push(policy)
             continue
         }
 
-        // Same number twice = one economic exposure. Keep the current term.
+        // Same insurer and number = one economic exposure. Keep the current term.
         const endTime = lifecycle.endDate?.getTime() ?? 0
         const existing = byPolicyNumber.get(key)
         if (!existing || endTime > existing.endTime) {
@@ -122,20 +129,15 @@ export function selectPremiumBearingPolicies<T extends PremiumPolicyLike>(
     }
 }
 
-/**
- * Was a premium actually RECORDED for this policy?
- *
- * A stored 0 is not one. `ingestPolicyDocument` writes `premiumAmount ?? 0` for
- * every upload without a typed premium, and the deep run overwrites the column
- * only when extraction returns a number — so a document whose premium nobody
- * could read sits at 0 for good. Counting that 0 as a premium is how an asset
- * row came to say «0 €/έτος» beside a car's name, and how the wallet total
- * absorbed such a policy without a word (PW-ASSET-01, REVIEW-2 M-A). Unknown is
- * not zero: it is left out of the sum (it adds nothing either way) and COUNTED,
- * so the figure can say what it leaves out. Null, a non-number and anything
- * ≤ 0 are all "not recorded".
- */
+export function premiumCode(value?: string | null) {
+    const code = value?.trim().toUpperCase()
+    return code && /^[A-Z]{3}$/.test(code) ? code : null
+}
+
+/** Historical uploads used zero for missing prices. New uploads leave these null. */
 export function hasRecordedPremium(policy: PremiumPolicyLike): boolean {
+    // Legacy callers may omit the field. An explicit null means the document supplied no denomination.
+    if (policy.premiumCurrency !== undefined && !premiumCode(policy.premiumCurrency)) return false
     const raw = policy.premiumAmount
     if (raw === null || raw === undefined) return false
     const premium = Number(raw)
@@ -179,7 +181,8 @@ export function calculatePremiumFootprintDetailed(
 ): PremiumFootprint {
     const { policies: inForce, unknownDurationCount } = selectPremiumBearingPolicies(policies, now)
 
-    const unknownPremiumCount = inForce.filter((policy) => !hasRecordedPremium(policy)).length
+    const priced = inForce.filter(hasRecordedPremium)
+    const unknownPremiumCount = inForce.length - priced.length
 
     // Only one currency may be added up.
     //
@@ -189,21 +192,23 @@ export function calculatePremiumFootprintDetailed(
     // labelled the sum "€". Mixing currencies without conversion produces a
     // number that is simply wrong, and nothing on screen said so.
     //
-    // The majority currency wins (this is a euro market); anything else is left
+    // Only usable prices vote. An unpriced contract must not displace a
+    // known amount or count as both missing and in a different currency.
+    // The majority currency wins. Anything else is left
     // out and counted, exactly as a missing premium or an unreadable term
     // already is — the file's existing discipline is to say what the figure
     // leaves out rather than quietly absorb it.
     const byCurrency = new Map<string, number>()
-    for (const policy of inForce) byCurrency.set(premiumCurrencyOf(policy), (byCurrency.get(premiumCurrencyOf(policy)) ?? 0) + 1)
+    for (const policy of priced) byCurrency.set(premiumCurrencyOf(policy), (byCurrency.get(premiumCurrencyOf(policy)) ?? 0) + 1)
     const currency =
         [...byCurrency.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? 'EUR'
-    const counted = inForce.filter((policy) => premiumCurrencyOf(policy) === currency)
+    const counted = priced.filter((policy) => premiumCurrencyOf(policy) === currency)
 
     return {
         total: counted.reduce((sum, policy) => sum + premiumOf(policy), 0),
-        countedPolicies: counted.length,
+        countedPolicies: counted.length + unknownPremiumCount,
         currency,
-        otherCurrencyCount: inForce.length - counted.length,
+        otherCurrencyCount: priced.length - counted.length,
         unknownDurationCount,
         unknownPremiumCount,
     }

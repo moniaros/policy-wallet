@@ -68,3 +68,8 @@ describe("coverage families — one vocabulary, allow-listed filters", () => {
         expect(parseStatusFilter(undefined)).toBeNull()
     })
 })
+
+it("returns to the wallet when saved policies exist but none are in force", () => {
+    expect(chooseProtectionNextStep({ ...base, inForcePolicyCount: 0, savedPolicyCount: 1, analysedPolicyCount: 0 }))
+        .toEqual({ id: "check_dates", href: "/wallet", count: null })
+})

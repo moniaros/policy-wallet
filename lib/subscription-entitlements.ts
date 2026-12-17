@@ -135,7 +135,8 @@ export function resolveB2cPlanLimits(
 ): { tier: PlanTier; limits: EntitlementLimits } {
     const tier = isB2cTierKey(plan?.tierKey) ? plan!.tierKey as PlanTier : normalizeTier(plan?.name)
     const parsed = EntitlementLimitsSchema.safeParse(plan?.entitlements)
-    return { tier, limits: parsed.success ? parsed.data : ENTITLEMENT_LIMITS[tier] }
+    const limits = parsed.success ? parsed.data : ENTITLEMENT_LIMITS[tier]
+    return { tier, limits: tier === "free" ? { ...limits, policies: ENTITLEMENT_LIMITS.free.policies } : limits }
 }
 
 export function resolveAgentPlanLimits(

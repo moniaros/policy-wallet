@@ -25,8 +25,8 @@ const pick = (pair: { el: string; en: string }, language: string) =>
 const SECTION = {
     heading: { el: "Διαθέσιμα με το Family", en: "Available with Family" },
     sub: {
-        el: "Η βασική σας σύνοψη είναι έτοιμη. Δείτε τι προσθέτει η πλήρης ανάλυση AI.",
-        en: "Your basic summary is ready. Here's what the full AI experience adds.",
+        el: "Δείτε τι περιλαμβάνει η πλήρης ανάλυση AI.",
+        en: "See what the full AI analysis includes.",
     },
 }
 

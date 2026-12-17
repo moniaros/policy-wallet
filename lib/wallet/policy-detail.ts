@@ -1,3 +1,4 @@
+import { coverageTerms } from "./coverage-terms"
 /**
  * Shared read model for the policy detail page.
  *
@@ -139,9 +140,7 @@ export function pickLang(value: Partial<Bilingual> | undefined | null, lang: "el
 export function extractPolicySections(acord: unknown): PolicySections {
     const data = (acord as Record<string, unknown>) || {}
 
-    const exclusions = asArray<unknown>(data.exclusions)
-        .map((e) => (typeof e === "string" ? e.trim() : ""))
-        .filter(Boolean)
+    const { exclusions } = coverageTerms(data)
 
     const notableConditions = sortNotableConditions(
         asArray<NotableCondition>(data.notableConditions).filter(

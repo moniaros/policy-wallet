@@ -24,10 +24,8 @@ interface SettingsShellProps {
  * already pins its own mobile header there, so using it stacked two sticky bars
  * and ate a third of a phone screen before any content.
  *
- * Mobile and desktop headers are both rendered and toggled in CSS — on a phone
- * the section name is the h1 with a back link above it (you arrived by drilling
- * in, so the section is the page), while on a wide screen "Settings" is the h1
- * and the rail beside it says where you are.
+ * One heading names the active section at every width. Phones have a
+ * back link to the settings index. Desktop keeps the navigation rail.
  */
 export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellProps) {
     const { t } = useLanguage()
@@ -39,12 +37,11 @@ export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellP
     return (
         <div className="pw-page-shell">
             <div className="mx-auto max-w-page px-4 pb-4 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-                {/* Mobile header */}
-                <header className="mb-4 lg:hidden">
+                <header className="mb-4 lg:mb-6">
                     {!isIndex && (
                         <Link
                             href="/account"
-                            className="pw-inline-action -ml-1 mb-2 inline-flex min-h-11 items-center gap-1 pr-2 text-caption font-semibold text-primary hover:underline dark:text-mint"
+                            className="pw-inline-action lg:hidden -ml-1 mb-2 inline-flex min-h-11 items-center gap-1 pr-2 text-caption font-semibold text-primary hover:underline dark:text-mint"
                         >
                             <ChevronLeft aria-hidden="true" className="h-4 w-4" />
                             {t.settings.pageTitle}
@@ -58,19 +55,11 @@ export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellP
                     </p>
                 </header>
 
-                {/* Desktop header */}
-                <header className="mb-6 hidden lg:block">
-                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">
-                        {t.settings.pageTitle}
-                    </h1>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.settings.pageSubtitle}</p>
-                </header>
-
                 <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8">
                     <div className="hidden lg:block">
                         <SettingsNav roles={roles} hasLiveOffers={hasLiveOffers} variant="rail" />
                     </div>
-                    <main className="min-w-0 space-y-4">{children}</main>
+                    <div className="min-w-0 space-y-4">{children}</div>
                 </div>
             </div>
         </div>

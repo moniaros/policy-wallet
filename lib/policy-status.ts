@@ -1,3 +1,4 @@
+import { upcomingPolicyLabel } from "@/lib/i18n/upcoming-policy"
 import type { Policy } from '@prisma/client'
 import { parseDocumentDate } from '@/lib/dates/document-date'
 import { isPlaceholderInsurerName, isPlaceholderPolicyNumber } from '@/lib/wallet/policy-identity'
@@ -132,6 +133,7 @@ export function athensWeekday(now: Date): number {
 }
 
 export type PolicyStatus =
+    | 'upcoming'
     | 'active'
     | 'expiring_soon'
     | 'expired'
@@ -164,6 +166,7 @@ export function resolvePolicyLifecycle(policy: {
     status?: string | null
     policyNumber?: string | null
     insurerName?: string | null
+    startDate?: Date | string | null
     endDate?: Date | string | null
     acordData?: unknown
 }, now: Date = new Date()): PolicyLifecycle {
@@ -179,8 +182,14 @@ export function resolvePolicyLifecycle(policy: {
             .sort((a, b) => b.getTime() - a.getTime())[0] ?? null
         : null
 
+    // A user correction belongs to this term only. A later renewal supersedes
+    // it without rewriting the uploaded document or the historical schedule.
+    const correction = (policy.acordData as { dateCorrection?: { end?: string; renewalCount?: number } } | null)?.dateCorrection
+    const corrected = correction && correction.renewalCount === (Array.isArray(history) ? history.length : 0)
+        && parseDocumentDate(correction.end)?.getTime() === parseDocumentDate(policy.endDate)?.getTime()
+        ? parseDocumentDate(correction.end) : null
     const endDate =
-        latestRenewalEnd ??
+        corrected ?? latestRenewalEnd ??
         (envelopeRaw ? parseDocumentDate(envelopeRaw) : parseDocumentDate(policy.endDate ?? null))
 
     const daysUntilExpiry = endDate ? calendarDaysUntil(endDate, now) : null
@@ -188,6 +197,8 @@ export function resolvePolicyLifecycle(policy: {
     const stored = String(policy.status || '').toLowerCase()
     if (stored === 'cancelled') return { status: 'cancelled', endDate, daysUntilExpiry }
 
+    const start = parseDocumentDate(policy.startDate ?? null)
+    if (start && calendarDaysUntil(start, now) > 0) return { status: 'upcoming', endDate, daysUntilExpiry }
     if (daysUntilExpiry === null) return { status: 'unknown_duration', endDate: null, daysUntilExpiry: null }
     if (daysUntilExpiry < 0) return { status: 'expired', endDate, daysUntilExpiry }
     if (daysUntilExpiry <= 30) return { status: 'expiring_soon', endDate, daysUntilExpiry }
@@ -232,7 +243,7 @@ export function isPolicyCoverageActive(policy: CoverageInput, now: Date = new Da
     // it "is this person covered right now?" could only be tested at whatever
     // instant the suite happened to run.
     const { status } = resolvePolicyLifecycle(policy, now)
-    return status !== 'expired' && status !== 'cancelled'
+    return status !== 'upcoming' && status !== 'expired' && status !== 'cancelled'
 }
 
 /**
@@ -251,14 +262,15 @@ export function resolveCoverageEndDate(policy: CoverageInput): Date | null {
  * loaded with `coverageEndDate` (not the heavy acordData JSON).
  */
 export function isCoveredByEndDate(
-    policy: { status?: string | null; coverageEndDate?: Date | null },
+    policy: { status?: string | null; startDate?: Date | null; coverageEndDate?: Date | null },
     now: Date = new Date()
 ): boolean {
     const stored = String(policy.status || '').toLowerCase()
     if (stored === 'analyzing' || stored === 'cancelled') return false
+    if (policy.startDate && calendarDaysUntil(policy.startDate, now) > 0) return false
     // Unknown/absent expiry counts as coverage (mirrors isPolicyCoverageActive).
     if (policy.coverageEndDate == null) return true
-    return policy.coverageEndDate.getTime() >= now.getTime()
+    return calendarDaysUntil(policy.coverageEndDate, now) >= 0
 }
 
 /**
@@ -268,9 +280,13 @@ export function isCoveredByEndDate(
  * coverageEndDate (unknown duration) counts as coverage.
  */
 export function coveredPolicyWhere(now: Date = new Date()) {
+    const today = startOfAthensDay(now)
+    // 36 hours after local midnight is safely inside tomorrow even across DST.
+    const tomorrow = startOfAthensDay(new Date(today.getTime() + 36 * 3600000))
     return {
+        startDate: { lt: tomorrow },
         status: { notIn: ['analyzing', 'cancelled', 'deleted'] },
-        OR: [{ coverageEndDate: null }, { coverageEndDate: { gte: now } }],
+        OR: [{ coverageEndDate: null }, { coverageEndDate: { gte: today } }],
     }
 }
 
@@ -332,6 +348,7 @@ export function getDaysUntilExpiry(endDate: Date, now: Date = new Date()): numbe
  * Get status label for display
  */
 export function getStatusLabel(status: PolicyStatus, language: 'el' | 'en' = 'el'): string {
+    if (status === 'upcoming') return upcomingPolicyLabel[language]
     const labels = {
         // Neuter throughout: the subject is «το ασφαλιστήριο». This map had
         // 'Ενεργή' and 'Ακυρωμένη' (feminine) sitting beside 'Ληγμένο' (neuter),
@@ -381,6 +398,7 @@ export function getStatusColorOnDark(status: PolicyStatus): {
     border: string
 } {
     const colors = {
+        upcoming: { bg: 'bg-blue-50 dark:bg-blue-950', text: 'text-blue-800 dark:text-blue-200', border: 'border-blue-200 dark:border-blue-800' },
         active: { bg: 'bg-mint/15', text: 'text-mint', border: 'border-mint/35' },
         expiring_soon: { bg: 'bg-amber-100/10', text: 'text-amber-200', border: 'border-amber-300/60' },
         // Expired is a fact of the calendar, not an alarm — amber, not red.
@@ -398,6 +416,7 @@ export function getStatusColor(status: PolicyStatus): {
     border: string
 } {
     const colors = {
+        upcoming: { bg: 'bg-blue-50 dark:bg-blue-950', text: 'text-blue-800 dark:text-blue-200', border: 'border-blue-200 dark:border-blue-800' },
         active: {
             bg: 'bg-green-50 dark:bg-green-900/20',
             text: 'text-green-700 dark:text-green-400',

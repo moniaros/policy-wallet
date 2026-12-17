@@ -1,13 +1,14 @@
 "use client"
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { BillingPeriodPicker } from "@/components/monetization/BillingPeriodPicker"
 import { Check, X, Star, Shield, Zap } from 'lucide-react'
 import { subscriptionCopy } from '@/lib/subscription-copy'
 import { usePlanFacts } from '@/components/monetization/PlanFactsProvider'
 import { trialDisclosure } from '@/lib/pricing/trial-disclosure'
 import { annualSavingsLabel } from '@/lib/pricing/annual-savings'
-import { formatEur } from '@/lib/pricing/pricing-view-model'
+import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
+import { formatPlanPrice } from '@/lib/pricing/format-plan-price'
 import { DEFAULT_ENTITLEMENT_LIMITS } from '@/lib/pricing/plan-defaults'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { trackJourneyEvent } from '@/lib/journey/funnel'
@@ -57,7 +58,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
     // The Family ceiling comes from the same entitlement source as the other two (it said ∞).
     const proPolicyLimit = DEFAULT_ENTITLEMENT_LIMITS.pro.policies
     const asCount = (limit: number | null) => (limit == null ? '∞' : String(limit))
-    const bothLangs = (value: string) => ({ el: value, en: value })
+    const prices = (value: number) => ({ el: formatPlanPrice(value, 'el'), en: formatPlanPrice(value, 'en') })
 
     const selectBillingPeriod = (period: 'monthly' | 'annual') => {
         setBillingPeriod(period)
@@ -80,10 +81,11 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
         {
             id: 'ph-free',
             ...copy.tiers.free,
+            price: prices(0),
             icon: Shield,
             features: [
-                { name: copy.features.policyLimit[language].replace('{count}', asCount(freePolicyLimit)), included: true },
-                { name: copy.features.basicAI[language], included: true },
+                { name: copy.features.freePolicy[language], included: true },
+                { name: copy.features.initialExtraction[language], included: true },
                 { name: copy.features.documentStorage[language], included: true },
                 { name: copy.features.advancedAI[language], included: false },
                 { name: copy.features.reminderEmail30[language], included: true },
@@ -94,9 +96,9 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
             // AI (that is Family, code key `pro`).
             id: 'ph-plus',
             ...copy.tiers.plus,
-            price: bothLangs(formatEur(starterFacts.monthlyEur)),
+            price: prices(starterFacts.monthlyEur),
             annual: copy.tiers.plus.annual
-                ? { ...copy.tiers.plus.annual, price: bothLangs(formatEur(starterFacts.annualEur)), savings: annualSavingsLabel(starterFacts.monthlyEur, starterFacts.annualEur) }
+                ? { ...copy.tiers.plus.annual, price: prices(starterFacts.annualEur), savings: annualSavingsLabel(starterFacts.monthlyEur, starterFacts.annualEur) }
                 : undefined,
             icon: Zap,
             features: [
@@ -111,9 +113,9 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
         {
             id: 'ph-pro',
             ...copy.tiers.pro,
-            price: bothLangs(formatEur(plusFacts.monthlyEur)),
+            price: prices(plusFacts.monthlyEur),
             annual: copy.tiers.pro.annual
-                ? { ...copy.tiers.pro.annual, price: bothLangs(formatEur(plusFacts.annualEur)), savings: annualSavingsLabel(plusFacts.monthlyEur, plusFacts.annualEur) }
+                ? { ...copy.tiers.pro.annual, price: prices(plusFacts.annualEur), savings: annualSavingsLabel(plusFacts.monthlyEur, plusFacts.annualEur) }
                 : undefined,
             icon: Star,
             // The highlighted tier must be the one that actually carries the
@@ -150,50 +152,12 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
         <div className="w-full max-w-7xl mx-auto px-4">
 
             {/* Billing toggle — drives the checkout's billingPeriod, not just the price label. */}
-            <div className="flex justify-center mb-12">
-                <div className="bg-muted p-1 rounded-2xl flex items-center relative" role="radiogroup" aria-label={copy.headings.pricing.badge[language]}>
-                    <button
-                        type="button"
-                        role="radio"
-                        aria-checked={billingPeriod === 'monthly'}
-                        onClick={() => selectBillingPeriod('monthly')}
-                        className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${billingPeriod === 'monthly'
-                            ? 'text-foreground shadow-sm bg-card'
-                            : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                    >
-                        {copy.billing.monthly[language]}
-                    </button>
-                    <button
-                        type="button"
-                        role="radio"
-                        aria-checked={billingPeriod === 'annual'}
-                        onClick={() => selectBillingPeriod('annual')}
-                        className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all relative z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${billingPeriod === 'annual'
-                            ? 'text-foreground shadow-sm bg-card'
-                            : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                    >
-                        {copy.billing.annual[language]}
-                    </button>
-
-                    {/* Animated Background */}
-                    <motion.div
-                        layoutId="billingToggle"
-                        aria-hidden
-                        className="absolute inset-y-1 rounded-xl bg-card shadow-sm z-0"
-                        initial={false}
-                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                        style={{
-                            width: '50%',
-                            left: billingPeriod === 'monthly' ? '4px' : '50%'
-                        }}
-                    />
-                </div>
+            <div className="flex justify-center mb-6">
+                <BillingPeriodPicker value={billingPeriod} onChange={selectBillingPeriod} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                {tiers.map((tier, index) => {
+                {tiers.map((tier) => {
                     const isCurrent = currentPlanId === tier.id
                     const isPopular = tier.popular
                     // Free is the floor, not a checkout target — offering "Upgrade"
@@ -204,24 +168,20 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                     const isNeutral = isCurrent || isFreeNonCurrent
 
                     return (
-                        <motion.div
-                            key={tier.id}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: index * 0.1 }}
-                            className={`relative rounded-2xl p-6 border hover:shadow-2xl transition-all duration-300 group flex flex-col ${isPopular
-                                ? 'bg-card border-primary shadow-xl shadow-primary/10 scale-105 z-10'
+                        <article key={tier.id}
+                            className={`relative rounded-2xl p-5 border group flex flex-col ${isPopular
+                                ? 'bg-card border-primary ring-1 ring-primary'
                                 : 'bg-muted/40 border-border hover:border-primary/40'
                                 }`}
                         >
                             {tier.id === 'ph-pro' && proTrialDays > 0 && (
-                                <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-kicker font-black uppercase tracking-widest px-4 py-2 rounded-bl-2xl rounded-tr-[30px] shadow-lg z-20">
+                                <div className="mb-3 text-sm font-semibold text-primary dark:text-mint">
                                     {copy.trial.badge[language].replace('{days}', String(proTrialDays))}
                                 </div>
                             )}
 
                             {isPopular && (
-                                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest shadow-lg">
+                                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-4 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
                                     {tier.badge?.[language] ?? copy.cta.upgrade[language]}
                                 </div>
                             )}
@@ -231,9 +191,9 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                     }`}>
                                     <tier.icon className="w-6 h-6" />
                                 </div>
-                                <h3 className="text-xl font-black text-foreground mb-2">
+                                <h2 className="text-xl font-semibold text-foreground mb-2">
                                     {tier.name[language]}
-                                </h3>
+                                </h2>
                                 <p className="text-sm text-muted-foreground min-h-10">
                                     {tier.description[language]}
                                 </p>
@@ -241,7 +201,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
 
                             <div className="mb-8">
                                 <div className="flex items-baseline gap-1">
-                                    <span className="text-4xl font-black text-foreground tracking-tighter">
+                                    <span className="text-3xl font-semibold text-foreground tracking-tighter">
                                         {billingPeriod === 'annual' ? tier.annual?.price[language] : tier.price[language]}
                                     </span>
                                     <span className="text-sm font-bold text-muted-foreground">
@@ -255,7 +215,14 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                 )}
                             </div>
 
-                            <div className="space-y-4 mb-8 flex-1">
+                            {billingPeriod === 'annual' && tier.annual && (
+                                <AnnualCostNotice
+                                    monthly={tier.id === 'ph-plus' ? starterFacts.monthlyEur : plusFacts.monthlyEur}
+                                    annual={tier.id === 'ph-plus' ? starterFacts.annualEur : plusFacts.annualEur}
+                                    language={language}
+                                />
+                            )}
+                            <div className="space-y-3 mb-5 flex-1">
                                 {tier.features.map((feature, i) => (
                                     <div key={i} className={`flex items-start gap-3 text-sm ${feature.included
                                         ? 'text-foreground'
@@ -265,7 +232,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                             ? 'bg-primary-soft text-primary dark:text-mint'
                                             : 'bg-muted text-muted-foreground'
                                             }`}>
-                                            {feature.included ? <Check className="w-2.5 h-2.5" /> : <X className="w-2.5 h-2.5" />}
+                                            {feature.included ? <Check role="img" aria-label={copy.features.included[language]} className="w-2.5 h-2.5" /> : <X role="img" aria-label={copy.features.excluded[language]} className="w-2.5 h-2.5" />}
                                         </div>
                                         <span className="font-medium">{feature.name}</span>
                                     </div>
@@ -311,59 +278,59 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                                 : copy.cta.upgrade[language])}
                             </button>
                             )}
-                        </motion.div>
+                        </article>
                     )
                 })}
             </div>
 
             {/* In-depth Comparison Table */}
-            <div className="mt-24 mb-16 overflow-hidden">
-                <div className="text-center mb-12">
-                    <h2 className="text-3xl font-black text-foreground tracking-tight">
+            <div className="mt-12 mb-8 overflow-hidden">
+                <div className="text-center mb-6">
+                    <h2 className="text-2xl font-semibold text-foreground tracking-tight">
                         {copy.headings.comparison.title[language]}
                     </h2>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-border">
+                <div role="region" aria-label={copy.headings.comparison.title[language]} tabIndex={0} className="overflow-x-auto rounded-2xl border border-border focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                     <table className="w-full text-left border-collapse">
                         <caption className="sr-only">{copy.headings.comparison.title[language]}</caption>
                         <thead>
                             <tr className="bg-muted/50">
-                                <th scope="col" className="px-8 py-6 text-sm font-black text-muted-foreground uppercase tracking-widest">{copy.headings.comparison.featureColumn[language]}</th>
-                                <th scope="col" className="px-8 py-6 text-sm font-black text-foreground uppercase tracking-widest">{copy.tiers.free.name[language]}</th>
-                                <th scope="col" className="px-8 py-6 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.plus.name[language]}</th>
-                                <th scope="col" className="px-8 py-6 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.pro.name[language]}</th>
+                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-muted-foreground uppercase tracking-widest">{copy.headings.comparison.featureColumn[language]}</th>
+                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-foreground uppercase tracking-widest">{copy.tiers.free.name[language]}</th>
+                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.plus.name[language]}</th>
+                                <th scope="col" className="px-3 py-4 sm:px-5 text-sm font-black text-primary dark:text-mint uppercase tracking-widest">{copy.tiers.pro.name[language]}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
                             {comparisonFeatures.map((feat, i) => (
                                 <tr key={i} className="hover:bg-muted/40 transition-colors">
-                                    <th scope="row" className="px-8 py-5 text-sm font-bold text-left text-foreground">{feat.name}</th>
-                                    <td className="px-8 py-5">
+                                    <th scope="row" className="px-3 py-3 sm:px-5 text-sm font-bold text-left text-foreground">{feat.name}</th>
+                                    <td className="px-3 py-3 sm:px-5">
                                         {typeof feat.free === 'string' ? (
                                             <span className="text-sm font-bold text-muted-foreground">{feat.free}</span>
                                         ) : feat.free ? (
-                                            <Check className="w-5 h-5 text-primary dark:text-mint" />
+                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
                                         ) : (
-                                            <X className="w-5 h-5 text-muted-foreground/50" />
+                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground" />
                                         )}
                                     </td>
-                                    <td className="px-8 py-5">
+                                    <td className="px-3 py-3 sm:px-5">
                                         {typeof feat.plus === 'string' ? (
                                             <span className="text-sm font-bold text-primary dark:text-mint">{feat.plus}</span>
                                         ) : feat.plus ? (
-                                            <Check className="w-5 h-5 text-primary dark:text-mint" />
+                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
                                         ) : (
-                                            <X className="w-5 h-5 text-muted-foreground/40" />
+                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground/40" />
                                         )}
                                     </td>
-                                    <td className="px-8 py-5">
+                                    <td className="px-3 py-3 sm:px-5">
                                         {typeof feat.pro === 'string' ? (
                                             <span className="text-sm font-bold text-primary dark:text-mint">{feat.pro}</span>
                                         ) : feat.pro ? (
-                                            <Check className="w-5 h-5 text-primary dark:text-mint" />
+                                            <Check role="img" aria-label={copy.features.included[language]} className="w-5 h-5 text-primary dark:text-mint" />
                                         ) : (
-                                            <X className="w-5 h-5 text-muted-foreground/40" />
+                                            <X role="img" aria-label={copy.features.excluded[language]} className="w-5 h-5 text-muted-foreground/40" />
                                         )}
                                     </td>
                                 </tr>
@@ -381,11 +348,11 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                 <div className="grid md:grid-cols-2 gap-8 text-left max-w-4xl mx-auto relative z-10">
                     {copy.faq.map((item, i) => (
                         <div key={i}>
-                            <h4 className="font-bold text-foreground mb-2">{item.question[language]}</h4>
+                            <h3 className="font-bold text-foreground mb-2">{item.question[language]}</h3>
                             <p className="text-sm text-muted-foreground leading-relaxed">
                                 {item.answer[language]
-                                    .replace('{starterAnnual}', formatEur(starterFacts.annualEur))
-                                    .replace('{plusAnnual}', formatEur(plusFacts.annualEur))}
+                                    .replace('{starterAnnual}', formatPlanPrice(starterFacts.annualEur, language))
+                                    .replace('{plusAnnual}', formatPlanPrice(plusFacts.annualEur, language))}
                             </p>
                         </div>
                     ))}

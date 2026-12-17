@@ -7,7 +7,7 @@ import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import type { compareTerms } from "@/lib/agent/renewal-review"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
-import { Comparison } from "../../Comparison"
+import { Comparison } from "@/components/wallet/policy-detail/RenewalComparison"
 
 type Props = {
     brand: { agency: string; contact: string; color: string; logo: string | null }

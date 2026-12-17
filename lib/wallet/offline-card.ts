@@ -1,3 +1,4 @@
+import { resolvePolicyLifecycle } from "../policy-status"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayInsurerName } from "@/lib/wallet/policy-identity"
 import { extractedField } from "@/lib/wallet/unreadable-value"
@@ -48,7 +49,7 @@ export function offlineCardRows(
             id: p.id,
             insurer: displayInsurerName(p.insurerName),
             branch: { el: branch.label.el, en: branch.label.en },
-            endDate: p.endDate ? p.endDate.toISOString().slice(0, 10) : null,
+            endDate: resolvePolicyLifecycle(p).endDate?.toISOString().slice(0, 10) ?? null,
             phones,
         })
     }

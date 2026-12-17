@@ -284,7 +284,7 @@ export function AreaQuestionFlow({ area, questions, unknownFactorCount, copy, on
                     ) : null}
 
                     {question.input === "single" && question.options ? (
-                        <ul className="mt-3 space-y-2" role="group" aria-labelledby={promptId}>
+                        <ul className="mt-3 space-y-2" aria-labelledby={promptId}>
                             {question.options.map((option) => {
                                 const chosen = value === option.value
                                 return (
@@ -306,7 +306,7 @@ export function AreaQuestionFlow({ area, questions, unknownFactorCount, copy, on
                     ) : null}
 
                     {question.input === "boolean" ? (
-                        <ul className="mt-3 space-y-2" role="group" aria-labelledby={promptId}>
+                        <ul className="mt-3 space-y-2" aria-labelledby={promptId}>
                             {[
                                 { value: true, label: copy.yes },
                                 { value: false, label: copy.no },

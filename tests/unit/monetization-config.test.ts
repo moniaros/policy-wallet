@@ -1,3 +1,5 @@
+import { formatPlanPrice } from '@/lib/pricing/format-plan-price'
+import { annualSavingsLabel } from '@/lib/pricing/annual-savings'
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -50,8 +52,8 @@ describe('monetization config parity (client snapshot vs server truth)', () => {
             const copyTier = (subscriptionCopy.tiers as any)[tier]
             expect(copyTier, `subscription copy for ${tier}`).toBeTruthy()
             for (const lang of ['el', 'en'] as const) {
-                expect(copyTier.price[lang]).toBe(`€${pricing.monthlyEur}`)
-                expect(copyTier.annual?.price[lang]).toBe(`€${pricing.annualEur}`)
+                expect(copyTier.price[lang]).toBe(formatPlanPrice(pricing.monthlyEur, lang))
+                expect(copyTier.annual?.price[lang]).toBe(formatPlanPrice(pricing.annualEur, lang))
             }
         }
     })
@@ -123,11 +125,11 @@ describe('monetization config parity (client snapshot vs server truth)', () => {
         expect(tierUnlocks('pro', proGate)).toBe(true)
     })
 
-    it('the capacity model holds (Free 3 / Plus 10 / Family 25, analyses unlimited)', () => {
+    it('the capacity model holds (Free 1 / Plus 10 / Family 25)', () => {
         // Pricing v2: B2C sells CAPACITY. The policy count is the only
         // enforced consumer limit, and it is finite on every tier — an
         // "unlimited" tier would make the capacity ladder meaningless.
-        expect(ENTITLEMENT_LIMITS.free.policies).toBe(3)
+        expect(ENTITLEMENT_LIMITS.free.policies).toBe(1)
         expect(ENTITLEMENT_LIMITS.plus.policies).toBe(10)
         expect(ENTITLEMENT_LIMITS.pro.policies).toBe(25)
 
@@ -172,14 +174,12 @@ describe('monetization config parity (client snapshot vs server truth)', () => {
         for (const key of aiGates) {
             expect(FEATURE_GATES[key].requiredPlan, `${key} should require pro`).toBe('pro')
         }
-        // Family is priced above Plus, and the annual price beats 12× monthly
-        // on both — the model is annual-first, so an annual plan that costs
-        // more than paying monthly would contradict the page selling it.
-        expect(PLAN_PRICING.pro.monthlyEur).toBeGreaterThan(PLAN_PRICING.plus.monthlyEur)
+        expect(PLAN_PRICING.plus.monthlyEur).toBe(2.99)
+        expect(PLAN_PRICING.pro.monthlyEur).toBe(7.99)
+        // The existing Plus annual price now exceeds twelve monthly payments.
         for (const tier of ['plus', 'pro'] as const) {
             const { monthlyEur, annualEur } = PLAN_PRICING[tier]
-            expect(annualEur, `${tier} annual must undercut 12× monthly`)
-                .toBeLessThan(monthlyEur * 12)
+            expect(Boolean(annualSavingsLabel(monthlyEur, annualEur))).toBe(annualEur < monthlyEur * 12)
         }
     })
 

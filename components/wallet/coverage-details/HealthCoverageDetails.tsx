@@ -1,5 +1,8 @@
 "use client"
 
+import { checkupDocumentState } from "@/lib/wellness/checkup-benefit"
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+
 import { GlossaryHint } from "@/components/insurance/GlossaryHint"
 import type { PolicyGlossaryHints } from "@/lib/glossary/hints"
 import {
@@ -14,7 +17,7 @@ import {
 } from "lucide-react"
 import type { AcordData } from "@/types/domain"
 import { getTranslations } from "@/lib/i18n"
-import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { resolveLocale } from "@/lib/i18n/format"
 
 import { formatPolicyDate } from "@/lib/wallet/policy-detail"
 interface HealthCoverageDetailsProps {
@@ -31,11 +34,12 @@ export function HealthCoverageDetails({ acordData, language, hints }: HealthCove
   const health = acordData.health
   if (!health) return null
 
+  const checkup = checkupDocumentState(acordData)
   const hasAnyData = Boolean(
     health.hospitalClass ||
     health.coordinationCentre?.name ||
-    health.annualCheckupIncluded !== undefined ||
-    health.directBillingAvailable !== undefined ||
+    checkup !== "not_recorded" ||
+    typeof health.directBillingAvailable === "boolean" ||
     (health.waitingPeriods && health.waitingPeriods.length > 0) ||
     health.annualLimit !== undefined ||
     health.roomAndBoardLimit !== undefined ||
@@ -46,12 +50,7 @@ export function HealthCoverageDetails({ acordData, language, hints }: HealthCove
 
   if (!hasAnyData) return null
 
-  // Every money amount on this card goes through `fmt` for a consistent format.
-  // Outpatient limit and deductible previously used a raw toLocaleString with
-  // 2 decimals, so they read "1.500,00 €" beside a "15.000 €" annual limit —
-  // mixed decimals on the same card. Health figures are round; 0 decimals, like
-  // the annual limit / room&board / out-of-pocket above.
-  const fmt = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 0 })
+  const fmt = (value: number) => formatCoverageAmount(value, language === "el" ? "el" : "en", acordData.policy?.currency)
 
   return (
     <div className="space-y-3">
@@ -133,15 +132,17 @@ export function HealthCoverageDetails({ acordData, language, hints }: HealthCove
         </div>
       )}
 
-      {health.annualCheckupIncluded !== undefined && (
-        <div className="flex items-center justify-between p-3 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/10 dark:border-white/15">
+      {checkup !== "not_recorded" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/10 dark:border-white/15">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary-soft flex items-center justify-center">
               <ShieldCheck className="w-4 h-4 text-primary dark:text-mint" />
             </div>
             <span className="text-sm font-semibold text-black/75 dark:text-white/80">{healthCopy.annualCheckup}</span>
           </div>
-          {health.annualCheckupIncluded ? (
+          {checkup === "needs_confirmation" ? (
+            <span className="text-xs font-semibold text-foreground">{healthCopy.confirmCheckup}</span>
+          ) : checkup === "confirmed_by_document" ? (
             <span className="flex items-center gap-1 text-xs font-bold text-status-success">
               <CheckCircle2 className="w-4 h-4" /> {copy.included}
             </span>
@@ -153,7 +154,7 @@ export function HealthCoverageDetails({ acordData, language, hints }: HealthCove
         </div>
       )}
 
-      {health.directBillingAvailable !== undefined && (
+      {typeof health.directBillingAvailable === "boolean" && (
         <div className="flex items-center justify-between p-3 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/10 dark:border-white/15">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-primary-soft flex items-center justify-center">

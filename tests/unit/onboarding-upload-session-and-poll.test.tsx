@@ -15,6 +15,8 @@ import { getTranslations } from "@/lib/i18n"
  * still chosen. Never the generic «failed», never a redirect that drops it.
  */
 
+const probe = vi.hoisted(() => vi.fn())
+vi.mock("@/app/(protected)/wallet/actions", () => ({ getPolicyAnalysisStatus: probe }))
 const uploadOnboardingPolicy = vi.fn()
 const triggerOnboardingAnalysis = vi.fn()
 const getOnboardingAnalysisStatus = vi.fn()
@@ -33,10 +35,10 @@ import { ONBOARDING_SIGN_IN_HREF, UploadScreen } from "@/components/onboarding/p
 
 const labels = getTranslations("el").onboarding.protectionProfile.upload
 
-function renderScreen(onPhase = vi.fn()) {
+function renderScreen(onPhase = vi.fn(), initialExtraction?: "available" | "used") {
     const onUploaded = vi.fn()
     const utils = render(
-        <UploadScreen labels={labels} startingFrom={[]} hasAiConsent={true} deepAnalysisAvailable={true} onUploaded={onUploaded} onLater={vi.fn()} onPhase={onPhase} busy={false} />
+        <UploadScreen initialExtraction={initialExtraction} labels={labels} startingFrom={[]} hasAiConsent={true} deepAnalysisAvailable={true} onUploaded={onUploaded} onLater={vi.fn()} onPhase={onPhase} busy={false} />
     )
     const choose = (name = "policy.pdf") =>
         fireEvent.change(utils.container.querySelector("#protection-upload-file") as HTMLInputElement, {
@@ -167,5 +169,40 @@ describe("B11: an ended session mid-upload", () => {
             expect(l.signIn.length).toBeGreaterThan(2)
         }
         expect(getTranslations("en").onboarding.protectionProfile.upload.sessionExpired).not.toMatch(/[α-ω]/i)
+    })
+})
+
+describe("first policy recovery", () => {
+    it("a replacement selected after a failed reading uploads the new file", async () => {
+        triggerOnboardingAnalysis.mockResolvedValueOnce({ status: "failed" })
+        const { choose } = renderScreen()
+        choose()
+        fireEvent.click(screen.getByRole("button", { name: labels.cta }))
+        await screen.findByText(labels.status.failed)
+        uploadOnboardingPolicy.mockResolvedValueOnce({ success: true, policyId: "replacement" })
+        choose("new.pdf")
+        fireEvent.click(screen.getByRole("button", { name: labels.cta }))
+        await waitFor(() => expect(triggerOnboardingAnalysis).toHaveBeenLastCalledWith("replacement"))
+        expect(uploadOnboardingPolicy.mock.calls[1][0].get("file").name).toBe("new.pdf")
+    })
+
+    it("a lost response never claims a queued reading", async () => {
+        triggerOnboardingAnalysis.mockRejectedValueOnce(new Error())
+        const { choose } = renderScreen()
+        choose()
+        fireEvent.click(screen.getByRole("button", { name: labels.cta }))
+        await screen.findByText(getTranslations("el").wallet.review.checkFailed)
+        expect(screen.queryByText(labels.status.queued)).toBeNull()
+    })
+
+    it.each([true, false])("directs a spent attempt to the correct form (saved %s)", async saved => {
+        const { choose, container } = renderScreen(vi.fn(), "available")
+        triggerOnboardingAnalysis.mockResolvedValueOnce({ status: "failed" })
+        probe.mockResolvedValueOnce(saved ? { status: "action_needed", initialClaimed: true } : { error: "Not found", initialClaimed: true })
+        choose()
+        fireEvent.click(screen.getByRole("button", { name: labels.cta }))
+        const href = saved ? "/wallet/pol_1/edit" : "/wallet/add?method=manual"
+        await waitFor(() => expect(container.querySelector(`a[href="${href}"]`)).toBeTruthy())
+        expect(container.querySelector("#protection-upload-file")).toBeNull()
     })
 })

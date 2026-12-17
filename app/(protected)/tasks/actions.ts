@@ -1,6 +1,7 @@
 "use server"
 
 import { currentTaskLabels } from "@/lib/agent/review-tasks"
+import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -161,6 +162,11 @@ export async function submitQuestionnaireResponse(instanceId: string, answers: Q
     if (!instance) throw new Error("Questionnaire not found")
     if (instance.sentToUserId !== userId) throw new Error("Unauthorized")
 
+    const fields = instance.template.questions
+    if (!Array.isArray(fields) || !questionnaireProgress(fields as unknown as MappableQuestion[], answers).canSubmit) {
+        throw new Error("Incomplete questionnaire")
+    }
+
     // Map answers onto the risk profile the Protection Score is computed from.
     // Only the recipient can reach this line, so these are the client's own
     // declarations — the advisor asked, the client answered. Pure + validated;
@@ -200,7 +206,7 @@ export async function submitQuestionnaireResponse(instanceId: string, answers: Q
             data: { instanceId, userId, answers },
         })
         await tx.questionnaireInstance.update({
-            where: { id: instanceId },
+            where: { id: instanceId, sentToUserId: userId, status: 'pending' },
             data: { status: 'completed', completedAt: new Date() },
         })
         if (appliedProfileFields.length > 0) {

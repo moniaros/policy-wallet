@@ -91,7 +91,7 @@ describe('deriveSumInsured / sumInsuredTargetPath', () => {
         expect(sumInsuredTargetPath('home')).toEqual(['property', 'insuredValue'])
         expect(sumInsuredTargetPath('health')).toEqual(['health', 'annualLimit'])
         expect(sumInsuredTargetPath('life')).toEqual(['lifeAndInvestment', 'deathBenefit'])
-        expect(sumInsuredTargetPath('motor')).toEqual(['vehicle', 'estimatedMarketValue'])
+        expect(sumInsuredTargetPath('motor')).toEqual(['vehicle', 'insuredValue'])
         expect(sumInsuredTargetPath('pet')).toEqual(['pet', 'annualLimit'])
         expect(sumInsuredTargetPath('travel')).toEqual(['policy', 'sumInsured'])
     })
@@ -99,8 +99,15 @@ describe('deriveSumInsured / sumInsuredTargetPath', () => {
     it('reads canonical values', () => {
         expect(deriveSumInsured('home', { property: { insuredValue: 250000 } }))
             .toEqual({ value: 250000, label: 'property.insuredValue' })
-        expect(deriveSumInsured('motor', { vehicle: { estimatedMarketValue: 12000 } }))
-            .toEqual({ value: 12000, label: 'vehicle.estimatedMarketValue' })
+        expect(deriveSumInsured('motor', { vehicle: { insuredValue: 9000.25, estimatedMarketValue: 12000 } }))
+            .toEqual({ value: 9000.25, label: 'vehicle.insuredValue' })
+    })
+
+    it('never promotes a market estimate or replacement cost to a contractual sum', () => {
+        expect(deriveSumInsured('motor', { vehicle: { estimatedMarketValue: 12000 } })).toBeNull()
+        expect(deriveSumInsured('home', { property: { replacementValue: 400000 } })).toBeNull()
+        expect(deriveSumInsured('home', { property: { replacementValue: 400000 }, home: { insuredValue: 200000 } }))
+            .toEqual({ value: 200000, label: 'home.insuredValue' })
     })
 
     it('falls back to legacy aliases', () => {
@@ -127,4 +134,28 @@ describe('confidenceLevel', () => {
         expect(confidenceLevel(undefined)).toBe('unknown')
         expect(confidenceLevel(null)).toBe('unknown')
     })
+})
+
+it('reviews the saved expiry and then the latest renewal without restoring the original expiry', () => {
+    const acordData = {
+        dateCorrection: { end: '2027-01-01', renewalCount: 0 },
+        policy: { expirationDate: '2026-03-01' },
+    }
+    const row = baseRow({ acordData, premiumCurrency: null })
+    expect(buildPolicyReviewData(row)).toMatchObject({ endDate: row.endDate.toISOString(), premiumCurrency: '' })
+    const renewed = baseRow({ acordData: { ...acordData, renewalHistory: [{ endDate: '2028-01-01' }] } })
+    expect(buildPolicyReviewData(renewed).endDate).toBe('2028-01-01T00:00:00.000Z')
+})
+
+it('separates excluded and declined terms from included terms and uses the original schedule currency', () => {
+    const data = buildPolicyReviewData(baseRow({ acordData: {
+        policy: { currency: 'GBP' },
+        coverages: [{ name: 'Damage' }, { name: 'Flood', status: 'excluded' }, { name: 'Glass', status: 'optional_not_taken' }],
+        exclusions: ['Flood', 'Wear'],
+    } }))
+    expect(data.coverages.map(c => c.name)).toEqual(['Damage'])
+    expect(data.outsideCover?.map(c => c.name)).toEqual(['Flood', 'Glass'])
+    expect(data.exclusions).toEqual(['Wear'])
+    expect(data.premiumCurrency).toBe('EUR')
+    expect(data.documentCurrency).toBe('GBP')
 })

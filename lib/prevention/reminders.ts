@@ -18,7 +18,7 @@ export async function runPreventionReminders(now = new Date()) {
             const policy = source ? resolvePreventionPolicy(source, now) : null
             const item = policy ? [...policy.items, ...actionsForPolicy(policy)].find(i => i.id === row.itemKey) : null
             const current = { id: row.id, updatedAt: row.updatedAt, remindAt: row.remindAt, remindedAt: null }
-            if (!policy || policy.historical || !item || item.legacyCheckup || item.sourceVersion !== row.sourceVersion || (row.periodKey && row.periodKey !== item.period?.key) || (item.healthRelated && row.consentVersion !== HEALTH_PROGRESS_CONSENT)) {
+            if (!policy || policy.historical || !item || (item.period && (athensDate(now) < item.period.start || athensDate(now) >= item.period.end)) || item.legacyCheckup || item.sourceVersion !== row.sourceVersion || (row.periodKey && row.periodKey !== item.period?.key) || (item.healthRelated && row.consentVersion !== HEALTH_PROGRESS_CONSENT)) {
                 await db.preventionProgress.updateMany({ where: current, data: { remindAt: null } }); result.cancelled++; continue
             }
             // Conditional row lock + transaction serialises overlapping scans and user cancellation.

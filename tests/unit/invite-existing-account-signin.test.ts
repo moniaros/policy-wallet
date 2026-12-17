@@ -30,6 +30,8 @@ vi.mock("@/lib/db", () => ({
     },
 }))
 
+import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
+import { redeemInvite } from "@/app/auth/actions"
 import InviteRedeemPage from "@/app/(public)/invite/[token]/page"
 
 const TOKEN = "tok123"
@@ -95,5 +97,29 @@ describe.each([
         db.userFindUnique.mockResolvedValue(null)
         expect(await landing()).toBe(SIGNUP)
         expect(getSupabaseAuthUserByEmail).not.toHaveBeenCalled()
+    })
+})
+
+describe("return visits to an accepted invitation", () => {
+    it.each([
+        ["signup", "agent_client", "/agent"],
+        ["signup", "client_agent", "/dashboard/agent"],
+        ["family", null, "/account/family"],
+        ["share", null, "/wallet"],
+    ])("returns the recipient to %s %s without another grant", async (inviteType, relationshipType, expected) => {
+        vi.mocked(getAuthenticatedUserOrNull).mockResolvedValueOnce({ dbUser: { id: "reader" } } as any)
+        db.inviteFindUnique.mockResolvedValue({
+            inviteType, relationshipType, inviteeUserId: "reader", consumedAt: new Date(), expiresAt: new Date(0),
+        })
+        expect(await landing()).toBe(expected)
+        expect(redeemInvite).not.toHaveBeenCalled()
+    })
+
+    it("keeps a used invitation closed to a different account", async () => {
+        vi.mocked(getAuthenticatedUserOrNull).mockResolvedValueOnce({ dbUser: { id: "other" } } as any)
+        db.inviteFindUnique.mockResolvedValue({ inviteeUserId: "reader", consumedAt: new Date() })
+        const result = await InviteRedeemPage({ params: Promise.resolve({ token: TOKEN }) })
+        expect(result).toBeTruthy()
+        expect(redeemInvite).not.toHaveBeenCalled()
     })
 })

@@ -1,5 +1,7 @@
 "use client"
 
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+
 import { GlossaryHint } from "@/components/insurance/GlossaryHint"
 import type { PolicyGlossaryHints } from "@/lib/glossary/hints"
 import {
@@ -14,7 +16,7 @@ import {
 } from "lucide-react"
 import type { AcordData } from "@/types/domain"
 import { getTranslations } from "@/lib/i18n"
-import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { resolveLocale } from "@/lib/i18n/format"
 import { calendarDaysUntil } from "@/lib/policy-status"
 import { motorSection } from "@/lib/wallet/coverage-sections"
 import { parsePolicyDate, formatPolicyDate } from "@/lib/wallet/policy-detail"
@@ -50,7 +52,7 @@ export function MotorCoverageDetails({ acordData, language, hints }: MotorCovera
 
   if (!hasAnyData) return null
 
-  const fmtMoney = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 0 })
+  const fmtMoney = (value: number) => formatCoverageAmount(value, language === "el" ? "el" : "en", acordData.policy?.currency)
 
   // The extracted string, parsed the way every other date on this page is.
   //

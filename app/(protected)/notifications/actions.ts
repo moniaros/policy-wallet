@@ -133,7 +133,11 @@ export async function getNotificationData(input: { before?: string; deliveries?:
         event_key: e.dedupeKey || e.id,
         has_in_app: g.hasInAppArm,
         delivery_channel: options.deliveries && !e.dedupeKey ? e.channel : null,
-        action_href: destinations.get(reminderSubjectKey(e.eventType, e.relatedObjectId) ?? "")?.href ?? (e.relatedObjectType === "thread" ? notificationActionPath(e.relatedObjectType, e.relatedObjectId) : null),
+        action_href: destinations.get(reminderSubjectKey(e.eventType, e.relatedObjectId) ?? "")?.href ?? (
+            e.eventType === "benefit_reminder" ? "/wellness#benefit"
+            : e.relatedObjectType === "thread" || e.relatedObjectType === "prevention"
+                ? notificationActionPath(e.relatedObjectType, e.relatedObjectId) : null
+        ),
         reminder_active: destinations.get(reminderSubjectKey(e.eventType, e.relatedObjectId) ?? "")?.active,
         reminder_key: reminderSubjectKey(e.eventType, e.relatedObjectId),
         user_id: e.userId,

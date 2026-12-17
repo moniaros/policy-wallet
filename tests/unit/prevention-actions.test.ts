@@ -56,3 +56,22 @@ it('the legacy action cannot start a second sender for an insurance-period check
  expect(await setCheckupIntent({policyId:'p',choice:'considering',remindAt:reminderWindow().min})).toEqual({error:'SOURCE_CHANGED'})
  expect(db.healthBenefitUsage.upsert).not.toHaveBeenCalled()
 })
+
+it('rejects scheduling beyond the corrected policy term, while still allowing a clear', async () => {
+    const { reminderWindow } = await import('@/lib/wellness/nudges')
+    const { min, max } = reminderWindow()
+    vi.mocked(db.policy.findFirst).mockResolvedValue({ ...row, endDate: min } as any)
+    expect(await savePreventionProgress({ ...input, remindAt: max })).toEqual({ error: 'INVALID_DATE' })
+    expect(await savePreventionProgress({ ...input, plannedFor: max })).toEqual({ error: 'INVALID_DATE' })
+    expect(db.preventionProgress.upsert).not.toHaveBeenCalled()
+    expect(await savePreventionProgress({ ...input, remindAt: min })).toEqual({ ok: true })
+    expect(await savePreventionProgress({ ...input, choice: 'clear', plannedFor: max })).toEqual({ ok: true })
+})
+it('uses an inclusive policy expiry and an exclusive benefit period boundary', async () => {
+    const { benefitWindow } = await import('@/lib/prevention/reminder-dates')
+    const range = { min: '2026-12-17', max: '2027-12-16' }
+    expect(benefitWindow(range, '2027-01-05').max).toBe('2027-01-05')
+    const period = { start: '2026-01-01', end: '2027-01-01' }
+    expect(benefitWindow(range, '2027-01-05', period).max).toBe('2026-12-31')
+    expect(benefitWindow(range, '2026-12-18', period).max).toBe('2026-12-18')
+})

@@ -70,7 +70,10 @@ function effectiveTime(doc: SourceDocument): number | null {
 // A professional may attach an offer for comparison before the client
 // decides. It is evidence for a review, never a new in-force term.
 export function analysisSources<T extends SourceDocument>(documents: readonly T[]) {
-    return documents.filter(d => !(d.source === "agent" && d.documentKind === "renewal_notice"))
+    // The fallback may use a wording booklet or an older unclassified upload.
+    // Receipts and blank forms cannot establish policy terms on their own.
+    return documents.filter(d => d.documentKind !== "invoice" && d.documentKind !== "forms" &&
+        !(d.source === "agent" && d.documentKind === "renewal_notice"))
 }
 
 export function selectSourceDocument<T extends SourceDocument>(

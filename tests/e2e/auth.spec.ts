@@ -43,7 +43,7 @@ test.describe('Authentication Flow', () => {
         await page.goto('/auth/signin');
         await dismissCookieBanner(page);
 
-        const signupLink = page.getByRole('link', { name: /sign ?up|εγγραφή/i }).first();
+        const signupLink = page.getByRole('link', { name: /sign ?up|εγγραφή|δημιουργία λογαριασμού|create account/i }).first();
         await expect(signupLink).toBeVisible();
         await signupLink.click();
         await expect(page).toHaveURL(/.*auth\/signup/);
@@ -51,10 +51,10 @@ test.describe('Authentication Flow', () => {
 });
 
 test.describe('Signup Flow', () => {
-    test('policyholder signup form: mobile + optional email + password + terms, no name field', async ({ page }) => {
+    test('policyholder signup form: email + password + terms, no name field', async ({ page }) => {
         await page.goto('/auth/signup/policyholder');
 
-        await expect(page.locator('#signup-mobile')).toBeVisible();
+        await expect(page.locator('#signup-mobile')).toHaveCount(0);
         await expect(page.locator('#signup-email')).toBeVisible();
         await expect(page.locator('#signup-password')).toBeVisible();
         await expect(page.locator('#signup-terms')).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('Signup Flow', () => {
         await page.goto('/auth/signup/agent');
 
         await expect(page.locator('#signup-name')).toBeVisible();
-        await expect(page.locator('#signup-mobile')).toBeVisible();
+        await expect(page.locator('#signup-mobile')).toHaveCount(0);
         await expect(page.locator('#signup-email')).toBeVisible();
         await expect(page.locator('#signup-password')).toBeVisible();
     });

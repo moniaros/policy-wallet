@@ -108,17 +108,27 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         expect(db.$transaction).not.toHaveBeenCalled()
     })
 
+    it('rejects missing required choices even if the form is bypassed', async () => {
+        mockAuth.mockResolvedValue({ dbUser: { id: 'user-1' } } as any)
+        mockInstanceFind.mockResolvedValue({
+            sentToUserId: 'user-1',
+            template: { questions: [{ id: 'ok', type: 'boolean', required: true }, { id: 'notes' }] },
+        } as any)
+        await expect(submitQuestionnaireResponse('inst-1', { notes: 'filled' } as any)).rejects.toThrow('Incomplete')
+        expect(db.$transaction).not.toHaveBeenCalled()
+    })
+
     it('proceeds for the intended recipient, notifies the sending agent, and refreshes the score', async () => {
         mockAuth.mockResolvedValue({ dbUser: { id: 'user-1', name: 'Maria K.' } } as any)
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
-            template: { name: 'Motor Review', questions: [] },
+            template: { name: 'Motor Review', questions: [{ id: 'notes', type: 'text' }] },
         } as any)
         vi.mocked(db.$transaction).mockResolvedValue({ responseId: 'r-1' } as any)
         mockRefreshScore.mockResolvedValue({ protectionScore: { overallScore: 72 } } as any)
 
-        const res = await submitQuestionnaireResponse('inst-1', {} as any)
+        const res = await submitQuestionnaireResponse('inst-1', { notes: 'review' } as any)
 
         // profileFieldsUpdated is [] here: the template asks nothing that maps
         // to a risk-profile field, so the assessment is refreshed but cannot
@@ -148,12 +158,12 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
-            template: { name: 'Motor Review', questions: [] },
+            template: { name: 'Motor Review', questions: [{ id: 'notes', type: 'text' }] },
         } as any)
         vi.mocked(db.$transaction).mockResolvedValue({ responseId: 'r-1' } as any)
         mockRefreshScore.mockRejectedValue(new Error('engine down'))
 
-        const res = await submitQuestionnaireResponse('inst-1', {} as any)
+        const res = await submitQuestionnaireResponse('inst-1', { notes: 'review' } as any)
         expect(res).toEqual({
             success: true,
             responseId: 'r-1',
@@ -172,8 +182,8 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
             template: {
                 name: 'Risk Profile',
                 questions: [
-                    { id: 'risk.dependentsCount' },
-                    { id: 'risk.ownsHome' },
+                    { id: 'risk.dependentsCount', type: 'number' },
+                    { id: 'risk.ownsHome', type: 'boolean' },
                     { id: 'notes' },
                 ],
             },
@@ -193,6 +203,9 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
             notes: 'prefers email',
         } as any)
 
+        expect(tx.questionnaireInstance.update).toHaveBeenCalledWith(expect.objectContaining({
+            where: { id: 'inst-1', sentToUserId: 'user-1', status: 'pending' },
+        }))
         expect(res.profileFieldsUpdated).toEqual(['dependentsCount', 'ownsHome'])
         // `answeredFields` rides along deliberately: a client answering "no, I
         // don't own a home" writes `ownsHome: false`, which is the column

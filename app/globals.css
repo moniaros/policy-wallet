@@ -1359,3 +1359,49 @@ pre {
     --surface-canvas: #F1F4F7;
   }
 }
+
+/* Policyholder workspace. Keep the existing semantic palette and both themes. */
+[data-workspace="policyholder"] {
+  --holder-title: clamp(1.5rem, 1.18rem + 1.25vw, 2rem);
+  --holder-space: clamp(1rem, 2vw, 1.5rem);
+  --holder-target: 2.75rem;
+  --holder-sticky: calc(4rem + env(safe-area-inset-top));
+}
+.pw-holder-title,
+[data-workspace="policyholder"] main h1 {
+  font-size: var(--holder-title, 1.75rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+[data-workspace="policyholder"] main :is(h2,h3,h4,p,dd,a,button) {
+  overflow-wrap: anywhere;
+}
+[data-workspace="policyholder"] :is(:focus-visible,[id]) {
+  scroll-margin-block: var(--holder-sticky) calc(7rem + env(safe-area-inset-bottom));
+}
+/* Align the requested card below the header without exposing a sliver of the previous action. */
+@media (max-width: 640px) {
+  [data-workspace="policyholder"] main section.pw-card[id] {
+    scroll-margin-block-start: calc(var(--holder-sticky) + 0.5rem);
+  }
+}
+[data-workspace="policyholder"] :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+[data-workspace="policyholder"] :where(summary, .pw-input, .pw-soft-button, .pw-primary-button) {
+  min-height: var(--holder-target);
+}
+[data-workspace="policyholder"] :where(time,td,output) { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace="policyholder"] *, [data-workspace="policyholder"] *::before,
+  [data-workspace="policyholder"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

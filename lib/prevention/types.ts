@@ -39,6 +39,8 @@ export interface PreventionPolicy {
     label: string
     domains: AttentionAreaId[]
     historical: boolean
+    upcoming?: boolean
+    expires?: string | null
     items: PreventionItem[]
     sourceChanged?: boolean
 }

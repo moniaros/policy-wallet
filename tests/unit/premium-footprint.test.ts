@@ -1,3 +1,4 @@
+import { upcomingTermEnds } from '@/lib/wallet/policy-facts'
 import { describe, expect, it } from 'vitest'
 import {
     calculatePremiumFootprint,
@@ -177,4 +178,51 @@ describe('isPremiumBearing', () => {
 
         expect(isPremiumBearing(policy({ status: 'active' }), NOW)).toBe(true)
     })
+})
+
+describe('identity and currency of in-force contracts', () => {
+    it('keeps the same number from two different issuers and merges a repeat upload from one', () => {
+        const rows = [
+            policy({ insurerName: 'First Example', premiumAmount: 312.41, premiumCurrency: 'GBP' }),
+            policy({ insurerName: 'Second Example', premiumAmount: 120.25, premiumCurrency: 'GBP' }),
+            policy({ insurerName: '  first EXAMPLE ', premiumAmount: 312.41, premiumCurrency: 'GBP' }),
+        ]
+        expect(calculatePremiumFootprintDetailed(rows, NOW)).toMatchObject({
+            total: 432.66, currency: 'GBP', countedPolicies: 2,
+        })
+    })
+
+    it('does not use missing premiums to select the currency or double-count exclusions', () => {
+        const rows = [
+            policy({ policyNumber: 'A', premiumAmount: null, premiumCurrency: 'EUR' }),
+            policy({ policyNumber: 'B', premiumAmount: 0, premiumCurrency: 'EUR' }),
+            policy({ policyNumber: 'C', premiumAmount: 99, premiumCurrency: null }),
+            policy({ policyNumber: 'D', premiumAmount: 312.41, premiumCurrency: 'GBP' }),
+            policy({ policyNumber: 'E', premiumAmount: 29, premiumCurrency: 'unknown' }),
+        ]
+        expect(calculatePremiumFootprintDetailed(rows, NOW)).toMatchObject({
+            total: 312.41, currency: 'GBP', otherCurrencyCount: 0, unknownPremiumCount: 4,
+        })
+    })
+})
+
+it('keeps an expiry through its final Athens day and suppresses superseded terms', () => {
+    const policies = [
+        policy({ id: 'ends', endDate: '2026-07-14' }),
+        policy({ id: 'old', policyNumber: 'NEXT', endDate: '2026-07-15' }),
+        policy({ id: 'later', policyNumber: 'NEXT', endDate: '2027-10-15' }),
+        policy({ id: 'cancelled', policyNumber: 'X', endDate: '2026-07-15', status: 'cancelled' }),
+    ]
+    const current = selectPremiumBearingPolicies(policies, NOW).policies
+    const entries = upcomingTermEnds(current, new Date('2026-07-14T20:59:59Z'))
+    expect(entries.map(e => [e.policy.id, e.days])).toEqual([['ends', 0]])
+    expect(upcomingTermEnds(current, new Date('2026-07-14T21:00:00Z'))).toEqual([])
+})
+
+it('keeps the current premium until the renewal starts in Athens', () => {
+    const current = policy({ endDate: '2026-07-14' })
+    const next = policy({ id: 'renewal', startDate: '2026-07-15', endDate: '2027-07-14', premiumAmount: 220 })
+    const terms = [current, next]
+    expect(selectPremiumBearingPolicies(terms, new Date('2026-07-14T20:59Z')).policies).toEqual([current])
+    expect(selectPremiumBearingPolicies(terms, new Date('2026-07-14T21:00Z')).policies).toEqual([next])
 })

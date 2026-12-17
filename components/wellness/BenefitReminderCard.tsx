@@ -5,7 +5,11 @@ import Link from "next/link"
 import { BellRing, FileText, MessageCircle, Phone } from "lucide-react"
 import { SourceSnippetBox } from "@/components/ui/SourceSnippetBox"
 import { TONE_CHIP } from "@/lib/wallet/policy-status-view"
-import { formatCurrency, formatDate } from "@/lib/i18n/format"
+import { useLanguage } from "@/contexts/LanguageContext"
+import { benefitWindow } from "@/lib/prevention/reminder-dates"
+import { validReminderDate } from "@/lib/prevention/input"
+import { formatCheckupCap } from "@/lib/i18n/amount-format"
+import { formatDate } from "@/lib/i18n/format"
 import type { CheckupBenefit } from "@/lib/wellness/checkup-benefit"
 import { setCheckupIntent } from "@/app/(protected)/wellness/actions"
 import { startBranchActionThread } from "@/app/(protected)/wallet/collaborationActions"
@@ -20,7 +24,7 @@ type Choice = "considering" | "done" | "not_relevant" | "later"
  * when a verified citation exists, the next steps the evidence supports, and
  * the person's own choice. Booking is never offered: no integration exists.
  */
-export function BenefitReminderCard({ policyId, label, benefit, value, insurerCallCentre, usage, advisorAvailable, window, year, locale, copy }: {
+export function BenefitReminderCard({ policyId, label, benefit, value, insurerCallCentre, usage, advisorAvailable, window: globalWindow, year, locale, copy }: {
     policyId: string
     label: string
     benefit: CheckupBenefit
@@ -35,6 +39,14 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
     locale: "el" | "en"
     copy: Copy
 }) {
+    const { t } = useLanguage()
+    const window = benefitWindow(globalWindow, benefit.expires)
+    const canSchedule = window.min <= window.max
+    const hint = canSchedule
+        ? t.prevention.dateRange.replace("{from}", formatDate(window.min, locale)).replace("{to}", formatDate(window.max, locale))
+        : t.prevention.noDates
+    const [error, setError] = useState<string | null>(null)
+    const [askMessage, setAskMessage] = useState<string | null>(null)
     const [pending, start] = useTransition()
     const [picking, setPicking] = useState(false)
     const [date, setDate] = useState(window.min)
@@ -54,8 +66,12 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
 
     const choose = (choice: Choice | "clear", remindAt?: string) =>
         start(async () => {
-            const res = await setCheckupIntent({ policyId, choice, remindAt })
-            if (!("ok" in res)) { setMessage(null); return }
+            setError(null)
+            const res = await setCheckupIntent({ policyId, choice, remindAt }).catch(() => null)
+            if (!res || !("ok" in res)) {
+                setError(res?.error === "INVALID_DATE" ? hint : t.prevention.failed)
+                return
+            }
             setPicking(false)
             setState({
                 status: choice === "done" ? "completed" : "available",
@@ -73,12 +89,12 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
 
     const ask = () =>
         start(async () => {
-            const res = await startBranchActionThread(policyId, "health_checkup_terms")
-            setMessage("success" in res ? copy.askSent : res.error === "UPGRADE_REQUIRED" ? copy.askNeedsPlan : null)
+            const res = await startBranchActionThread(policyId, "health_checkup_terms").catch(() => null)
+            setAskMessage(res && "success" in res ? copy.askSent : res?.error === "UPGRADE_REQUIRED" ? copy.askNeedsPlan : t.prevention.failed)
         })
 
     const actionable = benefit.state === "confirmed_by_document" || (benefit.state === "needs_confirmation" && value === true)
-    const settled = state.status === "completed" || state.intent === "not_relevant" || (state.intent === "later" && state.remindAt !== null)
+    const settled = state.status === "completed" || state.intent === "not_relevant" || state.remindAt !== null
 
     return (
         <article className="pw-subcard p-4" data-fact="wellness.checkupBenefit" data-fact-subject={policyId} data-fact-value={benefit.state}>
@@ -102,7 +118,7 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
                                 <dt className="text-caption text-muted-foreground">{copy.detailLabels[d.key]}</dt>
                                 <dd className="min-w-0 break-words text-foreground">
                                     {d.key === "limitAmount" && typeof d.value === "number"
-                                        ? formatCurrency(d.value, locale)
+                                        ? formatCheckupCap(d.value, locale)
                                         : d.key === "waitingPeriodDays" && typeof d.value === "number"
                                             ? copy.daysValue.replace("{n}", String(d.value))
                                             : Array.isArray(d.value) ? d.value.join(" · ") : String(d.value)}
@@ -144,6 +160,8 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
                     )}
                 </div>
             )}
+            {askMessage && <p role="status" className="mt-2 text-sm">{askMessage}</p>}
+            {error && <p role="alert" className="mt-2 text-sm text-status-danger">{error}</p>}
             {actionable && !benefit.contactPhone && !insurerCallCentre && <p className="mt-2 text-caption text-muted-foreground">{copy.noPhone}</p>}
             {actionable && <p className="mt-1 text-caption text-muted-foreground">{copy.noBooking}</p>}
 
@@ -162,22 +180,23 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
                                     <button
                                         key={c}
                                         type="button"
-                                        disabled={pending}
+                                        disabled={pending || (c === "later" && !canSchedule)}
                                         aria-pressed={state.intent === c}
                                         onClick={() => (c === "later" ? setPicking(true) : choose(c))}
-                                        className={`rounded-full border px-3 py-1.5 text-sm ${state.intent === c ? "border-primary bg-primary-tint text-primary dark:bg-primary/10 dark:text-mint" : "border-border text-foreground"}`}
+                                        className={`min-h-11 rounded-full border px-3 py-1.5 text-sm ${state.intent === c ? "border-primary bg-primary-tint text-primary dark:bg-primary/10 dark:text-mint" : "border-border text-foreground"}`}
                                     >
                                         {copy.intents[c]}
                                     </button>
                                 ))}
                             </div>
+                            {(picking || !canSchedule) && <p className="mt-2 text-sm text-muted-foreground">{hint}</p>}
                             {picking && (
                                 <div className="mt-3 flex flex-wrap items-end gap-2">
                                     <label className="text-sm text-foreground">
                                         <span className="block">{copy.remindPrompt}</span>
-                                        <input type="date" className="pw-input mt-1 h-10 w-auto" min={window.min} max={window.max} value={date} onChange={(e) => setDate(e.target.value)} />
+                                        <input type="date" className="pw-input mt-1 h-11 min-w-0 max-w-full" aria-invalid={!validReminderDate(date, window)} min={window.min} max={window.max} value={date} onChange={(e) => setDate(e.target.value)} />
                                     </label>
-                                    <button type="button" disabled={pending || !date} onClick={() => choose("later", date)} className="pw-primary-button">{copy.remindSave}</button>
+                                    <button type="button" disabled={pending || !validReminderDate(date, window)} onClick={() => choose("later", date)} className="pw-primary-button">{copy.remindSave}</button>
                                 </div>
                             )}
                             {message && <p role="status" className="mt-2 text-caption text-muted-foreground">{message}</p>}

@@ -13,15 +13,15 @@ import type { AgentTier, PlanTier } from '@/types/subscription-entitlements'
  */
 const prod = JSON.parse(readFileSync('tests/fixtures/production-plan-rows-2026-10-22.json', 'utf-8'))
 
-describe('code defaults equal the production plan rows (H-021)', () => {
+describe('code defaults keep historical plan rows except the new B2C prices and Free cap (H-021)', () => {
     for (const [tier, row] of Object.entries<any>(prod.policyholder)) {
         it(`policyholder ${tier}: entitlements, price, annual price, trial`, () => {
             const limits: any = DEFAULT_ENTITLEMENT_LIMITS[tier as PlanTier]
             for (const key of ['policies', 'notifications', 'interactiveQA', 'questionsPerDay', 'portfolioGapView', 'gapAnalysisPerDay', 'agentCollaboration', 'savingsReportExport', 'aiAnalysisPerMonth', 'monthlyTokenBudget']) {
-                expect(limits[key], `${tier}.${key}`).toEqual(row[key])
+                expect(limits[key], `${tier}.${key}`).toEqual(tier === "free" && key === "policies" ? 1 : row[key])
             }
             const fact = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === tier)!
-            expect(fact.monthlyEur, `${tier} monthly`).toBe(row.monthlyEur)
+            expect(fact.monthlyEur, `${tier} monthly`).toBe(tier === "plus" ? 2.99 : tier === "pro" ? 7.99 : row.monthlyEur)
             expect(fact.annualEur, `${tier} annual`).toBe(row.annualEur)
             expect(fact.trialDays, `${tier} trial`).toBe(row.trialDays)
             expect(fact.displayName).toBe(row.display)

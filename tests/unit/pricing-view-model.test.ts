@@ -130,7 +130,7 @@ describe('buildPublicPricingContent', () => {
         expect(policyholder.plans[0].features[0].label.en).toBe('Up to 7 policies')
         expect(policyholder.comparisonRows[0].values.free).toBe('7')
         expect(policyholder.faqItems[0].answer.el).toContain('7')
-        expect(publicPricingContent.policyholder.comparisonRows[0].values.free).toBe('3')
+        expect(publicPricingContent.policyholder.comparisonRows[0].values.free).toBe('1')
         free.isPublic = false
         expect(buildPublicPricingContent(catalog, CAN_CHARGE).policyholder.faqItems[0].answer.en).not.toContain('free plan')
     })

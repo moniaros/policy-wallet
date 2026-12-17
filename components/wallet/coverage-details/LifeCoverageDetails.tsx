@@ -1,8 +1,10 @@
 "use client"
 
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+
 import { GlossaryHint } from "@/components/insurance/GlossaryHint"
 import type { PolicyGlossaryHints } from "@/lib/glossary/hints"
-import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { resolveLocale } from "@/lib/i18n/format"
 import {
   TrendingUp,
   TrendingDown,
@@ -52,8 +54,7 @@ export function LifeCoverageDetails({ acordData, language, hints }: LifeCoverage
   if (!hasAnyData) return null
 
   // Shared formatter — these three files each carried an identical private copy.
-  const fmt = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 2 })
-  const fmt0 = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 0 })
+  const fmt = (value: number) => formatCoverageAmount(value, language === "el" ? "el" : "en", acordData.policy?.currency)
 
   return (
     <div className="space-y-3">
@@ -70,7 +71,7 @@ export function LifeCoverageDetails({ acordData, language, hints }: LifeCoverage
               </div>
               <span className="text-sm font-semibold text-black/75 dark:text-white/80">{lifeCopy.deathBenefit}</span>
             </div>
-            <span className="text-xl font-black text-primary dark:text-mint">{fmt0(life.deathBenefit)}</span>
+            <span className="text-xl font-black text-primary dark:text-mint">{fmt(life.deathBenefit)}</span>
           </div>
           <p className="mt-1.5 ml-12.5 text-xs leading-relaxed text-muted-foreground">{lifeCopy.deathBenefitHint}</p>
         </div>

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test"
 import { dismissCookieBanner } from "./helpers/ui"
 
 /**
- * Branch overview pages (/branches, /branches/[branch]) — Wave 3 of the
+ * Branch overview pages (/protection, /protection/[branch]) — Wave 3 of the
  * insurance-branch product system. Desktop policyholder flow.
  */
 test.describe("Branch pages", () => {
@@ -12,22 +12,25 @@ test.describe("Branch pages", () => {
     })
 
     test("branches index renders the coverage grid with all rich branches", async ({ page }) => {
-        await page.goto("/branches")
+        await page.goto("/protection")
         await dismissCookieBanner(page)
 
-        await expect(page.getByRole("heading", { name: /Κλάδοι ασφάλισης|Insurance branches/ })).toBeVisible()
+        await expect(page.getByRole("heading", { name: /Καλύψεις & κενά|Coverage & gaps/ })).toBeVisible()
 
-        const tiles = page.locator('a[href^="/branches/"]')
-        expect(await tiles.count()).toBeGreaterThanOrEqual(9)
+        for (const summary of await page.locator('#categories details:not([open]) > summary').all()) {
+            if (await summary.isVisible()) await summary.click()
+        }
+        const tiles = page.locator('a[href^="/protection/"]')
+        expect(await tiles.count()).toBeGreaterThanOrEqual(8)
 
-        // The 9 rich branches are always present
-        for (const branchId of ["motor", "home", "health", "life", "pension", "travel", "cyber", "pet", "business"]) {
-            await expect(page.locator(`a[href="/branches/${branchId}"]`)).toBeVisible()
+        // The 8 personal branches are always present
+        for (const branchId of ["motor", "home", "health", "life", "pension", "travel", "cyber", "pet"]) {
+            await expect(page.locator(`a[href="/protection/${branchId}"]`)).toBeVisible()
         }
     })
 
     test("motor branch page renders the content sections", async ({ page }) => {
-        await page.goto("/branches/motor")
+        await page.goto("/protection/motor")
         await dismissCookieBanner(page)
 
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -37,11 +40,11 @@ test.describe("Branch pages", () => {
         await expect(page.getByText(/Συχνά κενά κάλυψης|Common coverage gaps/i)).toBeVisible()
         await expect(page.getByText(/Προτεινόμενες ενέργειες|Recommended actions/i)).toBeVisible()
         // Agent CTA always renders (exact match — action pills reuse the phrase as a prefix)
-        await expect(page.getByRole("link", { name: /^(Ρώτησε τον σύμβουλό σου|Ask your advisor)$/ })).toBeVisible()
+        await expect(page.getByRole("link", { name: /^(Ρωτήστε τον σύμβουλό σας|Ask your advisor)$/ })).toBeVisible()
     })
 
     test("branch page suggested questions deep-link into policy Q&A", async ({ page }) => {
-        await page.goto("/branches/motor")
+        await page.goto("/protection/motor")
         await dismissCookieBanner(page)
 
         // The fixture policyholder owns a motor policy, so question links must
@@ -54,12 +57,12 @@ test.describe("Branch pages", () => {
         } else {
             // No policy in this branch for the fixture user — the empty state
             // with an upload CTA must render instead.
-            await expect(page.getByRole("link", { name: /Ανέβασε συμβόλαιο|Upload policy/i })).toBeVisible()
+            await expect(page.getByRole("link", { name: /Ανεβάστε ασφαλιστήριο|Upload policy/i })).toBeVisible()
         }
     })
 
     test("generic-tier branch renders the fallback content", async ({ page }) => {
-        await page.goto("/branches/boat")
+        await page.goto("/protection/boat")
         await dismissCookieBanner(page)
 
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -69,7 +72,7 @@ test.describe("Branch pages", () => {
     test("unknown branch id renders the not-found page", async ({ page }) => {
         // Streaming can emit a 200 before notFound() resolves, so assert the
         // rendered not-found UI rather than the response status.
-        await page.goto("/branches/bogus-branch")
+        await page.goto("/protection/bogus-branch")
         await expect(page.getByText(/404|could not be found|δεν βρέθηκε/i).first()).toBeVisible()
     })
 
@@ -77,7 +80,7 @@ test.describe("Branch pages", () => {
         await page.goto("/dashboard")
         await dismissCookieBanner(page)
 
-        const navLink = page.locator('a[href="/branches"], button:has-text("Κλάδοι"), button:has-text("Branches")').first()
+        const navLink = page.locator('nav a[href="/protection"], nav button:has-text("Καλύψεις"), nav button:has-text("Coverage")').filter({ visible: true }).first()
         await expect(navLink).toBeVisible()
     })
 })

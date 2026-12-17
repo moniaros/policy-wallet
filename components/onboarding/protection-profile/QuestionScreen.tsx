@@ -91,7 +91,7 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
             </p>
 
             {kind === "single" ? (
-                <ul className="mt-5 space-y-2" role="group" aria-labelledby={`${groupId}-heading`}>
+                <ul className="mt-5 space-y-2" aria-labelledby={`${groupId}-heading`}>
                     {options.map((option) => (
                         <li key={option.value}>
                             <button
@@ -123,7 +123,7 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
                     ))}
                 </ul>
             ) : (
-                <ul className="mt-5 space-y-2" role="group" aria-labelledby={`${groupId}-heading`}>
+                <ul className="mt-5 space-y-2" aria-labelledby={`${groupId}-heading`}>
                     {options.map((option) => {
                         const checked = multiSelected?.includes(option.value) ?? false
                         return (

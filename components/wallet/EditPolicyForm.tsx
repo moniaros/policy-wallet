@@ -19,6 +19,7 @@ interface EditPolicyFormProps {
         lineOfBusiness: string
         startDate: Date
         endDate: Date
+        premiumCurrency?: string | null
         premiumAmount?: number | null
         coverageSummary?: string | null
         nickname?: string | null
@@ -26,13 +27,14 @@ interface EditPolicyFormProps {
         ownerUserId?: string
     }
     /** The signed-in user — the private toggle is the owner's alone. */
+    currencies?: string[]
     viewerId?: string
     t?: any
     /** Same-origin path to navigate back to after save (agent surfaces). */
     returnTo?: string
 }
 
-export function EditPolicyForm({ policy, t, returnTo, viewerId }: EditPolicyFormProps) {
+export function EditPolicyForm({ policy, t, returnTo, viewerId, currencies = ["EUR", "USD", "GBP", "CHF"] }: EditPolicyFormProps) {
     const { t: contextT } = useLanguage()
     const i18n = t || contextT
     const router = useRouter()
@@ -47,6 +49,7 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId }: EditPolicyForm
         lineOfBusiness: policy.lineOfBusiness,
         startDate: policy.startDate ? new Date(policy.startDate).toISOString().split("T")[0] : "",
         endDate: policy.endDate ? new Date(policy.endDate).toISOString().split("T")[0] : "",
+        premiumCurrency: policy.premiumCurrency?.trim().toUpperCase() ?? "",
         premiumAmount: policy.premiumAmount ? String(policy.premiumAmount) : "",
         coverageSummary: policy.coverageSummary || "",
         nickname: policy.nickname || "",
@@ -86,8 +89,9 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId }: EditPolicyForm
             data.append("lineOfBusiness", formData.lineOfBusiness)
             data.append("startDate", formData.startDate)
             data.append("endDate", formData.endDate)
-            if (formData.premiumAmount) data.append("premiumAmount", formData.premiumAmount)
-            if (formData.coverageSummary) data.append("coverageSummary", formData.coverageSummary)
+            data.append("premiumAmount", formData.premiumAmount)
+            if (formData.premiumAmount && formData.premiumCurrency !== policy.premiumCurrency) data.append("premiumCurrency", formData.premiumCurrency)
+            data.append("coverageSummary", formData.coverageSummary)
             data.append("nickname", formData.nickname)
             if (isOwner) data.append("privateToOwner", formData.privateToOwner ? "true" : "false")
 
@@ -184,6 +188,7 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId }: EditPolicyForm
                         <input
                             id="endDate"
                             name="endDate"
+                            min={formData.startDate && Number.isFinite(Date.parse(formData.startDate)) ? new Date(Date.parse(formData.startDate) + 86400000).toISOString().slice(0, 10) : undefined}
                             type="date"
                             value={formData.endDate}
                             onChange={handleChange}
@@ -195,17 +200,28 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId }: EditPolicyForm
                 </div>
 
                 <div className="grid gap-2">
-                    <label htmlFor="premiumAmount" className={labelClass}>{i18n.wallet.editPolicyForm.premiumCurrency}</label>
+                    <label htmlFor="premiumAmount" className={labelClass}>{i18n.policyholderExperience.termPremium}</label>
                     <input
                         id="premiumAmount"
                         name="premiumAmount"
                         type="number"
+                        min="0.01"
                         step="0.01"
                         value={formData.premiumAmount}
                         onChange={handleChange}
                         className={inputClass}
                         disabled={isPending}
                     />
+                </div>
+
+                <div className="grid gap-2">
+                    <label htmlFor="premiumCurrency" className={labelClass}>{i18n.policyholderExperience.premiumCurrency}</label>
+                    <select id="premiumCurrency" name="premiumCurrency" value={formData.premiumCurrency}
+                        onChange={handleChange} className={inputClass} disabled={isPending || !formData.premiumAmount}
+                        required={Boolean(formData.premiumAmount)}>
+                        <option value="">—</option>
+                        {currencies.map(code => <option key={code} value={code}>{code}</option>)}
+                    </select>
                 </div>
 
                 <div className="grid gap-2">

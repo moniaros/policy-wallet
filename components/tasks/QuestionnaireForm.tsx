@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import Link from "next/link"
 import { submitQuestionnaireResponse } from "@/app/(protected)/tasks/actions"
 import { useRouter } from "next/navigation"
@@ -31,13 +32,17 @@ export function QuestionnaireForm({ instanceId, templateName, questions }: Quest
     const [isSuccess, setIsSuccess] = useState(false)
     const [submitError, setSubmitError] = useState(false)
     const router = useRouter()
+    const [saveFailed, setSaveFailed] = useState(false)
 
     // Restore any autosaved progress so "Save for later" (and an accidental
     // navigation away) no longer discards what the customer already typed.
     useEffect(() => {
         try {
             const saved = localStorage.getItem(draftKey)
-            if (saved) setAnswers(JSON.parse(saved))
+            if (saved) {
+                const restored = JSON.parse(saved)
+                if (restored && typeof restored === "object" && !Array.isArray(restored)) setAnswers(restored)
+            }
         } catch {
             // ignore malformed/unavailable storage
         }
@@ -48,18 +53,20 @@ export function QuestionnaireForm({ instanceId, templateName, questions }: Quest
         try {
             if (Object.keys(answers).length > 0) {
                 localStorage.setItem(draftKey, JSON.stringify(answers))
+                setSaveFailed(false)
             }
         } catch {
-            // ignore storage failures (private mode, quota)
+            setSaveFailed(true)
         }
     }, [answers, draftKey])
 
-    const answeredCount = Object.keys(answers).length
+    const { answeredCount, progress, canSubmit } = questionnaireProgress(questions, answers)
     const totalCount = questions.length
-    const progress = Math.round((answeredCount / totalCount) * 100)
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (!canSubmit || isSubmitting) return
         setIsSubmitting(true)
         setSubmitError(false)
         try {
@@ -248,10 +255,15 @@ export function QuestionnaireForm({ instanceId, templateName, questions }: Quest
                     .
                 </p>
 
+                {!canSubmit && <p role="status" className="mt-3 text-sm text-foreground">
+                    {totalCount ? t.tasks.submissionRule : t.tasks.noQuestionsAvailable}
+                </p>}
+                {saveFailed && <p role="alert" className="mt-3 text-sm text-foreground">{t.tasks.draftFailed}</p>}
                 <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-border pt-5 md:flex-row">
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        disabled={saveFailed || isSubmitting}
+                        onClick={() => router.push("/agent")}
                         className="pw-soft-button w-full md:w-auto"
                     >
                         <Save className="h-4 w-4" aria-hidden="true" />
@@ -259,7 +271,7 @@ export function QuestionnaireForm({ instanceId, templateName, questions }: Quest
                     </button>
                     <button
                         type="submit"
-                        disabled={isSubmitting || progress < 50}
+                        disabled={isSubmitting || !canSubmit}
                         className="pw-primary-button w-full md:w-auto"
                     >
                         {isSubmitting ? (

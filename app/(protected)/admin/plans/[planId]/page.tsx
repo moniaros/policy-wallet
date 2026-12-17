@@ -11,7 +11,7 @@ import {
 } from "@/lib/pricing/entitlement-schema"
 import { resolveTierKey } from "@/lib/pricing/plan-catalog"
 import { formatEur } from "@/lib/pricing/pricing-view-model"
-import { DEFAULT_ANNUAL_PRICE_BY_PLAN, defaultEntitlementsForTier } from "@/lib/pricing/plan-defaults"
+import { DEFAULT_ENTITLEMENT_LIMITS, DEFAULT_ANNUAL_PRICE_BY_PLAN, defaultEntitlementsForTier } from "@/lib/pricing/plan-defaults"
 
 const inputClass = "pw-input pw-input-sm"
 const labelClass = "block text-sm font-medium text-stone-600 dark:text-stone-400 mb-1"
@@ -143,8 +143,14 @@ export default async function AdminPlanEditPage({
                         {fields.map(({ key, kind }) => (
                             <div key={key} className="flex items-center justify-between gap-3 py-1 border-b border-stone-100 dark:border-stone-700/60">
                                 <span className="text-sm text-stone-700 dark:text-stone-300 font-mono">{key}</span>
-                                {kind === "boolean" ? (
+                                {tierKey === "free" && key === "policies" ? (
+                                    <span className="text-sm">
+                                        {DEFAULT_ENTITLEMENT_LIMITS.free.policies} · Fixed Free allowance
+                                        <input type="hidden" name="ent_policies" value={DEFAULT_ENTITLEMENT_LIMITS.free.policies ?? ""} />
+                                    </span>
+                                ) : kind === "boolean" ? (
                                     <input
+                                        aria-label={key}
                                         name={`ent_${key}`}
                                         type="checkbox"
                                         defaultChecked={effective[key] === true}
@@ -153,7 +159,8 @@ export default async function AdminPlanEditPage({
                                 ) : (
                                     <span className="flex items-center gap-2">
                                         <input
-                                            name={`ent_${key}`}
+                                            aria-label={key}
+                                        name={`ent_${key}`}
                                             type="number"
                                             step="1"
                                             min="0"

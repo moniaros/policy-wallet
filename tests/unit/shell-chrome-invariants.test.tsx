@@ -355,6 +355,7 @@ describe('the drawer is a real modal: scrim coverage, inert chrome, trapped focu
         // `inert` is what actually blocks taps and programmatic focus in a
         // real browser; the scrim's z-order is the visual half of the claim.
         expect(header.hasAttribute('inert')).toBe(true)
+        expect(document.getElementById('main-content')?.hasAttribute('inert')).toBe(true)
         expect(nav.hasAttribute('inert')).toBe(true)
 
         fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })

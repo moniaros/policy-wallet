@@ -28,7 +28,7 @@ const copy = {
         planRequired: 'Messaging is not included in your current plan. You can keep or copy this draft.', plan: 'View your plan',
         sendFailed: 'Delivery was not confirmed. Your text has been kept; please try again.',
         expiredTitle: 'Do you have the renewal document?', expiredBody: 'The recorded end date has passed for {count} policies. Check whether a renewal is missing.',
-        expiredBodyOne: 'The recorded end date has passed for 1 policy. Check whether a renewal is missing.',
+        expiredBodyOne: 'The recorded end date has passed for one policy. Check whether a renewal is missing.',
         expiredAction: 'Check renewal', currentBenefits: 'Benefits for current periods', history: 'Historical benefits',
         noCurrentBenefits: 'No benefit has been found in a current policy. You can check the documents or historical benefits.',
         useBenefit: 'How to use it', beneficiary: 'Who it covers', frequency: 'How often', procedure: 'Process and required documents',

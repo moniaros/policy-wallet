@@ -11,13 +11,12 @@ import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
-import { daysFromNow } from "@/lib/constants/time"
+import { cancelFamilyInvitation, endWalletAccess, familyInviteForDelivery } from "@/lib/invites/family-invites"
 
 /**
  * Spec v2 §13 — family sharing. Every export is a public endpoint: the
  * subject is the session; the owner is whoever is signed in.
  */
-const FAMILY_INVITE_EXPIRY_DAYS = 14
 
 export async function inviteFamilyMember(rawEmail: string) {
     const { dbUser } = await getAuthenticatedUser()
@@ -33,24 +32,8 @@ export async function inviteFamilyMember(rawEmail: string) {
     const limited = await rateLimit(`family-invite:${dbUser.id}`, 10, 60 * 60 * 1000)
     if (!limited.success) return { error: "RATE_LIMITED" as const }
 
-    const existing = await db.user.findUnique({ where: { email }, select: { id: true } })
-    if (existing) {
-        const live = await db.walletMembership.findUnique({
-            where: { walletOwnerUserId_memberUserId: { walletOwnerUserId: dbUser.id, memberUserId: existing.id } },
-            select: { status: true },
-        })
-        if (live?.status === "active") return { error: "ALREADY_MEMBER" as const }
-    }
-
-    const invite = await db.invite.create({
-        data: {
-            inviterUserId: dbUser.id,
-            inviteeEmail: email,
-            token: crypto.randomUUID(),
-            inviteType: "family",
-            expiresAt: daysFromNow(FAMILY_INVITE_EXPIRY_DAYS),
-        },
-    })
+    const invite = await familyInviteForDelivery(dbUser.id, email)
+    if (!invite) return { error: "ALREADY_MEMBER" as const }
     const sent = await sendFamilyInviteEmail({
         to: email,
         token: invite.token,
@@ -70,7 +53,9 @@ export async function endFamilyMembership(membershipId: string) {
     })
     if (!row || row.status !== "active") return { error: "NOT_FOUND" as const }
     if (row.walletOwnerUserId !== dbUser.id && row.memberUserId !== dbUser.id) return { error: "NOT_FOUND" as const }
-    await db.walletMembership.update({ where: { id: row.id }, data: { status: "ended", endedAt: new Date() } })
+    if (!await endWalletAccess(row.id, row.walletOwnerUserId, row.memberUserId)) {
+        return { error: "NOT_FOUND" as const }
+    }
 
     // Tell the OTHER side — the one who did not act (spec v2 §25.3).
     const other = row.walletOwnerUserId === dbUser.id ? row.memberUserId : row.walletOwnerUserId
@@ -83,7 +68,7 @@ export async function endFamilyMembership(membershipId: string) {
             ? { el: `${actorName || "Ο κάτοχος"} έκλεισε την πρόσβασή σας στο οικογενειακό πορτοφόλι.`, en: `${actorName || "The owner"} ended your access to the family wallet.` }
             : { el: `${actorName || "Ένα μέλος"} αποχώρησε από το οικογενειακό σας πορτοφόλι.`, en: `${actorName || "A member"} left your family wallet.` },
         dedupeKey: `family_member_left:${row.id}`,
-    })
+    }).catch(() => console.warn("Family access ended but the notification could not be delivered"))
     revalidatePath("/account/family")
     revalidatePath("/wallet")
     return { ok: true as const }
@@ -91,10 +76,7 @@ export async function endFamilyMembership(membershipId: string) {
 
 export async function revokeFamilyInvite(inviteId: string) {
     const { dbUser } = await getAuthenticatedUser()
-    const res = await db.invite.updateMany({
-        where: { id: inviteId, inviterUserId: dbUser.id, inviteType: "family", consumedAt: null },
-        data: { expiresAt: new Date() },
-    })
+    const revoked = await cancelFamilyInvitation(dbUser.id, inviteId)
     revalidatePath("/account/family")
-    return res.count === 1 ? { ok: true as const } : { error: "NOT_FOUND" as const }
+    return revoked ? { ok: true as const } : { error: "NOT_FOUND" as const }
 }

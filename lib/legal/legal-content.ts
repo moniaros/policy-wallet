@@ -124,7 +124,7 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                     id: "subscriptions",
                     title: "5. Συνδρομές, χρεώσεις, ανανέωση και ακύρωση",
                     paragraphs: [
-                        "Το δωρεάν πλάνο περιλαμβάνει έως τρία (3) ασφαλιστήρια. Κάθε ανάλυση χρησιμοποιεί μέρος του μηνιαίου ορίου επεξεργασίας του πλάνου· οι ερωτήσεις προς τον βοηθό δεν περιλαμβάνονται στο δωρεάν πλάνο. Στη σελίδα τιμών εμφανίζονται οι τρέχουσες δυνατότητες, τα όρια και οι χρεώσεις. Πριν από αγορά επιβεβαιώνετε την τελική τιμή, την περίοδο χρέωσης και τον ΦΠΑ όπου εφαρμόζεται. Οι πληρωμές συνδρομών γίνονται μέσω Stripe.",
+                        "Το δωρεάν πλάνο περιλαμβάνει ένα ασφαλιστήριο και μία αρχική εξαγωγή στοιχείων με AI ανά λογαριασμό. Δεν περιλαμβάνει ερωτήσεις προς τον βοηθό. Στη σελίδα τιμών εμφανίζονται οι τρέχουσες δυνατότητες, τα όρια και οι χρεώσεις. Πριν από αγορά επιβεβαιώνετε την τελική τιμή, την περίοδο χρέωσης και τον ΦΠΑ όπου εφαρμόζεται. Οι πληρωμές συνδρομών γίνονται μέσω Stripe.",
                         "Οι συνδρομές ανανεώνονται αυτόματα στο τέλος κάθε περιόδου χρέωσης (μηνιαίας ή ετήσιας) μέχρι να τις ακυρώσετε.",
                         "Οι συνδρομές ασφαλισμένων μπορούν να ακυρωθούν οποτεδήποτε από τις ρυθμίσεις του λογαριασμού σας. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας. Δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.",
                         "Οι συνδρομές ασφαλιστών ακυρώνονται με email στο info@policywallet.gr. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας και δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.",
@@ -610,7 +610,7 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                     id: "subscriptions",
                     title: "5. Subscriptions, billing, renewal and cancellation",
                     paragraphs: [
-                        "The free plan includes up to three (3) policies. Each analysis uses part of the plan's monthly processing allowance; assistant questions are not included in the free plan. The pricing page shows current features, limits and charges. Before purchasing, you confirm the final price, billing period and VAT where applicable. Subscription payments are processed through Stripe.",
+                        "The free plan includes one policy and one initial AI extraction per account. Assistant questions are excluded. The pricing page shows current features, limits and charges. Before purchasing, you confirm the final price, billing period and VAT where applicable. Subscription payments are processed through Stripe.",
                         "Subscriptions renew automatically at the end of each billing period (monthly or annual) until you cancel.",
                         "Policyholder subscriptions can be cancelled at any time from your account settings. Cancellation takes effect at the end of the current billing period — until then you keep full access to your plan. You will not be charged for subsequent periods after cancelling.",
                         "Agent subscriptions are cancelled by email to info@policywallet.gr. Cancellation takes effect at the end of the current billing period — until then you keep full access to your plan, and you will not be charged for subsequent periods after cancelling.",

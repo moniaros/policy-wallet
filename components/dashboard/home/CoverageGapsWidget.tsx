@@ -88,7 +88,7 @@ export function CoverageGapsWidget({
         counts.underReview > 0 ? (
             <p className="text-sm text-muted-foreground" data-fact="gap.underReviewOmitted" data-assessment-state="under_review_present">
                 {labels.underReviewOmitted}{" "}
-                <Link href="/protection" className="font-medium text-foreground underline underline-offset-2">
+                <Link href="/protection" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2">
                     {labels.underReviewLink}
                 </Link>
             </p>
@@ -99,20 +99,20 @@ export function CoverageGapsWidget({
             underReviewLine ?? zeroLine
         ) : (
             <>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" role="list" aria-label={labels.groupLabel}>
+                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label={labels.groupLabel}>
                     {present.map((key) => (
-                        <Link
-                            key={key}
-                            href="/protection?lens=risk"
-                            role="listitem"
-                            data-count="gap.provenanceCount"
-                            data-count-subject={key}
-                            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-foreground/80 tabular-nums hover:underline"
-                        >
-                            {`${counts[key]} ${labels.provenance[key]}`}
-                        </Link>
+                        <li key={key}>
+                            <Link
+                                href="/protection?lens=risk"
+                                data-count="gap.provenanceCount"
+                                data-count-subject={key}
+                                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-foreground/80 tabular-nums hover:underline"
+                            >
+                                {`${counts[key]} ${labels.provenance[key]}`}
+                            </Link>
+                        </li>
                     ))}
-                </div>
+                </ul>
                 {underReviewLine && <div className="mt-2">{underReviewLine}</div>}
                 {labels.note && <p className="mt-2 text-caption leading-snug text-muted-foreground">{labels.note}</p>}
             </>

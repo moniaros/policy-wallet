@@ -25,6 +25,11 @@ const devScriptSrc =
   process.env.NODE_ENV === "development" ? " https://va.vercel-scripts.com" : "";
 
 const nextConfig: NextConfig = {
+  // Dev request logs otherwise print password-reset arguments and links.
+  logging: {
+    serverFunctions: false,
+    incomingRequests: { ignore: [/^\/(?:auth|invite)(?:[/?]|$)/, /[?&](?:token|code|session_id|email|callbackUrl)=/i] },
+  },
   allowedDevOrigins: ["*.picard.replit.dev", "*.replit.dev"],
   experimental: {
     serverActions: {
@@ -46,6 +51,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     // Pin the app root to avoid workspace root inference from parent lockfiles.
     root: process.cwd(),
+  },
+  // Policy links saved before the protection workspace was consolidated.
+  async redirects() {
+    return [
+      { source: '/coverage-insights', destination: '/protection', permanent: false },
+      { source: '/insights/risk-profile', destination: '/protection?lens=risk', permanent: false },
+      { source: '/branches', destination: '/protection?lens=branch', permanent: false },
+      { source: '/timeline', destination: '/activity', permanent: false },
+    ]
   },
   async headers() {
     return [

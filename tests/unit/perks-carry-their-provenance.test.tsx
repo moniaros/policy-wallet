@@ -25,7 +25,6 @@ const COPY = {
     visitSiteCta: "Visit",
     dontForgetChip: "Don't forget",
     noPerksDetected: "No perks",
-    exclusionsReanalyzeHint: "",
     perksSourceLink: "See where these appear in your policy",
     perksSourceMissing: "These come from your policy, but we have no stored document to show you.",
     perkTypes: { assistance: "Assistance" },

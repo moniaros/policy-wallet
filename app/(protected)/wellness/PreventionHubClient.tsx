@@ -1,4 +1,7 @@
 "use client"
+import { formatCheckupCap } from "@/lib/i18n/amount-format"
+import { benefitWindow } from '@/lib/prevention/reminder-dates'
+import { validReminderDate } from '@/lib/prevention/input'
 import { HashDisclosure } from '@/components/ui/HashDisclosure'
 import { policyholderFlowCopy } from '@/lib/i18n/policyholder-flow'
 import { useId, useState, useTransition } from 'react'
@@ -23,25 +26,36 @@ type Props = Hub & { window: { min: string; max: string }; shares: Array<{ id: s
 const inputClass = 'mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground'
 
 function ProgressControls({ item, progress, window, personalized }: { item: PreventionItem; progress?: ProgressView; window: Props['window']; personalized: boolean }) {
-    const { t } = useLanguage(); const copy = t.prevention
+    const { t, language } = useLanguage(); const copy = t.prevention
     const uid = useId()
+    const canSchedule = window.min <= window.max
+    const dateHint = canSchedule
+        ? copy.dateRange.replace('{from}', formatDate(window.min, language)).replace('{to}', formatDate(window.max, language))
+        : copy.noDates
     const [knows, setKnows] = useState(progress?.knowsProcedure == null ? '' : String(progress.knowsProcedure))
     const [plannedFor, setPlannedFor] = useState(progress?.plannedFor ?? '')
     const [consent, setConsent] = useState(false)
-    const [reminder, setReminder] = useState(false)
-    const [date, setDate] = useState(window.min)
+    const [reminder, setReminder] = useState(Boolean(progress?.remindAt))
+    const [date, setDate] = useState(progress?.remindAt ?? window.min)
+    const invalid = (reminder && !validReminderDate(date, window)) || Boolean(plannedFor && !validReminderDate(plannedFor, window))
     const [barrier, setBarrier] = useState(progress?.barrier ?? '')
     const [helpful, setHelpful] = useState(progress?.helpful == null ? '' : String(progress.helpful))
     const [pending, start] = useTransition()
     function save(choice: ProgressChoice) {
+        const scheduling = choice === 'later' || choice === 'planned'
+        if (scheduling && invalid) return
         start(async () => {
             try {
                 const result = await savePreventionProgress({ policyId: item.policyId, itemKey: item.id, sourceVersion: item.sourceVersion,
                     choice, healthConsent: consent, ...(reminder && (choice === 'later' || choice === 'planned') ? { remindAt: date } : {}),
-                    ...(personalized ? { knowsProcedure: knows === '' ? null : knows === 'true', ...(plannedFor ? { plannedFor } : {}) } : {}),
+                    ...(personalized ? { knowsProcedure: knows === '' ? null : knows === 'true', ...(scheduling && plannedFor ? { plannedFor } : {}) } : {}),
                     barrier: barrier || null, helpful: helpful === '' ? null : helpful === 'true' })
-                if ('error' in result) toast.error(result.error === 'SOURCE_CHANGED' ? copy.changed : copy.failed)
-                else toast.success(copy.recorded)
+                if ('error' in result) toast.error(result.error === 'SOURCE_CHANGED' ? copy.changed : result.error === 'INVALID_DATE' ? dateHint : copy.failed)
+                else {
+                    if (!scheduling) { setReminder(false); setDate(window.min); setPlannedFor('') }
+                    setConsent(false)
+                    toast.success(copy.recorded)
+                }
             } catch { toast.error(copy.failed) }
         })
     }
@@ -49,17 +63,20 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
         <summary className="cursor-pointer py-2 text-sm font-semibold text-primary dark:text-mint">{copy.choose}</summary>
         <div className="mt-3 space-y-4">
             {item.healthRelated && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4 shrink-0" checked={consent} onChange={e => setConsent(e.target.checked)} />{copy.healthConsent}</label>}
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={reminder} onChange={e => setReminder(e.target.checked)} />{copy.reminder}</label>
-            {reminder && <label className="block text-sm" htmlFor={`${uid}-date`}>{copy.date}<input id={`${uid}-date`} type="date" className={inputClass} value={date} min={window.min} max={window.max} onChange={e => setDate(e.target.value)} /></label>}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!canSchedule && !reminder} checked={reminder} onChange={e => setReminder(e.target.checked)} />{copy.reminder}</label>
+            {reminder && <label className="block text-sm" htmlFor={`${uid}-date`}>{copy.date}<input id={`${uid}-date`} type="date" className={inputClass} aria-describedby={`${uid}-range`} aria-invalid={!validReminderDate(date, window)} value={date} min={window.min} max={window.max} onChange={e => setDate(e.target.value)} /></label>}
             {personalized && !item.legacyCheckup && <div className="space-y-3">
                 {item.kind === 'benefit' && <label className="block text-sm">{copy.knowsProcedure}<select className={inputClass} value={knows} onChange={e => setKnows(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>}
-                <label className="block text-sm" htmlFor={`${uid}-plan`}>{copy.plannedFor}<input id={`${uid}-plan`} type="date" className={inputClass} min={window.min} max={window.max} value={plannedFor} onChange={e => setPlannedFor(e.target.value)} /></label><p className="text-caption text-muted-foreground">{copy.planNotReminder}</p>
+                <label className="block text-sm" htmlFor={`${uid}-plan`}>{copy.plannedFor}<input id={`${uid}-plan`} type="date" className={inputClass} min={window.min} max={window.max} aria-describedby={`${uid}-range`} disabled={!canSchedule && !plannedFor} aria-invalid={Boolean(plannedFor && !validReminderDate(plannedFor, window))} value={plannedFor} onChange={e => setPlannedFor(e.target.value)} /></label><p className="text-caption text-muted-foreground">{copy.planNotReminder}</p>
             </div>}
+            {(reminder || !canSchedule || (personalized && !item.legacyCheckup)) && (
+                <p id={`${uid}-range`} role={invalid ? "alert" : undefined} className={invalid ? "text-sm text-status-danger" : "text-caption text-muted-foreground"}>{dateHint}</p>
+            )}
             {!item.legacyCheckup && <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">{copy.barrier}<select className={inputClass} value={barrier} onChange={e => setBarrier(e.target.value)}><option value="">{copy.skip}</option>{BARRIERS.map(b => <option value={b} key={b}>{copy.barriers[b]}</option>)}</select></label>
                 <label className="text-sm">{copy.helpful}<select className={inputClass} value={helpful} onChange={e => setHelpful(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>
             </div>}
-            <div className="flex flex-wrap gap-2">{(['planned','done','later','dismissed'] as const).map(choice => <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'} disabled={pending || (item.healthRelated && !consent)} onClick={() => save(choice)}>{copy[choice]}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{(['planned','done','later','dismissed'] as const).map(choice => <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'} disabled={pending || (item.healthRelated && !consent) || (invalid && (choice === 'planned' || choice === 'later'))} onClick={() => save(choice)}>{copy[choice]}</button>)}</div>
             {progress && <button type="button" className="pw-soft-button" disabled={pending} onClick={() => save('clear')}>{copy.clear}</button>}
             <p className="text-caption text-muted-foreground">{copy.noReminder} {copy.selfReport}</p>
         </div>
@@ -86,7 +103,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
             {item.kind === 'benefit' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{copy[item.state]}</span>}
             {progress && !stale && progress.status !== 'clear' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{progress.status === 'done' && <Check className="mr-1 size-3" aria-hidden="true" />}{copy[progress.status as ProgressChoice] ?? copy.planned}</span>}
         </div>
-        {progress?.remindAt && <p className="mt-2 text-caption text-muted-foreground">{copy.date}: {formatDate(progress.remindAt, locale)}</p>}
+        {!stale && progress?.remindAt && <p className="mt-2 text-caption text-muted-foreground">{copy.date}: {formatDate(progress.remindAt, locale)}</p>}
         {stale && <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">{copy.changed}</p>}
         {item.kind === 'benefit' && <>
             <p className="mt-3 text-sm font-medium">{copy.cost[item.costType ?? 'not_stated']}</p>
@@ -100,7 +117,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
             {!!item.issues?.length && <details className="mt-3"><summary className="cursor-pointer py-2 text-sm font-semibold">{copy.confirm}</summary><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted-foreground">{item.issues.map(issue => <li key={issue}>{copy.issues[issue]}</li>)}</ul></details>}
             <details className="mt-3"><summary className="cursor-pointer py-2 text-sm font-semibold">{copy.terms}</summary>
                 <div className="mt-2 space-y-4 text-sm">
-                    {item.terms.length > 0 && <dl className="space-y-3">{item.terms.map(term => <div key={term.key}><dt className="text-caption text-muted-foreground">{copy.term[term.key as keyof typeof copy.term] ?? term.key}</dt><dd className="mt-0.5 whitespace-pre-wrap break-words">{term.value}</dd>{term.source?.snippet && <blockquote className="mt-1 border-l-2 border-border pl-3 text-caption text-muted-foreground">{term.source.snippet}</blockquote>}<p className="text-caption text-muted-foreground">{term.source?.verified ? copy.located : copy.unverified}</p>{term.evidence && <a className="text-caption underline" target="_blank" rel="noopener noreferrer" href={`/api/v1/policies/${encodeURIComponent(policy.id)}/documents/${encodeURIComponent(term.evidence.documentId)}${term.evidence.page ? `#page=${term.evidence.page}` : ''}`}>{copy.openDocument}{term.evidence.page ? ` · ${copy.page.replace('{n}', String(term.evidence.page))}` : ''}</a>}</div>)}</dl>}
+                    {item.terms.length > 0 && <dl className="space-y-3">{item.terms.map(term => <div key={term.key}><dt className="text-caption text-muted-foreground">{copy.term[term.key as keyof typeof copy.term] ?? term.key}</dt><dd className="mt-0.5 whitespace-pre-wrap break-words">{term.key === "limitAmount" ? formatCheckupCap(term.value, locale) : term.value}</dd>{term.source?.snippet && <blockquote className="mt-1 border-l-2 border-border pl-3 text-caption text-muted-foreground">{term.source.snippet}</blockquote>}<p className="text-caption text-muted-foreground">{term.source?.verified ? copy.located : copy.unverified}</p>{term.evidence && <a className="text-caption underline" target="_blank" rel="noopener noreferrer" href={`/api/v1/policies/${encodeURIComponent(policy.id)}/documents/${encodeURIComponent(term.evidence.documentId)}${term.evidence.page ? `#page=${term.evidence.page}` : ''}`}>{copy.openDocument}{term.evidence.page ? ` · ${copy.page.replace('{n}', String(term.evidence.page))}` : ''}</a>}</div>)}</dl>}
                     <p className="text-muted-foreground">{copy.missingTerms}</p>
                     {!!item.conflicts?.length && <div className="space-y-3"><h4 className="font-semibold">{copy.conflicting}</h4>{item.conflicts.map((conflict, index) => <div key={index} className="border-t border-border pt-3"><p>{copy.term[conflict.field as keyof typeof copy.term] ?? copy.terms}</p>{([{ value: conflict.priorValue, ref: conflict.priorSource }, { value: conflict.currentValue, ref: conflict.currentSource }]).map((entry, n) => <p key={n} className="mt-1 break-words">{entry.value}{entry.ref && <a className="ml-2 underline" target="_blank" rel="noopener noreferrer" href={`/api/v1/policies/${encodeURIComponent(policy.id)}/documents/${encodeURIComponent(entry.ref.documentId)}${entry.ref.page ? `#page=${entry.ref.page}` : ''}`}>{copy.openDocument}{entry.ref.page ? ` · ${copy.page.replace('{n}', String(entry.ref.page))}` : ''}</a>}</p>)}</div>)}</div>}
                     {!!item.conditions?.length && <details><summary className="cursor-pointer py-2 font-semibold">{copy.extraConditions}</summary><ul className="list-disc space-y-3 pl-5">{item.conditions.map((condition, index) => <li key={index}>{condition.text}{condition.source && <a className="ml-2 underline" target="_blank" rel="noopener noreferrer" href={`/api/v1/policies/${encodeURIComponent(policy.id)}/documents/${encodeURIComponent(condition.source.documentId)}${condition.source.page ? `#page=${condition.source.page}` : ''}`}>{copy.openDocument}{condition.source.page ? ` · ${copy.page.replace('{n}', String(condition.source.page))}` : ''}</a>}</li>)}</ul></details>}
@@ -113,7 +130,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
             </details>
             <Link href={`/wallet/${policy.id}#documents`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}<ArrowUpRight className="ml-1 size-4" aria-hidden="true" /></Link>
         </>}
-        {!historical && <ProgressControls item={item} progress={progress} window={window} personalized={personalized} />}
+        {!historical && <ProgressControls key={item.sourceVersion} item={item} progress={stale ? undefined : progress} window={benefitWindow(window, policy.expires, item.period)} personalized={personalized} />}
         {personalized && <BenefitUseControls key={`${item.id}:${item.sourceVersion}`} item={item} uses={uses} today={today} sharedRestriction={policy.items.some(other => other.id !== item.id && other.rules && item.rules?.exclusiveWith?.includes(other.rules.code) && usageForItem(other, uses)?.status === 'used')} />}
     </article>
 }
@@ -173,8 +190,8 @@ export function PreventionHubClient({ policies, actions, progress, checkin, wind
                         return <section key={d}><h3 className="mb-3 text-sm font-semibold">{AREAS[d].label[locale]}</h3><div className="space-y-3">{items.map(render)}</div></section>
                     })}
 
-                    <div className="space-y-2">{policies.filter(p => !p.historical && p.items.length === 0 && (domain === 'all' || p.domains.includes(domain as any))).map(p => <div key={p.id} className="border-t border-border py-3"><Link className="text-sm font-semibold underline underline-offset-4" href={`/wallet/${p.id}`}>{p.label}</Link><p className="mt-1 text-caption text-muted-foreground">{p.sourceChanged ? copy.changed : copy.none}</p></div>)}</div>
-                </> : policies.filter(p => !p.historical).map(p => <section key={p.id}><h3 className="mb-1 text-sm font-semibold">{p.label}</h3><p className="mb-3 text-caption text-muted-foreground">{p.domains.map(d => AREAS[d].label[locale]).join(' · ')}</p>{p.items.length ? <div className="space-y-3">{p.items.map(render)}</div> : <div className="pw-card pw-pad"><p className="text-sm text-muted-foreground">{p.sourceChanged ? copy.changed : copy.none}</p><Link href={`/wallet/${p.id}`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}</Link></div>}</section>)}</div>
+                    <div className="space-y-2">{policies.filter(p => !p.historical && p.items.length === 0 && (domain === 'all' || p.domains.includes(domain as any))).map(p => <div key={p.id} className="border-t border-border py-3"><Link className="text-sm font-semibold underline underline-offset-4" href={`/wallet/${p.id}`}>{p.label}</Link><p className="mt-1 text-caption text-muted-foreground">{p.upcoming ? t.policyStatus.upcoming : p.sourceChanged ? copy.changed : copy.none}</p></div>)}</div>
+                </> : policies.filter(p => !p.historical).map(p => <section key={p.id}><h3 className="mb-1 text-sm font-semibold">{p.label}</h3><p className="mb-3 text-caption text-muted-foreground">{p.domains.map(d => AREAS[d].label[locale]).join(' · ')}</p>{p.items.length ? <div className="space-y-3">{p.items.map(render)}</div> : <div className="pw-card pw-pad"><p className="text-sm text-muted-foreground">{p.upcoming ? t.policyStatus.upcoming : p.sourceChanged ? copy.changed : copy.none}</p><Link href={`/wallet/${p.id}`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}</Link></div>}</section>)}</div>
                 {!allItems.length && <p className="mt-4 text-sm text-muted-foreground">{flow.noCurrentBenefits}</p>}
                 {!!historyItems.length && <div className="mt-6"><HashDisclosure id="historical-benefits" summary={`${flow.history} (${historyItems.length})`}><div className="space-y-3">{historyItems.filter(i => view === 'policy' || visible(i)).map(render)}</div></HashDisclosure></div>}
             </>}

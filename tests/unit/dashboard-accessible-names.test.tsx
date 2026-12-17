@@ -28,17 +28,17 @@ describe("the severity chips announce as one named tally", () => {
         const { container } = render(
             <CoverageGapsWidget counts={{ legislative: 0, contractual: 4, market: 5, underReview: 4 }} labels={labels} />
         )
-        const list = container.querySelector('[role="list"]')
+        const list = container.querySelector('ul[aria-label]')
         expect(list, "chips are not grouped").not.toBeNull()
         expect(list!.getAttribute("aria-label")).toBe("Open findings by priority")
-        expect(list!.querySelectorAll('[role="listitem"]').length).toBe(2)
+        expect(list!.querySelectorAll('li > a[href]').length).toBe(2)
     })
 
     it("keeps colour off the critical path — every chip carries its word", () => {
         const { container } = render(
             <CoverageGapsWidget counts={{ legislative: 1, contractual: 4, market: 0, underReview: 0 }} labels={labels} />
         )
-        const items = Array.from(container.querySelectorAll('[role="listitem"]'))
+        const items = Array.from(container.querySelectorAll('li > a[href]'))
         expect(items.map((i) => i.textContent)).toEqual(["1 legal", "4 contractual"])
         // The dot is decoration; it must never be the only carrier.
         container.querySelectorAll("span.rounded-full.h-1\\.5").forEach((dot) => {
@@ -50,6 +50,6 @@ describe("the severity chips announce as one named tally", () => {
         const { container } = render(
             <CoverageGapsWidget counts={{ legislative: 0, contractual: 0, market: 0, underReview: 0 }} labels={labels} />
         )
-        expect(container.querySelector('[role="list"]')).toBeNull()
+        expect(container.querySelector('ul[aria-label]')).toBeNull()
     })
 })

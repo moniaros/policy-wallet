@@ -27,9 +27,7 @@ interface PolicyAnalysisTabsProps {
         items: GapReportItem[]
         reportUnlocked: boolean
     }
-    tier?: "free" | "plus" | "pro"
-    /** Free-tier owners: complimentary deep analysis still unused? (null = n/a) */
-    trialAnalysisAvailable?: boolean | null
+    analysisAction?: import("@/lib/wallet/analysis-state").ManualAnalysisAction
 }
 
 export function PolicyAnalysisTabs({
@@ -42,8 +40,7 @@ export function PolicyAnalysisTabs({
     processingError,
     analysisPipeline,
     report,
-    tier,
-    trialAnalysisAvailable = null,
+    analysisAction,
 }: PolicyAnalysisTabsProps) {
     const [activeTab, setActiveTab] = useState<'insights' | 'gaps'>('gaps')
     // Real tab semantics (role tablist/tab, aria-selected, aria-controls, roving
@@ -52,7 +49,7 @@ export function PolicyAnalysisTabs({
     // state or tab↔panel relationship.
     const { tabProps, panelProps } = useTabs(['gaps', 'insights'] as const, activeTab, setActiveTab)
     // Deduped count when the report view is active, else the raw gap count.
-    const gapBadgeCount = report ? report.items.length : gaps.length
+    const gapBadgeCount = report ? report.items.filter(item => item.reportable).length : gaps.length
 
     const hasAcordData = acordData && typeof acordData === 'object' && Object.keys(acordData).length > 0
     const locale = t.common?.locale || 'el-GR'
@@ -106,8 +103,7 @@ export function PolicyAnalysisTabs({
                             processingError={processingError}
                             analysisPipeline={analysisPipeline}
                             report={report}
-                            tier={tier}
-                            trialAnalysisAvailable={trialAnalysisAvailable}
+                            analysisAction={analysisAction}
                         />
                     </div>
                 )}

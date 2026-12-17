@@ -49,8 +49,6 @@ const SANCTIONED: Record<string, string> = {
         "the per-POLICY decision (getPolicyAccess): one membership row for ONE owner; this module is its set form",
     "app/(protected)/account/family/page.tsx":
         "manages the membership rows themselves («Πορτοφόλια στα οποία συμμετέχετε», leave); lists and counts no policies",
-    "app/(protected)/account/family/actions.ts":
-        "writes membership rows (invite, leave) by their compound key; reads no policies",
     "lib/services/compliance.service.ts":
         "the Art. 15 export of the person's membership ROWS — what we hold about them, not what they can see",
 }

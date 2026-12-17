@@ -10,9 +10,10 @@
 
 import type { CoverageStatusSummary } from "@/lib/protection/coverage-status"
 
-export type ProtectionNextStepId = "add_first" | "analyse" | "unlock" | "gaps" | "answer" | "recommendations" | "add_more"
+export type ProtectionNextStepId = "check_dates" | "add_first" | "analyse" | "unlock" | "gaps" | "answer" | "recommendations" | "add_more"
 
 export interface ProtectionNextStepFacts {
+    savedPolicyCount?: number
     inForcePolicyCount: number
     analysedPolicyCount: number
     deepAnalysisAllowed: boolean
@@ -30,6 +31,7 @@ export interface ProtectionNextStep {
 }
 
 export function chooseProtectionNextStep(f: ProtectionNextStepFacts): ProtectionNextStep {
+    if (!f.inForcePolicyCount && f.savedPolicyCount) return { id: "check_dates", href: "/wallet", count: null }
     if (f.inForcePolicyCount === 0) return { id: "add_first", href: "/wallet/add", count: null }
     if (f.analysedPolicyCount === 0) {
         return f.deepAnalysisAllowed

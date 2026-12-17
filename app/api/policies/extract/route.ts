@@ -13,6 +13,7 @@ import { validateDocumentWithLocalText, documentKindFor } from "@/lib/ingestion/
 import { toValidatedAIDocument } from "@/lib/ingestion/validated-document"
 import { FAMILY_DEFAULT_BRANCH, USER_RESOLVABLE_REVIEW_REASONS } from "@/lib/ingestion/types"
 import { withApiGuard } from "@/lib/api-guard"
+import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { canUserAddPolicy } from "@/lib/subscription-limits"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
@@ -36,10 +37,8 @@ import {
     type BatchFailureContext,
 } from "@/lib/wallet/batch-upload-errors"
 
-// Policy PDF extraction (the "parse"). This is the single paid-AI operation a
-// free/Starter user may run — the source of their basic summary — so it is
-// gated by the policy allowance (free = 1) rather than blocked outright, plus
-// rate-limited. Deep AI analysis is gated separately at the orchestrator.
+// This endpoint serves paid bulk uploads. The Free initial extraction runs
+// through the single-policy orchestrator, which owns the lifetime claim.
 //
 // This route used to hand-roll a raw @google/generative-ai call with its own
 // prompt, no timeout/retry, no token metering, and a regex JSON rescue. It now
@@ -179,7 +178,8 @@ export const POST = withApiGuard(
         // read counts — a refusal never touches the document.
         const entitlements = await resolveUserEntitlements(authResult.dbUser.id).catch(() => null)
         const tier = entitlements?.tier ?? null
-        if (tier && (await spendBreakerVerdict(tier)).shed) {
+        if (tier === "free") return failure("POLICY_LIMIT_REACHED", { correlationId })
+        if (!tier || (await spendBreakerVerdict(tier)).shed) {
             trace("quota", "failed", { code: "AI_UNAVAILABLE", reason: "spend_breaker" })
             return failure("AI_UNAVAILABLE", { correlationId })
         }
@@ -417,6 +417,7 @@ export const POST = withApiGuard(
                 startDate: extracted.startDate,
                 endDate: extracted.endDate,
                 premiumAmount: result.premiumAmount ?? null,
+                premiumCurrency: premiumCode(result.premiumCurrency),
                 coverageSummary: result.coverageSummary || null,
                 exclusions: result.exclusions ?? [],
                 documentKind: result.documentKind,

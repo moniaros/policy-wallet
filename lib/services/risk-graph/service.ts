@@ -245,6 +245,7 @@ export async function getRiskGraph(userId: string): Promise<RiskGraphResult> {
                 lineOfBusiness: true,
                 status: true,
                 insurerName: true,
+                startDate: true,
                 endDate: true,
                 acordData: true,
             },

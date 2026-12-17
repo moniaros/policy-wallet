@@ -35,6 +35,8 @@ import {
 } from "@/lib/insurance/content/agent-requests"
 import { PolicyService } from "@/lib/services/policy.service"
 import { canUserUseTokens } from "@/lib/token-tracking"
+import { termPremium } from "@/lib/wallet/policy-facts"
+import { policyPlaceAvailable, PolicyCapacityError } from "@/lib/policy-quota"
 import { canUserAddPolicy, canUserUseFeature, getUserSubscription, SUBSCRIPTION_LIMITS } from "@/lib/subscription-limits"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
@@ -48,7 +50,9 @@ import { startOfAthensDay, startOfAthensMonth } from "@/lib/policy-status"
 import { isAcceptedImageFile, isPdfFile } from "@/lib/security/file-upload"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { ingestPolicyDocument } from "@/lib/ingestion/ingest-policy-document"
-import { readGapRow } from "@/lib/gaps/gap-rows"
+import { resolveGapContent } from "@/lib/wallet/gap-report"
+import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
+import { isReportableGap, readGapRow } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 /**
@@ -65,7 +69,7 @@ const UploadPolicySchema = z.object({
     policyNumber: z.string().trim().optional(),
     startDate: z.string().trim().optional(),
     endDate: z.string().trim().optional(),
-    premiumAmount: z.coerce.number().optional(),
+    premiumAmount: z.coerce.number().nonnegative().optional(),
 }).refine(
     (data) => !data.startDate || !data.endDate || new Date(data.endDate) > new Date(data.startDate),
     { message: "End date must be after start date", path: ["endDate"] }
@@ -73,7 +77,7 @@ const UploadPolicySchema = z.object({
 
 const PolicySchema = z.object({
     insurerName: z.string().min(1, "Insurer name is required"),
-    policyNumber: z.string().min(1, "Policy number is required"),
+    policyNumber: z.string().trim().min(1, "Policy number is required"),
     // Shared with the API write path via lib/validations/policy.ts. Previously a
     // hand-copied 18-value list that had drifted out of step with the taxonomy in
     // both directions — it carried two aliases as ids and rejected `pension`,
@@ -81,7 +85,7 @@ const PolicySchema = z.object({
     lineOfBusiness: lineOfBusinessEnum,
     startDate: z.string(),
     endDate: z.string(),
-    premiumAmount: z.coerce.number().optional(),
+    premiumAmount: z.coerce.number().nonnegative().optional(),
 }).refine(
     (data) => new Date(data.endDate) > new Date(data.startDate),
     { message: "End date must be after start date", path: ["endDate"] }
@@ -143,6 +147,7 @@ export async function createPolicy(formData: FormData) {
             actorUserId: userId,
             ownerUserId: userId,
             file,
+            policyLimit: canAdd.limit,
             surface: "wallet_add",
             mode: "policy",
             declaredBranch: typed.lineOfBusiness ?? null,
@@ -158,7 +163,11 @@ export async function createPolicy(formData: FormData) {
             policyStatus: "analyzing",
             processingStatus: "processing",
             source: "policyholder",
+        }).catch(error => {
+            if (error instanceof PolicyCapacityError) return null
+            throw error
         })
+        if (!result) return { error: "POLICY_LIMIT_REACHED" as const }
         if (!result.ok) {
             if (result.kind === "upload_invalid") {
                 return { error: `DOCUMENT_REJECTED_${result.code}`, gate: { status: "rejected" as const, code: result.code } }
@@ -212,22 +221,29 @@ export async function createPolicy(formData: FormData) {
 
     // ── Without a document: a manual entry ───────────────────────────────
     // Nothing to validate and nothing to analyse; every field is typed.
-    const validatedData = PolicySchema.parse(rawData)
-
-    const policy = await db.policy.create({
-        data: {
-            ownerUserId: userId,
-            createdByUserId: userId,
-            insurerName: validatedData.insurerName,
-            policyNumber: validatedData.policyNumber,
-            lineOfBusiness: validatedData.lineOfBusiness,
-            startDate: new Date(validatedData.startDate),
-            endDate: new Date(validatedData.endDate),
-            coverageEndDate: new Date(validatedData.endDate),
-            premiumAmount: validatedData.premiumAmount,
-            status: 'active',
-        }
+    const parsed = PolicySchema.safeParse(rawData)
+    if (!parsed.success) return { error: "VALIDATION_ERROR" as const }
+    const validatedData = parsed.data
+    const policy = await db.$transaction(async tx => {
+        if (!await policyPlaceAvailable(tx, userId, canAdd.limit)) return null
+        return tx.policy.create({
+            data: {
+                ownerUserId: userId,
+                createdByUserId: userId,
+                insurerName: validatedData.insurerName,
+                policyNumber: validatedData.policyNumber,
+                lineOfBusiness: validatedData.lineOfBusiness,
+                startDate: new Date(validatedData.startDate),
+                endDate: new Date(validatedData.endDate),
+                coverageEndDate: new Date(validatedData.endDate),
+                premiumAmount: validatedData.premiumAmount,
+                acordData: { entryMethod: "manual" },
+                status: 'active',
+            }
+        })
     })
+    if (!policy) return { error: "POLICY_LIMIT_REACHED" as const }
+
 
     // Log Activity
     await (db as any).activityLog.create({
@@ -263,8 +279,9 @@ export async function createPolicy(formData: FormData) {
  * getPolicyReviewData above.
  */
 export async function getPolicyAnalysisStatus(policyId: string): Promise<
-    | { error: string }
+    | { error: string; initialClaimed?: boolean }
     | {
+          initialClaimed: boolean
           status: string
           processingErrorCode: string | null
           runStatus: string | null
@@ -305,9 +322,11 @@ export async function getPolicyAnalysisStatus(policyId: string): Promise<
     `
 
     const row = rows[0]
-    if (!row) return { error: "Not found" }
+    const initialClaimed = Boolean(auth.dbUser.trialAnalysisUsedAt)
+    if (!row || row.status === "deleted") return { error: "Not found", initialClaimed }
 
     return {
+        initialClaimed,
         status: row.status,
         processingErrorCode: row.error_code,
         runStatus: row.run_status,
@@ -409,6 +428,7 @@ export async function confirmPolicyReview(policyId: string, edits: ConfirmReview
     const effectiveLob = input.lineOfBusiness || policy.lineOfBusiness
     const nextAcord: Record<string, any> = {
         ...acord,
+        ...(input.endDate ? { dateCorrection: { end: effectiveEnd.toISOString(), renewalCount: Array.isArray(acord.renewalHistory) ? acord.renewalHistory.length : 0 } } : {}),
         policy: {
             ...(acord.policy || {}),
             ...(input.insurerName ? { insurerName: input.insurerName } : {}),
@@ -846,7 +866,8 @@ export async function retryPolicyAnalysis(policyId: string) {
     })
 
     if (!policy) return { error: "Policy not found" }
-    if (policy.documents.length === 0) return { error: "No documents to analyze" }
+    const { analysisSources, selectSourceDocument } = await import("@/lib/wallet/renewal-chain")
+    if (!selectSourceDocument(analysisSources(policy.documents))) return { error: "No documents to analyze" }
 
     // Same manual-trigger gate as runPolicyAnalysis — without it, this retry
     // was a free re-analysis loophole for agent-role users (the orchestrator
@@ -923,8 +944,17 @@ export async function updatePolicy(policyId: string, formData: FormData) {
         if (rawData.lineOfBusiness) data.lineOfBusiness = rawData.lineOfBusiness
         if (rawData.startDate) data.startDate = rawData.startDate
         if (rawData.endDate) data.endDate = rawData.endDate
-        if (rawData.premiumAmount) data.premiumAmount = Number(rawData.premiumAmount)
-        if (rawData.coverageSummary) data.coverageSummary = rawData.coverageSummary
+        if (rawData.premiumAmount !== null) {
+            const amount = String(rawData.premiumAmount).trim()
+            if (amount && (!Number.isFinite(Number(amount)) || Number(amount) < 0)) return { error: "INVALID_PREMIUM" }
+            data.premiumAmount = amount ? Number(amount) : null
+            if (amount && formData.has("premiumCurrency")) {
+                const code = String(formData.get("premiumCurrency")).trim().toUpperCase()
+                if (!Intl.supportedValuesOf("currency").includes(code)) return { error: "INVALID_PREMIUM" }
+                data.premiumCurrency = code
+            }
+        }
+        if (rawData.coverageSummary !== null) data.coverageSummary = String(rawData.coverageSummary).trim() || null
         // Present-but-empty CLEARS the nickname; absent leaves it alone.
         if (formData.has("nickname")) data.nickname = String(formData.get("nickname") ?? "").trim().slice(0, 60) || null
         // Spec v2 §13: only the OWNER decides what stays out of the family wallet.
@@ -1190,9 +1220,18 @@ export async function sharePolicy(policyId: string, agentEmail: string, permissi
         return { error: "You do not have permission to share this policy" }
     }
 
-    // 1. Find the agent
+    const recipient = z.string().trim().email().max(254).safeParse(agentEmail)
+    if (!recipient.success) return { error: "INVALID_EMAIL" }
+    agentEmail = normalizeEmail(recipient.data)
+    if (agentEmail === normalizeEmail(authResult.dbUser.email ?? "")) return { error: "SELF_SHARE" }
+    if (permissions !== "view" && permissions !== "edit") return { error: "INVALID_PERMISSION" }
+    // A downgrade prevents new invitations, never removal of an existing grant.
+    if (!hasAnyRole(authResult.dbUser.roles, ["admin"])) {
+        const { limits } = await resolveUserEntitlements(authResult.dbUser.id)
+        if (!limits.agentCollaboration) return { error: "UPGRADE_REQUIRED" }
+    }
     const agent = await db.user.findUnique({
-        where: { email: normalizeEmail(agentEmail) },
+        where: { email: agentEmail },
         // id for the grant and the relationship, name/email for the notice (A-01b).
         select: { id: true, name: true, email: true },
     })
@@ -1458,13 +1497,15 @@ export async function getPolicyShares(policyId: string) {
         }
     })
 
+    const { normalizePermissions } = await import("@/lib/policy-access")
+    const label = { manage: "manage", write: "edit", read: "view", none: undefined } as const
     return grants.map(g => ({
         id: g.id,
         email: g.grantee.email,
         name: g.grantee.name,
         image: g.grantee.image,
         grantedAt: g.grantedAt,
-        permissions: g.permissions as 'view' | 'edit' | 'manage'
+        permissions: label[normalizePermissions(g.permissions)]
     }))
 }
 
@@ -1870,6 +1911,8 @@ export async function askPolicyQuestion(policyId: string, question: string) {
     }
 
     try {
+        const currentEnd = resolveCoverageEndDate(policy)
+        const premium = termPremium(policy)
         // Build structuredContext from stored ACORD data so the AI has full
         // policy detail without re-sending the PDF (saves ~50-100K tokens).
         const structuredContext = policy.acordData
@@ -1878,8 +1921,8 @@ export async function askPolicyQuestion(policyId: string, question: string) {
                 policyNumber: policy.policyNumber,
                 lineOfBusiness: policy.lineOfBusiness,
                 startDate: policy.startDate.toISOString(),
-                endDate: policy.endDate.toISOString(),
-                premiumAmount: policy.premiumAmount ? Number(policy.premiumAmount) : 0,
+                endDate: currentEnd?.toISOString() ?? "",
+                ...(premium === null ? {} : { premiumAmount: premium, premiumCurrency: policy.premiumCurrency }),
                 coverageSummary: policy.coverageSummary ?? "",
                 acordData: policy.acordData,
               } as import("@/lib/services/ai/ai-service.interface").AIPolicyExtractionResponse
@@ -1894,8 +1937,9 @@ export async function askPolicyQuestion(policyId: string, question: string) {
                 policyNumber: policy.policyNumber,
                 lineOfBusiness: policy.lineOfBusiness,
                 startDate: policy.startDate,
-                endDate: policy.endDate,
-                premiumAmount: policy.premiumAmount ? Number(policy.premiumAmount) : null,
+                endDate: currentEnd ?? policy.endDate,
+                premiumAmount: premium,
+                premiumCurrency: policy.premiumCurrency,
                 coverageSummary: policy.coverageSummary
             },
             safeQuestion,
@@ -2123,7 +2167,7 @@ export async function confirmGap(gapId: string) {
     return { success: true, validationState: 'confirmed' as const }
 }
 
-export async function notifyAgentAboutGap(gapId: string, policyId: string) {
+export async function notifyAgentAboutGap(gapId: string, policyId: string, expectedRelationshipId: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
 
@@ -2144,129 +2188,145 @@ export async function notifyAgentAboutGap(gapId: string, policyId: string) {
         return { error: "UPGRADE_REQUIRED" }
     }
 
-    // The gap must actually belong to the authorized policy — the client
-    // supplies gapId, and trusting it let a caller mint an Opportunity
-    // cross-linked to another policy's gap.
-    const gap = await readGapRow({
-        where: { id: gapId, policyId },
-        select: {
-            id: true,
-            severity: true,
-            validationState: true,
-            aiExplanation: true,
-            definition: { select: { title: true } },
-        },
-    })
-    if (!gap) {
-        return { error: "Gap not found for this policy." }
-    }
-
-    // The advisors who can already SEE this policy — not whichever relationship
-    // `findFirst` returned, which need not be the advisor on this policy, and
-    // not gated on `status: "active"`, which shut out an advisor the customer
-    // had yet to accept while the wallet already showed them the policy. An
-    // Opportunity has one owner, so the oldest relationship takes it.
-    const advisor = (await resolvePolicyAdvisors(policy))[0]
-
-    if (!advisor) {
-        return { error: "No active agent found to notify." }
-    }
-
-    // The thread comes FIRST. It is the artifact the CUSTOMER can see — their
-    // own timeline on this policy — while the Opportunity is a pipeline row
-    // they never see. Minting the opportunity first meant any thread failure
-    // left the customer's question as a sales record with no channel back to
-    // them (PW-BRIDGE-01 D-03).
-    const thread = await collaborationService.ensureAutomationThread(authResult.dbUser.id, {
-        relationshipId: advisor.relationshipId,
-        policyId,
-        category: GAP_CLARIFICATION_REQUEST.category,
-        priority: GAP_CLARIFICATION_REQUEST.priority,
-        linkedGapInstanceId: gapId,
-        // Greek, and from the content module: this subject is the HEADING the
-        // customer reads in their own timeline, and it was a hardcoded English
-        // literal written by the server.
-        subject: GAP_CLARIFICATION_REQUEST.subject.el,
-        initialMessage: [
-            `${displayPersonName(authResult.dbUser.name) || "Ο πελάτης"}: ${GAP_CLARIFICATION_REQUEST.message.el}`,
-            gap.definition?.title ? `Εύρημα: ${gap.definition.title}.` : null,
-        ]
-            .filter(Boolean)
-            .join(" "),
-    })
-    if (!thread) {
-        return { error: "Request failed" }
-    }
-
-    // Dedupe AFTER the thread, so a repeat click still self-heals a thread an
-    // earlier attempt failed to open, and still hands the client its id.
-    const existing = await db.opportunity.findFirst({
-        where: {
-            gapInstanceId: gapId,
-            relationshipId: advisor.relationshipId
-        }
-    })
-
-    if (existing) {
-        return { success: true, message: "Agent already notified.", threadId: thread.id }
-    }
-
-    // Create Opportunity — seeded with the MEDIC pain evidence the platform
-    // already holds (gap + its validation state + the policy's contractual
-    // end date as the compelling event), so qualification starts honest.
     const { seedOpportunityMedic } = await import("@/lib/medic/seed")
-    const medicSeed = seedOpportunityMedic({
-        pain: {
-            category: 'coverage_gap',
-            gapInstanceIds: [gap.id],
-            summary: gap.definition?.title || gap.aiExplanation || undefined,
-            severity: (gap.severity as any) ?? undefined,
-            validationState: gap.validationState,
-        },
-        compellingEventAt: policy.endDate,
-    })
-    const opportunity = await db.opportunity.create({
-        data: {
-            relationshipId: advisor.relationshipId,
-            policyId: policyId,
-            gapInstanceId: gapId,
-            ownerAgentUserId: advisor.agentUserId,
-            status: 'open',
-            notes: 'Customer requested more details on this gap.',
-            medic: medicSeed.medic as any,
-            medicScore: medicSeed.medicScore,
-            medicUpdatedAt: medicSeed.medicUpdatedAt,
+    const notifications: Array<() => Promise<void>> = []
+    const result = await db.$transaction(async tx => {
+        // Serialize simultaneous confirmations for this finding across tabs and
+        // servers. Re-read the live finding and recipient after acquiring the lock.
+        await tx.$queryRaw`SELECT gap_instance_id FROM gap_instances
+            WHERE gap_instance_id = ${gapId} AND policy_id = ${policyId} FOR UPDATE`
+        // The gap must actually belong to the authorized policy — the client
+        // supplies gapId, and trusting it let a caller mint an Opportunity
+        // cross-linked to another policy's gap.
+        const gap = await readGapRow({
+            client: tx,
+            where: { id: gapId, policyId, status: { in: [...OPEN_GAP_STATUSES] }, supersededAt: null },
+            select: {
+                id: true,
+                severity: true,
+                validationState: true,
+                aiExplanation: true,
+                definition: { select: { title: true } },
+            },
+        })
+        if (!gap || !isReportableGap(gap)) {
+            return { error: "GAP_REQUEST_CHANGED" }
         }
-    })
 
-    // The thread already exists; this only records which pipeline row grew out
-    // of it, so the agent's inbox and their opportunity are the same object.
-    await db.collaborationThread.update({
-        where: { id: thread.id },
-        data: { linkedOpportunityId: opportunity.id },
-    })
+        // The advisors who can already SEE this policy — not whichever relationship
+        // `findFirst` returned, which need not be the advisor on this policy, and
+        // not gated on `status: "active"`, which shut out an advisor the customer
+        // had yet to accept while the wallet already showed them the policy. An
+        // Opportunity has one owner, so the oldest relationship takes it.
+        const advisor = (await resolvePolicyAdvisors(policy, tx))[0]
 
-    // Notify Agent
-    await emit({
-        event: 'opportunity_created',
-        userId: advisor.agentUserId,
-        title: {
-            el: 'Νέα ευκαιρία εντοπίστηκε',
-            en: 'New Opportunity Detected',
-        },
-        message: {
-            // Through the identity module — a raw `.name` renders fixture tokens.
-            el: `${displayPersonName(authResult.dbUser.name) || 'Πελάτης'} ζήτησε λεπτομέρειες για ένα κενό κάλυψης.`,
-            en: `${displayPersonName(authResult.dbUser.name) || 'Customer'} requested details on a coverage gap.`,
-        },
-        relatedObjectType: 'opportunity',
-        relatedObjectId: opportunity.id,
+        // Never redirect a confirmed request to a different advisor after access changes.
+        if (!advisor || advisor.relationshipId !== expectedRelationshipId) {
+            return { error: "GAP_REQUEST_CHANGED" }
+        }
+        const language = resolveUserLanguage(authResult.dbUser.preferredLanguage)
+        const finding = resolveGapContent(gap.definition.slug, { lineOfBusiness: policy.lineOfBusiness })
+
+        const thread = await collaborationService.ensureAutomationThread(authResult.dbUser.id, {
+            relationshipId: advisor.relationshipId,
+            policyId,
+            category: GAP_CLARIFICATION_REQUEST.category,
+            priority: GAP_CLARIFICATION_REQUEST.priority,
+            linkedGapInstanceId: gapId,
+            subject: language === "el" ? GAP_CLARIFICATION_REQUEST.subject.el : GAP_CLARIFICATION_REQUEST.subject.en,
+            initialMessage: [
+                GAP_CLARIFICATION_REQUEST.message[language],
+                language === "el" ? finding.titleEl : finding.titleEn,
+            ].join(" "),
+        }, { tx, afterCommit: send => notifications.push(send) })
+        if (!thread) {
+            return { error: "Request failed" }
+        }
+
+        // Dedupe AFTER the thread, so a repeat click still self-heals a thread an
+        // earlier attempt failed to open, and still hands the client its id.
+        const existing = await tx.opportunity.findFirst({
+            where: {
+                gapInstanceId: gapId,
+                relationshipId: advisor.relationshipId
+            }
+        })
+
+        if (existing) {
+            if (!thread.linkedOpportunityId) {
+                await tx.collaborationThread.update({
+                    where: { id: thread.id },
+                    data: { linkedOpportunityId: existing.id },
+                })
+            }
+            return { threadId: thread.id, reused: notifications.length === 0 }
+        }
+
+        // Create Opportunity — seeded with the MEDIC pain evidence the platform
+        // already holds (gap + its validation state + the policy's contractual
+        // end date as the compelling event), so qualification starts honest.
+        const medicSeed = seedOpportunityMedic({
+            pain: {
+                category: 'coverage_gap',
+                gapInstanceIds: [gap.id],
+                summary: gap.definition?.title || gap.aiExplanation || undefined,
+                severity: (gap.severity as any) ?? undefined,
+                validationState: gap.validationState,
+            },
+            compellingEventAt: policy.endDate,
+        })
+        const opportunity = await tx.opportunity.create({
+            data: {
+                relationshipId: advisor.relationshipId,
+                policyId: policyId,
+                gapInstanceId: gapId,
+                ownerAgentUserId: advisor.agentUserId,
+                status: 'open',
+                notes: 'Customer requested more details on this gap.',
+                medic: medicSeed.medic as any,
+                medicScore: medicSeed.medicScore,
+                medicUpdatedAt: medicSeed.medicUpdatedAt,
+            }
+        })
+
+        // The thread already exists; this only records which pipeline row grew out
+        // of it, so the agent's inbox and their opportunity are the same object.
+        await tx.collaborationThread.update({
+            where: { id: thread.id },
+            data: { linkedOpportunityId: opportunity.id },
+        })
+
+        return { threadId: thread.id, reused: false, agentUserId: advisor.agentUserId, opportunityId: opportunity.id }
     })
+    if ("error" in result) return { error: result.error }
+
+    // Only committed conversations can be announced. A delivery problem must
+    // not make the owner submit an already saved question a second time.
+    for (const send of notifications) {
+        await send().catch(() => logger("warn", "Gap conversation notification failed"))
+    }
+    if (result.opportunityId && result.agentUserId) {
+        await emit({
+            event: 'opportunity_created',
+            userId: result.agentUserId,
+            title: {
+                el: 'Νέα ευκαιρία εντοπίστηκε',
+                en: 'New Opportunity Detected',
+            },
+            message: {
+                // Through the identity module — a raw `.name` renders fixture tokens.
+                el: `${displayPersonName(authResult.dbUser.name) || 'Πελάτης'} ζήτησε λεπτομέρειες για ένα κενό κάλυψης.`,
+                en: `${displayPersonName(authResult.dbUser.name) || 'Customer'} requested details on a coverage gap.`,
+            },
+            relatedObjectType: 'opportunity',
+            relatedObjectId: result.opportunityId,
+        }).catch(() => logger("warn", "Gap follow-up notification failed"))
+    }
 
     revalidatePath("/wallet")
     revalidatePath(`/wallet/${policyId}`)
-    revalidatePath(`/collaboration/threads/${thread.id}`)
-    return { success: true, message: "Agent notified.", threadId: thread.id }
+    revalidatePath(`/collaboration/threads/${result.threadId}`)
+    return { success: true, reused: result.reused, threadId: result.threadId }
 }
 
 /**

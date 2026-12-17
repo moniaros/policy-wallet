@@ -131,6 +131,16 @@ beforeEach(() => {
 })
 
 describe('POST /api/v1/policies/[id]/documents — abuse & failure handling', () => {
+    it('checks access before reading a document and rejects an invalid form for the owner', async () => {
+        const request = new Request('http://localhost/api/v1/policies/p1/documents', { method: 'POST' })
+        const parse = vi.spyOn(request, 'formData')
+        getPolicyAccess.mockResolvedValueOnce({ exists: true, canManageDocuments: false })
+        expect((await POST(request, ctx as any)).status).toBe(403)
+        expect(parse).not.toHaveBeenCalled()
+        expect((await POST(request, ctx as any)).status).toBe(400)
+        expect(uploadFileDetailed).not.toHaveBeenCalled()
+    })
+
     it('accepts a valid PDF within limits', async () => {
         const file = new File([pdfBytes()], 'policy.pdf', { type: 'application/pdf' })
 

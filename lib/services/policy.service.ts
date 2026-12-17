@@ -223,7 +223,14 @@ export class PolicyService extends BaseService {
                 id: true,
                 ownerUserId: true,
                 policyNumber: true,
-                insurerName: true
+                insurerName: true,
+                lineOfBusiness: true,
+                premiumAmount: true,
+                premiumCurrency: true,
+                startDate: true,
+                endDate: true,
+                acordData: true,
+                updatedAt: true
             }
         })
 
@@ -257,9 +264,10 @@ export class PolicyService extends BaseService {
         if (data.coverageSummary !== undefined) updateData.coverageSummary = data.coverageSummary
         if (data.status !== undefined) updateData.status = data.status
 
-        // Validate date logic if both dates are provided or inferred
-        if (updateData.startDate && updateData.endDate) {
-            if (updateData.endDate <= updateData.startDate) {
+        const start = updateData.startDate ?? policy.startDate
+        const end = updateData.endDate ?? resolveCoverageEndDate(policy)
+        if (updateData.startDate || updateData.endDate) {
+            if (!start || !end || !Number.isFinite(+start) || !Number.isFinite(+end) || end <= start) {
                 throw AppError.validation({
                     endDate: [language === 'el'
                         ? 'Η ημερομηνία λήξης πρέπει να είναι μετά την ημερομηνία έναρξης'
@@ -268,9 +276,27 @@ export class PolicyService extends BaseService {
             }
         }
 
-        // Single atomic write — no interactive tx needed.
+        // Keep the original reading and renewal history as evidence. A correction
+        // changes the current term and invalidates confirmation of the older facts.
+        const endChanged = updateData.endDate && +updateData.endDate !== +(resolveCoverageEndDate(policy) ?? 0)
+        const changed = endChanged || (updateData.startDate && +start !== +policy.startDate) ||
+            ["insurerName", "policyNumber", "lineOfBusiness", "premiumCurrency", "premiumAmount"].some(key =>
+                key in updateData && String(updateData[key]) !== String(policy[key as keyof typeof policy]))
+        if (changed) {
+            const previous = (policy.acordData ?? {}) as Record<string, any>
+            const next = { ...previous, editedBy: access.isOwner ? "owner" : "advisor",
+                ...(previous.extraction ? { extraction: { ...previous.extraction, reviewState: "unconfirmed", confirmedAt: null } } : {}),
+                ...(endChanged ? { dateCorrection: {
+                    end: end.toISOString(), renewalCount: Array.isArray(previous.renewalHistory) ? previous.renewalHistory.length : 0,
+                } } : {}),
+            }
+            updateData.acordData = next
+            updateData.coverageEndDate = resolveCoverageEndDate({ ...policy, ...updateData })
+        }
+        // Avoid overwriting a concurrent extraction with the earlier read.
+
         const result = await this.db.policy.update({
-            where: { id: policyId },
+            where: { id: policyId, updatedAt: policy.updatedAt },
             data: {
                 ...updateData,
                 updatedAt: new Date()
@@ -335,6 +361,7 @@ export class PolicyService extends BaseService {
             /** The branch the person selected, if the surface has a selector. */
             declaredBranch?: string | null
             /** The person resolved a `requires_review` verdict on these same bytes. */
+            policyLimit?: number
             branchConfirmed?: boolean
         } = {}
     ): Promise<UploadAndParseResult> {
@@ -351,6 +378,7 @@ export class PolicyService extends BaseService {
             mode: 'policy',
             declaredBranch: options.declaredBranch ?? null,
             declaredBranchSource: 'user',
+            policyLimit: options.policyLimit,
             branchConfirmed: options.branchConfirmed,
             policyStatus: 'analyzing', // Marks it for background processing
             processingStatus: 'processing',
@@ -1084,6 +1112,10 @@ export class PolicyService extends BaseService {
             // KEEP-AND-INFORM copy: the customer is told WHAT to do, in their
             // own language, and never sees the internal code.
             const reasonCopy: Record<string, { el: string; en: string }> = {
+                INITIAL_EXTRACTION_USED: {
+                    el: "Το έγγραφό σας αποθηκεύτηκε. Έχετε ήδη χρησιμοποιήσει τη δωρεάν εξαγωγή στοιχείων. Μπορείτε να συμπληρώσετε τα στοιχεία χειροκίνητα.",
+                    en: "Your document is saved. You’ve used your free extraction. You can enter the policy details manually.",
+                },
                 TOKEN_LIMIT_BLOCKED: {
                     el: `Η ανάλυση ${subject.el} δεν ξεκίνησε επειδή εξαντλήθηκε το μηνιαίο όριο ανάλυσης. Το όριο ξαναρχίζει την 1η κάθε μήνα· δοκιμάστε ξανά τότε — το έγγραφό σας είναι αποθηκευμένο.`,
                     en: `Analysis ${subject.en} did not start because the monthly analysis limit was reached. The limit starts again on the 1st of each month; try again then — your document is saved.`,

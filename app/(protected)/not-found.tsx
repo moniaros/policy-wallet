@@ -23,7 +23,7 @@ export default function ProtectedNotFound() {
     const copy = t.appNotFound
 
     return (
-        <main className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
+        <div className="mx-auto flex max-w-md flex-col items-center px-4 py-16 text-center">
             <div className="pw-card-chip mb-5" aria-hidden="true">
                 <SearchX className="h-5 w-5" strokeWidth={1.75} />
             </div>
@@ -37,6 +37,6 @@ export default function ProtectedNotFound() {
                     {copy.back}
                 </button>
             </div>
-        </main>
+        </div>
     )
 }

@@ -929,8 +929,8 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
     benefit_reminder: {
         businessEvent: "The person asked to be reminded about a policy's annual check-up on a date they chose",
         copy: {
-            title: { el: "Ο ετήσιος έλεγχός σας", en: "Your annual check-up" },
-            message: { el: "Ζητήσατε υπενθύμιση για τον ετήσιο έλεγχο που αναφέρει το ασφαλιστήριό σας.", en: "You asked to be reminded about the annual check-up your policy states." },
+            title: { el: "Υπενθύμιση παροχής", en: "Benefit reminder" },
+            message: { el: "Δείτε την παροχή που θέλατε να θυμηθείτε στην ενότητα Πρόληψη και παροχές.", en: "Open Prevention & benefits to review the benefit you asked about." },
         },
         triggerCondition: "daily checkup-reminder scan finds a HealthBenefitUsage whose person-chosen remindAt has arrived, not yet reminded, not done and not marked «not relevant»",
         category: "engagement",

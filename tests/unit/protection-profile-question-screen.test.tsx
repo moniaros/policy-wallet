@@ -78,7 +78,7 @@ describe("QuestionScreen", () => {
             <QuestionScreen {...base} kind="multi" hint="Διάλεξε ένα — ή δύο, αν δεν ξεχωρίζεις." selected={[]} onSelect={vi.fn()} onToggle={vi.fn()} status="idle" cta={{ label: "Συνέχεια", onClick: vi.fn(), visible: true }} />
         )
         const hint = screen.getByText("Διάλεξε ένα — ή δύο, αν δεν ξεχωρίζεις.")
-        const list = container.querySelector('ul[role="group"]')!
+        const list = container.querySelector('ul[aria-labelledby]')!
         // After the options, before the CTA.
         expect(list.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         const why = screen.getByText(base.why, { exact: false })

@@ -275,19 +275,9 @@ const UNFILTERED_OWNERSHIP_EXEMPTIONS: Record<string, { count: number; reason: s
             "Subject-access export (Art. 15) must list every stored row regardless of " +
             "ingestion status — the answer to 'what do you hold about me' is not 'what is live'.",
     },
-    // ── Quota counts STORED uploads, not live cover ─────────────────────────
-    "lib/subscription-limits.ts": {
-        count: 2,
-        reason:
-            "Plan quota counts stored uploads: excluding 'analyzing' would let a user queue " +
-            "unlimited uploads mid-analysis. Whether deleted/cancelled rows should keep " +
-            "consuming quota is a separate product question, not this invariant.",
-    },
-    "app/(protected)/account/data.ts": {
+    "lib/ai-spend/initial-extraction.ts": {
         count: 1,
-        reason:
-            "'policiesStored' usage stat on the account page — same stored-uploads semantics " +
-            "as lib/subscription-limits.ts, and the two must agree.",
+        reason: "Historical metered reads remain spent after cancellation or soft deletion. The allowance is per account.",
     },
     // ── Classifies liveness per policy in code (the sanctioned alternative) ──
     "lib/services/gap-engine/index.ts": {

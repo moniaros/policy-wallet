@@ -14,9 +14,12 @@ const en = {
     benefits: "Benefits to check", checkup: "Annual check-up", confirm: "Confirm eligibility with your insurer", confirmed: "Listed in the document",
     wellness: "Manage check-up reminders", preferences: "Notification settings",
     noPerks: "No perks extracted. Your documents may still list benefits.",
-    calendar: "Add to calendar", reminder: "Reminder date · 09:00", download: "Download calendar file",
+    calendar: "Add to calendar", reminder: "Reminder date", time: "Local time", download: "Download calendar file",
     privacy: "Import the file into your calendar to save the reminder. It uses a private, generic title without policy or health details.",
-    event: "Review policy in PolicyWallet", benefitEvent: "Review benefits in PolicyWallet",
+    combined: "Expiry and renewal", benefit: "Review benefits",
+    expiryEvent: "Check expiry date", renewalEvent: "Review renewal", combinedEvent: "Review expiry and renewal",
+    invalidReminder: "Choose a future time on or before the date shown.",
+    failedReminder: "Couldn’t create the file. Try again or add the reminder in your calendar.",
     search: "Search coverage across policies", noResults: "No matching wording. Try another term or check the original document.",
 }
 export const walletReviewCopy = { en, el: {
@@ -35,8 +38,11 @@ export const walletReviewCopy = { en, el: {
     benefits: "Παροχές για έλεγχο", checkup: "Ετήσιος προληπτικός έλεγχος", confirm: "Επιβεβαιώστε την παροχή με τον ασφαλιστή σας", confirmed: "Αναφέρεται στο έγγραφο",
     wellness: "Διαχείριση υπενθυμίσεων προληπτικού ελέγχου", preferences: "Ρυθμίσεις ειδοποιήσεων",
     noPerks: "Δεν εντοπίστηκαν παροχές. Ενδέχεται να αναφέρονται στα έγγραφά σας.",
-    calendar: "Προσθήκη στο ημερολόγιο", reminder: "Υπενθύμιση στις 09:00", download: "Λήψη αρχείου ημερολογίου",
+    calendar: "Προσθήκη στο ημερολόγιο", reminder: "Ημερομηνία υπενθύμισης", time: "Τοπική ώρα", download: "Λήψη αρχείου ημερολογίου",
     privacy: "Εισαγάγετε το αρχείο στο ημερολόγιό σας για να αποθηκεύσετε την υπενθύμιση. Ο τίτλος είναι γενικός, χωρίς στοιχεία ασφαλιστηρίου ή υγείας.",
-    event: "Έλεγχος ασφαλιστηρίου στο PolicyWallet", benefitEvent: "Έλεγχος παροχών στο PolicyWallet",
+    combined: "Λήξη κάλυψης και ανανέωση", benefit: "Έλεγχος παροχών",
+    expiryEvent: "Έλεγχος ημερομηνίας λήξης", renewalEvent: "Έλεγχος ανανέωσης", combinedEvent: "Έλεγχος λήξης και ανανέωσης",
+    invalidReminder: "Επιλέξτε μελλοντική ώρα έως και την ημερομηνία που εμφανίζεται.",
+    failedReminder: "Δεν δημιουργήθηκε το αρχείο. Δοκιμάστε ξανά ή προσθέστε την υπενθύμιση στο ημερολόγιό σας.",
     search: "Αναζήτηση στις καλύψεις σας", noResults: "Δεν βρέθηκε αυτή η διατύπωση. Δοκιμάστε άλλη λέξη ή ελέγξτε το αρχικό έγγραφο.",
 } satisfies typeof en }

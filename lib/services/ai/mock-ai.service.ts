@@ -96,6 +96,7 @@ export class MockAIService implements IAIService {
             startDate: new Date().toISOString().split('T')[0],
             endDate: daysFromNow(DEFAULT_POLICY_DURATION_DAYS).toISOString().split('T')[0],
             premiumAmount: 500,
+            premiumCurrency: "EUR",
             coverageSummary: 'Mock policy with standard coverage',
             // Deliberately spans high/medium/low confidence so the review UI
             // exercises green, amber and red chips in dev.
@@ -401,14 +402,14 @@ export class MockAIService implements IAIService {
         await this.simulateDelay()
         if (this.shouldFail) throw new Error('Mock AI failure: classifyDocument')
         const text = input.kind === 'text' ? input.text.toLowerCase() : ''
-        const insurance = !/menu|μενου/.test(text)
+        const insurance = input.kind === 'text' && text.trim().length > 0 && !/menu|μενου/.test(text)
         return {
             documentType: insurance ? 'insurance_policy' : 'non_insurance',
             isInsuranceDocument: insurance,
             insuranceConfidence: insurance ? 0.9 : 0.05,
             detectedBranch: insurance ? ((input.declaredBranch as any) ?? 'motor') : null,
             branchConfidence: insurance ? 0.9 : 0,
-            readable: true,
+            readable: input.kind === 'text' && text.trim().length > 0,
             signals: insurance ? ['mock policy number', 'mock insurer', 'mock premium'] : ['mock menu'],
             usage: { inputTokens: 200, outputTokens: 60, totalTokens: 260, model: 'mock', provider: 'mock' },
         }

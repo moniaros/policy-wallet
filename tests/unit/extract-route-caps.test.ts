@@ -31,8 +31,9 @@ vi.mock("@/lib/api-guard", () => ({
 }))
 const canUserAddPolicy = vi.fn(async (..._a: unknown[]) => ({ allowed: true, current: 0, limit: 3 }))
 vi.mock("@/lib/subscription-limits", () => ({ canUserAddPolicy: (...a: unknown[]) => canUserAddPolicy(...a) }))
+const plan = vi.hoisted(() => ({ tier: "plus" }))
 vi.mock("@/lib/subscription-entitlements", () => ({
-    resolveUserEntitlements: vi.fn(async () => ({ tier: "free", limits: { policies: 3 } })),
+    resolveUserEntitlements: vi.fn(async () => ({ tier: plan.tier, limits: { policies: 3 } })),
 }))
 vi.mock("@/lib/journey/conversion-events", () => ({ recordConversionEvent: vi.fn() }))
 vi.mock("@/lib/logger", () => ({ logger: vi.fn() }))
@@ -59,6 +60,7 @@ function request() {
 beforeEach(() => {
     vi.clearAllMocks()
     __resetSpendBreakerCache()
+    plan.tier = "plus"
     counts.byAction = {}
     canUserAddPolicy.mockResolvedValue({ allowed: true, current: 0, limit: 3 })
 })
@@ -85,6 +87,14 @@ describe("POST /api/policies/extract refuses over a cap BEFORE the body is read"
         expect(reserveTokens).not.toHaveBeenCalled()
     })
 
+    it("Free cannot spend its single extraction on the bulk endpoint", async () => {
+        plan.tier = "free"
+        const { req, formData } = request()
+        expect((await (POST as any)(req)).status).toBe(403)
+        expect(formData).not.toHaveBeenCalled()
+        expect(extractPolicyData).not.toHaveBeenCalled()
+    })
+
     it("the window follows the wallet: one place left caps at 7, not 11", async () => {
         canUserAddPolicy.mockResolvedValue({ allowed: true, current: 2, limit: 3 })
         counts.byAction[EXTRACTION_ACTIONS.bulk] = 7
@@ -94,7 +104,7 @@ describe("POST /api/policies/extract refuses over a cap BEFORE the body is read"
     })
 
     it("the month's extraction count, whichever path spent it", async () => {
-        counts.byAction[EXTRACTION_ACTIONS.basic] = MONTHLY_EXTRACTION_CAP.free
+        counts.byAction[EXTRACTION_ACTIONS.basic] = MONTHLY_EXTRACTION_CAP.plus
         const { req, formData } = request()
         const res = (await (POST as any)(req)) as Response
         expect((await res.json()).code).toBe("EXTRACTION_LIMIT_REACHED")

@@ -6,6 +6,8 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { getPolicyAccess } from "@/lib/policy-access"
 import { athensDate } from "@/lib/wellness/nudges"
+import { benefitWindow, throughExpiry } from "@/lib/prevention/reminder-dates"
+import { resolvePolicyLifecycle, NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
 import { validReminderDate } from "@/lib/prevention/input"
 import { reminderWindow } from "@/lib/wellness/checkup-benefit"
 
@@ -44,10 +46,18 @@ export async function setCheckupIntent(input: z.infer<typeof IntentInput>) {
     }
     if (remindDate) {
         const { preventionPersonalizationEnabled } = await import('@/lib/prevention/flag')
+        const { PREVENTION_POLICY_SELECT } = await import('@/lib/prevention/service')
+        const policy = await db.policy.findFirst({ where: { id: policyId, ownerUserId: dbUser.id, status: { notIn: [...NON_LIVE_POLICY_STATUSES] } }, select: PREVENTION_POLICY_SELECT })
+        if (!policy) return { error: 'NOT_FOUND' as const }
+        if ((policy.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health?.annualCheckupIncluded === false) {
+            return { error: 'SOURCE_CHANGED' as const }
+        }
+        const lifecycle = resolvePolicyLifecycle(policy)
+        if (lifecycle.status === 'upcoming' || !validReminderDate(remindAt, benefitWindow(reminderWindow(), throughExpiry(lifecycle.endDate)))) {
+            return { error: 'INVALID_DATE' as const }
+        }
         if (preventionPersonalizationEnabled()) {
-            const { PREVENTION_POLICY_SELECT } = await import('@/lib/prevention/service')
             const { resolvePreventionPolicy } = await import('@/lib/prevention/benefits')
-            const policy = await db.policy.findFirst({ where: { id: policyId, ownerUserId: dbUser.id }, select: PREVENTION_POLICY_SELECT })
             // The old public action cannot recreate a calendar sender after the
             // explicit transition to insurance-period plans. Old history stays readable.
             if (policy && resolvePreventionPolicy(policy).items.some(i => i.rules?.code === 'annual_checkup' && !i.legacyCheckup)) return { error: 'SOURCE_CHANGED' as const }

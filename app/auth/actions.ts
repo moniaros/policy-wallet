@@ -547,7 +547,11 @@ export async function resetPasswordWithToken(payload: {
 
     const tokenValidation = await validatePasswordResetToken(email, token)
     if (!tokenValidation.success) {
-        return { success: false, error: tokenValidation.error }
+        return {
+            success: false,
+            code: "RESET_LINK_INVALID" as const,
+            error: authErr(language, "Ο σύνδεσμος έχει λήξει ή δεν ισχύει πλέον.", "This link has expired or is no longer valid."),
+        }
     }
 
     const row = await db.user.findUnique({ where: { email: normalizeEmail(email) }, select: RESET_ROW_SELECT })
@@ -559,7 +563,7 @@ export async function resetPasswordWithToken(payload: {
     // «Δεν βρέθηκε λογαριασμός» for every account past Supabase's first page.
     const identity = await existingIdentityFor(email)
     if (identity.status === "unavailable") {
-        return { success: false, error: authErr(language, "Η διαμόρφωση ταυτοποίησης του διακομιστή είναι ελλιπής.", "Server auth configuration is incomplete.") }
+        return { success: false, error: authErr(language, "Η επαναφορά δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο.", "Password reset is temporarily unavailable. Please try again shortly.") }
     }
     const existingIdentityId = identity.status === "found" ? identity.id : null
 

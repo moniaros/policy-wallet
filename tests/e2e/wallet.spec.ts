@@ -22,14 +22,9 @@ test.describe('Policy Wallet', () => {
     test('wallet shows either policies or the premium empty state', async ({ page }) => {
         await page.goto('/wallet');
 
-        // Either a policy card/table row exists, or the first-policy empty state pitch.
-        // Match the `ενεργ` STEM, not `ενεργό`: the status pill renders uppercase
-        // (ΕΝΕΡΓΟ) and JS case-folding does not equate the accented ό with Ο, so the
-        // old pattern only ever matched a prose line ("Ενεργό έως …") that the
-        // column-based table no longer prints. The stem survives case and gender.
-        const anyContent = page
-            .getByText(/πρώτο συμβόλαιο|first policy|λήγει|expires|ενεργ|active/i)
-            .first();
+        const anyContent = page.locator("main")
+            .getByText(/E2E-MOT-001|πρώτο ασφαλιστήριο|first policy/i)
+            .filter({ visible: true }).first();
         await expect(anyContent).toBeVisible({ timeout: 15000 });
     });
 
@@ -48,9 +43,9 @@ test.describe('Coverage Insights', () => {
     test('coverage insights page renders for an authenticated user', async ({ page }) => {
         await page.goto('/coverage-insights');
 
-        await expect(page).not.toHaveURL(/auth\/signin/);
+        await expect(page).toHaveURL(/\/protection/);
         await expect(
-            page.getByText(/κάλυψη|coverage|προστασία|protection|προτάσεις|recommendation/i).first()
+            page.getByRole('heading', { level: 1, name: /καλύψεις|cover/i })
         ).toBeVisible({ timeout: 20000 });
     });
 });

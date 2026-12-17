@@ -3,6 +3,8 @@ export const runtime = 'nodejs'
 import { recommendationsForPolicy } from "@/lib/wallet/policy-recommendations"
 import { scrubRenderableText } from '@/lib/wallet/policy-identity'
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { OPEN_THREAD_STATUSES } from "@/lib/services/collaboration.service"
+import { manualAnalysisAction } from "@/lib/wallet/analysis-state"
 import { db } from "@/lib/db"
 import { notFound } from "next/navigation"
 import { getStatusColor, getStatusColorOnDark, getStatusLabel, resolvePolicyLifecycle } from "@/lib/policy-status"
@@ -19,6 +21,7 @@ import { composeFindings } from "@/lib/gaps/composition"
 import { extractionConfirmation, resolveRecordStatus } from "@/lib/wallet/record-status"
 import { FREE_LIFETIME_QUESTIONS } from "@/lib/monetization/feature-gates"
 import { resolveGlossaryHint, resolvePolicyGlossaryHints } from "@/lib/glossary/hints"
+import { canReportFinding } from "@/lib/gaps/gap-rows"
 import {
     computeReportUnlocked,
     dedupeGaps,
@@ -73,6 +76,7 @@ export default async function PolicyDetailPage({
                         effectiveFrom: true,
                         effectiveTo: true,
                         supersededById: true,
+                        source: true,
                         mimeType: true,
                     },
                 },
@@ -130,28 +134,11 @@ export default async function PolicyDetailPage({
 
     const shares = sharesResult || []
 
-    // Free-tier owners get exactly one complimentary deep analysis
-    // (User.trialAnalysisUsedAt, claimed atomically by the orchestrator) and
-    // FREE_LIFETIME_QUESTIONS complimentary AI questions. Surface both so the
-    // UI can advertise them before use and nudge the upgrade after.
-    let trialAnalysisAvailable: boolean | null = null
-    let freeQuestionsRemaining: number | null = null
-    // The complimentary trial is a b2c concept — an agent-role viewer is
-    // gated on their agent plan for manual runs, so advertising the trial
-    // to a dual-role agent_free owner would contradict the paywall.
-    if (isOwner && entitlements.tier === "free" && !isAgentRole(dbUser.roles)) {
-        const [owner, questionsAsked] = await Promise.all([
-            db.user.findUnique({
-                where: { id: dbUser.id },
-                select: { trialAnalysisUsedAt: true },
-            }),
-            db.activityLog.count({
-                where: { adminUserId: dbUser.id, actionType: "POLICY_QUESTION_ASKED" },
-            }),
-        ])
-        trialAnalysisAvailable = owner ? owner.trialAnalysisUsedAt === null : null
-        freeQuestionsRemaining = Math.max(FREE_LIFETIME_QUESTIONS - questionsAsked, 0)
-    }
+    const freeQuestionsRemaining = isOwner && entitlements.tier === "free" && !isAgentRole(dbUser.roles)
+        ? FREE_LIFETIME_QUESTIONS : null
+    const analysisAction = manualAnalysisAction({
+        tier: entitlements.tier, roles: dbUser.roles, canAnalyze: access.canAnalyze, documents: policy.documents,
+    })
 
     // Lifecycle from the REAL (extracted) end date — never the DB column's
     // historical upload placeholder. daysUntilExpiry is null when no
@@ -230,6 +217,7 @@ export default async function PolicyDetailPage({
     const gapReportItems: GapReportItem[] = dedupeGaps(policy.gapInstances).map((gap) => ({
         id: gap.id,
         slug: gap.normalizedSlug,
+        reportable: canReportFinding(gap),
         duplicateIds: gap.duplicateIds,
         // Drives the free-tier preview boundary: the most severe gaps stay
         // unlocked, so a critical gap is never the one hidden behind the paywall.
@@ -357,12 +345,33 @@ export default async function PolicyDetailPage({
     }
 
     let relationshipId: string | null = null
+    let gapAdvisorName: string | null = null
     if (isOwner) {
         // Only an advisor who can already SEE this policy may be addressed
         // about it — the same rule the send side applies (resolvePolicyAdvisors).
         const { resolvePolicyAdvisors } = await import("@/lib/agent-visibility")
         const advisors = await resolvePolicyAdvisors(policy)
         relationshipId = advisors[0]?.relationshipId ?? null
+        if (advisors[0] && gapReportItems.length && entitlements.limits.agentCollaboration) {
+            const [advisor, threads] = await Promise.all([
+                db.user.findUnique({ where: { id: advisors[0].agentUserId }, select: { name: true } }),
+                db.collaborationThread.findMany({
+                    where: {
+                        policyId, relationshipId: advisors[0].relationshipId, category: "coverage_gap",
+                        linkedGapInstanceId: { in: gapReportItems.filter(item => item.reportable).map(item => item.id) },
+                        status: { in: [...OPEN_THREAD_STATUSES] },
+                    },
+                    select: { id: true, linkedGapInstanceId: true },
+                    orderBy: { lastActivityAt: "desc" },
+                }),
+            ])
+            gapAdvisorName = displayPersonName(advisor?.name) || t.analysis.actions.yourAdvisor
+            const byGap = new Map(gapReportItems.map(item => [item.id, item]))
+            for (const thread of threads) {
+                const item = thread.linkedGapInstanceId && byGap.get(thread.linkedGapInstanceId)
+                if (item) item.openThreadId ??= thread.id
+            }
+        }
     } else {
         const rel = await db.customerRelationship.findFirst({
             where: {
@@ -376,7 +385,7 @@ export default async function PolicyDetailPage({
 
     const serializedShares = Array.isArray(shares) ? shares.map(s => ({
         ...s,
-        grantedAt: s.grantedAt ? s.grantedAt.toISOString() : new Date().toISOString()
+        grantedAt: s.grantedAt?.toISOString() ?? null
     })) : []
 
     // Renewal-reminder trail written by the renewal-check cron.
@@ -394,10 +403,10 @@ export default async function PolicyDetailPage({
         db.policyNote.findUnique({ where: { policyId_userId: { policyId, userId: dbUser.id } }, select: { body: true } }),
         db.policyDocument.findMany({
             where: { policyId, supersededById: null, extractedAt: { not: null } },
-            select: { id: true, uploadedAt: true, effectiveFrom: true, extractionCache: true },
+            select: { id: true, uploadedAt: true, documentKind: true, effectiveFrom: true, extractionCache: true },
         }),
     ])
-    const renewalDifferential = differentialFromDocuments(chainDocs)
+    const renewalDifferential = differentialFromDocuments(chainDocs, policy.policyNumber)
     // Owner decision 2026-09-24: the insurer's VERIFIED call centre, used only
     // when the document states no number of its own (the client decides).
     const insurerCallCentre = matchVerifiedCallCentre(await loadCatalogueInsurers(), policy.insurerName)
@@ -425,7 +434,7 @@ export default async function PolicyDetailPage({
             return state === 'unconfirmed' || state === 'confirmed' || state === 'flagged' ? state : null
         })(),
         premiumCurrency: policy.premiumCurrency,
-        documents: policy.documents.map(d => ({
+        documents: policy.documents.map(({ source: _source, ...d }) => ({
             ...d,
             uploadedAt: d.uploadedAt.toISOString(),
             effectiveFrom: d.effectiveFrom?.toISOString() ?? null,
@@ -465,6 +474,8 @@ export default async function PolicyDetailPage({
             isOwner={isOwner}
             canReviewExtraction={isAgentRole(dbUser.roles) && access.canWrite}
             relationshipId={relationshipId}
+            gapAdvisorName={gapAdvisorName}
+            canHideGaps={access.canWrite}
             t={t}
             exclusionHint={resolveGlossaryHint('exairesi', language, t.wallet.policyDetailsPage.exclusionsTitle)}
             glossaryHints={resolvePolicyGlossaryHints(language, {
@@ -487,7 +498,7 @@ export default async function PolicyDetailPage({
             tierLimits={entitlements.limits}
             relatedRecommendations={relatedRecommendations}
             renewals={serializedRenewals}
-            trialAnalysisAvailable={trialAnalysisAvailable}
+            analysisAction={analysisAction}
             freeQuestionsRemaining={freeQuestionsRemaining}
             gapReportItems={gapReportItems}
             reportUnlocked={reportUnlocked}

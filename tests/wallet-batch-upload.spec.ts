@@ -59,7 +59,7 @@ test.describe("Wallet Batch Upload", () => {
         });
 
         await page.goto("/wallet");
-        await page.waitForLoadState("networkidle");
+        await expect(page.locator("#tour-fab")).toBeVisible();
 
         await page.locator("#tour-fab").click();
         await page.getByTestId("wallet-menu-batch-upload").click();
@@ -155,13 +155,15 @@ test.describe("Wallet Batch Upload", () => {
             });
         });
 
+        await page.setViewportSize({ width: 320, height: 640 });
         await page.goto("/wallet");
-        await page.waitForLoadState("networkidle");
+        await expect(page.locator("#tour-fab")).toBeVisible();
         await page.locator("#tour-fab").click();
         await page.getByTestId("wallet-menu-batch-upload").click();
         await expect(page.getByTestId("batch-upload-modal")).toBeVisible();
-
-        await page.getByTestId("batch-upload-file-input").setInputFiles([
+        await expect(page.getByTestId("batch-upload-file-input")).toBeFocused();
+        const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+        await picker.setFiles([
             { name: "policy-a.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 A") },
             { name: "booklet.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 B") },
         ]);
@@ -186,7 +188,9 @@ test.describe("Wallet Batch Upload", () => {
         expect(batchPayload.policies).toHaveLength(1);
         expect(batchPayload.policies[0].policyNumber).toBe("ACM-1001");
 
-        // The modal stays open over work the user still has to deal with.
+        // Wait for the saved row to leave. Checking at request dispatch used
+        // to pass before the parent closed over the unresolved document.
+        await expect(page.getByTestId("batch-upload-row")).toHaveCount(1)
         await expect(page.getByTestId("batch-upload-modal")).toBeVisible();
         await expect(failedRow).toHaveCount(1);
     });

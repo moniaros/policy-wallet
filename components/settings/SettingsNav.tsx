@@ -63,7 +63,7 @@ export function SettingsNav({ roles, hasLiveOffers, variant }: SettingsNavProps)
                                         <span className="block text-sm font-semibold text-foreground">
                                             {copy[section.labelKey].label}
                                         </span>
-                                        <span className="mt-0.5 block text-caption leading-snug text-muted-foreground">
+                                        <span className="mt-0.5 block text-caption leading-snug text-foreground/80">
                                             {copy[section.labelKey].description}
                                         </span>
                                     </span>
@@ -115,7 +115,7 @@ export function SettingsNav({ roles, hasLiveOffers, variant }: SettingsNavProps)
                                     >
                                         {copy[section.labelKey].label}
                                     </span>
-                                    <span className="mt-0.5 block text-caption leading-snug text-muted-foreground">
+                                    <span className="mt-0.5 block text-caption leading-snug text-foreground/80">
                                         {copy[section.labelKey].description}
                                     </span>
                                 </span>

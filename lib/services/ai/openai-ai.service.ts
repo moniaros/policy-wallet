@@ -212,7 +212,7 @@ export class OpenAIAIService implements IAIService {
                     maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
                     temperature: 0.1,
                 })),
-            "OpenAI extraction generateObject"
+            "OpenAI extraction generateObject", options?.singleAttempt
         )
 
         const extracted = await validateMetered(meter, result.usage, () => result.object)
@@ -226,7 +226,8 @@ export class OpenAIAIService implements IAIService {
             // Missing dates stay empty — no fabricated 'today' (data integrity).
             startDate: extracted.startDate || '',
             endDate: extracted.endDate || '',
-            premiumAmount: extracted.premiumAmount || 0,
+            premiumAmount: extracted.premiumAmount,
+            premiumCurrency: extracted.premiumCurrency,
             coverageSummary: extracted.coverageSummary || "Extracted from document",
             issueDate: extracted.issueDate,
             premiumFrequency: extracted.premiumFrequency,

@@ -18,7 +18,7 @@ import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import type { PolicyReviewData } from "@/lib/wallet/policy-review"
 import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
 import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
-import { usePolling } from "@/hooks/usePolling"
+import { ANALYSIS_POLL_TIMEOUT_MS, usePolling } from "@/hooks/usePolling"
 import {
     UploadCloud,
     FileText,
@@ -41,6 +41,7 @@ import {
 import { acceptAttribute } from "@/lib/security/file-upload"
 
 interface AddPolicyClientProps {
+    initialExtraction?: import("@/lib/ai-spend/initial-extraction").InitialExtraction
     manual?: boolean
     insurers: { id: string, name: string }[]
     types: { id: string, name: string, slug: string }[]
@@ -94,8 +95,10 @@ function fill(template: string, vars: Record<string, string>): string {
     return template.replace(/\{(\w+)\}/g, (_m, key: string) => vars[key] ?? '')
 }
 
-export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true, deepAnalysisAvailable, deepAnalysisPlan }: AddPolicyClientProps) {
+export function AddPolicyClient({ initialExtraction, manual: requestedManual = false, insurers, types, hasAiConsent, policyCapacity = null, hasAdvisor = true, deepAnalysisAvailable, deepAnalysisPlan }: AddPolicyClientProps) {
     const { t, language } = useLanguage()
+    const uploadBlocked = initialExtraction === "used" || initialExtraction === "unavailable"
+    const manual = requestedManual || uploadBlocked
     const locale = language === 'el' ? 'el' : 'en'
     const router = useRouter()
     const [startDate, setStartDate] = useState("")
@@ -123,7 +126,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
     const [consentModalOpen, setConsentModalOpen] = useState(false)
     const pendingFormDataRef = useRef<FormData | null>(null)
 
-    // Policy-limit upgrade modal (Trigger A — free tier holds 3 policies)
+    // Policy-limit upgrade modal (Trigger A — Free has one policy slot)
     const [limitModalOpen, setLimitModalOpen] = useState(false)
     // The plan is full — known from the server before any file is chosen, or
     // learned from createPolicy's refusal (a race with another upload).
@@ -139,7 +142,13 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
     const [retryingAnalysis, setRetryingAnalysis] = useState(false)
     // The upload was thrown away because the analysis failed technically.
     const [discarded, setDiscarded] = useState(false)
-    const pollingStartRef = useRef<number>(0)
+    const [pause, setPause] = useState<"connection" | "session" | "delay" | null>(null)
+    const [freeAttemptUsed, setFreeAttemptUsed] = useState(false)
+    const checking = useRef(false)
+    const reviewHeading = useRef<HTMLHeadingElement>(null)
+    React.useEffect(() => {
+        if (phase === "reviewing") reviewHeading.current?.focus()
+    }, [phase])
 
     const removeFile = (index: number) => {
         setSelectedFiles(files => files.filter((_, i) => i !== index))
@@ -239,7 +248,6 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                     }
                     if (skipped > 0) toast.warning(fill(formCopy.attachmentsSkipped, { count: String(skipped) }))
                     setCreatedPolicyId(result.policyId)
-                    pollingStartRef.current = Date.now()
                     setPhase('reviewing')
                 } else {
                     toast.success(formCopy.addSuccess)
@@ -294,35 +302,32 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
     // whole review payload (entire acordData) every few seconds just to read
     // `status` — ~45 heavy calls per analysis.
     const pollReviewData = useCallback(async () => {
-        if (!createdPolicyId) return
+        if (!createdPolicyId || checking.current) return
+        checking.current = true
+        const handleError = (reason: string) => {
+            if (reason === "Not found") setDiscarded(true)
+            else setPause(reason === "Unauthorized" ? "session" : "connection")
+        }
         try {
             const probe = await getPolicyAnalysisStatus(createdPolicyId)
-            if ('error' in probe) {
-                // A technical failure discards the upload outright, so the
-                // policy this screen is polling for stops existing. Without
-                // this branch the spinner ran forever and the customer was
-                // never told anything happened.
-                if (probe.error === 'Not found') setDiscarded(true)
-                return
-            }
-            if (probe.status === 'analyzing') return
+            if (initialExtraction !== undefined && probe.initialClaimed) setFreeAttemptUsed(true)
+            if ("error" in probe) return handleError(probe.error)
+            if (probe.status === "analyzing") return
 
             const data = await getPolicyReviewData(createdPolicyId)
-            if ('error' in data) {
-                if (data.error === 'Not found') setDiscarded(true)
-                return
-            }
-            if (data.status !== 'analyzing') {
-                setReviewData(data as PolicyReviewData)
-            }
+            if ("error" in data) return handleError(data.error)
+            if (data.status !== "analyzing") setReviewData(data as PolicyReviewData)
         } catch {
-            // silent
+            setPause("connection")
+        } finally {
+            checking.current = false
         }
-    }, [createdPolicyId])
+    }, [createdPolicyId, initialExtraction])
 
-    // Shared backoff + hidden-tab pause (was a hand-rolled copy of the wallet's).
     usePolling(pollReviewData, {
-        enabled: phase === 'reviewing' && Boolean(createdPolicyId) && !reviewData && !discarded,
+        enabled: phase === "reviewing" && Boolean(createdPolicyId) && !reviewData && !discarded && !pause,
+        timeoutMs: ANALYSIS_POLL_TIMEOUT_MS,
+        onTimeout: () => setPause("delay"),
     })
 
     /** Step 5 «Analyse coverage»: the deep run, then the policy page. */
@@ -351,6 +356,8 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
     // the policy (one with a user-typed insurer or number).
     const blockedCopy = ((): { title: string; hint: string } => {
         switch (reviewData?.processingErrorCode) {
+            case 'INITIAL_EXTRACTION_USED':
+                return { title: reviewCopy.blockedTokenLimit, hint: t.wallet.initialExtractionUsed }
             case 'TOKEN_LIMIT_BLOCKED':
                 return { title: reviewCopy.blockedTokenLimit, hint: reviewCopy.blockedTokenLimitHint }
             case 'AI_CONSENT_REQUIRED':
@@ -401,25 +408,12 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
 
     if (phase === 'reviewing') {
         return (
-            <div className="min-h-screen bg-background pb-20">
-            {/* Every top-level branch needs the heading: the component returns
-                from more than one place and the default state had none, so the
-                route reported no <h1> even after the polling branch got one. */}
-                {/* Hoisted out of a conditional branch: the route rendered no
-                    <h1> at all in some states, so a screen-reader user landed on
-                    a form with nothing naming the page. Visually hidden because
-                    the sticky bar already names it on screen. */}
-                {/* Header */}
-                <div className="bg-card border-b border-border sticky top-0 z-30">
-                    <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-center">
-                        <span className="font-bold text-foreground">
-                            {t.wallet.addPolicy}
-                        </span>
-                    </div>
-                </div>
-
-                <div className="max-w-3xl mx-auto px-4 py-8">
-                    <div className="bg-card rounded-3xl p-6 md:p-8 shadow-xl border border-border">
+            <div className="mx-auto max-w-3xl px-4 py-5">
+                <h1 className="mb-4 text-xl font-semibold text-foreground" tabIndex={-1} ref={reviewHeading}>
+                    {t.wallet.addPolicy}
+                </h1>
+                <div className="pw-card pw-pad">
+                    <div>
 
                         {discarded ? (
                             /* ── Discarded State ──
@@ -428,23 +422,23 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                skip to. Saying so beats a policy in the wallet
                                with placeholder values where its insurer should
                                be. */
-                            <div className="space-y-6">
+                            <div className="space-y-4">
                                 <div className="flex flex-col items-center gap-4 py-4">
                                     <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
                                         <AlertTriangle className="w-7 h-7 text-amber-500" />
                                     </div>
-                                    <div className="text-center">
-                                        <p className="text-sm font-semibold text-foreground">
+                                    <div role="status" className="text-center">
+                                        <p className="text-base font-semibold text-foreground">
                                             {reviewCopy.discardedTitle}
                                         </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            {reviewCopy.discardedHint}
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            {freeAttemptUsed ? reviewCopy.discardedFree : reviewCopy.discardedHint}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-col gap-3 pt-4">
-                                    <button
+                                    {!freeAttemptUsed && <button
                                         type="button"
                                         onClick={() => {
                                             setDiscarded(false)
@@ -459,22 +453,16 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                             <UploadCloud className="w-5 h-5" />
                                             {reviewCopy.uploadAgain}
                                         </span>
-                                    </button>
-                                    <Link href="/wallet/add?method=manual" className="pw-soft-button text-center">{t.wallet.manualEntry}</Link>
+                                    </button>}
+                                    <Link href="/wallet/add?method=manual" className={freeAttemptUsed ? "pw-primary-button" : "pw-soft-button"}>{t.wallet.manualEntry}</Link>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => router.push('/wallet')}
-                                        className="text-xs text-muted-foreground hover:text-foreground underline transition-colors mt-2"
-                                    >
-                                        {reviewCopy.skipForNow}
-                                    </button>
+                                    <Link className="pw-soft-button" href="/wallet">{t.nav.wallet}</Link>
                                 </div>
                             </div>
                         ) : reviewData?.status === 'action_needed' ? (
                             /* ── Analysis Failed State ── */
                             <div className="space-y-6">
-                                <div className="flex flex-col items-center gap-4 py-4">
+                                <div role="status" className="flex flex-col items-center gap-4 py-4">
                                     <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
                                         <AlertTriangle className="w-7 h-7 text-amber-500" />
                                     </div>
@@ -483,37 +471,40 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                             {blockedCopy.title}
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
-                                            {blockedCopy.hint}
+                                            {freeAttemptUsed ? reviewCopy.savedFree : blockedCopy.hint}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-col gap-3 pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={async () => {
-                                            if (!createdPolicyId || retryingAnalysis) return
-                                            setRetryingAnalysis(true)
-                                            try {
-                                                const result = await retryPolicyAnalysis(createdPolicyId)
-                                                if ('error' in result) {
-                                                    toast.error(mapWalletErrorToMessage(result.error, t, 'analysis'))
-                                                    return
+                                    {!freeAttemptUsed && reviewData?.processingErrorCode !== "INITIAL_EXTRACTION_USED" && (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (!createdPolicyId || retryingAnalysis) return
+                                                setRetryingAnalysis(true)
+                                                try {
+                                                    const result = await retryPolicyAnalysis(createdPolicyId)
+                                                    if ('error' in result) {
+                                                        toast.error(mapWalletErrorToMessage(result.error, t, 'analysis'))
+                                                        return
+                                                    }
+                                                    setReviewData(null)
+                                                } catch {
+                                                    toast.error(reviewCopy.checkFailed)
+                                                } finally {
+                                                    setRetryingAnalysis(false)
                                                 }
-                                                setReviewData(null)
-                                                pollingStartRef.current = Date.now()
-                                            } finally {
-                                                setRetryingAnalysis(false)
-                                            }
-                                        }}
-                                        disabled={retryingAnalysis}
-                                        className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm uppercase tracking-widest transition-all shadow-xl shadow-primary/25 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                                    >
-                                        <span className="flex items-center justify-center gap-2">
-                                            <RefreshCw className={`w-5 h-5 ${retryingAnalysis ? 'animate-spin' : ''}`} />
-                                            {reviewCopy.tryAgain}
-                                        </span>
-                                    </button>
+                                            }}
+                                            disabled={retryingAnalysis}
+                                            className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm uppercase tracking-widest transition-all shadow-xl shadow-primary/25 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                        >
+                                            <span className="flex items-center justify-center gap-2">
+                                                <RefreshCw className={`w-5 h-5 ${retryingAnalysis ? 'animate-spin' : ''}`} />
+                                                {reviewCopy.tryAgain}
+                                            </span>
+                                        </button>
+                                    )}
 
                                     <button
                                         type="button"
@@ -535,10 +526,26 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                     </button>
                                 </div>
                             </div>
+                        ) : !reviewData && pause ? (
+                            <div className="space-y-4 text-center">
+                                <p role="alert">{pause === "session" ? reviewCopy.checkSession : pause === "delay" ? reviewCopy.checkDelayed : reviewCopy.checkFailed}</p>
+                                {pause === "session" ? (
+                                    <Link className="pw-soft-button" href="/auth/signin?callbackUrl=%2Fwallet">{t.wallet.errors.sessionExpiredCta}</Link>
+                                ) : (
+                                    <div className="flex flex-col gap-3">
+                                        <button className="pw-soft-button" type="button" onClick={() => {
+                                            reviewHeading.current?.focus()
+                                            setPause(null)
+                                            void pollReviewData()
+                                        }}>{reviewCopy.checkStatus}</button>
+                                        <Link className="pw-soft-button" href="/wallet">{t.nav.wallet}</Link>
+                                    </div>
+                                )}
+                            </div>
                         ) : !reviewData ? (
                             /* ── Skeleton / Loading State ── */
                             <div className="space-y-6">
-                                <div className="flex flex-col items-center gap-4 py-4">
+                                <div role="status" className="flex flex-col items-center gap-4 py-4">
                                     <div className="relative">
                                         <div className="w-16 h-16 rounded-full bg-primary-soft flex items-center justify-center">
                                             <Sparkles className="w-7 h-7 text-primary dark:text-mint animate-pulse" />
@@ -601,7 +608,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                                 would pretend otherwise. The agent-only extraction
                                 review (verification) is a different, professional step. ── */
                             <div className="space-y-6">
-                                <div className="flex flex-col items-center gap-4 py-4">
+                                <div role="status" className="flex flex-col items-center gap-4 py-4">
                                     <div className="w-16 h-16 rounded-full bg-primary-soft flex items-center justify-center">
                                         <BadgeCheck className="w-7 h-7 text-primary dark:text-mint" />
                                     </div>
@@ -699,11 +706,11 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
     return (
         <div className="min-h-screen bg-background pb-20">
             {/* Header */}
-            <div className="bg-card border-b border-border sticky top-0 z-30">
+            <div className="bg-card border-b border-border">
                 <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
                     <button
                         type="button"
-                        onClick={() => router.back()}
+                        onClick={() => router.push("/wallet")}
                         aria-label={t.common.back}
                         // min-h-11 min-w-11: p-2 around a w-5 icon is 36px wide, and
                         // the h-16 header stretched it to 36x44 — measured on
@@ -718,7 +725,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                 </div>
             </div>
 
-            <div className="max-w-3xl mx-auto px-4 py-8">
+            <div className="max-w-3xl mx-auto px-4 py-5">
                 <AiConsentModal
                     isOpen={consentModalOpen}
                     onClose={() => {
@@ -748,6 +755,16 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                     {manual ? (
                         <>
                             <h1 className="text-xl font-semibold">{t.wallet.manualEntry}</h1>
+                            {!planFull && initialExtraction === "unavailable" && (
+                                <p role="status" className="text-sm leading-relaxed">{t.wallet.initialExtractionUnavailable}{" "}
+                                    <button type="button" className="font-semibold text-primary underline" onClick={() => router.refresh()}>{t.wallet.retryAllowance}</button>
+                                </p>
+                            )}
+                            {!planFull && initialExtraction === "used" && (
+                                <p className="text-sm leading-relaxed">{t.wallet.initialExtractionUsed}{" "}
+                                    <Link className="font-semibold text-primary underline" href="/upgrade">{t.wallet.comparePlansLink}</Link>
+                                </p>
+                            )}
                             <PolicyCapacityNotice capacity={capacity} onSeePlans={() => setLimitModalOpen(true)} />
                         </>
                     ) : (
@@ -879,7 +896,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
                             <div hidden={planFull} className="mt-4 flex items-center gap-2 p-3 bg-primary-tint dark:bg-primary/10 rounded-xl border border-primary-soft dark:border-primary/20">
                                 <Shield className="w-4 h-4 text-primary dark:text-mint" />
                                 <p className="text-xs font-semibold text-primary dark:text-mint">
-                                    {t.wallet.aiExtraction}
+                                    {initialExtraction === "available" ? t.wallet.initialExtraction : t.wallet.aiExtraction}
                                 </p>
                             </div>
                         </div>
@@ -887,9 +904,9 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
 
                     )}
                     {!planFull && <>
-                    <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
+                    {!uploadBlocked && <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
                         {manual ? t.wallet.uploadDocument : t.wallet.manualEntry}
-                    </Link>
+                    </Link>}
                     <div className="space-y-2">
                         <label htmlFor="add-lineOfBusiness" className="block text-sm font-semibold">{t.wallet.coverageType}</label>
                         <select required={manual} id="add-lineOfBusiness" name="lineOfBusiness" value={selectedBranch}
@@ -961,7 +978,7 @@ export function AddPolicyClient({ manual = false, insurers, types, hasAiConsent,
 
                             {manual && (
                                 <label className="block text-sm font-semibold">
-                                    {t.wallet.annualPremium} (€) · {t.wallet.optional}
+                                    {t.policyholderExperience.termPremium} (€) · {t.wallet.optional}
                                     <input type="number" min="0" step="0.01" name="premiumAmount" className="pw-input mt-2" />
                                 </label>
                             )}

@@ -11,7 +11,7 @@ import {
 } from "@/lib/subscription-entitlements"
 import type { PlanTier } from "@/types/subscription-entitlements"
 // A12: an advisor the owner never accepted does not consume the owner's quota.
-import { notWrittenBy, unacceptedAdvisorIds } from "@/lib/policy-quota"
+import { storedPolicyCount } from "@/lib/policy-quota"
 
 export const SUBSCRIPTION_LIMITS = ENTITLEMENT_LIMITS
 
@@ -46,9 +46,7 @@ export async function canUserAddPolicy(userId: string): Promise<{
         return { allowed: true }
     }
 
-    const policyCount = await prisma.policy.count({
-        where: { ownerUserId: userId, ...notWrittenBy(await unacceptedAdvisorIds(userId)) },
-    })
+    const policyCount = await storedPolicyCount(userId, prisma)
 
     if (policyCount >= limit) {
         return {
@@ -81,9 +79,7 @@ export async function canUserUseFeature(
 export async function getUserUsageStats(userId: string) {
     const entitlements = await resolveUserEntitlements(userId)
 
-    const policyCount = await prisma.policy.count({
-        where: { ownerUserId: userId, ...notWrittenBy(await unacceptedAdvisorIds(userId)) },
-    })
+    const policyCount = await storedPolicyCount(userId, prisma)
 
     return {
         tier: entitlements.tier,

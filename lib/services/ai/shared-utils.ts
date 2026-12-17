@@ -152,10 +152,12 @@ function retryAfterMsFrom(error: unknown): number | null {
  */
 export async function withTimeoutAndRetry<T>(
     fn: (signal?: AbortSignal) => Promise<T>,
-    context: string
+    context: string,
+    singleAttempt = false
 ): Promise<T> {
+    const retries = singleAttempt ? 0 : MAX_RETRIES
     let lastError: unknown
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
         const controller = new AbortController()
         const timer = setTimeout(() => {
             controller.abort()
@@ -178,7 +180,7 @@ export async function withTimeoutAndRetry<T>(
                 controller.abort()
             }
             lastError = error
-            if (attempt < MAX_RETRIES && isTransientError(error)) {
+            if (attempt < retries && isTransientError(error)) {
                 // maxRetries: 0 on the SDK calls also disabled the SDK's
                 // Retry-After-aware backoff — honor the provider's requested
                 // wait here (capped) or a 2s retry into a 30s rate limit is
@@ -189,7 +191,7 @@ export async function withTimeoutAndRetry<T>(
                 )
                 logger(
                     'warn',
-                    `${context}: transient failure, retrying in ${backoff}ms (attempt ${attempt + 1}/${MAX_RETRIES})`,
+                    `${context}: transient failure, retrying in ${backoff}ms (attempt ${attempt + 1}/${retries})`,
                     { error: error instanceof Error ? error.message : String(error) }
                 )
                 await new Promise((resolve) => setTimeout(resolve, backoff))

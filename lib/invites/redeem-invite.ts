@@ -1,3 +1,4 @@
+import { acceptFamilyInvitation } from "./family-invites"
 import { db } from "@/lib/db"
 import { emit } from "@/lib/notifications/dispatch"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
@@ -45,10 +46,12 @@ export async function applyInviteRedemption(token: string, userId: string) {
         }
     }
 
-    await db.invite.update({
-        where: { id: invite.id },
-        data: { consumedAt: new Date(), inviteeUserId: userId },
-    })
+    if (!isFamilyInvite) {
+        await db.invite.update({
+            where: { id: invite.id },
+            data: { consumedAt: new Date(), inviteeUserId: userId },
+        })
+    }
 
     if (isClientAgentInvite) {
         // Ensure the redeeming advisor holds the agent role so they can manage
@@ -115,13 +118,7 @@ export async function applyInviteRedemption(token: string, userId: string) {
     }
 
     if (isFamilyInvite) {
-        // The owner cannot be their own member; consume and mint nothing.
-        if (invite.inviterUserId === userId) return
-        await db.walletMembership.upsert({
-            where: { walletOwnerUserId_memberUserId: { walletOwnerUserId: invite.inviterUserId, memberUserId: userId } },
-            create: { walletOwnerUserId: invite.inviterUserId, memberUserId: userId, status: "active" },
-            update: { status: "active", acceptedAt: new Date(), endedAt: null },
-        })
+        if (!await acceptFamilyInvitation(invite.id, invite.inviterUserId, userId)) return
         // Both sides, each naming the other: another person now sees this
         // wallet (spec v2 §25.3 — a silent grant of sight is never allowed).
         try {

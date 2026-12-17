@@ -228,7 +228,7 @@ export class AnthropicAIService implements IAIService {
                     messages: [{ role: "user", content: parts as any }],
                     maxOutputTokens: options?.maxOutputTokens ?? EXTRACTION_MAX_OUTPUT_TOKENS,
                 })),
-            "Anthropic extraction generateObject"
+            "Anthropic extraction generateObject", options?.singleAttempt
         )
 
         const extracted = await validateMetered(meter, result.usage, () => result.object)
@@ -247,7 +247,8 @@ export class AnthropicAIService implements IAIService {
             // Missing dates stay empty — no fabricated 'today' (data integrity).
             startDate: extracted.startDate || '',
             endDate: extracted.endDate || '',
-            premiumAmount: extracted.premiumAmount || 0,
+            premiumAmount: extracted.premiumAmount,
+            premiumCurrency: extracted.premiumCurrency,
             coverageSummary: extracted.coverageSummary || "Extracted from document",
             issueDate: extracted.issueDate,
             premiumFrequency: extracted.premiumFrequency,

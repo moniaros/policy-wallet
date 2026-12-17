@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 
 vi.mock("@/lib/db", () => ({
     db: {
-        collaborationThread: { findUnique: vi.fn(), create: vi.fn(async () => ({ id: "t1" })) },
+        collaborationThread: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(async () => ({ id: "t1" })) },
         customerRelationship: { findUnique: vi.fn() },
         policy: { findFirst: vi.fn() },
         accessGrant: { findMany: vi.fn(async () => []) },
@@ -42,6 +42,22 @@ describe("createThread refuses a policy the advisor cannot see", () => {
         vi.mocked(db.policy.findFirst).mockResolvedValue({ id: "p-shared" } as any)
         await collaborationService.createThread("cust-1", "policyholder", { relationshipId: "rel-1", policyId: "p-shared", subject: "x" } as any).catch(() => undefined)
         expect(db.collaborationThread.create).toHaveBeenCalled()
+    })
+
+    it("creates the automated question in the same write as its thread", async () => {
+        vi.mocked(db.policy.findFirst).mockResolvedValue({ id: "p-shared" } as any)
+        await collaborationService.ensureAutomationThread("cust-1", {
+            relationshipId: "rel-1", policyId: "p-shared", category: "coverage_gap",
+            subject: "Coverage question", initialMessage: "Please review this finding.", linkedGapInstanceId: "gap-1",
+        })
+        expect(db.collaborationThread.create).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({
+                messages: { create: {
+                    messageType: "system_event", senderUserId: "cust-1", body: "Please review this finding.",
+                    metadata: { source: "automation" },
+                } },
+            }),
+        }))
     })
 
     it("no policy named → no visibility query", async () => {

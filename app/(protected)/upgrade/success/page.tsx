@@ -2,13 +2,12 @@ export const runtime = 'nodejs'
 
 import { CANCEL_ANYTIME } from "@/lib/marketing/cancellation-statement"
 import Link from "next/link"
-import { CheckCircle2, ShieldCheck } from "lucide-react"
+import { CheckCircle2, Clock3, CircleHelp, ShieldCheck } from "lucide-react"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { stripe } from "@/lib/stripe"
-import { extractStripeCustomerId, fulfillReportUnlockSession, fulfillTokenPurchaseSession, handleSubscriptionSuccess, persistStripeCustomerId, sanitizeReturnPath } from "@/lib/billing"
-import { db } from "@/lib/db"
-import { logger } from "@/lib/logger"
-import { FEATURE_GATES, getUpgradeCopy, type FeatureKey } from "@/lib/monetization"
+import { checkoutResult } from "@/lib/billing/checkout-result"
+import { sanitizeReturnPath } from "@/lib/billing"
+import { redirect } from "next/navigation"
+import { FEATURE_GATES, getUpgradeCopy, tierUnlocks, type FeatureKey } from "@/lib/monetization"
 import { UpgradeSuccessTracker } from "@/components/monetization/UpgradeSuccessTracker"
 import { ActivationPoller } from "@/components/monetization/ActivationPoller"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -33,9 +32,16 @@ const COPY = {
     },
     pendingTitle: { el: "Η πληρωμή επεξεργάζεται", en: "Payment processing" },
     pendingBody: {
-        el: "Η συνδρομή σας ενεργοποιείται. Αν δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας.",
-        en: "Your subscription is being activated. If it doesn't appear within a few minutes, contact us.",
+        el: "Μην πληρώσετε ξανά. Αν η αγορά δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας.",
+        en: "Please don’t pay again. If your purchase doesn’t appear in a few minutes, contact us.",
     },
+    unknownTitle: { el: "Δεν μπορέσαμε να επιβεβαιώσουμε την αγορά", en: "We couldn’t verify this purchase" },
+    unknownBody: {
+        el: "Ελέγξτε τον λογαριασμό σας πριν δοκιμάσετε ξανά. Αν έχετε χρεωθεί και δεν βλέπετε την αγορά σας, επικοινωνήστε μαζί μας.",
+        en: "Check your account before trying again. If you were charged and can’t see your purchase, contact us.",
+    },
+    checkAccount: { el: "Έλεγχος λογαριασμού", en: "Check account" },
+    help: { el: "Βοήθεια και υποστήριξη", en: "Help and support" },
     cta: { el: "Συνέχεια", en: "Continue" },
     ctaHome: { el: "Μετάβαση στο πορτοφόλι", en: "Go to wallet" },
     trust: {
@@ -64,76 +70,24 @@ export default async function UpgradeSuccessPage({
 }) {
     const { session_id: sessionId, return: returnParam, feature } = await searchParams
     const { dbUser } = await getAuthenticatedUser()
+    if (!sessionId) redirect("/account/plan")
     const language = resolveUserLanguage(dbUser.preferredLanguage)
     const returnParamSafe = sanitizeReturnPath(returnParam)
 
-    // Per-feature success copy (already authored per gate) when the upgrade was
-    // triggered by a specific locked feature; falls back to the generic message.
-    const featureKey = feature && feature in FEATURE_GATES ? (feature as FeatureKey) : null
+    const result = await checkoutResult(dbUser.id, sessionId)
+    const tokenPurchase = result.state === "tokens"
+    const reportUnlock = result.state === "report"
+    const pending = result.state === "pending"
+    const activated = tokenPurchase || reportUnlock || result.state === "subscription"
+    const StatusIcon = activated ? CheckCircle2 : pending ? Clock3 : CircleHelp
+    const activatedPlanId = result.state === "subscription" ? result.planId : undefined
+    const tier = activatedPlanId === "ph-pro" ? "pro" : activatedPlanId === "ph-plus" ? "plus" : null
+    const featureKey = result.state === "subscription" && feature && result.feature === feature &&
+        Object.hasOwn(FEATURE_GATES, feature) && tier && tierUnlocks(tier, FEATURE_GATES[feature as FeatureKey])
+        ? feature as FeatureKey : null
     const featureCopy = featureKey ? getUpgradeCopy(featureKey, language) : null
 
-    let activated = false
-    let tokenPurchase = false
-    let reportUnlock = false
-    let activatedPlanId: string | undefined
-    if (sessionId) {
-        try {
-            const session = await stripe.checkout.sessions.retrieve(sessionId)
-            const paid =
-                session.payment_status === "paid" ||
-                session.payment_status === "no_payment_required" // trials
-            const belongsToUser = session.metadata?.userId === dbUser.id
-
-            const customerId = extractStripeCustomerId(session.customer)
-            if (paid && belongsToUser && session.metadata?.type === "report_unlock" && session.metadata?.policyId) {
-                // One-off €3 gap-report unlock (mode: payment)
-                await fulfillReportUnlockSession(session.id, dbUser.id, session.metadata.policyId)
-                await persistStripeCustomerId(dbUser.id, customerId)
-                activated = true
-                reportUnlock = true
-            } else if (paid && belongsToUser && session.metadata?.tokensPurchased) {
-                // One-off token-pack checkout (mode: payment)
-                await fulfillTokenPurchaseSession(
-                    session.id,
-                    dbUser.id,
-                    parseInt(session.metadata.tokensPurchased, 10)
-                )
-                await persistStripeCustomerId(dbUser.id, customerId)
-                activated = true
-                tokenPurchase = true
-            } else if (paid && belongsToUser && session.metadata?.planId) {
-                await handleSubscriptionSuccess(
-                    dbUser.id,
-                    session.metadata.planId,
-                    (session.subscription as string) || "",
-                    customerId
-                )
-                activated = true
-                activatedPlanId = session.metadata.planId
-            } else if (paid && !belongsToUser) {
-                logger("warn", "Upgrade success page: session user mismatch", {
-                    sessionId,
-                    userId: dbUser.id,
-                })
-            }
-        } catch (error) {
-            logger("error", "Upgrade success page: session verify failed", {
-                sessionId,
-                error: error instanceof Error ? error.message : String(error),
-            })
-        }
-    }
-
-    // Fall back to checking the DB directly (webhook may have beaten us)
-    if (!activated && !tokenPurchase && !reportUnlock) {
-        const sub = await db.subscription.findFirst({
-            where: { userId: dbUser.id, status: "active", plan: { price: { gt: 0 } } },
-            orderBy: { createdAt: "desc" },
-            select: { id: true },
-        })
-        activated = Boolean(sub)
-    }
-
+    // A previous subscription cannot prove this checkout was successful.
     // Default the return target to the surface that matches the plan bought.
     const returnPath =
         returnParamSafe || (activatedPlanId?.startsWith("agent-") ? "/dashboard/agent" : "/wallet")
@@ -142,7 +96,7 @@ export default async function UpgradeSuccessPage({
         <div className="flex min-h-[70vh] items-center justify-center px-4">
             <div className="pw-card w-full max-w-md p-8 text-center">
                 <div className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${activated ? "bg-primary-soft" : "bg-amber-100 dark:bg-amber-900/30"}`}>
-                    <CheckCircle2 className={`h-8 w-8 ${activated ? "text-primary dark:text-mint" : "text-amber-700 dark:text-amber-400"}`} />
+                    <StatusIcon aria-hidden="true" className={`h-8 w-8 ${activated ? "text-primary dark:text-mint" : "text-amber-700 dark:text-amber-400"}`} />
                 </div>
                 <h1 className="mt-5 text-2xl font-black text-foreground">
                     {reportUnlock
@@ -151,7 +105,7 @@ export default async function UpgradeSuccessPage({
                             ? pick(COPY.tokensTitle, language)
                             : activated
                                 ? pick(COPY.title, language)
-                                : pick(COPY.pendingTitle, language)}
+                                : pick(pending ? COPY.pendingTitle : COPY.unknownTitle, language)}
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {reportUnlock
@@ -163,24 +117,29 @@ export default async function UpgradeSuccessPage({
                                     ?? (activatedPlanId?.startsWith("agent-")
                                         ? pick(COPY.agentBody, language)
                                         : pick(COPY.body, language)))
-                                : pick(COPY.pendingBody, language)}
+                                : pick(pending ? COPY.pendingBody : COPY.unknownBody, language)}
                 </p>
                 <Link
-                    href={returnPath}
+                    href={activated ? returnPath : "/account"}
                     className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-primary py-3.5 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
-                    {activated && !tokenPurchase && !reportUnlock && featureCopy
+                    {!activated ? pick(COPY.checkAccount, language) : featureCopy
                         ? featureCopy.successCta
                         : returnPath === "/wallet" ? pick(COPY.ctaHome, language) : pick(COPY.cta, language)}
                 </Link>
-                {!activated && sessionId && <ActivationPoller />}
+                {!activated && (
+                    <Link href="/help" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline dark:text-mint">
+                        {pick(COPY.help, language)}
+                    </Link>
+                )}
+                {pending && <ActivationPoller key={sessionId} />}
                 {activated && !tokenPurchase && !reportUnlock && (
                     <UpgradeSuccessTracker feature={featureKey ?? undefined} plan={activatedPlanId} />
                 )}
-                <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                {activated && <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                     <ShieldCheck className="h-3.5 w-3.5 text-primary dark:text-mint" />
                     {pick(COPY.trust, language)}
-                </p>
+                </p>}
             </div>
         </div>
     )

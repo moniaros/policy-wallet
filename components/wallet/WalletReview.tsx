@@ -8,7 +8,7 @@ import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
-import { coverageNameKey, premiumChange, reminderFile } from "@/lib/wallet/review-tools"
+import { coverageNameKey, premiumChange, reminderFile, suggestedTime, type ReminderKind } from "@/lib/wallet/review-tools"
 
 type Row = PortfolioReview["rows"][number]
 const action = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4"
@@ -37,7 +37,8 @@ function Cost({ row }: { row: Row }) {
     </div>
 }
 
-function Calendar({ today, end, benefit = false }: { today: string; end: string; benefit?: boolean }) {
+function Calendar({ today, end, kind }: { today: string; end: string; kind: ReminderKind }) {
+    const benefit = kind === "benefit"
     const { language } = useLanguage()
     const c = walletReviewCopy[language]
     const [date, setDate] = useState(() => {
@@ -46,23 +47,48 @@ function Calendar({ today, end, benefit = false }: { today: string; end: string;
         if (suggested <= today && today < end) return new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10)
         return suggested < today ? today : suggested
     })
+    const [time, setTime] = useState(() => suggestedTime(date))
+    const [error, setError] = useState<"invalidReminder" | "failedReminder" | null>(null)
     function download() {
-        const link = document.createElement("a")
-        link.href = URL.createObjectURL(new Blob([reminderFile(date, language, new Date(), benefit)], { type: "text/calendar;charset=utf-8" }))
-        link.download = "policywallet-" + date + ".ics"
-        document.body.append(link)
-        link.click()
-        link.remove()
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+        try {
+            if (date < today) throw new RangeError()
+            const file = reminderFile(date, language, new Date(), kind, end, time)
+            const link = document.createElement("a")
+            link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }))
+            link.download = "policywallet-" + kind + "-" + date + ".ics"
+            document.body.append(link)
+            try {
+                link.click()
+                setError(null)
+            } finally {
+                link.remove()
+                setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+            }
+        } catch (reason) {
+            setError(reason instanceof RangeError ? "invalidReminder" : "failedReminder")
+        }
     }
     return <details>
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">{c.calendar}</summary>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">{c.calendar}
+            <span className="sr-only"> · {c[kind]} · {formatDate(end, language)}</span>
+        </summary>
         <div className="flex flex-wrap items-end gap-2">
             <label className="grid min-w-0 gap-1">{c.reminder}
-                <input className={field} type="date" min={today} max={end} value={date} onChange={e => setDate(e.target.value)} />
+                <input className={field} type="date" min={today} max={end} value={date} onChange={e => {
+                    setDate(e.target.value)
+                    setTime(suggestedTime(e.target.value))
+                    setError(null)
+                }} />
             </label>
-            <button type="button" className="pw-soft-button min-h-11" disabled={!date || date < today || date > end} onClick={download}>{c.download}</button>
+            <label className="grid min-w-0 gap-1">{c.time}
+                <input className={field} type="time" value={time} onChange={e => {
+                    setTime(e.target.value)
+                    setError(null)
+                }} />
+            </label>
+            <button type="button" className="pw-soft-button min-h-11" onClick={download}>{c.download}</button>
         </div>
+        {error && <p role="alert" className="mt-2 text-destructive">{c[error]}</p>}
         <p className="mt-2 text-muted-foreground">{c.privacy}</p>
     </details>
 }
@@ -70,6 +96,12 @@ function Calendar({ today, end, benefit = false }: { today: string; end: string;
 export function WalletReview({ review, compare }: { review: PortfolioReview; compare?: (ids: string[]) => void }) {
     const { language, t } = useLanguage()
     const c = walletReviewCopy[language]
+    const statusLabels = {
+        included: t.coverageDetails.coverageStatusIncluded,
+        excluded: t.coverageDetails.coverageStatusExcluded,
+        notTaken: t.coverageDetails.coverageStatusOptionalNotTaken,
+        unknown: c.unknown,
+    }
     const { rows, pairs, dates, today } = review
     const [open, setOpen] = useState<"cover" | "cost" | "dates" | null>(null)
     const [query, setQuery] = useState("")
@@ -110,13 +142,13 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                         <h3 className="mb-2 font-semibold">{row.label}</h3>
                         {!row.covers.length && !row.exclusions.length && <p>{row.hasDocument ? c.missing : c.noDocument}</p>}
                         {row.covers.map((v, i) => <details key={i} className="border-b border-border">
-                            <summary className="min-h-11 cursor-pointer py-3">{v.name} · <span className={v.status === "included" ? "text-primary" : "text-muted-foreground"}>{c[v.status]}</span></summary>
+                            <summary className="min-h-11 cursor-pointer py-3">{v.name} · <span className={v.status === "included" ? "text-primary" : "text-muted-foreground"}>{statusLabels[v.status]}</span></summary>
                             {v.explanation && <p className="mb-2">{v.explanation}</p>}
                             {v.limit && <p>{c.limit} · {v.limit}</p>}
                             {v.deductible && <p>{c.deductible} · {v.deductible}</p>}
                             {!v.explanation && !v.limit && !v.deductible && <p className="pb-2">{c.unknown}</p>}
                         </details>)}
-                        {row.exclusions.map((text, i) => <p key={i} className="mt-2">{c.excluded} · {text}</p>)}
+                        {row.exclusions.map((text, i) => <p key={i} className="mt-2">{t.coverageDetails.coverageStatusExcluded} · {text}</p>)}
                         <Link className={action} href={`/wallet/${row.id}?section=coverage#coverage`}>{c.terms}<ArrowUpRight aria-hidden className="size-4" /></Link>
                     </article>)}
                 </>}
@@ -160,12 +192,12 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                             <strong>{perk.name}</strong>{perk.limit && <> · {perk.limit}</>}
                             <p>{perk.description}</p>
                         </div>)}
-                        <Calendar today={today} end={row.end} benefit />
+                        <Calendar today={today} end={row.end} kind="benefit" />
                     </article>)}
-                    {dates.map(({ index, kind, date }) => <article key={index + kind} className={item}>
+                    {dates.map(({ index, kind, date }) => <article key={rows[index].id + kind + date} className={item}>
                         <h4 className="font-semibold"><time dateTime={date}>{formatDate(date, language)}</time> · {c[kind]}</h4>
                         <Link className={action} href={`/wallet/${rows[index].id}?section=dates#dates`}>{rows[index].label}</Link>
-                        <Calendar today={today} end={date} />
+                        <Calendar today={today} end={date} kind={kind} />
                     </article>)}
                     <Link className={action} href="/account/notifications">{c.preferences}</Link>
                 </>}

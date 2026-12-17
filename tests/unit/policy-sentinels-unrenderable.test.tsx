@@ -544,7 +544,7 @@ describe('rendered output — fixture names never render as people', () => {
         expect(text).toContain('Το πορτοφόλι μου')
     })
 
-    it('a real first name still gets its greeting', () => {
+    it('wallet title stays stable and private for named accounts', () => {
         const { container } = withProviders(
             <PolicyWalletClient
                 policies={[]}
@@ -552,8 +552,8 @@ describe('rendered output — fixture names never render as people', () => {
             />
         )
         const text = container.textContent || ''
-        expect(text).toContain('Καλώς ήρθατε πίσω')
-        expect(text).toContain('Νίκος')
+        expect(container.querySelector('h1')?.textContent).toBe('Το πορτοφόλι μου')
+        expect(text).not.toContain('Νίκος')
         expect(text).not.toContain('Παπαδόπουλος') // first name only
     })
 

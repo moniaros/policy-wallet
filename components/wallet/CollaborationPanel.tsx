@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { formatDate } from "@/lib/i18n/format"
+import { useState, useEffect, useRef } from "react"
 import { sharePolicy, revokeShare } from "@/app/(protected)/wallet/actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -16,7 +17,7 @@ export interface Share {
     email: string
     name: string | null
     image: string | null
-    grantedAt: string
+    grantedAt: string | null
     permissions?: "view" | "edit" | "manage"
 }
 
@@ -28,6 +29,7 @@ const MANAGE_BADGE_COPY = {
 interface CollaborationPanelProps {
     policyId: string
     policyNumber: string
+    canInvite?: boolean
     shareRequest?: number
     initialShares: Share[]
     isOwner: boolean
@@ -71,13 +73,16 @@ const DEFAULT_WALLET_COPY = {
     },
 } as const
 
-export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, isOwner, shareRequest = 0 }: CollaborationPanelProps) {
+export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, isOwner, canInvite = true, shareRequest = 0 }: CollaborationPanelProps) {
     const { t, language } = useLanguage()
     const walletCopy = t.wallet ?? DEFAULT_WALLET_COPY
     const [revokingId, setRevokingId] = useState<string | null>(null)
     const [isRevoking, setIsRevoking] = useState(false)
     const copy = walletCopy.collaboration ?? DEFAULT_WALLET_COPY.collaboration
-    const locale = t.common.locale || "en-GB"
+    const allowInvite = isOwner && canInvite
+    const linkRef = useRef<HTMLInputElement>(null)
+    const [error, setError] = useState("")
+    const revokingShare = initialShares.find(share => share.id === revokingId)
     const [shares, setShares] = useState<Share[]>(initialShares)
     const [email, setEmail] = useState("")
     const [permissions, setPermissions] = useState<"view" | "edit">("view")
@@ -86,8 +91,8 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
     const [showInviteForm, setShowInviteForm] = useState(false)
 
     useEffect(() => {
-        if (shareRequest && isOwner) setShowInviteForm(true)
-    }, [shareRequest, isOwner])
+        if (shareRequest && allowInvite) setShowInviteForm(true)
+    }, [shareRequest, allowInvite])
 
     useEffect(() => {
         if (!showInviteForm) return
@@ -101,65 +106,81 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
         setShares(initialShares)
     }, [initialShares])
 
-    const handleShare = async () => {
-        if (!email) return
-
-        setLoading(true)
-        setInviteLink(null)
-        const res = await sharePolicy(policyId, email, permissions)
-        setLoading(false)
-
-        if (res.error) {
-            toast.error(mapWalletErrorToMessage(res.error, t, "sharePolicy"))
-            return
-        }
-
-        if (res.link) {
-            setInviteLink(res.link)
-            if (res.emailDelivered === false) {
-                toast.warning(walletCopy.invitationEmailFailed)
-            } else {
-                toast.success(walletCopy.invitationCreated)
-            }
-            trackJourneyEvent("first_policy_shared", {
-                policy_id: policyId,
-                share_type: "agent_invite",
-            })
-        } else {
-            toast.success(walletCopy.policyShared)
-            trackJourneyEvent("first_policy_shared", {
-                policy_id: policyId,
-                share_type: "agent_existing",
-            })
-        }
-
-        setEmail("")
+    const closeInvite = () => {
         setShowInviteForm(false)
-        router.refresh()
+        setEmail("")
+        setPermissions("view")
+        setError("")
     }
 
-    const copyLink = () => {
-        if (!inviteLink) return
+    const handleShare = async () => {
+        if (loading || !allowInvite || !email.trim()) return
+        setLoading(true)
+        setError("")
+        setInviteLink(null)
+        try {
+            const res = await sharePolicy(policyId, email.trim(), permissions)
+            if (res.error) {
+                setError(mapWalletErrorToMessage(res.error, t, "sharePolicy"))
+                return
+            }
+            if (res.link) {
+                setInviteLink(res.link)
+                if (res.emailDelivered === false) {
+                    toast.warning(walletCopy.invitationEmailFailed)
+                } else {
+                    toast.success(walletCopy.invitationCreated)
+                }
+                trackJourneyEvent("first_policy_shared", {
+                    policy_id: policyId,
+                    share_type: "agent_invite",
+                })
+            } else {
+                toast.success(walletCopy.policyShared)
+                trackJourneyEvent("first_policy_shared", {
+                    policy_id: policyId,
+                    share_type: "agent_existing",
+                })
+            }
 
-        navigator.clipboard
-            .writeText(inviteLink)
-            .then(() => toast.success(walletCopy.linkCopied))
-            .catch(() => toast.error(mapWalletErrorToMessage("COPY_FAILED", t, "copy")))
-    }
-
-    // Revoke is destructive — confirm in a branded dialog instead of the old
-    // native confirm() (which ignored the design system and gave no pending state).
-    const confirmRevoke = async () => {
-        if (!revokingId) return
-        setIsRevoking(true)
-        const res = await revokeShare(revokingId)
-        setIsRevoking(false)
-        setRevokingId(null)
-        if (res.success) {
-            toast.success(walletCopy.accessRevoked)
+            closeInvite()
             router.refresh()
-        } else if (res.error) {
-            toast.error(mapWalletErrorToMessage(res.error, t, "revokeShare"))
+        } catch {
+            setError(mapWalletErrorToMessage("", t, "sharePolicy"))
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const copyLink = async () => {
+        if (!inviteLink) return
+        try {
+            await navigator.clipboard.writeText(inviteLink)
+            toast.success(walletCopy.linkCopied)
+        } catch {
+            linkRef.current?.focus()
+            linkRef.current?.select()
+            toast.error(mapWalletErrorToMessage("COPY_FAILED", t, "copy"))
+        }
+    }
+
+    const confirmRevoke = async () => {
+        if (!revokingId || isRevoking) return
+        setIsRevoking(true)
+        try {
+            const res = await revokeShare(revokingId)
+            if (res.success) {
+                setShares(prev => prev.filter(share => share.id !== revokingId))
+                setRevokingId(null)
+                toast.success(walletCopy.accessRevoked)
+                router.refresh()
+            } else {
+                toast.error(mapWalletErrorToMessage(res.error, t, "revokeShare"))
+            }
+        } catch {
+            toast.error(mapWalletErrorToMessage("", t, "revokeShare"))
+        } finally {
+            setIsRevoking(false)
         }
     }
 
@@ -190,27 +211,12 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
         )
     }
 
-    const getTimeAgo = (dateString: string) => {
-        const date = new Date(dateString)
-        const now = new Date()
-        const diffMs = now.getTime() - date.getTime()
-        const diffMins = Math.floor(diffMs / 60000)
-        const diffHours = Math.floor(diffMs / 3600000)
-        const diffDays = Math.floor(diffMs / 86400000)
-
-        if (diffMins < 60) return copy.minutesAgo.replace("{count}", String(diffMins))
-        if (diffHours < 24) return copy.hoursAgo.replace("{count}", String(diffHours))
-        if (diffDays < 7) return copy.daysAgo.replace("{count}", String(diffDays))
-
-        return date.toLocaleDateString(locale, { month: "short", day: "numeric" })
-    }
-
     return (
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/20 dark:border-slate-700/50 overflow-hidden transition-all duration-300 hover:shadow-xl">
-            <div className="px-6 py-5 border-b border-slate-200/50 dark:border-slate-700/50 bg-primary-tint dark:bg-primary/10">
+        <div id="policy-access" className="pw-card overflow-hidden">
+            <div className="px-3 py-3 sm:px-6 sm:py-5 border-b border-slate-200/50 dark:border-slate-700/50 bg-primary-tint dark:bg-primary/10">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg">
+                        <div className="w-10 h-10 rounded-xl bg-primary hidden sm:flex items-center justify-center shadow-lg">
                             <Users className="w-5 h-5 text-primary-foreground" />
                         </div>
                         <div>
@@ -229,11 +235,12 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             )}
                         </div>
                     </div>
-                    {isOwner && (
+                    {allowInvite && (
                         <button
                             aria-label={copy.invite}
                             aria-expanded={showInviteForm}
-                            onClick={() => setShowInviteForm(!showInviteForm)}
+                            disabled={loading}
+                            onClick={() => showInviteForm ? closeInvite() : setShowInviteForm(true)}
                             className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-primary/25 transition-all duration-200 active:scale-95"
                         >
                             <UserPlus className="w-4 h-4" />
@@ -244,15 +251,17 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             </div>
 
             {inviteLink && (
-                <div className="mx-6 mt-6 bg-primary-tint border border-primary-soft dark:border-primary/30 rounded-xl p-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                <div className="mx-3 mt-4 sm:mx-6 bg-primary-tint border border-primary-soft dark:border-primary/30 rounded-xl p-4 animate-in fade-in slide-in-from-top-2 duration-300">
                     <div className="flex items-start gap-3">
                         <div className="mt-0.5">
                             <CheckCircle2 className="w-5 h-5 text-primary dark:text-mint" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-status-success mb-2">{walletCopy.invitationLinkCreated}</p>
-                            <div className="flex gap-2">
+                            <div className="flex flex-col sm:flex-row gap-2">
                                 <input
+                                    ref={linkRef}
+                                    aria-label={walletCopy.invitationLinkCreated}
                                     readOnly
                                     value={inviteLink}
                                     className="pw-input pw-input-sm flex-1 font-mono border-primary-soft"
@@ -270,8 +279,8 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                 </div>
             )}
 
-            {isOwner && showInviteForm && (
-                <div className="mx-6 mt-6 p-5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 animate-in fade-in slide-in-from-top-2 duration-300">
+            {allowInvite && showInviteForm && (
+                <form onSubmit={event => { event.preventDefault(); void handleShare() }} className="sm:mx-6 sm:mt-6 p-3 sm:p-5 sm:bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 animate-in fade-in slide-in-from-top-2 duration-300">
                     <div className="space-y-4">
                         <div className="space-y-2">
                             <label htmlFor="collaborator-email" className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
@@ -281,9 +290,12 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             <input
                                 id="collaborator-email"
                                 type="email"
+                                required
+                                disabled={loading}
+                                maxLength={254}
                                 placeholder={copy.collaboratorEmailPlaceholder}
                                 value={email}
-                                onChange={e => setEmail(e.target.value)}
+                                onChange={e => { setEmail(e.target.value); setError("") }}
                                 className="pw-input"
                             />
                         </div>
@@ -293,9 +305,11 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                                 <Shield className="w-3.5 h-3.5" />
                                 {copy.permissions}
                             </label>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <button
                                     type="button"
+                                    disabled={loading}
+                                    aria-pressed={permissions === "view"}
                                     onClick={() => setPermissions("view")}
                                     className={`group relative px-4 py-3 rounded-xl border-2 transition-all duration-200 ${permissions === "view"
                                         ? "bg-primary-tint border-primary dark:border-mint shadow-lg shadow-primary/20"
@@ -303,18 +317,20 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                                         }`}
                                 >
                                     <div className="flex items-center gap-2 mb-1">
-                                        <Eye className={`w-4 h-4 ${permissions === "view" ? "text-primary dark:text-mint" : "text-slate-500"}`} />
+                                        <Eye className={`w-4 h-4 ${permissions === "view" ? "text-primary dark:text-mint" : "text-muted-foreground"}`} />
                                         <span className={`text-sm font-bold ${permissions === "view" ? "text-primary dark:text-mint" : "text-slate-600 dark:text-slate-400"}`}>
                                             {copy.viewOnly}
                                         </span>
                                     </div>
-                                    <p className={`text-kicker font-medium ${permissions === "view" ? "text-status-success" : "text-slate-500"}`}>
+                                    <p className={`text-xs font-medium ${permissions === "view" ? "text-status-success" : "text-muted-foreground"}`}>
                                         {copy.readOnlyAccess}
                                     </p>
                                 </button>
 
                                 <button
                                     type="button"
+                                    disabled={loading}
+                                    aria-pressed={permissions === "edit"}
                                     onClick={() => setPermissions("edit")}
                                     className={`group relative px-4 py-3 rounded-xl border-2 transition-all duration-200 ${permissions === "edit"
                                         ? "bg-amber-50 dark:bg-amber-950/30 border-amber-500 dark:border-amber-400 shadow-lg shadow-amber-500/20"
@@ -322,12 +338,12 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                                         }`}
                                 >
                                     <div className="flex items-center gap-2 mb-1">
-                                        <Edit3 className={`w-4 h-4 ${permissions === "edit" ? "text-amber-700 dark:text-amber-400" : "text-slate-500"}`} />
+                                        <Edit3 className={`w-4 h-4 ${permissions === "edit" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`} />
                                         <span className={`text-sm font-bold ${permissions === "edit" ? "text-amber-900 dark:text-amber-100" : "text-slate-600 dark:text-slate-400"}`}>
                                             {copy.canEdit}
                                         </span>
                                     </div>
-                                    <p className={`text-kicker font-medium ${permissions === "edit" ? "text-amber-700 dark:text-amber-300" : "text-slate-500"}`}>
+                                    <p className={`text-xs font-medium ${permissions === "edit" ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
                                         {copy.fullManagement}
                                     </p>
                                 </button>
@@ -343,38 +359,37 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             </p>
                         </div>
 
-                        <div className="flex gap-3 pt-2">
+                        {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
+                        <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setShowInviteForm(false)
-                                    setEmail("")
-                                }}
+                                onClick={closeInvite}
+                                disabled={loading}
                                 className="flex-1 px-4 py-2.5 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                             >
                                 {copy.cancel}
                             </button>
                             <button
-                                onClick={handleShare}
-                                disabled={loading || !email}
+                                type="submit"
+                                disabled={loading || !email.trim()}
                                 className="pw-primary-button flex-1 shadow-primary/25"
                             >
                                 {loading ? copy.sending : copy.sendInvite}
                             </button>
                         </div>
                     </div>
-                </div>
+                </form>
             )}
 
-            <div className="p-6">
-                {shares.length === 0 ? (
+            <div className="p-3 sm:p-6">
+                {shares.length === 0 ? (showInviteForm || inviteLink ? null :
                     <div className="text-center py-12">
                         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <Users className="w-8 h-8 text-slate-500 dark:text-slate-400" />
                         </div>
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2">{copy.notSharedYet}</h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">{copy.emptyDescription}</p>
-                        {isOwner && !showInviteForm && (
+                        {allowInvite && !showInviteForm && (
                             <button
                                 onClick={() => setShowInviteForm(true)}
                                 className="mt-6 inline-flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-primary/25 transition-all duration-200 active:scale-95"
@@ -393,12 +408,12 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                         {shares.map((share, index) => (
                             <div
                                 key={share.id}
-                                className="group relative p-4 bg-white dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/40 dark:hover:border-primary/60 transition-all duration-200 hover:shadow-md animate-in fade-in slide-in-from-left-2"
+                                className="group relative p-3 sm:p-4 bg-white dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-primary/40 dark:hover:border-primary/60 transition-all duration-200 hover:shadow-md animate-in fade-in slide-in-from-left-2"
                                 style={{ animationDelay: `${index * 50}ms` }}
                             >
-                                <div className="flex items-start justify-between gap-4">
+                                <div className="flex items-start justify-between gap-1 sm:gap-4">
                                     <div className="flex items-start gap-3 flex-1 min-w-0">
-                                        <div className="relative flex-shrink-0">
+                                        <div className="relative hidden sm:block flex-shrink-0">
                                             {share.image ? (
                                                 <img
                                                     src={share.image}
@@ -416,14 +431,14 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                                         </div>
 
                                         <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 mb-1">
-                                                <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{displayPersonName(share.name) || copy.agent}</p>
-                                                {getPermissionBadge(share.permissions)}
+                                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                                                <p className="font-bold text-sm text-slate-900 dark:text-white break-words">{displayPersonName(share.name) || copy.agent}</p>
+                                                {share.permissions && getPermissionBadge(share.permissions)}
                                             </div>
-                                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mb-1">{share.email}</p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 break-words mb-1">{share.email}</p>
                                             <div className="flex items-center gap-1.5 text-kicker text-slate-500 dark:text-slate-400">
                                                 <Clock className="w-3 h-3" />
-                                                <span>{getTimeAgo(share.grantedAt)}</span>
+                                                <span>{formatDate(share.grantedAt, language)}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -431,8 +446,8 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                                     {isOwner && (
                                         <button
                                             onClick={() => setRevokingId(share.id)}
-                                            className="flex-shrink-0 p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
-                                            aria-label={walletCopy.revoke}
+                                            className="flex-shrink-0 min-w-11 min-h-11 grid place-items-center text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                                            aria-label={`${walletCopy.revoke} · ${share.email}`}
                                             title={walletCopy.revoke}
                                         >
                                             <Trash2 className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
@@ -446,26 +461,28 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             </div>
 
             {shares.length > 0 && (
-                <div className="px-6 pb-6">
-                    <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-xl">
-                        <AlertCircle className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">{copy.footerInfo}</p>
+                <div className="px-3 pb-3 sm:px-6 sm:pb-6">
+                    <div className="flex items-start gap-3 p-4 bg-primary-tint border border-primary/20 rounded-xl">
+                        <AlertCircle className="w-4 h-4 text-primary dark:text-mint flex-shrink-0 mt-0.5" />
+                        <p className="text-xs text-foreground leading-relaxed">{copy.footerInfo}</p>
                     </div>
                 </div>
             )}
 
             <Modal
                 isOpen={revokingId !== null}
-                onClose={() => setRevokingId(null)}
+                onClose={() => { if (!isRevoking) setRevokingId(null) }}
                 ariaLabel={walletCopy.revokeAccess}
                 closeLabel={t.common.cancel}
                 className="max-w-md"
             >
                 <div className="p-6 sm:p-7">
                     <h2 className="text-lg font-black text-foreground">{walletCopy.revokeAccess}</h2>
-                    <div className="mt-6 flex gap-3">
+                    <p className="mt-2 text-sm text-muted-foreground break-all">{revokingShare?.email}</p>
+                    <div className="mt-6 flex flex-col sm:flex-row gap-3">
                         <button
                             type="button"
+                            disabled={isRevoking}
                             onClick={() => setRevokingId(null)}
                             className="flex-1 py-3 px-4 bg-muted text-foreground rounded-xl font-bold hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >

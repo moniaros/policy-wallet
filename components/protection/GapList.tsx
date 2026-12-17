@@ -192,7 +192,7 @@ export function GapList({ items, underReview, unverified = [], visibleLimit, pro
                                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                     </Link>
                                 )}
-                                <button type="button" onClick={() => dismiss(item.id)} className="pw-inline-action inline-flex min-h-11 items-center text-caption font-medium text-muted-foreground hover:underline">
+                                <button type="button" onClick={() => dismiss(item.id)} className="inline-flex min-h-11 items-center text-caption font-medium text-muted-foreground hover:underline">
                                     {copy.dismiss}
                                 </button>
                             </div>

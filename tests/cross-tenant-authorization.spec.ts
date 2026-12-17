@@ -53,11 +53,11 @@ async function ownerPolicyId(request: APIRequestContext): Promise<string> {
     ).toBe(200)
 
     const body = await res.json()
-    const policies: Array<Record<string, any>> = body.data ?? body.policies ?? body
-    expect(Array.isArray(policies), `unexpected /api/v1/policies shape: ${JSON.stringify(body).slice(0, 200)}`).toBe(true)
+    const policies: Array<Record<string, any>> = body.data?.policies ?? body.data ?? body.policies ?? body
+    expect(Array.isArray(policies), "unexpected policy list response").toBe(true)
 
-    const fixture = policies.find((p) => p.policyNumber === OWNER_POLICY_NUMBER) ?? policies[0]
-    expect(fixture, 'no fixture policy found for the E2E policyholder').toBeTruthy()
+    const fixture = policies.find((p) => p.policyNumber === OWNER_POLICY_NUMBER)
+    if (!fixture) throw new Error('No fixture policy found for the E2E policyholder')
 
     const id = fixture.id ?? fixture.policyId
     expect(typeof id, 'could not read an id off the fixture policy').toBe('string')
@@ -69,7 +69,7 @@ test.describe('cross-tenant access is denied over HTTP', () => {
         // Owner context — only used to discover the id.
         const ownerCtx = await playwright.request.newContext({
             storageState: 'playwright/.auth/user.json',
-            baseURL: 'http://localhost:3000',
+            baseURL: process.env.BASE_URL || 'http://localhost:3000',
         })
         const policyId = await ownerPolicyId(ownerCtx)
         await ownerCtx.dispose()
@@ -77,12 +77,15 @@ test.describe('cross-tenant access is denied over HTTP', () => {
         // Attacker context — a real, signed-in agent with no link to this policy.
         const agentCtx = await playwright.request.newContext({
             storageState: 'playwright/.auth/agent.json',
-            baseURL: 'http://localhost:3000',
+            baseURL: process.env.BASE_URL || 'http://localhost:3000',
         })
 
         const leaks: string[] = []
         for (const path of policyScopedPaths(policyId)) {
-            const res = await agentCtx.get(path)
+            // Documents and review expose only POST. A GET 405 never exercises access checks.
+            const res = path.endsWith('/documents') || path.endsWith('/review')
+                ? await agentCtx.post(path)
+                : await agentCtx.get(path)
             const status = res.status()
             const text = await res.text()
 
@@ -111,7 +114,7 @@ test.describe('cross-tenant access is denied over HTTP', () => {
     test('an invented policy id is denied identically, so the API is not an existence oracle', async ({ playwright }) => {
         const agentCtx = await playwright.request.newContext({
             storageState: 'playwright/.auth/agent.json',
-            baseURL: 'http://localhost:3000',
+            baseURL: process.env.BASE_URL || 'http://localhost:3000',
         })
 
         const res = await agentCtx.get('/api/v1/policies/clzzzzzzzzzzzzzzzzzzzzzzzz')

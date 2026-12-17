@@ -97,7 +97,7 @@ interface KeyDatesCardProps {
         requestQuote: string
         requestingQuote: string
         premiumLabel?: string
-        annualPremium?: string
+        paymentFrequencyLabel?: string
         premiumFrequencies?: Record<string, string>
         reminders: {
             title: string
@@ -238,7 +238,7 @@ export function KeyDatesCard({
                 {!premiumRecorded && premiumUnread && (
                     <div className="pw-subcard px-4 py-3" data-premium-unread>
                         <p className="mb-1 text-caption font-medium text-muted-foreground">
-                            {copy.annualPremium || copy.premiumLabel}
+                            {copy.premiumLabel}
                         </p>
                         <p className="text-sm italic text-muted-foreground">
                             {premiumUnread.label}
@@ -258,13 +258,17 @@ export function KeyDatesCard({
                 {premiumRecorded && typeof premiumAmount === "number" && (
                     <div className="pw-subcard px-4 py-3" data-fact="policy.premiumAmount" data-fact-value={`${premiumAmount} ${premiumCurrency || "EUR"}`}>
                         <p className="mb-1 text-caption font-medium text-muted-foreground">
-                            {premiumFrequency && premiumFrequency !== "annual" && copy.premiumFrequencies?.[premiumFrequency]
-                                ? `${copy.premiumLabel} · ${copy.premiumFrequencies[premiumFrequency]}`
-                                : copy.annualPremium || copy.premiumLabel}
+                            {copy.premiumLabel}
                         </p>
                         <p className="text-sm font-bold text-black dark:text-white">
                             {premiumAmount.toLocaleString(locale, { style: "currency", currency: premiumCurrency || "EUR" })}
                         </p>
+                    </div>
+                )}
+                {premiumFrequency && copy.paymentFrequencyLabel && copy.premiumFrequencies?.[premiumFrequency] && (
+                    <div className="pw-subcard px-4 py-3">
+                        <p className="mb-1 text-caption font-medium text-muted-foreground">{copy.paymentFrequencyLabel}</p>
+                        <p className="text-sm font-bold text-foreground">{copy.premiumFrequencies[premiumFrequency]}</p>
                     </div>
                 )}
                 {renewalDate && (

@@ -86,7 +86,7 @@ export class CustomerService extends BaseService {
                             // JSON per policy on every customer-list render.
                             policiesOwned: {
                                 where: visibilityWhere,
-                                select: { id: true, status: true, coverageEndDate: true }
+                                select: { id: true, status: true, startDate: true, coverageEndDate: true }
                             },
                         }
                     },

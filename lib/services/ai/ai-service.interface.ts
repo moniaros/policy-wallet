@@ -43,6 +43,7 @@ export interface PolicyMetadata {
     startDate: Date
     endDate: Date
     premiumAmount: number | null
+    premiumCurrency?: string | null
     coverageSummary: string | null
 }
 
@@ -127,7 +128,8 @@ export interface AIPolicyExtractionResponse {
     lineOfBusiness: string
     startDate: string
     endDate: string
-    premiumAmount: number
+    premiumAmount?: number
+    premiumCurrency?: string | null
     coverageSummary: string
     issueDate?: string
     premiumFrequency?: string
@@ -247,6 +249,8 @@ export interface AIPolicyClarityResponse {
  * Tracking options for AI operations
  */
 export interface AITrackingOptions {
+    /** The lifetime Free extraction authorizes exactly one provider attempt. */
+    singleAttempt?: boolean
     userId?: string
     policyId?: string
     modelOverride?: string

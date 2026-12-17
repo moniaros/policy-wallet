@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { getTranslations } from '@/lib/i18n'
 
 vi.mock('@/contexts/LanguageContext', () => ({
@@ -31,10 +31,23 @@ const policy = (id: string, over: any = {}) => ({
  * now surface the figures that actually differ, and star the better cover.
  */
 describe('the comparison surfaces branch-specific coverage figures', () => {
+    it('adds a third policy from the same branch and stops at three', () => {
+        const policies = [policy('a'), policy('b'), policy('c'), policy('d', { lineOfBusiness: 'motor' })]
+        const { container } = render(
+            <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
+        )
+        const picker = container.querySelector('select')!
+        expect(Array.from(picker.options, option => option.value)).toEqual(['', 'c'])
+        fireEvent.change(picker, { target: { value: 'c' } })
+        expect(container.querySelector('select')).toBeNull()
+        expect(container.querySelectorAll('thead button')).toHaveLength(3)
+        expect(container.querySelector('thead')?.textContent).toContain('PN-c')
+    })
+
     it('compares two health plans on annual limit and hospital class', () => {
         const policies = [
-            policy('a', { acordData: { health: { annualLimit: 30000, hospitalClass: 'Α' } } }),
-            policy('b', { acordData: { health: { annualLimit: 50000, hospitalClass: 'Β' } } }),
+            policy('a', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 30000, hospitalClass: 'Α' } } }),
+            policy('b', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 50000, hospitalClass: 'Β' } } }),
         ]
         const { container } = render(
             <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
@@ -46,10 +59,10 @@ describe('the comparison surfaces branch-specific coverage figures', () => {
         expect(text).toContain(el.rowHospitalClass)
     })
 
-    it('stars the health plan with the HIGHER annual limit (better cover)', () => {
+    it('stars the higher annual limit when both schedules use GBP', () => {
         const policies = [
-            policy('a', { acordData: { health: { annualLimit: 30000 } } }),
-            policy('b', { acordData: { health: { annualLimit: 50000 } } }),
+            policy('a', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 30000 } } }),
+            policy('b', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 50000 } } }),
         ]
         const { container } = render(
             <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
@@ -57,6 +70,21 @@ describe('the comparison surfaces branch-specific coverage figures', () => {
         // The starred cell (best cover) must be the 50.000 one, not 30.000.
         const starred = [...container.querySelectorAll('span')].find((s) => s.textContent?.includes('⭐'))
         expect(starred?.textContent).toContain('50.000')
+    })
+
+    it.each(['USD', undefined])('does not rank cover across incompatible currencies (%s) even with two euro premiums', currency => {
+        const policies = [
+            policy('a', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 30000.65 } } }),
+            policy('b', { acordData: { policy: { currency }, health: { annualLimit: 50000 } } }),
+        ]
+        const { container } = render(
+            <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
+        )
+        const row = [...container.querySelectorAll('tr')].find(r => r.textContent?.includes(el.rowAnnualLimit))
+        expect(row?.textContent).toContain('30.000,65')
+        expect(row?.textContent).toContain('£')
+        expect(row?.textContent).not.toContain('€')
+        expect(row?.textContent).not.toContain('⭐')
     })
 
     it('compares two life policies on the death benefit', () => {
@@ -88,8 +116,8 @@ describe('the comparison surfaces branch-specific coverage figures', () => {
 
     it('does not star anything when the compared figures are equal', () => {
         const policies = [
-            policy('a', { acordData: { health: { annualLimit: 40000 } } }),
-            policy('b', { acordData: { health: { annualLimit: 40000 } } }),
+            policy('a', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 40000 } } }),
+            policy('b', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 40000 } } }),
         ]
         const { container } = render(
             <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
@@ -143,8 +171,8 @@ describe('same-family policies are comparable', () => {
 describe('the comparison table is accessible', () => {
     const setup = () => {
         const policies = [
-            policy('a', { acordData: { health: { annualLimit: 30000 } } }),
-            policy('b', { acordData: { health: { annualLimit: 50000 } } }),
+            policy('a', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 30000 } } }),
+            policy('b', { acordData: { policy: { currency: 'GBP' }, health: { annualLimit: 50000 } } }),
         ]
         return render(
             <PolicyComparison policies={policies} isOpen onClose={() => {}} selectedPolicyIds={['a', 'b']} />
@@ -162,7 +190,7 @@ describe('the comparison table is accessible', () => {
         const star = [...container.querySelectorAll('span')].find((s) => s.textContent?.includes('⭐'))
         // The ⭐ glyph itself is decorative…
         expect(star?.querySelector('[aria-hidden="true"]')?.textContent).toContain('⭐')
-        // …and an sr-only span explains WHY (higher annual limit = most cover).
+        // …and an sr-only span explains WHY (higher stated amount).
         expect(star?.textContent).toContain(el.bestHighest)
     })
 })

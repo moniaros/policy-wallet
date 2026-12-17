@@ -87,22 +87,12 @@ export default async function CollaborationThreadPage({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* H-006/H-007: Proposal threads carry AI-written explanation text alongside a human adviser's own words. Which is which matters more here than anywhere. */}
         <AiDisclaimer variant="inline" />
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                        Collaboration
-                    </p>
-                    <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                        {threadLabel(thread.subject, language)}
-                    </h1>
-                </div>
-                <Link
-                    href="/notifications"
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
+            <header className="space-y-2">
+                <Link href="/notifications" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">
                     {t.notifications.backToNotifications}
                 </Link>
-            </div>
+                <h1 className="pw-holder-title">{threadLabel(thread.subject, language)}</h1>
+            </header>
 
             <ThreadActionPanel
                 documentRequest={documentRequest}
@@ -113,6 +103,7 @@ export default async function CollaborationThreadPage({
             />
 
             <CollaborationTimeline
+                headingLevel={2}
                 policyId={thread.policyId || undefined}
                 relationshipId={thread.relationshipId}
                 viewerRole={viewerRole}

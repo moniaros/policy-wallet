@@ -30,6 +30,7 @@
  * must not keep naming a block that has been lifted.
  */
 
+import { analysisSources, selectSourceDocument } from "./renewal-chain"
 import { canRunDeepAnalysis } from "@/lib/monetization/feature-gates"
 import { DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
 import type { PlanTier } from "@/types/subscription-entitlements"
@@ -39,6 +40,7 @@ export type PolicyAnalysisState =
     | "reading"
     | "blocked_consent"
     | "blocked_quota"
+    | "initial_used"
     | "failed"
     | "basic_not_in_plan"
     | "pending"
@@ -48,6 +50,7 @@ export const POLICY_ANALYSIS_STATES: readonly PolicyAnalysisState[] = [
     "reading",
     "blocked_consent",
     "blocked_quota",
+    "initial_used",
     "failed",
     "basic_not_in_plan",
     "pending",
@@ -91,6 +94,23 @@ export function deepAnalysisPlanName(): string {
     return DEFAULT_PLAN_FACTS.find((plan) => plan.tierKey === tier)?.displayName ?? tier
 }
 
+export type ManualAnalysisAction = "readOnly" | "document" | "run" | { plan: string }
+
+/** Manual deep analysis is separate from the initial upload allowance.
+ * A paid plan cannot grant access to another person's file or supply a missing document.
+ * The server action still checks permissions, budgets and consent on every request.
+ */
+export function manualAnalysisAction(input: {
+    tier: PlanTier
+    roles?: string | null
+    canAnalyze: boolean
+    documents: Parameters<typeof analysisSources>[0]
+}): ManualAnalysisAction {
+    if (!input.canAnalyze) return "readOnly"
+    if (!selectSourceDocument(analysisSources(input.documents))) return "document"
+    return deepAnalysisAvailableFor(input) ? "run" : { plan: deepAnalysisPlanName() }
+}
+
 export function resolvePolicyAnalysisState(
     policy: AnalysisStatePolicy,
     options: { deepAnalysisAvailable: boolean }
@@ -100,6 +120,7 @@ export function resolvePolicyAnalysisState(
     const code = processingErrorCodeOf(policy.acordData)
     if (STORED_INCOMPLETE.has(stored) && code) {
         if (code === "AI_CONSENT_REQUIRED") return "blocked_consent"
+        if (code === "INITIAL_EXTRACTION_USED") return "initial_used"
         if (code === "TOKEN_LIMIT_BLOCKED") return "blocked_quota"
         // A deep analysis that completed before the latest attempt failed is
         // still a completed analysis; the failure is the policy page's to tell.

@@ -57,9 +57,11 @@ const INFORM_REASONS: Record<string, { code: string; retryable: boolean }> = {
     token_limit_blocked: { code: "TOKEN_LIMIT_BLOCKED", retryable: true },
     ai_consent_missing: { code: "AI_CONSENT_REQUIRED", retryable: true },
     forbidden: { code: "ANALYSIS_NOT_PERMITTED", retryable: false },
+    initial_extraction_used: { code: "INITIAL_EXTRACTION_USED", retryable: false },
     // The extraction caps (lib/ai-spend/caps.ts): the person's rolling-24h
     // basic-extraction cap, and the platform spend breaker shedding unpaid AI
     // work (lib/ai-spend/spend-breaker.ts). Both clear on their own.
+    free_tier_ai_locked: { code: "TOKEN_LIMIT_BLOCKED", retryable: false },
     ai_daily_limit: { code: "AI_DAILY_LIMIT", retryable: true },
     ai_capacity_paused: { code: "AI_UNAVAILABLE", retryable: true },
 }

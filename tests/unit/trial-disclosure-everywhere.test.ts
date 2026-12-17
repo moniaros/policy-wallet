@@ -100,11 +100,11 @@ describe('every surface that sells Family discloses the trial (PW-C02-D10)', () 
         }
     })
 
-    it('the sentence is read from the plan row: Family 14 days / 8,99 € monthly, 79 € annual; Plus (no trial) discloses nothing', () => {
+    it('the sentence is read from the plan row: Family 14 days / 7,99 € monthly, 79 € annual; Plus (no trial) discloses nothing', () => {
         const fam = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === 'pro')!
         const plus = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === 'plus')!
         expect(trialDisclosure(fam.trialDays, fam.monthlyEur, 'monthly')?.el)
-            .toMatch(/^Δωρεάν δοκιμή 14 ημερών\. Μετά χρεώνεται 8,99\s€ τον μήνα, εκτός αν ακυρώσετε πριν λήξει\.$/)
+            .toMatch(/^Δωρεάν δοκιμή 14 ημερών\. Μετά χρεώνεται 7,99\s€ τον μήνα, εκτός αν ακυρώσετε πριν λήξει\.$/)
         expect(trialDisclosure(fam.trialDays, fam.annualEur!, 'annual')?.el).toMatch(/79\s€ τον χρόνο/)
         expect(trialDisclosure(plus.trialDays, plus.monthlyEur, 'monthly')).toBeNull()
     })

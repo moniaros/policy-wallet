@@ -4,11 +4,18 @@ import {
     formatNumber,
     formatDate,
     formatDateTime,
+    formatTime,
     resolveLocale,
     APP_TIME_ZONE,
 } from '@/lib/i18n/format'
 
 describe('lib/i18n/format', () => {
+    it.each(['el', 'en'] as const)('uses the same Athens reminder time on server and browser in %s', language => {
+        expect(formatTime('2026-12-16T22:04:00Z', language)).toBe('00:04')
+        expect(formatTime('2026-08-16T16:09:00Z', language)).toBe('19:09')
+        expect(formatTime(null, language)).toBe('—')
+    })
+
     describe('resolveLocale', () => {
         it('maps the two product languages', () => {
             expect(resolveLocale('el')).toBe('el-GR')

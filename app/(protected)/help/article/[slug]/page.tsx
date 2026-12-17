@@ -73,11 +73,11 @@ export default function ArticlePage() {
 
     return (
         <div className="min-h-screen bg-background pb-24">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
                 <Button
                     variant="ghost"
                     onClick={() => router.push('/help')}
-                    className="mb-8 hover:bg-muted -ml-4 text-muted-foreground"
+                    className="mb-4 hover:bg-muted -ml-2 text-muted-foreground"
                 >
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     {t.common.back}
@@ -94,18 +94,18 @@ export default function ArticlePage() {
                         </div>
                     </div>
 
-                    <h1 className="text-3xl md:text-5xl font-black text-foreground tracking-tight mb-4 leading-tight">
+                    <h1 className="pw-holder-title mb-3">
                         {resolved.title}
                     </h1>
 
-                    <p className="text-lg md:text-xl text-muted-foreground font-medium leading-relaxed border-l-4 border-primary pl-6">
+                    <p className="text-base text-muted-foreground leading-relaxed">
                         {resolved.subtitle}
                     </p>
                 </motion.div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     <div className="lg:col-span-8">
-                        <div className="bg-card rounded-3xl p-6 md:p-8 shadow-sm border border-border">
+                        <div className="pw-card pw-pad">
                             {resolved.sections.map((section, idx) => (
                                 <motion.div
                                     key={idx}
@@ -116,7 +116,7 @@ export default function ArticlePage() {
                                     className="mb-10 last:mb-0"
                                 >
                                     {section.heading && (
-                                        <h2 className="text-2xl font-bold text-foreground mb-4 tracking-tight">
+                                        <h2 className="text-xl font-semibold text-foreground mb-3 tracking-tight">
                                             {section.heading}
                                         </h2>
                                     )}

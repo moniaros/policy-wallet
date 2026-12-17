@@ -76,6 +76,7 @@ export default async function ProtectionPage({
                 id: true,
                 lineOfBusiness: true,
                 status: true,
+                startDate: true,
                 endDate: true,
                 acordData: true,
                 policyNumber: true,
@@ -97,6 +98,7 @@ export default async function ProtectionPage({
                         lineOfBusiness: true,
                         insurerName: true,
                         status: true,
+                        startDate: true,
                         endDate: true,
                     },
                 },
@@ -358,6 +360,7 @@ export default async function ProtectionPage({
 
     // THE next step — one, from facts (lib/protection/next-step.ts).
     const nextStep = chooseProtectionNextStep({
+        savedPolicyCount: policies.length,
         inForcePolicyCount: activePolicies.length,
         analysedPolicyCount: activePolicies.filter((p) => p.lastAnalyzedAt != null).length,
         deepAnalysisAllowed: canRunDeepAnalysis(entitlements.tier),
@@ -419,6 +422,7 @@ export default async function ProtectionPage({
                 ),
                 copy: {
                     ...t.protection.gaps,
+                    noPolicies: policies.length ? t.protection.nextStep.check_dates.title : t.protection.gaps.noPolicies,
                     // A4: «Ο έλεγχος ξεκινά μόλις ανεβάσετε…» is untrue on a plan
                     // that never runs it — say what IS done, and where the check is.
                     ...(deepAnalysisAvailable

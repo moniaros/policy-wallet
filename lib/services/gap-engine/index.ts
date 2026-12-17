@@ -59,6 +59,7 @@ import {
     type SmartCardContent,
 } from "./portfolio-rules"
 import type { AIRiskProfileAnalysisResponse } from "@/lib/services/ai/ai-service.interface"
+import { termPremium } from "@/lib/wallet/policy-facts"
 import { coverageEngineStatus, isPolicyCoverageActive, resolvePolicyLifecycle } from "@/lib/policy-status"
 import {
     assembleRiskGraph,
@@ -384,6 +385,7 @@ export async function runGapEngine(userId: string, opts?: RunGapEngineOptions): 
                 status: true,
                 insurerName: true,
                 premiumAmount: true,
+                premiumCurrency: true,
                 policyNumber: true,
                 startDate: true,
                 endDate: true,
@@ -673,6 +675,7 @@ export async function getGapEngineSnapshot(userId: string): Promise<GapEngineSna
                 status: true,
                 insurerName: true,
                 premiumAmount: true,
+                premiumCurrency: true,
                 policyNumber: true,
                 startDate: true,
                 endDate: true,
@@ -891,13 +894,16 @@ async function runAiRiskAnalysis(
     profile: ProfileFields,
     policies: Array<{
         id: string; lineOfBusiness: string; status: string; insurerName: string;
-        premiumAmount: any; policyNumber: string; startDate: Date; endDate: Date;
+        premiumAmount: unknown; premiumCurrency?: string | null; acordData?: unknown; policyNumber: string; startDate: Date; endDate: Date;
         coverageSummary: string | null;
     }>,
     userId: string,
     ctx: LifeContext
 ): Promise<AIRiskProfileAnalysisResponse | null> {
     try {
+        const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
+        const { canRunDeepAnalysis } = await import("@/lib/monetization/feature-gates")
+        if (!canRunDeepAnalysis((await resolveUserEntitlements(userId)).tier)) return null
         const { getAIService } = await import("@/lib/services/ai/ai-service.factory")
         const aiService = getAIService()
         if (!aiService.isAvailable()) return null
@@ -907,8 +913,9 @@ async function runAiRiskAnalysis(
             policyNumber: p.policyNumber,
             lineOfBusiness: p.lineOfBusiness,
             startDate: p.startDate,
-            endDate: p.endDate,
-            premiumAmount: p.premiumAmount ? Number(p.premiumAmount) : null,
+            endDate: resolvePolicyLifecycle(p).endDate ?? p.endDate,
+            premiumAmount: termPremium(p),
+            premiumCurrency: p.premiumCurrency,
             coverageSummary: p.coverageSummary,
         }))
 

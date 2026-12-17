@@ -264,7 +264,16 @@ interface LocalTextSink {
 async function runGate(input: GateInput, deps: GateDependencies, sink: LocalTextSink): Promise<DocumentValidationResult> {
     const now = deps.now ?? (() => Date.now())
     const startedAt = now()
-    const classifyModel = deps.classifyWithModel ?? defaultModelClassifier
+    const classifyModel: ModelClassifier = deps.classifyWithModel ?? (async request => {
+        // Keep local validation available. A remote classifier is a separate
+        // paid operation and must never precede a Free user's first extraction.
+        if (input.surface !== "agent_scan" && input.surface !== "agent_commit") {
+            const { resolveUserEntitlements } = await import("@/lib/subscription-entitlements")
+            const plan = await resolveUserEntitlements(input.actorUserId).catch(() => null)
+            if (!plan?.isPaid) return { available: false, reason: "not_configured" }
+        }
+        return defaultModelClassifier(request)
+    })
     const declaredBranch = input.declaredBranch || null
     const declaredFamily = branchFamilyOf(declaredBranch)
 

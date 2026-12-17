@@ -78,8 +78,8 @@ export function WhyNow({ locale }: { locale: MarketingLocale }) {
                     <StaticPhone
                         label={
                             locale === "el"
-                                ? "Παράδειγμα: η αρχική οθόνη της εφαρμογής — τρία ασφαλιστήρια, ένα λήγει σύντομα, δύο ευρήματα προς έλεγχο."
-                                : "Example: the app's home screen — three policies, one expiring soon, two findings to review."
+                                ? "Παράδειγμα: η αρχική οθόνη της εφαρμογής — ασφαλιστήρια, ένα λήγει σύντομα, δύο ευρήματα προς έλεγχο."
+                                : "Example: the app's home screen — policies, one expiring soon, two findings to review."
                         }
                     >
                         <AppScreen locale={locale} tab="home" defaultScale={302 / 390}>

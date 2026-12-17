@@ -1,3 +1,4 @@
+import { subscriptionCopy } from "@/lib/subscription-copy"
 import type { ClaimKey } from "@/lib/marketing/plan-claims"
 import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
 import { FREE_UP_TO } from "@/lib/marketing/limit-statement"
@@ -142,7 +143,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 key: "free",
                 checkoutPlanId: null,
                 name: { el: "Δωρεάν", en: "Free" },
-                description: { el: "Για να ξεκινήσετε", en: "To get you started" },
+                description: subscriptionCopy.features.initialExtraction,
                 pricing: {
                     monthly: {
                         value: 0,
@@ -150,7 +151,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                     },
                 },
                 features: [
-                    { claim: "policies", label: { el: "3 ασφαλιστήρια", en: "3 policies" }, included: true, highlight: true },
+                    { claim: "policies", label: { el: "1 ασφαλιστήριο", en: "1 policy" }, included: true, highlight: true },
                     { claim: "basicSummary", label: { el: "Βασική σύνοψη ασφαλιστηρίου", en: "Basic policy summary" }, included: true, highlight: true },
                     { claim: "duplicateDetection", label: { el: "Εντοπισμός διπλών καλύψεων", en: "Duplicate-cover detection" }, included: true },
                     { claim: "renewalDate", label: { el: "Ημερομηνία ανανέωσης", en: "Renewal date" }, included: true },
@@ -226,7 +227,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 // same page state 3 / 10 / 25; until 2026-08-26 this row still
                 // carried the v1 figures (1 / 5 / Unlimited), so /pricing
                 // contradicted itself. No B2C tier is unlimited in v2.
-                values: { free: "3", plus: "10", pro: "25" },
+                values: { free: "1", plus: "10", pro: "25" },
             },
             {
                 claim: "basicSummary",

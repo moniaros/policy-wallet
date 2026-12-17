@@ -23,7 +23,7 @@ import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { formatCurrency, formatDate } from "@/lib/i18n/format"
-import { calendarDaysUntil } from "@/lib/policy-status"
+import { upcomingTermEnds } from "@/lib/wallet/policy-facts"
 import { getTranslations } from "@/lib/i18n"
 import type { User } from "@prisma/client"
 import { getCachedProtectionScore, getEnrichedRecommendations } from "@/lib/services/gap-engine"
@@ -41,7 +41,7 @@ import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { isMarkedNotRenewed } from "@/lib/wallet/lifecycle-note"
-import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed } from "@/lib/wallet/premium-footprint"
+import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed, premiumCurrencyOf, hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { premiumExclusionParts } from "@/lib/wallet/premium-exclusion-note"
 import { deriveRenewalChecklist } from "@/lib/wallet/renewal-outlook"
 import { deriveClaimDeadlines, extractPolicySections, hasAutoRenewal } from "@/lib/wallet/policy-detail"
@@ -90,42 +90,20 @@ import { SharedWithYouCard } from "@/components/dashboard/home/SharedWithYouCard
 import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
 
 /**
- * Calendar days until a date, in Athens.
- *
- * This used to be `Math.ceil((date - Date.now()) / 86_400_000)` — a duration in
- * 24-hour units, not a count of calendar days. Two ways that is wrong on the
- * screen where someone learns when their cover ends:
- *
- * - Policy end dates are stored at midnight UTC, which is 03:00 Athens. A policy
- *   ending "tomorrow" was routinely off by one, and this number picks the
- *   urgency colour on the renewals card (red ≤30, amber ≤89) shown beside the
- *   end date — so the badge and the date could contradict each other.
- * - A 24-hour unit drifts a whole day across a DST boundary, and Greece changes
- *   clocks twice a year.
- *
- * `calendarDaysUntil` is the helper the rest of the product already uses, and it
- * exists with a comment explaining exactly this trap. Being a day out on a
- * COMPULSORY motor policy is not cosmetic here.
- */
-function daysUntil(date: Date) {
-    return calendarDaysUntil(date, new Date())
-}
-
-/**
  * Money on the policyholder's own dashboard.
  *
  * This built its own Intl formatter pinned to "en-GB", so a Greek user — the
  * default — saw "€1,105" where Greek writes "1.105 €", in the same object
  * literal whose endDateLabel already switched locale correctly. Delegates to
  * the shared formatter now; the null return is kept because callers rely on
- * `|| '€0'` rather than the shared formatter's "—".
+ * `|| '—'` rather than the shared formatter's "—".
  */
 function formatCurrencyValue(amount: unknown, lang: 'el' | 'en', currency: string = "EUR") {
     if (amount == null) return null
     const numericAmount = typeof amount === "number" ? amount : Number(amount)
     if (!Number.isFinite(numericAmount)) return null
 
-    return formatCurrency(numericAmount, lang, { currency: currency || "EUR" })
+    return formatCurrency(numericAmount, lang, { currency, decimals: Number.isInteger(numericAmount) ? 0 : 2 })
 }
 
 export default async function PolicyholderHomePage({ preloadedDbUser }: { preloadedDbUser?: Omit<User, "password"> } = {}) {
@@ -358,33 +336,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const insurerCount = new Set(
         activePolicies.map((policy) => policy.insurerName).filter(Boolean)
     ).size
-    const sixMonthsOut = new Date(now.getTime() + 180 * 24 * 60 * 60 * 1000)
-    const renewalCandidates = policies
-        .map((policy) => ({ policy, endDate: resolvePolicyLifecycle(policy, now).endDate }))
-        .filter((entry): entry is { policy: typeof entry.policy; endDate: Date } =>
-            entry.endDate !== null && entry.endDate > now && entry.endDate <= sixMonthsOut
-        )
-    // Same number twice = one renewal. The premium footprint already collapses
-    // duplicate uploads of one policy number to the row holding the current
-    // term (selectPremiumBearingPolicies); the timeline did not, so a policy
-    // uploaded three times rendered three identical rows — one renewal read
-    // as three, and the header counted all of them. Same rule here: the
-    // latest term per number wins; rows with no number stay as they are.
-    const latestRenewalByNumber = new Map<string, (typeof renewalCandidates)[number]>()
-    const unnumberedRenewals: typeof renewalCandidates = []
-    for (const entry of renewalCandidates) {
-        const key = (entry.policy.policyNumber || "").trim().toLowerCase()
-        if (!key) {
-            unnumberedRenewals.push(entry)
-            continue
-        }
-        const existing = latestRenewalByNumber.get(key)
-        if (!existing || entry.endDate.getTime() > existing.endDate.getTime()) {
-            latestRenewalByNumber.set(key, entry)
-        }
-    }
-    const upcomingRenewals = [...latestRenewalByNumber.values(), ...unnumberedRenewals]
-        .sort((a, b) => a.endDate.getTime() - b.endDate.getTime())
+    // Deduplicate by issuer and number BEFORE applying the horizon.
+    // A superseded term must not reappear because its successor ends later.
+    const upcomingRenewals = upcomingTermEnds(activePolicies, now)
 
     const recentDocuments = policies
         .flatMap((policy) =>
@@ -413,14 +367,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const premiumCurrency = premiumFootprint.currency
     // Chips must sum to the headline, so the per-branch breakdown counts the same
     // policies the total does — the majority currency only.
-    const currencyOf = (p: { premiumCurrency?: string | null }) =>
-        String(p.premiumCurrency ?? '').trim().toUpperCase() || 'EUR'
     const lobBreakdown = activePolicies
-        .filter((p) => currencyOf(p) === premiumCurrency)
+        .filter((p) => hasRecordedPremium(p) && premiumCurrencyOf(p) === premiumCurrency)
         .reduce((acc, p) => {
             const lob = p.lineOfBusiness || 'other'
             if (!acc[lob]) acc[lob] = 0
-            acc[lob] += Number(p.premiumAmount ?? 0)
+            acc[lob] += Number(p.premiumAmount)
             return acc
         }, {} as Record<string, number>)
 
@@ -700,13 +652,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 // larger one with only a pictogram to tell them apart is a
                 // breakdown the reader has to guess at.
                 branchLabel: branch.label[lang] || branch.label.en,
-                amountLabel: formatCurrencyValue(amount, lang, premiumCurrency) || '€0',
+                amountLabel: formatCurrencyValue(amount, lang, premiumCurrency) || '—',
             }
         })
 
-    const renewalItems = upcomingRenewals.slice(0, 4).map(({ policy, endDate }) => {
+    const renewalItems = upcomingRenewals.slice(0, 4).map(({ policy, endDate, days }) => {
         const branch = normalizeBranch(policy.lineOfBusiness)
-        const days = daysUntil(endDate)
         // The term bar: both ends are dates the document states. A start on
         // or after the end is a placeholder, not a term — no bar then, rather
         // than a full one claiming a year that was never read.
@@ -779,7 +730,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             // previous day for anything ending near Athens midnight.
             endDateLabel: formatDate(endDate, lang),
             days,
-            premiumLabel: formatCurrencyValue(policy.premiumAmount, lang, policy.premiumCurrency || "EUR"),
+            premiumLabel: hasRecordedPremium(policy) ? formatCurrencyValue(policy.premiumAmount, lang, premiumCurrencyOf(policy)) : null,
             checkpointCount,
             checkpointLabel:
                 checkpointCount === 0
@@ -967,8 +918,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const premiumKpi =
         totalAnnualPremium > 0
             ? {
-                  value: formatCurrencyValue(totalAnnualPremium, lang, premiumCurrency) || '€0',
-                  label: home.totalAnnualPremium,
+                  value: formatCurrencyValue(totalAnnualPremium, lang, premiumCurrency) || '—',
+                  label: t.status.totalPremium,
                   excludedParts: premiumExcludedParts,
               }
             : null
@@ -1113,8 +1064,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         <div className="pw-page-shell">
             <div className="mx-auto max-w-page-wide px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                 <header className="mb-6 max-w-2xl">
-                    <h1 id="dashboard-title" className="text-h2 font-semibold tracking-tight text-foreground">{experience.homeTitle}</h1>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{experience.homeLead}</p>
+                    <h1 id="dashboard-title" className="pw-holder-title">{experience.homeTitle}</h1>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{policies.length === 0 ? experience.homeLead : [
+                        policies.length === 1 ? (lang === "el" ? "1 ασφαλιστήριο" : "1 policy") :
+                            (lang === "el" ? `${policies.length} ασφαλιστήρια` : `${policies.length} policies`),
+                        upcomingRenewals.length > 0 && (lang === "el" ? `Προσεχείς ανανεώσεις (${upcomingRenewals.length})` : `Upcoming renewals (${upcomingRenewals.length})`),
+                    ].filter(Boolean).join(" · ")}</p>
                 </header>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <div className="min-w-0 space-y-6">
@@ -1240,7 +1195,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 <span className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold">{experience.benefitsAction}</span>
                             </Link>}
                         </section>
-                        <section id="renewals" aria-labelledby="renewals-heading" className="scroll-mt-20">                            <RenewalsTimelineCard
+                        <div id="renewals" className="scroll-mt-20">
+                            <RenewalsTimelineCard
                                 items={renewalItems}
                                 // The TRUE count, not the rendered rows: items is capped
                                 // at four, and the header used to count the capped list —
@@ -1258,7 +1214,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     noExpirationsBody: home.noExpirationsBody,
                                 }}
                             />
-</section>
+                        </div>
                         {hasPolicies && <details id="overview" className="pw-card pw-pad">
                             <summary className="min-h-11 cursor-pointer py-2 font-semibold">{experience.portfolioDetails}</summary>
                             <div className="mt-4 space-y-5 [&_.pw-card]:border-0 [&_.pw-card]:shadow-none [&_.pw-pad]:p-0">                            <ProtectionStatusHero
@@ -1297,7 +1253,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                     </div>
                     <aside className="min-w-0 space-y-5">
-                        <section id="support" aria-labelledby="advisor-card-heading">                            <AdvisorSupportRow
+                        <div id="support">
+                            <AdvisorSupportRow
                                 agentConnected={Boolean(customerRelationship)}
                                 agentName={agentName || null}
                                 pendingRelationshipId={advisorPending ? customerRelationship!.id : null}
@@ -1314,7 +1271,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     helpOpen: home.helpOpen,
                                 }}
                             />
-</section>
+                        </div>
                         <QuickActions title={home.quickActionsTitle} actions={quickActions} />
                         <details id="activity" className="pw-card pw-pad">
                             <summary className="min-h-11 cursor-pointer py-2 font-semibold">{experience.activity}</summary>

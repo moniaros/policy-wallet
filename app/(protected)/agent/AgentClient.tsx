@@ -176,6 +176,7 @@ const NO_AGENT_COPY = {
         en: "Couldn't send the email. Copy this link and send it to your advisor:",
     },
     copyLink: { el: "Αντιγραφή συνδέσμου", en: "Copy link" },
+    copyFailed: { el: "Επιλέξτε και αντιγράψτε τον σύνδεσμο.", en: "Select and copy the link." },
     linkCopied: { el: "Ο σύνδεσμος αντιγράφηκε", en: "Link copied" },
     haveCode: { el: "Έχετε κωδικό πρόσκλησης;", en: "Have an invite code instead?" },
     emailErrors: {
@@ -206,7 +207,11 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
         if (!email.trim() || sending) return
         setEmailError(null)
         startSending(async () => {
-            const result = await inviteAdvisorByEmail(email.trim())
+            const result = await inviteAdvisorByEmail(email.trim()).catch(() => null)
+            if (!result) {
+                setEmailError(NO_AGENT_COPY.emailErrors.unauthorized[lang])
+                return
+            }
             if (result.success) {
                 // Already connected → the parent will show the advisor card.
                 if (result.alreadyConnected) {
@@ -224,7 +229,11 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
         if (!code.trim() || redeeming) return
         setCodeError(null)
         startRedeeming(async () => {
-            const result = await redeemInviteCode(code.trim())
+            const result = await redeemInviteCode(code.trim()).catch(() => null)
+            if (!result) {
+                setCodeError(NO_AGENT_COPY.emailErrors.unauthorized[lang])
+                return
+            }
             if (result.success) {
                 router.replace("/agent")
             } else {
@@ -245,26 +254,6 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                 headingLevel="h1"
                 headline={NO_AGENT_COPY.headline[lang]}
                 description={NO_AGENT_COPY.benefit[lang]}
-                previewLabel={NO_AGENT_COPY.previewLabel[lang]}
-                preview={
-                    <div className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-sm">
-                        <div className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                            Γ
-                        </div>
-                        <div className="min-w-0 flex-1 text-left">
-                            <p className="truncate text-body-sm font-semibold text-foreground">
-                                {NO_AGENT_COPY.exampleName[lang]}
-                            </p>
-                            <p className="inline-flex items-center gap-1 text-caption text-muted-foreground">
-                                <ShieldCheck className="h-3 w-3 text-primary dark:text-mint" />
-                                {NO_AGENT_COPY.exampleMeta[lang]}
-                            </p>
-                        </div>
-                        <span className="flex-shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-status-success">
-                            {NO_AGENT_COPY.exampleBadge[lang]}
-                        </span>
-                    </div>
-                }
                 trust={NO_AGENT_COPY.trust[lang]}
                 secondary={
                     <div className="text-left">
@@ -275,11 +264,18 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                                 {sent.link && (
                                     <div className="mt-3">
                                         <p className="text-caption text-muted-foreground">{NO_AGENT_COPY.linkFallback[lang]}</p>
+                                        <input readOnly id="advisor-invite-url" value={sent.link} className="pw-input mt-2"
+                                            aria-label={NO_AGENT_COPY.copyLink[lang]} onFocus={e => e.currentTarget.select()} />
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                navigator.clipboard?.writeText(sent.link!)
-                                                toast.success(NO_AGENT_COPY.linkCopied[lang])
+                                            onClick={async () => {
+                                                try {
+                                                    await navigator.clipboard.writeText(sent.link!)
+                                                    toast.success(NO_AGENT_COPY.linkCopied[lang])
+                                                } catch {
+                                                    document.getElementById("advisor-invite-url")?.focus()
+                                                    toast.error(NO_AGENT_COPY.copyFailed[lang])
+                                                }
                                             }}
                                             className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-card px-4 text-caption font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                         >
@@ -293,15 +289,17 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                                 <label htmlFor="advisor-email" className="mb-1.5 block text-caption font-medium text-muted-foreground">
                                     {NO_AGENT_COPY.emailLabel[lang]}
                                 </label>
-                                <div className="flex gap-2">
+                                <div className="flex flex-col gap-2 sm:flex-row">
                                     <input
                                         id="advisor-email"
+                                        aria-invalid={Boolean(emailError)}
+                                        aria-describedby={emailError ? "advisor-email-error" : undefined}
                                         type="email"
                                         value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
+                                        onChange={(e) => { setEmail(e.target.value); setEmailError(null) }}
                                         onKeyDown={(e) => e.key === "Enter" && sendInvite()}
                                         placeholder={NO_AGENT_COPY.emailPlaceholder[lang]}
-                                        className="pw-input pw-input-sm min-w-0 flex-1 dark:focus:border-mint"
+                                        className="pw-input min-w-0 sm:flex-1 dark:focus:border-mint"
                                     />
                                     <button
                                         type="button"
@@ -312,11 +310,12 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                                         {sending ? NO_AGENT_COPY.sending[lang] : NO_AGENT_COPY.sendInvite[lang]}
                                     </button>
                                 </div>
-                                {emailError && <p className="mt-2 text-caption text-status-danger">{emailError}</p>}
+                                {emailError && <p role="alert" id="advisor-email-error" className="mt-2 text-caption text-status-danger">{emailError}</p>}
 
                                 <button
                                     type="button"
-                                    onClick={() => setShowCode((v) => !v)}
+                                    aria-expanded={showCode}
+                                onClick={() => setShowCode((v) => !v)}
                                     className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded text-caption font-semibold text-primary underline-offset-2 hover:underline dark:text-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                 >
                                     {NO_AGENT_COPY.haveCode[lang]}
@@ -327,14 +326,16 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                                         <label htmlFor="agent-invite-code" className="mb-1.5 block text-caption font-medium text-muted-foreground">
                                             {NO_AGENT_COPY.inputLabel[lang]}
                                         </label>
-                                        <div className="flex gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row">
                                             <input
                                                 id="agent-invite-code"
+                                        aria-invalid={Boolean(codeError)}
+                                        aria-describedby={codeError ? "agent-invite-code-error" : undefined}
                                                 value={code}
-                                                onChange={(e) => setCode(e.target.value)}
+                                                onChange={(e) => { setCode(e.target.value); setCodeError(null) }}
                                                 onKeyDown={(e) => e.key === "Enter" && redeem()}
                                                 placeholder={NO_AGENT_COPY.inputPlaceholder[lang]}
-                                                className="pw-input pw-input-sm min-w-0 flex-1 dark:focus:border-mint"
+                                                className="pw-input min-w-0 sm:flex-1 dark:focus:border-mint"
                                             />
                                             <button
                                                 type="button"
@@ -345,7 +346,7 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                                                 {redeeming ? NO_AGENT_COPY.submitting[lang] : NO_AGENT_COPY.submit[lang]}
                                             </button>
                                         </div>
-                                        {codeError && <p className="mt-2 text-caption text-status-danger">{codeError}</p>}
+                                        {codeError && <p role="alert" id="agent-invite-code-error" className="mt-2 text-caption text-status-danger">{codeError}</p>}
                                     </div>
                                 )}
                             </>
@@ -767,7 +768,7 @@ function OverviewTab({
                     )}
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                            <h2 className="truncate text-title font-semibold tracking-tight text-foreground">{agent.name}</h2>
+                            <h2 className="break-words text-title font-semibold tracking-tight text-foreground">{agent.name}</h2>
                             {agent.branding?.verified && <ShieldCheck className="h-5 w-5 flex-shrink-0 text-primary dark:text-mint" aria-hidden="true" />}
                         </div>
                         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -851,7 +852,7 @@ function OverviewTab({
                                 className="pw-subcard flex items-center justify-between gap-3 px-3 py-2.5"
                             >
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-foreground">
+                                    <p className="break-words text-sm font-semibold text-foreground">
                                         {[displayInsurerName(sp.insurerName), displayPolicyNumber(sp.policyNumber)].filter(Boolean).join(' · ')}
                                     </p>
                                     <p className="text-caption text-muted-foreground">

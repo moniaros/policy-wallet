@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
 import { localizeHref } from "@/lib/seo/locale-links"
+import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
@@ -162,6 +163,9 @@ export function PricingPreview({
                                         ? pick(plan.pricing.annual.savings)
                                         : "\u00a0"}
                                 </p>
+                                {billing === "annual" && plan.pricing.annual && (
+                                    <AnnualCostNotice monthly={plan.pricing.monthly.value} annual={plan.pricing.annual.value} language={locale} />
+                                )}
                                 {trialDisclosure(plan.trialDays ?? 0, priceOf(plan).value, billing === "annual" && plan.pricing.annual ? "annual" : "monthly") && (
                                     <p className="mb-4 text-body-sm text-neutral-600 dark:text-slate-300">
                                         {pick(trialDisclosure(plan.trialDays ?? 0, priceOf(plan).value, billing === "annual" && plan.pricing.annual ? "annual" : "monthly")!)}

@@ -414,38 +414,33 @@ export async function persistStripeCustomerId(
     }
 }
 
-/**
- * Handle Webhook logic
- */
-/**
- * Expire any still-active prior subscriptions of the same plan type and
- * best-effort cancel them on Stripe. Called from BOTH the fresh-grant path and
- * the already-granted short-circuits, so a crash between the grant transaction
- * and the remote cancels converges on the next call (webhook retry or the
- * /upgrade/success page) instead of double-billing forever.
- */
-async function expireAndCancelPriorSubscriptions(
-    userId: string,
-    planType: string,
-    excludeStripeSubscriptionId?: string | null
-) {
+// A stale checkout URL or webhook must never retire a newer purchase.
+// Only the still-active grant can reconcile records created before it.
+async function reconcileExistingGrant(userId: string, planId: string, planType: string, stripeSubscriptionId: string) {
+    const grant = await db.subscription.findUnique({
+        where: { stripeSubscriptionId },
+        select: { userId: true, planId: true, status: true, createdAt: true, currentPeriodEnd: true },
+    })
+    if (!grant) return false
+    if (grant.userId !== userId || grant.planId !== planId || grant.status !== "active" ||
+        grant.currentPeriodEnd <= new Date()) return true
     const priors = await db.subscription.findMany({
         where: {
             userId,
             status: "active",
             plan: { planType },
-            ...(excludeStripeSubscriptionId
-                ? { NOT: { stripeSubscriptionId: excludeStripeSubscriptionId } }
-                : {}),
+            createdAt: { lt: grant.createdAt },
+            NOT: { stripeSubscriptionId },
         },
         select: { id: true, stripeSubscriptionId: true },
     })
-    if (!priors.length) return
+    if (!priors.length) return true
     await db.subscription.updateMany({
         where: { id: { in: priors.map((p) => p.id) } },
         data: { status: "expired", autoRenew: false },
     })
     await cancelPriorStripeSubscriptions(priors)
+    return true
 }
 
 async function cancelPriorStripeSubscriptions(
@@ -474,20 +469,7 @@ export async function handleSubscriptionSuccess(
     const plan = await db.plan.findUnique({ where: { id: planId } })
     if (!plan) return
 
-    // Idempotent: the webhook AND the /upgrade/success page both call this —
-    // whichever runs first wins. The loser still converges the prior-plan
-    // cleanup, in case the winner crashed after committing the grant but
-    // before the remote cancels.
-    if (stripeSubscriptionId) {
-        const existing = await db.subscription.findUnique({
-            where: { stripeSubscriptionId },
-            select: { id: true },
-        })
-        if (existing) {
-            await expireAndCancelPriorSubscriptions(userId, plan.planType, stripeSubscriptionId)
-            return
-        }
-    }
+    if (stripeSubscriptionId && await reconcileExistingGrant(userId, planId, plan.planType, stripeSubscriptionId)) return
 
     // Mirror Stripe's real billing period. The old hardcoded +30 days gave
     // annual buyers a 30-day local period and diverged from Pro trials; the
@@ -569,8 +551,7 @@ export async function handleSubscriptionSuccess(
             logger("info", "Subscription already granted by a concurrent caller, converging priors", {
                 stripeSubscriptionId: stripeSubscriptionId || null,
             })
-            await expireAndCancelPriorSubscriptions(userId, plan.planType, stripeSubscriptionId)
-            return
+            if (stripeSubscriptionId && await reconcileExistingGrant(userId, planId, plan.planType, stripeSubscriptionId)) return
         }
         throw error
     }

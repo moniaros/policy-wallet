@@ -42,8 +42,8 @@ interface GapReportListProps {
         sending: string
         notifyAgent: string
     }
-    onIgnore: (ids: string[]) => void
-    onNotify: (id: string) => void
+    onIgnore?: (ids: string[]) => void
+    onNotify?: (id: string) => void
     ignoringId: string | null
     notifyingId: string | null
 }
@@ -70,15 +70,18 @@ export function GapReportList({
 }: GapReportListProps) {
     const { t } = useLanguage()
     const provenanceCopy = t.provenance
-    const summary = summarizeGaps(items)
+    const reportable = items.filter(item => item.reportable)
+    const summary = { ...summarizeGaps(reportable), underReview: items.length - reportable.length }
     const byProvenance = partitionByProvenance(items, (item) => item.slug)
+    const unverified = items.filter(item => !item.reportable && !byProvenance.underReview.includes(item))
     const lockedCount = reportUnlocked ? 0 : Math.max(items.length - FREE_GAP_PREVIEW_COUNT, 0)
     const freeIds = reportUnlocked ? null : selectFreePreviewGapIds(items, FREE_GAP_PREVIEW_COUNT)
 
-    type Section = { provenance: GapProvenance; heading: string; framing: string | null; items: GapReportItem[] }
+    type Section = { provenance: GapProvenance | "unverified"; heading: string; framing: string | null; items: GapReportItem[] }
     const allSections: Section[] = [
-        { provenance: "legislative", heading: provenanceCopy.emphasisedHeading, framing: null, items: byProvenance.emphasised },
-        { provenance: "market", heading: provenanceCopy.marketHeading, framing: provenanceCopy.marketFraming, items: byProvenance.market },
+        { provenance: "legislative", heading: provenanceCopy.emphasisedHeading, framing: null, items: byProvenance.emphasised.filter(item => item.reportable) },
+        { provenance: "market", heading: provenanceCopy.marketHeading, framing: provenanceCopy.marketFraming, items: byProvenance.market.filter(item => item.reportable) },
+        { provenance: "unverified", heading: t.protection.gaps.unverifiedTitle, framing: t.protection.gaps.unverifiedDisclosure, items: unverified },
         { provenance: "under_review", heading: provenanceCopy.underReviewHeading, framing: provenanceCopy.underReviewDisclosure, items: byProvenance.underReview },
     ]
     const sections = allSections.filter((section) => section.items.length > 0)

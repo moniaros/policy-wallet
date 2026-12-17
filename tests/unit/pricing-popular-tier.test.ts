@@ -40,6 +40,6 @@ describe('the highlighted pricing tier is the one with the Popular badge', () =>
         // (pro) carries a badge, the fallback is never reached — assert the two are
         // distinct so a regression that drops the badge would surface as "Upgrade".
         expect(subscriptionCopy.tiers.pro.badge?.en).not.toBe(subscriptionCopy.cta.upgrade.en)
-        expect(subscriptionCopy.tiers.pro.badge?.en?.toLowerCase()).toContain('popular')
+        expect(subscriptionCopy.tiers.pro.badge?.en?.toLowerCase()).toContain('recommended')
     })
 })

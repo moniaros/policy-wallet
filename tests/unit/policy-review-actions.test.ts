@@ -102,6 +102,7 @@ function policyRow(overrides: Record<string, unknown> = {}) {
         startDate: new Date('2026-01-01'),
         endDate: new Date('2027-01-01'),
         acordData: {
+            vehicle: { estimatedMarketValue: 18000 },
             policy: { issueDate: null },
             extraction: {
                 reviewState: 'unconfirmed',
@@ -148,8 +149,8 @@ describe('confirmPolicyReview', () => {
         const acord = updateArgs.data.acordData
         expect(acord.policy.issueDate).toBe('2025-12-15')
         expect(acord.policy.premiumFrequency).toBe('monthly')
-        // motor → sum insured written to vehicle.estimatedMarketValue
-        expect(acord.vehicle.estimatedMarketValue).toBe(15000)
+        expect(acord.vehicle.insuredValue).toBe(15000)
+        expect(acord.vehicle.estimatedMarketValue).toBe(18000)
         expect(acord.extraction.reviewState).toBe('confirmed')
         expect(acord.extraction.confirmedAt).toBeTruthy()
         expect(acord.extraction.flaggedAt).toBeNull()
@@ -210,7 +211,7 @@ describe('confirmPolicyReview', () => {
 
         const acord = (db.policy.update as any).mock.calls[0][0].data.acordData
         expect(acord.property.insuredValue).toBe(200000)
-        expect(acord.vehicle).toBeUndefined()
+        expect(acord.vehicle).toEqual({ estimatedMarketValue: 18000 })
     })
 
     // ── Authorization matrix: the review is an agent-only step ──
@@ -380,6 +381,90 @@ describe('ignoreGap — dismissing a gap is a write, not a read', () => {
  * relationship, cross-linking this owner's gap. Owner-only, like updateGapStatus.
  */
 describe('notifyAgentAboutGap — owner-only', () => {
+    it('locks the live finding before reading and defers delivery until the follow-up commits', async () => {
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: OWNER })
+        vi.mocked(db.policy.findUnique).mockResolvedValueOnce(policyRow({ ownerUserId: OWNER.id }) as any)
+        vi.mocked(db.gapInstance.findFirst).mockResolvedValueOnce({ id: 'gap-1', definition: { slug: 'insured_value_above_declared' }, ruleInputs: { _evidence: { lowest: 'policy_verified' } } } as any)
+        const { resolveUserEntitlements } = await import('@/lib/subscription-entitlements')
+        vi.mocked(resolveUserEntitlements).mockResolvedValueOnce({ limits: { agentCollaboration: true } } as any)
+        const visibility = await import('@/lib/agent-visibility')
+        const advisors = vi.spyOn(visibility, 'resolvePolicyAdvisors').mockResolvedValueOnce([
+            { relationshipId: 'original', agentUserId: 'agent-1', relationshipStatus: 'active' },
+        ])
+        const { collaborationService } = await import('@/lib/services/collaboration.service')
+        const notify = vi.fn(async () => {})
+        const lock = vi.fn()
+        const tx = {
+            ...db, $queryRaw: lock,
+            opportunity: { findFirst: vi.fn(async () => null), create: vi.fn(async () => ({ id: 'opp-1' })) },
+            collaborationThread: { update: vi.fn() },
+        }
+        vi.mocked(collaborationService.ensureAutomationThread).mockImplementationOnce(async (_user, _input, scope) => {
+            expect(scope?.tx).toBe(tx)
+            scope?.afterCommit(notify)
+            return { id: 'thread-1' } as any
+        })
+        vi.mocked(db.$transaction).mockImplementationOnce(async (fn: any) => {
+            await fn(tx)
+            throw new Error('transaction rolled back')
+        })
+        try {
+            await expect(notifyAgentAboutGap('gap-1', 'pol-1', 'original')).rejects.toThrow('transaction rolled back')
+            expect(lock.mock.calls[0][0].join('')).toContain('FOR UPDATE')
+            expect(lock.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(db.gapInstance.findFirst).mock.invocationCallOrder[0])
+            expect(tx.collaborationThread.update).toHaveBeenCalledWith({
+                where: { id: 'thread-1' }, data: { linkedOpportunityId: 'opp-1' },
+            })
+            expect(notify).not.toHaveBeenCalled()
+            expect(db.notificationEvent.create).not.toHaveBeenCalled()
+        } finally {
+            advisors.mockRestore()
+        }
+    })
+
+    it.each([
+        ['no_fire_cover', 'policy_verified'],
+        ['insured_value_above_declared', 'policy_asserted'],
+    ])('blocks disclosure-only requests for %s with %s evidence', async (slug, lowest) => {
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: OWNER })
+        vi.mocked(db.policy.findUnique).mockResolvedValueOnce({ id: 'pol-1', ownerUserId: OWNER.id } as any)
+        vi.mocked(db.gapInstance.findFirst).mockResolvedValueOnce({
+            id: 'gap-1', definition: { slug }, ruleInputs: { _evidence: { lowest } },
+        } as any)
+        const { resolveUserEntitlements } = await import('@/lib/subscription-entitlements')
+        vi.mocked(resolveUserEntitlements).mockResolvedValueOnce({ limits: { agentCollaboration: true } } as any)
+        vi.mocked(db.$transaction).mockImplementationOnce(async (fn: any) => fn({ ...db, $queryRaw: vi.fn() }))
+        expect(await notifyAgentAboutGap('gap-1', 'pol-1', 'original')).toEqual({ error: 'GAP_REQUEST_CHANGED' })
+        const { collaborationService } = await import('@/lib/services/collaboration.service')
+        expect(collaborationService.ensureAutomationThread).not.toHaveBeenCalled()
+        expect(db.opportunity.create).not.toHaveBeenCalled()
+    })
+
+    it('does not redirect a confirmed request when the visible advisor changes', async () => {
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: OWNER })
+        ;(db.policy.findUnique as any).mockResolvedValue({ id: 'pol-1', ownerUserId: OWNER.id })
+        ;(db.gapInstance.findFirst as any).mockResolvedValue({ id: 'gap-1', definition: { slug: 'insured_value_above_declared' }, ruleInputs: { _evidence: { lowest: 'policy_verified' } } })
+        const { resolveUserEntitlements } = await import('@/lib/subscription-entitlements')
+        vi.mocked(resolveUserEntitlements).mockResolvedValueOnce({ limits: { agentCollaboration: true } } as any)
+        const visibility = await import('@/lib/agent-visibility')
+        vi.mocked(db.$transaction).mockImplementationOnce(async (fn: any) => fn({ ...db, $queryRaw: vi.fn() }))
+        const advisors = vi.spyOn(visibility, 'resolvePolicyAdvisors').mockResolvedValueOnce([
+            { relationshipId: 'other', agentUserId: 'other-agent', relationshipStatus: 'active' },
+        ])
+        try {
+            const result = await notifyAgentAboutGap('gap-1', 'pol-1', 'original')
+            expect(result).toEqual({ error: 'GAP_REQUEST_CHANGED' })
+            expect(db.gapInstance.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+                where: expect.objectContaining({ id: 'gap-1', policyId: 'pol-1', supersededAt: null, status: { in: ['open', 'detected', 'acknowledged'] } }),
+            }))
+            const { collaborationService } = await import('@/lib/services/collaboration.service')
+            expect(collaborationService.ensureAutomationThread).not.toHaveBeenCalled()
+            expect(db.opportunity.create).not.toHaveBeenCalled()
+        } finally {
+            advisors.mockRestore()
+        }
+    })
+
     it('rejects a non-owner EVEN WITH an active grant, and mints no opportunity', async () => {
         mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: AGENT }) // not the owner
         ;(db.policy.findUnique as any).mockResolvedValue({ id: 'pol-1', ownerUserId: OWNER.id })
@@ -387,7 +472,7 @@ describe('notifyAgentAboutGap — owner-only', () => {
         // here; owner-only must still reject before any relationship/opportunity.
         ;(db.accessGrant.findFirst as any).mockResolvedValue({ id: 'grant-1', permissions: 'edit' })
 
-        const result = await notifyAgentAboutGap('gap-1', 'pol-1')
+        const result = await notifyAgentAboutGap('gap-1', 'pol-1', 'rel-1')
 
         expect(result).toEqual({ error: 'Unauthorized' })
         expect(db.opportunity.create).not.toHaveBeenCalled()
@@ -395,7 +480,7 @@ describe('notifyAgentAboutGap — owner-only', () => {
 
     it('returns not-found for a missing policy', async () => {
         ;(db.policy.findUnique as any).mockResolvedValue(null)
-        const result = await notifyAgentAboutGap('gap-1', 'pol-x')
+        const result = await notifyAgentAboutGap('gap-1', 'pol-x', 'rel-1')
         expect(result).toEqual({ error: 'Policy not found' })
     })
 })

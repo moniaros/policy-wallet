@@ -41,7 +41,6 @@ interface PerksCardProps {
         visitSiteCta: string
         dontForgetChip: string
         noPerksDetected: string
-        exclusionsReanalyzeHint: string
         perksSourceLink: string
         perksSourceMissing: string
         perkTypes: Record<string, string>
@@ -75,7 +74,6 @@ export function PerksCard({ perks, lang, copy, sourceDocumentHref }: PerksCardPr
             {perks.length === 0 ? (
                 <div className="pw-subcard px-4 py-4">
                     <p className="text-sm text-black/65 dark:text-white/70">{copy.noPerksDetected}</p>
-                    <p className="mt-1 text-xs text-black/60 dark:text-white/55">{copy.exclusionsReanalyzeHint}</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

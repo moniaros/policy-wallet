@@ -2,13 +2,23 @@ import { createHash } from "node:crypto"
 import { getPolicyAccess } from "@/lib/policy-access"
 import { ENDED_RELATIONSHIP_STATUSES, getAgentPolicyVisibilityWhere } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
+import type { Prisma } from "@prisma/client"
 import { sendNotification } from "@/lib/notifications"
 
 type AppRole = "admin" | "agent" | "policyholder"
 
+export const OPEN_THREAD_STATUSES = ["open", "waiting_agent", "waiting_policyholder"] as const
+
+type ThreadTransaction = {
+    tx: Prisma.TransactionClient
+    afterCommit: (send: () => Promise<void>) => void
+}
+
 type CreateThreadInput = {
     relationshipId: string
     initialMessage?: string
+    /** Server-generated text stays a system event, separate from a person's own draft. */
+    initialEvent?: string
     requestId?: string
     policyId?: string | null
     subject: string
@@ -174,9 +184,10 @@ export class CollaborationService {
         })
     }
 
-    async createThread(userId: string, rolesRaw: string, input: CreateThreadInput) {
+    async createThread(userId: string, rolesRaw: string, input: CreateThreadInput, scope?: ThreadTransaction) {
+        const client = scope?.tx ?? db
         const roles = parseRoles(rolesRaw)
-        const relationship = await db.customerRelationship.findUnique({
+        const relationship = await client.customerRelationship.findUnique({
             where: { id: input.relationshipId },
         })
         if (!relationship) throw new Error("Relationship not found")
@@ -205,11 +216,11 @@ export class CollaborationService {
         // the policy must belong to this relationship's customer AND pass the
         // same visibility rule every agent-facing read uses.
         if (input.policyId) {
-            const visible = await db.policy.findFirst({
+            const visible = await client.policy.findFirst({
                 where: {
                     id: input.policyId,
                     ownerUserId: relationship.policyholderUserId,
-                    ...(await getAgentPolicyVisibilityWhere(relationship.agentUserId)),
+                    ...(await getAgentPolicyVisibilityWhere(relationship.agentUserId, client)),
                 },
                 select: { id: true },
             })
@@ -232,14 +243,14 @@ export class CollaborationService {
         // It is namespaced by the authenticated sender, never by a supplied user id.
         const requestThreadId = input.requestId ? `draft-${createHash("sha256").update(`${userId}:${input.requestId}`).digest("hex")}` : undefined
         if (requestThreadId) {
-            const existing = await db.collaborationThread.findUnique({ where: { id: requestThreadId }, include: { messages: { where: { messageType: "comment" }, orderBy: { createdAt: "asc" }, take: 1 } } })
+            const existing = await client.collaborationThread.findUnique({ where: { id: requestThreadId }, include: { messages: { where: { messageType: "comment" }, orderBy: { createdAt: "asc" }, take: 1 } } })
             if (existing) {
                 if (existing.createdByUserId !== userId || existing.relationshipId !== input.relationshipId) throw new Error("Forbidden")
                 if (existing.subject !== input.subject || (existing.policyId ?? null) !== (input.policyId ?? null) || (existing.messages[0]?.body ?? null) !== (input.initialMessage ?? null)) throw new Error("Request content changed")
                 return existing
             }
         }
-        const thread = await db.collaborationThread.create({
+        const thread = await client.collaborationThread.create({
             data: {
                 ...(requestThreadId ? { id: requestThreadId } : {}),
                 relationshipId: input.relationshipId,
@@ -263,8 +274,8 @@ export class CollaborationService {
                     create: {
                         senderUserId: userId,
                         messageType: input.initialMessage ? "comment" : "system_event",
-                        body: input.initialMessage || "Thread created",
-                        metadata: { source: input.initialMessage ? "reviewed_draft" : "thread_create" },
+                        body: input.initialMessage || input.initialEvent || "Thread created",
+                        metadata: { source: input.initialMessage ? "reviewed_draft" : input.initialEvent ? "automation" : "thread_create" },
                     },
                 },
             },
@@ -273,13 +284,13 @@ export class CollaborationService {
             },
         }).catch(async (error: { code?: string }) => {
             if (error.code !== 'P2002' || !requestThreadId) throw error
-            const existing = await db.collaborationThread.findUnique({ where: { id: requestThreadId }, include: { relationship: true, messages: { where: { messageType: 'comment' }, orderBy: { createdAt: 'asc' }, take: 1 } } })
+            const existing = await client.collaborationThread.findUnique({ where: { id: requestThreadId }, include: { relationship: true, messages: { where: { messageType: 'comment' }, orderBy: { createdAt: 'asc' }, take: 1 } } })
             if (!existing || existing.createdByUserId !== userId || existing.relationshipId !== input.relationshipId || existing.subject !== input.subject || (existing.policyId ?? null) !== (input.policyId ?? null) || (existing.messages[0]?.body ?? null) !== (input.initialMessage ?? null)) throw new Error('Request content changed')
             return existing
         })
 
         if (assignedToUserId) {
-            await this.notifyCollabParticipant({
+            const notify = () => this.notifyCollabParticipant({
                 recipientId: assignedToUserId,
                 eventType: "collaboration_thread_assigned",
                 dedupeKey: requestThreadId ? `${requestThreadId}:assigned` : undefined,
@@ -287,6 +298,8 @@ export class CollaborationService {
                 message: thread.subject,
                 relatedObjectId: thread.id,
             })
+            if (scope) scope.afterCommit(notify)
+            else await notify()
         }
 
         return thread
@@ -536,8 +549,9 @@ export class CollaborationService {
         linkedOpportunityId?: string | null
         priority?: "low" | "medium" | "high"
         initialMessage?: string
-    }) {
-        const existing = await db.collaborationThread.findFirst({
+    }, scope?: ThreadTransaction) {
+        const client = scope?.tx ?? db
+        const existing = await client.collaborationThread.findFirst({
             where: {
                 relationshipId: input.relationshipId,
                 category: input.category,
@@ -546,8 +560,9 @@ export class CollaborationService {
                 ...(input.policyId ? { policyId: input.policyId } : {}),
                 ...(input.linkedGapInstanceId ? { linkedGapInstanceId: input.linkedGapInstanceId } : {}),
                 ...(input.linkedQuestionnaireInstanceId ? { linkedQuestionnaireInstanceId: input.linkedQuestionnaireInstanceId } : {}),
-                status: { in: ["open", "waiting_agent", "waiting_policyholder"] },
+                status: { in: [...OPEN_THREAD_STATUSES] },
             },
+            orderBy: { lastActivityAt: "desc" },
         })
 
         if (existing) return existing
@@ -565,25 +580,17 @@ export class CollaborationService {
                 category: input.category,
                 priority: input.priority || "medium",
                 linkedGapInstanceId: input.linkedGapInstanceId || null,
+                // Write the request with its thread. A retry must never find an
+                // empty thread after a separate initial-message write failed.
+                initialEvent: input.initialMessage,
                 linkedQuestionnaireInstanceId: input.linkedQuestionnaireInstanceId || null,
                 linkedOpportunityId: input.linkedOpportunityId || null,
-            })
+            }, scope)
         } catch (error) {
             if (error instanceof Error && error.message === "Relationship not accepted yet") {
                 return null
             }
             throw error
-        }
-
-        if (input.initialMessage) {
-            await db.collaborationMessage.create({
-                data: {
-                    threadId: thread.id,
-                    senderUserId: userId,
-                    messageType: "system_event",
-                    body: input.initialMessage,
-                },
-            })
         }
 
         return thread

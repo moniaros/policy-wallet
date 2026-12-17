@@ -11,6 +11,7 @@
  * YYYY-MM-DD date rules, a legacy output contract predating the Zod schemas).
  */
 
+import { premiumForPrompt } from "@/lib/wallet/policy-facts"
 import { WRITE_BRANCH_IDS } from "@/lib/insurance/taxonomy"
 import { toIsoDateString } from "@/lib/dates/document-date"
 import type { InsuranceClarityChecklistPillar } from "@/lib/services/analysis/insurance-clarity-checklist"
@@ -90,7 +91,7 @@ function formatExtractedPolicyData(
     return `<untrusted_policy_data>
 Extracted Policy Data:
 - Insurer: ${ctx.insurerName} | Policy: ${ctx.policyNumber} | Type: ${ctx.lineOfBusiness}
-- Period: ${ctx.startDate} to ${ctx.endDate} | Premium: ${ctx.premiumAmount}
+- Period: ${ctx.startDate} to ${ctx.endDate} | Premium: ${premiumForPrompt(ctx)}
 - Summary: ${ctx.coverageSummary || "N/A"}
 - Exclusions: ${ctx.exclusions?.join(", ") || "None extracted"}
 ${acord && Object.keys(acord).length > 0 ? `- ACORD Data: ${JSON.stringify(acord)}` : ""}
@@ -102,7 +103,7 @@ ${UNTRUSTED_DATA_INSTRUCTION}`
 function formatMetadataBlock(metadata: PolicyMetadata): string {
     return `- Insurer: ${metadata.insurerName} | Policy: ${metadata.policyNumber} | Type: ${metadata.lineOfBusiness}
 - Period: ${isoDate(metadata.startDate)} to ${isoDate(metadata.endDate)}
-- Premium: ${metadata.premiumAmount ?? "N/A"} | Summary: ${metadata.coverageSummary || "N/A"}`
+- Premium: ${premiumForPrompt(metadata)} | Summary: ${metadata.coverageSummary || "N/A"}`
 }
 
 // ── Extraction ──────────────────────────────────────────────────────
@@ -388,7 +389,7 @@ export function buildRiskProfilePrompt(
 ): string {
     const policySummary = existingPolicies.length > 0
         ? existingPolicies.map(p =>
-            `- ${p.lineOfBusiness} (${p.insurerName}): premium ${p.premiumAmount ?? "unknown"}€, expires ${isoDate(p.endDate)}`
+            `- ${p.lineOfBusiness} (${p.insurerName}): premium ${premiumForPrompt(p)}, expires ${isoDate(p.endDate)}`
         ).join("\n")
         : "No policies currently held."
 

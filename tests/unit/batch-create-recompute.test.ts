@@ -36,11 +36,12 @@ vi.mock('@/lib/services/gap-engine', () => ({
 }))
 
 vi.mock('@/lib/subscription-entitlements', () => ({
-    resolveUserEntitlements: vi.fn(async () => ({ limits: { policies: null } })),
+    resolveUserEntitlements: vi.fn(async () => ({ isPaid: true, limits: { policies: null } })),
 }))
 vi.mock('@/lib/journey/conversion-events', () => ({ recordConversionEvent: vi.fn(async () => {}) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
+import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { POST } from '@/app/api/policies/batch-create/route'
 
 const OWNER = 'owner-batch-1'
@@ -203,4 +204,16 @@ describe('duplicates are refused, in the wallet and within the batch', () => {
         expect(body.toLowerCase()).not.toContain('prisma')
         expect(body.toLowerCase()).not.toContain('constraint')
     })
+})
+
+it("rejects a Free bulk submission even with a vacant policy slot", async () => {
+    vi.mocked(resolveUserEntitlements).mockResolvedValueOnce({ tier: "free", isPaid: false, limits: { policies: 1 } } as any)
+    const response = await call([policy("SINGLE")])
+    expect(response.status).toBe(403)
+    expect(policyCreate).not.toHaveBeenCalled()
+})
+
+it("a malformed currency on one record cannot lose the other documents", async () => {
+    await call([policy("ONE", { premiumCurrency: "?", premiumAmount: 125 }), policy("TWO", { premiumCurrency: "gbp", premiumAmount: 75 })])
+    expect(policyCreate.mock.calls.map(([arg]) => arg.data.premiumCurrency)).toEqual([null, "GBP"])
 })

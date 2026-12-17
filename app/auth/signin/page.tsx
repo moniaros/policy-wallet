@@ -1,6 +1,7 @@
 "use client"
 
-import { Suspense, useId, useEffect, useRef, useState } from "react"
+import { PasskeyAvailability } from "./PasskeyAvailability"
+import { Suspense, useContext, useId, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { KeyRound, AlertCircle, ArrowRight, Lock, Mail, Phone, ShieldCheck } from "lucide-react"
@@ -44,7 +45,16 @@ export default function SignInPage() {
     )
 }
 
+function rememberIdentifier(identifier: string) {
+    try {
+        window.localStorage.setItem("pw_quick_identifier", identifier)
+    } catch {
+        // Remembering an identifier is optional, even after successful authentication.
+    }
+}
+
 function SignInForm() {
+    const passkeysEnabled = useContext(PasskeyAvailability)
     const router = useRouter()
     const { language, setLanguage, t } = useLanguage()
     const copy = t.auth.signInPage
@@ -72,7 +82,7 @@ function SignInForm() {
 
     const [showReset, setShowReset] = useState(false)
     // The password-reset overlay was a bare div: no trap, no Escape.
-    const resetDialogRef = useDialog<HTMLDivElement>(() => setShowReset(false), showReset)
+    const resetDialogRef = useDialog<HTMLDivElement>(closeReset, showReset)
     const resetTitleId = useId()
     const [resetStep, setResetStep] = useState<ResetStep>("request")
     const [resetEmail, setResetEmail] = useState("")
@@ -82,6 +92,37 @@ function SignInForm() {
     const [resetError, setResetError] = useState<Notice | null>(null)
     const [resetNotice, setResetNotice] = useState<Notice | null>(null)
     const [resetLoading, setResetLoading] = useState(false)
+    const resetRequest = useRef<AbortController | null>(null)
+    function restartReset() {
+        resetRequest.current?.abort()
+        resetRequest.current = null
+        setResetStep("request")
+        setResetLoading(false)
+        setResetError(null)
+        setResetNotice(null)
+        setResetOtp("")
+        setResetPassword("")
+        setResetConfirmPassword("")
+    }
+    function closeReset() {
+        restartReset()
+        setShowReset(false)
+        setResetEmail("")
+    }
+
+    useEffect(() => {
+        if (!showReset) return
+        const dialog = resetDialogRef.current
+        if (!dialog) return
+        dialog.scrollTop = 0
+        const field = dialog.querySelector<HTMLElement>("input, button")
+        field?.focus({ preventScroll: true })
+    }, [showReset, resetStep, resetDialogRef])
+
+    useEffect(() => {
+        if (resetError) resetDialogRef.current?.scrollTo?.({ top: 0 })
+    }, [resetError, resetDialogRef])
+
     // Spec v2 §19.1: the passkey is the FIRST option wherever the browser can
     // do WebAuthn. Identifier-first — the challenge is scoped to the account
     // the email names — so the button asks for the email when it is empty.
@@ -95,7 +136,7 @@ function SignInForm() {
 
     const passkeySignIn = async () => {
         const identifier = email.trim()
-        if (!identifier) {
+        if (!identifier || !identifierRef.current?.validity.valid) {
             setTab("email")
             setPasskeyNotice("passkeyNeedsEmail")
             identifierRef.current?.focus()
@@ -126,7 +167,7 @@ function SignInForm() {
             })
             if (!verify.ok) throw new Error(`verify ${verify.status}`)
             const { data: session } = await verify.json()
-            window.localStorage.setItem("pw_quick_identifier", identifier)
+            rememberIdentifier(identifier)
             // "" when unusable, so the server-chosen route below takes over.
             router.refresh()
             router.push(callbackUrl || session?.redirectTo || "/dashboard")
@@ -145,7 +186,12 @@ function SignInForm() {
      */
     useEffect(() => {
         if (typeof window === "undefined") return
-        const saved = window.localStorage.getItem("pw_quick_identifier")
+        let saved: string | null
+        try {
+            saved = window.localStorage.getItem("pw_quick_identifier")
+        } catch {
+            return
+        }
         if (!saved) return
         if (isPhoneLike(saved)) {
             setTab("phone")
@@ -204,7 +250,7 @@ function SignInForm() {
             }
 
             if (typeof window !== "undefined") {
-                window.localStorage.setItem("pw_quick_identifier", identifier)
+                rememberIdentifier(identifier)
             }
 
             const roleRoute = getPostLoginRedirectByRole(String(data.user?.user_metadata?.role || ""))
@@ -225,7 +271,9 @@ function SignInForm() {
             const { resendVerificationEmail } = await import("../actions")
             const resolved = resolveAuthEmailIdentifier(identifier)
             const result = await resendVerificationEmail(resolved.email, language)
-            setResendMessage(result.success ? (copy.verificationEmailSent) : (result.error || "Error"))
+            setResendMessage(result.success ? copy.verificationEmailSent : (result.error || t.errors.somethingWentWrong))
+        } catch {
+            setResendMessage(t.errors.somethingWentWrong)
         } finally {
             setResending(false)
         }
@@ -254,35 +302,62 @@ function SignInForm() {
     }
 
     const requestOtp = async () => {
+        if (resetLoading) return
+        const request = new AbortController()
+        resetRequest.current = request
         setResetLoading(true); setResetError(null); setResetNotice(null)
         try {
             const response = await fetch("/api/auth/reset-password", {
+                signal: request.signal,
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "request_otp", email: resetEmail.trim(), language: locale }),
             })
+            if (response.status === 429) { setResetError("tooManyRequests"); return }
             const payload = await response.json()
+            if (request.signal.aborted) return
             if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, "otpRequestFailed")); return }
             setResetNotice(otpCopyForCode(payload.code, "otpSentIfExists"))
             setResetStep("verify")
-        } catch { setResetError("otpRequestFailed") } finally { setResetLoading(false) }
+        } catch {
+            if (!request.signal.aborted) setResetError("otpRequestFailed")
+        } finally {
+            if (!request.signal.aborted) setResetLoading(false)
+        }
     }
 
     const submitReset = async () => {
+        if (resetLoading) return
         setResetError(null); setResetNotice(null)
+        if (resetOtp.length !== 6) { setResetError("otpInvalid"); return }
         if (resetPassword.length < 8) { setResetError("passwordMinLength"); return }
         if (resetPassword !== resetConfirmPassword) { setResetError("passwordsDoNotMatch"); return }
+        const request = new AbortController()
+        resetRequest.current = request
         setResetLoading(true)
         try {
             const response = await fetch("/api/auth/reset-password", {
+                signal: request.signal,
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "reset_with_otp", email: resetEmail.trim(), otp: resetOtp.trim(), password: resetPassword, language: locale }),
             })
+            if (response.status === 429) { setResetError("tooManyRequests"); return }
             const payload = await response.json()
+            if (request.signal.aborted) return
             if (!response.ok || !payload.success) { setResetError(otpCopyForCode(payload.code, "resetFailed")); return }
-            setResetNotice(otpCopyForCode(payload.code, "passwordUpdated")); setResetStep("success")
-        } catch { setResetError("resetFailed") } finally { setResetLoading(false) }
+            setResetOtp("")
+            setResetPassword("")
+            setResetConfirmPassword("")
+            setEmail(resetEmail.trim())
+            setTab("email")
+            setPassword("")
+            setResetStep("success")
+        } catch {
+            if (!request.signal.aborted) setResetError("resetFailed")
+        } finally {
+            if (!request.signal.aborted) setResetLoading(false)
+        }
     }
 
     const inputBase = AUTH_INPUT_CLASS
@@ -325,7 +400,7 @@ function SignInForm() {
                     )}
                     {resendMessage && <p role="status" className="mb-g-4 text-g-body-sm text-fg-secondary">{resendMessage}</p>}
 
-                    {webAuthnAvailable && passkeyState !== "hidden" && (
+                    {passkeysEnabled && tab === "email" && webAuthnAvailable && passkeyState !== "hidden" && (
                         <div className="mb-g-4">
                             <Button type="button" size="lg" loading={passkeyState === "working"} onClick={passkeySignIn} className="w-full">
                                 {passkeyState !== "working" && <KeyRound aria-hidden className="size-4" />}
@@ -396,7 +471,13 @@ function SignInForm() {
 
                         {/* Forgot password */}
                         <div className="flex justify-end">
-                            <button type="button" onClick={() => { setShowReset(true); setResetStep("request"); setResetEmail(email) }} className={cn(AUTH_LINK_CLASS, "min-h-11 text-g-caption")}>
+                            <button type="button" aria-haspopup="dialog" onClick={event => {
+                                // WebKit can leave the preceding input focused on a pointer click.
+                                event.currentTarget.focus({ preventScroll: true })
+                                restartReset()
+                                setResetEmail(email)
+                                setShowReset(true)
+                            }} className={cn(AUTH_LINK_CLASS, "min-h-11 text-g-caption")}>
                                 {copy.forgotPassword}
                             </button>
                         </div>
@@ -441,15 +522,15 @@ function SignInForm() {
             {/* Reset password modal */}
             {showReset && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-g-4 backdrop-blur-sm">
-                    <div ref={resetDialogRef} role="dialog" aria-modal="true" aria-labelledby={resetTitleId} tabIndex={-1} className="w-full max-w-[400px] rounded-g-lg border border-border-subtle bg-surface-raised p-g-6 shadow-[0_24px_64px_rgba(0,0,0,0.12)]">
+                    <div ref={resetDialogRef} role="dialog" aria-modal="true" aria-labelledby={resetTitleId} tabIndex={-1} className="max-h-[calc(100dvh-2rem)] w-full max-w-[400px] overflow-y-auto overscroll-contain rounded-g-lg border border-border-subtle bg-surface-raised p-g-4 sm:p-g-6 shadow-[0_24px_64px_rgba(0,0,0,0.12)]">
                         <h2 id={resetTitleId} className="mb-g-1 text-g-body-lg font-semibold text-fg-primary">
                             {copy.resetTitle}
                         </h2>
-                        <p className="mb-g-4 text-g-body-sm text-fg-secondary">
-                            {resetStep === "request"
-                                ? (copy.resetStepRequest)
-                                : (copy.resetStepVerify)}
-                        </p>
+                        {resetStep !== "success" && (
+                            <p className="mb-g-4 text-g-body-sm text-fg-secondary">
+                                {resetStep === "request" ? copy.resetStepRequest : copy.resetStepVerify}
+                            </p>
+                        )}
 
                         {resetError && <p role="alert" className={`mb-g-3 ${AUTH_NOTICE_GAP_CLASS}`}>{copy[resetError]}</p>}
                         {resetNotice && <p role="status" className={`mb-g-3 ${AUTH_NOTICE_COVERED_CLASS}`}>{copy[resetNotice]}</p>}
@@ -460,45 +541,51 @@ function SignInForm() {
                             moment you type. Visible labels, like the form
                             behind the dialog. */}
                         {resetStep === "request" && (
-                            <div className="flex flex-col gap-g-3">
+                            <form className="flex flex-col gap-g-3" onSubmit={event => { event.preventDefault(); void requestOtp() }}>
                                 <div>
                                     <label htmlFor="reset-email" className="mb-g-2 block text-sm font-semibold text-fg-primary">{copy.resetEmailLabel}</label>
-                                    <input id="reset-email" type="email" value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="name@example.com" className={inputBase} />
+                                    <input id="reset-email" type="email" required autoComplete="email" disabled={resetLoading} value={resetEmail} onChange={(e) => setResetEmail(e.target.value)} placeholder="name@example.com" className={inputBase} />
                                 </div>
-                                <Button type="button" size="lg" onClick={requestOtp} loading={resetLoading} className="w-full">
+                                <Button type="submit" size="lg" loading={resetLoading} className="w-full">
                                     {resetLoading ? copy.sending : copy.sendOtp}
                                 </Button>
-                            </div>
+                            </form>
                         )}
 
                         {resetStep === "verify" && (
-                            <div className="flex flex-col gap-g-3">
+                            <form className="flex flex-col gap-g-3" onSubmit={event => { event.preventDefault(); void submitReset() }}>
                                 <div>
                                     <label htmlFor="reset-otp" className="mb-g-2 block text-sm font-semibold text-fg-primary">{copy.otpLabel}</label>
-                                    <input id="reset-otp" type="text" inputMode="numeric" maxLength={6} value={resetOtp} onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))} placeholder="OTP" className={inputBase} />
+                                    <input id="reset-otp" type="text" inputMode="numeric" required autoComplete="one-time-code" disabled={resetLoading} maxLength={6} value={resetOtp} onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))} placeholder={locale === "el" ? "6 ψηφία" : "6 digits"} className={inputBase} />
                                 </div>
                                 <div>
                                     <label htmlFor="reset-new-password" className="mb-g-2 block text-sm font-semibold text-fg-primary">{copy.newPassword}</label>
-                                    <input id="reset-new-password" type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} placeholder={copy.newPassword} className={inputBase} />
+                                    <input id="reset-new-password" type="password" autoComplete="new-password" required disabled={resetLoading} value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} placeholder={copy.newPassword} className={inputBase} />
                                 </div>
                                 <div>
                                     <label htmlFor="reset-confirm-password" className="mb-g-2 block text-sm font-semibold text-fg-primary">{copy.confirmPassword}</label>
-                                    <input id="reset-confirm-password" type="password" value={resetConfirmPassword} onChange={(e) => setResetConfirmPassword(e.target.value)} placeholder={copy.confirmPassword} className={inputBase} />
+                                    <input id="reset-confirm-password" type="password" autoComplete="new-password" required disabled={resetLoading} value={resetConfirmPassword} onChange={(e) => setResetConfirmPassword(e.target.value)} placeholder={copy.confirmPassword} className={inputBase} />
                                 </div>
-                                <Button type="button" size="lg" onClick={submitReset} loading={resetLoading} className="w-full">
+                                <Button type="submit" size="lg" loading={resetLoading} className="w-full">
                                     {resetLoading ? copy.processing : copy.verifyAndReset}
                                 </Button>
-                            </div>
+                            </form>
+                        )}
+
+                        {resetStep === "verify" && (
+                            <button type="button" disabled={resetLoading} onClick={restartReset} className={cn(AUTH_LINK_CLASS, "mt-g-2 min-h-11 w-full")}>
+                                {copy.requestAnotherCode}
+                            </button>
                         )}
 
                         {resetStep === "success" && (
-                            <div className={`mb-g-3 ${AUTH_NOTICE_COVERED_CLASS}`}>
+                            <div role="status" className={`mb-g-3 ${AUTH_NOTICE_COVERED_CLASS}`}>
                                 <ShieldCheck aria-hidden className="mt-0.5 size-4 flex-shrink-0" />
                                 {copy.passwordUpdated}
                             </div>
                         )}
 
-                        <Button type="button" variant="secondary" onClick={() => setShowReset(false)} className="mt-g-3 w-full">
+                        <Button type="button" variant="secondary" onClick={closeReset} className="mt-g-3 w-full">
                             {copy.closeLabel}
                         </Button>
                     </div>

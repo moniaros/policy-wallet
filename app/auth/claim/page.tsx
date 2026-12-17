@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { authHref } from "@/lib/seo/locale-links"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { db } from "@/lib/db"
@@ -20,10 +21,10 @@ export const metadata: Metadata = {
  * check — it exists to tell the two apart. It writes nothing: the decision is
  * `claimAccountFromSession`, which re-derives everything from the session.
  */
-export default async function ClaimAccountPage() {
+export default async function ClaimAccountPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user?.email) redirect("/auth/signin")
+    if (!user?.email) redirect(authHref("/auth/signin", (await searchParams).lang === "en" ? "en" : "el"))
 
     const email = normalizeEmail(user.email)
     const row = await db.user.findUnique({ where: { email }, select: { roles: true, termsVersionAccepted: true } })

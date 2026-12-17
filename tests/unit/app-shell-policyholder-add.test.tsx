@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { readFileSync } from "node:fs"
+
 import { render, screen, within } from "@testing-library/react"
 import { LanguageProvider } from "@/contexts/LanguageContext"
 import { TranslationsProvider } from "@/contexts/TranslationsProvider"
@@ -48,20 +48,17 @@ beforeEach(() => {
 })
 
 describe("B15: the phone bar can add a policy", () => {
-    it("a policyholder's bar carries the add action, inside the nav landmark, to the one add page", () => {
+    it("a policyholder's bar carries the add action, inside the header, to the one add page", () => {
         const { container } = renderShell()
-        const bar = bottomNav()!
+        const bar = container.querySelector("header")!
         const add = within(bar).getByRole("link", { name: el.nav.addPolicy })
         expect(el.nav.addPolicy).toBe("Προσθήκη ασφαλιστηρίου")
         expect(add.getAttribute("href")).toBe(BOTTOM_NAV_ADD_HREF)
         expect(BOTTOM_NAV_ADD_HREF).toBe("/wallet/add")
-        // A 56px touch target that floats above the pill (absolute — the tabs keep their width).
-        expect(add.className).toMatch(/\bh-14\b/)
-        expect(add.className).toMatch(/\bw-14\b/)
-        expect(add.className).toMatch(/\babsolute\b/)
-        expect(add.className).toMatch(/\bbottom-full\b/)
-        // The page under it reserves the button's height as well as the bar's.
-        expect(container.querySelector("main")!.className).toMatch(/\bpw-bottom-add-reserve\b/)
+        expect(add.className).toMatch(/\bh-11\b/)
+        expect(add.className).toMatch(/\bw-11\b/)
+        expect(add.className).not.toMatch(/\b(absolute|fixed)\b/)
+        expect(container.querySelector("main")!.className).not.toMatch(/pw-bottom-add-reserve/)
     })
 
     it("keeps all five tabs — no tab was traded for it", () => {
@@ -70,14 +67,14 @@ describe("B15: the phone bar can add a policy", () => {
         const hrefs = within(bar)
             .getAllByRole("link")
             .map((a) => a.getAttribute("href"))
-        expect(hrefs).toEqual(["/dashboard", "/wallet", "/protection", "/recommendations", "/wellness", "/wallet/add"])
+        expect(hrefs).toEqual(["/dashboard", "/wallet", "/protection", "/recommendations", "/wellness"])
     })
 
     it("is not rendered where the page owns that corner (/wallet) or the action (/wallet/add)", () => {
         for (const pathname of ["/wallet", "/wallet/add", "/wallet/add/review"]) {
             nav.pathname = pathname
             const { container, unmount } = renderShell()
-            expect(within(bottomNav()!).queryByRole("link", { name: el.nav.addPolicy }), pathname).toBeNull()
+            expect(screen.queryByRole("link", { name: el.nav.addPolicy }), pathname).toBeNull()
             expect(container.querySelector("main")!.className, pathname).not.toMatch(/pw-bottom-add-reserve/)
             unmount()
         }
@@ -89,7 +86,7 @@ describe("B15: the phone bar can add a policy", () => {
         }
         nav.pathname = "/wallet/abc123"
         renderShell()
-        expect(within(bottomNav()!).getByRole("link", { name: el.nav.addPolicy })).toBeTruthy()
+        expect(screen.getByRole("link", { name: el.nav.addPolicy })).toBeTruthy()
     })
 
     it("is a policyholder action: the agent's bar and the admin's (no bar) do not carry it", () => {
@@ -101,15 +98,11 @@ describe("B15: the phone bar can add a policy", () => {
         expect(container.querySelector("main")!.className).not.toMatch(/pw-bottom-add-reserve/)
     })
 
-    it("lifts above an open install card instead of being painted over (the card publishes its clearance)", () => {
+    it("keeps the action in the sticky header away from the install prompt", () => {
         renderShell()
         const add = screen.getByRole("link", { name: el.nav.addPolicy })
-        expect(add.className).toContain("var(--pw-install-prompt-clearance,0px)")
-        const prompt = readFileSync("components/pwa/InstallPrompt.tsx", "utf8")
-        expect(prompt).toMatch(/setProperty\("--pw-install-prompt-clearance"/)
-        expect(prompt).toMatch(/removeProperty\("--pw-install-prompt-clearance"\)/)
-        const css = readFileSync("app/globals.css", "utf8")
-        expect(css).toMatch(/\.pw-bottom-nav-reserve\.pw-bottom-add-reserve\s*\{[^}]*--pw-bottom-add-h/)
+        expect(add.closest("header")?.className).toContain("sticky")
+        expect(add.closest("header")?.className).toContain("top-0")
     })
 
     it("both languages name it", () => {

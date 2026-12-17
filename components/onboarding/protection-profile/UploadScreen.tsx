@@ -81,13 +81,16 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
      * chosen; it used to show a generic upload failure afterwards (journeys
      * audit B4). Absent = not known.
      */
+    initialExtraction?: import("@/lib/ai-spend/initial-extraction").InitialExtraction
     policyCapacity?: PolicyCapacity | null
     onUploaded: (policyId: string, outcome: UploadOutcome) => void
     onLater: () => void
     onPhase?: (phase: UploadPhase, errorCode?: string) => void
     busy: boolean
-}>(function UploadScreen({ labels, startingFrom, hasAiConsent, deepAnalysisAvailable, policyCapacity = null, onUploaded, onLater, onPhase, busy }, headingRef) {
+}>(function UploadScreen({ labels, startingFrom, hasAiConsent, deepAnalysisAvailable, initialExtraction, policyCapacity = null, onUploaded, onLater, onPhase, busy }, headingRef) {
     const { t } = useLanguage()
+    const [recovery, setRecovery] = useState<"saved" | "discarded" | "unknown" | null>(null)
+    const manualOnly = initialExtraction === "used" || initialExtraction === "unavailable"
     const [file, setFile] = useState<File | null>(null)
     const [phase, setPhase] = useState<UploadPhase>("idle")
     const [gate, setGate] = useState<UploadGateVerdict | null>(null)
@@ -206,7 +209,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
         try {
             move("reading")
             const analysis: { status: OnboardingAnalysisStatus; error?: string; runId?: string } =
-                await triggerOnboardingAnalysis(id).catch(() => ({ status: "queued" as const }))
+                await triggerOnboardingAnalysis(id)
             if (isSignedOut(analysis)) {
                 // The row exists; a tap after signing in re-reads it, never
                 // uploads the same document twice.
@@ -220,9 +223,26 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                 setWatching({ policyId: id, runId: analysis.runId })
                 return
             }
+            // The one-time claim can be spent even if the provider failed.
+            // Check whether there is a record to edit before offering another upload.
+            if (initialExtraction === "available" && (analysis.status === "failed" || analysis.status === "needs_review")) {
+                const { getPolicyAnalysisStatus } = await import("@/app/(protected)/wallet/actions")
+                const probe = await getPolicyAnalysisStatus(id)
+                if ("error" in probe && probe.error !== "Not found") {
+                    move("signed_out")
+                    return
+                }
+                if (probe.initialClaimed || analysis.error === "INITIAL_EXTRACTION_USED") {
+                    setRecovery("error" in probe ? "discarded" : "saved")
+                } else if ("error" in probe) {
+                    setPolicyId(null)
+                }
+            }
             settle(analysis)
         } catch {
-            move("failed", "upload_failed")
+            // No acknowledgement of a queued run. Never promise completion.
+            setRecovery("unknown")
+            move("failed", "status_unknown")
         }
     }
 
@@ -250,6 +270,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
     }
     const inFlight = phase === "uploading" || phase === "reading"
     const done = phase === "queued" || phase === "completed"
+    const canChoose = !done && !planFull && !manualOnly && !recovery
     const needsReview = phase === "needs_review"
     const rejected = phase === "rejected" && gate !== null
     const signedOut = phase === "signed_out"
@@ -283,8 +304,8 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
             <h1 id="protection-upload-heading" ref={headingRef} tabIndex={-1} className="text-h3 font-semibold tracking-tight text-foreground outline-none">
                 {labels.title}
             </h1>
-            <p className="mt-2 text-body leading-relaxed text-foreground">{labels.body}</p>
-            {startingFrom.length > 0 ? (
+            {canChoose && <p className="mt-2 text-body leading-relaxed text-foreground">{labels.body}</p>}
+            {canChoose && startingFrom.length > 0 ? (
                 <p className="mt-3 flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
                     <span>{labels.startingFrom}:</span>
                     {startingFrom.map((d) => (
@@ -297,7 +318,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
             {/* The hint («Όποιο έχεις πρόχειρο…») is the dropzone's own line —
                 rendered ONCE, inside it. A second copy above the box read as
                 the same sentence twice on the screen. */}
-            {!deepAnalysisAvailable ? (
+            {canChoose && !deepAnalysisAvailable ? (
                 <p className="mt-3 text-caption leading-relaxed text-muted-foreground" data-tier-hint="limits_need_full_analysis">
                     {labels.limitsNeedFullAnalysis}
                 </p>
@@ -306,7 +327,7 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
             <div className="mt-5">
                 {/* The outcome line comes BEFORE the dropzone after a review
                     verdict, so the person reads why before choosing again. */}
-                {needsReview ? (
+                {needsReview && !recovery ? (
                     <p role="status" aria-live="polite" data-upload-outcome="needs_review" className="pw-subcard mb-3 p-3 text-sm leading-relaxed text-foreground">
                         {statusText.needs_review}
                     </p>
@@ -342,10 +363,29 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                     </div>
                 ) : null}
                 {/* The plan's room, before a file is chosen (B4). Full = no dropzone. */}
-                {done ? null : <PolicyCapacityNotice capacity={capacity} className="mb-3" />}
-                {done || planFull ? null : (
+                {done || policyId ? null : <PolicyCapacityNotice capacity={capacity} className="mb-3" />}
+                {!done && !planFull && (recovery || manualOnly || (initialExtraction && phase === "idle")) && (
+                    <p role="status" className="pw-subcard mb-3 p-3 text-sm leading-relaxed">
+                        {recovery === "unknown" ? t.wallet.review.checkFailed
+                            : recovery === "discarded" ? t.wallet.review.discardedFree
+                            : recovery === "saved" ? t.wallet.review.savedFree
+                            : initialExtraction === "used" ? t.wallet.initialExtractionUsed
+                            : initialExtraction === "unavailable" ? t.wallet.initialExtractionUnavailable
+                            : t.wallet.initialExtraction}
+                    </p>
+                )}
+                {!canChoose ? null : (
                     <UploadDropzone
-                        onFiles={(files) => setFile(files[0] ?? null)}
+                        disabled={inFlight || busy}
+                        onFiles={(files) => {
+                            if (!files[0]) return
+                            // A replacement file must never retry the previous policy.
+                            setFile(files[0])
+                            setPolicyId(null)
+                            setGate(null)
+                            setStopCode(null)
+                            setPhase("idle")
+                        }}
                         accept={acceptAttribute("policy")}
                         multiple={false}
                         inputId="protection-upload-file"
@@ -353,14 +393,17 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                         hint={labels.hint}
                     />
                 )}
-                {file && !done ? (
+                {canChoose && initialExtraction === "available" && !inFlight && !policyId && (
+                    <Link href="/wallet/add?method=manual" className="pw-soft-button mt-3 w-full">{t.wallet.manualEntry}</Link>
+                )}
+                {file && !done && !recovery ? (
                     <p className="pw-subcard mt-3 flex items-center gap-2 p-3 text-sm text-foreground">
                         <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="sr-only">{labels.chosen}: </span>
                         <span className="min-w-0 truncate">{file.name}</span>
                     </p>
                 ) : null}
-                {phase !== "idle" && phase !== "limit" && !needsReview && !signedOut ? (
+                {!recovery && phase !== "rejected" && phase !== "idle" && phase !== "limit" && !needsReview && !signedOut ? (
                     <p role="status" aria-live="polite" className="mt-3 flex items-start gap-2 text-sm text-foreground">
                         {inFlight ? <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" /> : null}
                         <span>{statusText[phase]}</span>
@@ -368,8 +411,14 @@ export const UploadScreen = forwardRef<HTMLHeadingElement, {
                 ) : null}
             </div>
 
-            <div className="sticky bottom-0 -mx-4 mt-6 flex flex-col gap-2 border-t border-border bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+var(--pw-bottom-obstruction,0px))] pt-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:pt-6">
-                {done ? (
+            <div className="-mx-4 mt-6 flex flex-col gap-2 border-t border-border bg-background/95 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+var(--pw-bottom-obstruction,0px))] pt-3 backdrop-blur sm:mx-0 sm:flex-row sm:items-center sm:border-0 sm:bg-transparent sm:p-0 sm:pt-6">
+                {planFull && !done ? null : recovery === "unknown" ? (
+                    <Link href="/wallet" className="pw-primary-button">{t.nav.wallet}</Link>
+                ) : recovery === "saved" && policyId ? (
+                    <Link href={`/wallet/${policyId}/edit`} className="pw-primary-button">{t.wallet.review.edit}</Link>
+                ) : manualOnly || recovery === "discarded" ? (
+                    <Link href="/wallet/add?method=manual" className="pw-primary-button">{t.wallet.manualEntry}</Link>
+                ) : done ? (
                     <button type="button" onClick={() => policyId && onUploaded(policyId, phase === "completed" ? "completed" : "queued")} disabled={busy} className="pw-primary-button w-full sm:w-auto">
                         {labels.seePicture}
                     </button>

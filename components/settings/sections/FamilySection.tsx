@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Users, UserMinus, Mail, X } from "lucide-react"
+import { Modal } from "@/components/ui/Modal"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { formatDate } from "@/lib/i18n/format"
 import { endFamilyMembership, inviteFamilyMember, revokeFamilyInvite } from "@/app/(protected)/account/family/actions"
@@ -29,23 +30,42 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
     const [email, setEmail] = useState("")
     const [busy, start] = useTransition()
 
-    const invite = () =>
-        start(async () => {
-            const res = await inviteFamilyMember(email)
-            if ("error" in res) {
-                toast.error((copy.errors as Record<string, string>)[String(res.error)] ?? copy.errors.INVALID_EMAIL)
-                return
-            }
-            toast.success(res.emailDelivered ? copy.inviteSent : copy.inviteSentNoEmail)
-            setEmail("")
-        })
+    const [confirmation, setConfirmation] = useState<{
+        id: string
+        label: string
+        action: "remove" | "leave" | "revokeInvite"
+    } | null>(null)
 
-    const end = (id: string) =>
+    const submit = (work: () => Promise<void>) => {
+        if (busy) return
         start(async () => {
-            const res = await endFamilyMembership(id)
-            if ("error" in res) toast.error(copy.errors.NOT_FOUND)
-            else toast.success(copy.ended)
+            try {
+                await work()
+            } catch {
+                toast.error(t.errors.somethingWentWrong)
+            }
         })
+    }
+
+    const invite = () => submit(async () => {
+        const res = await inviteFamilyMember(email)
+        if ("error" in res) {
+            toast.error((copy.errors as Record<string, string>)[String(res.error)] ?? t.errors.somethingWentWrong)
+            return
+        }
+        if (res.emailDelivered) toast.success(copy.inviteSent)
+        else toast.warning(copy.inviteSentNoEmail)
+        setEmail("")
+    })
+
+    const confirmChange = () => submit(async () => {
+        if (!confirmation) return
+        const revoke = confirmation.action === "revokeInvite"
+        const result = await (revoke ? revokeFamilyInvite(confirmation.id) : endFamilyMembership(confirmation.id))
+        if ("error" in result) toast.error(copy.errors.NOT_FOUND)
+        else toast.success(revoke ? copy.inviteRevoked : copy.ended)
+        setConfirmation(null)
+    })
 
     return (
         <div className="space-y-6">
@@ -77,7 +97,7 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
                                         <p className="text-caption text-muted-foreground">{copy.since.replace("{date}", formatDate(m.since, locale))}</p>
                                     </div>
                                 </div>
-                                <button type="button" disabled={busy} onClick={() => end(m.id)} className="pw-soft-button text-status-danger">
+                                <button type="button" disabled={busy} aria-label={`${copy.remove} · ${m.name}`} onClick={() => setConfirmation({ id: m.id, label: m.name, action: "remove" })} className="pw-soft-button text-status-danger">
                                     <UserMinus className="h-4 w-4" aria-hidden="true" />
                                     {copy.remove}
                                 </button>
@@ -92,7 +112,7 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
                                         <p className="text-caption text-muted-foreground">{copy.pendingSince.replace("{date}", formatDate(p.sentAt, locale))}</p>
                                     </div>
                                 </div>
-                                <button type="button" disabled={busy} onClick={() => start(async () => { await revokeFamilyInvite(p.id); toast.success(copy.inviteRevoked) })} className="pw-soft-button">
+                                <button type="button" disabled={busy} aria-label={`${copy.revokeInvite} · ${p.email}`} onClick={() => setConfirmation({ id: p.id, label: p.email, action: "revokeInvite" })} className="pw-soft-button">
                                     <X className="h-4 w-4" aria-hidden="true" />
                                     {copy.revokeInvite}
                                 </button>
@@ -102,9 +122,11 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
                 )}
 
                 {canInvite ? (
-                    <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); invite() }}>
-                        <label className="sr-only" htmlFor="family-invite-email">{copy.inviteLabel}</label>
-                        <input id="family-invite-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.invitePlaceholder} className="pw-input flex-1" />
+                    <form className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); invite() }}>
+                        <div className="min-w-0 flex-1">
+                            <label className="mb-1 block text-sm font-medium" htmlFor="family-invite-email">{copy.inviteLabel}</label>
+                            <input id="family-invite-email" type="email" required disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.invitePlaceholder} className="pw-input w-full" />
+                        </div>
                         <button type="submit" disabled={busy || !email.trim()} className="pw-primary-button">{copy.inviteCta}</button>
                     </form>
                 ) : (
@@ -127,12 +149,30 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
                                     <p className="font-semibold text-foreground [overflow-wrap:anywhere]">{m.name}</p>
                                     <p className="text-caption text-muted-foreground">{copy.since.replace("{date}", formatDate(m.since, locale))}</p>
                                 </div>
-                                <button type="button" disabled={busy} onClick={() => end(m.id)} className="pw-soft-button">{copy.leave}</button>
+                                <button type="button" disabled={busy} aria-label={`${copy.leave} · ${m.name}`} onClick={() => setConfirmation({ id: m.id, label: m.name, action: "leave" })} className="pw-soft-button">{copy.leave}</button>
                             </li>
                         ))}
                     </ul>
                 )}
             </section>
+            {confirmation && (
+                <Modal isOpen ariaLabel={copy[confirmation.action]} closeLabel={t.common.close}
+                    onClose={() => { if (!busy) setConfirmation(null) }} className="max-w-md">
+                    <div className="space-y-4 p-5">
+                        <h2 className="pr-10 text-title font-semibold">{copy[confirmation.action]}</h2>
+                        <p className="break-all font-medium">{confirmation.label}</p>
+                        <p className="text-sm text-muted-foreground">{copy.confirm[confirmation.action]}</p>
+                        <div className="flex flex-col gap-3 sm:flex-row">
+                            <button type="button" className="pw-soft-button flex-1" disabled={busy} onClick={() => setConfirmation(null)}>
+                                {t.common.back}
+                            </button>
+                            <button type="button" className="pw-primary-button flex-1" disabled={busy} onClick={confirmChange}>
+                                {copy[confirmation.action]}
+                            </button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
         </div>
     )
 }

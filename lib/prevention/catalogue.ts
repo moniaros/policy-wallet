@@ -12,7 +12,7 @@ export const PREVENTION_ACTIONS: readonly Action[] = [
     { id: 'prepare', domains: ['household', 'income', 'debt', 'retirement', 'work', 'lifestyle', 'mobility', 'residence', 'property', 'health'], kind: 'preparation', title: { el: 'Βρείτε τη διαδικασία επικοινωνίας', en: 'Find the contact procedure' }, description: { el: 'Ανοίξτε το ασφαλιστήριο και εντοπίστε πού απευθύνεστε για διευκρινίσεις ή βοήθεια. Αποθηκεύστε μόνο στοιχεία που επιβεβαιώσατε.', en: 'Open the policy and locate the contact for questions or assistance. Save only details you have confirmed.' }, reference: { title: 'NICE · Goals and planning', url: 'https://www.nice.org.uk/guidance/ph49/chapter/Recommendations' } },
 ]
 export function actionsForPolicy(policy: PreventionPolicy): PreventionItem[] {
-    if (policy.historical) return []
+    if (policy.historical || policy.upcoming) return []
     return PREVENTION_ACTIONS.filter(a => a.domains.some(d => policy.domains.includes(d))).map(a => ({
         id: `action:${policy.id}:${a.id}`, policyId: policy.id, kind: a.kind, title: a.title, description: a.description,
         domains: a.domains.filter(d => policy.domains.includes(d)), state: 'documented', sourceVersion: ACTION_VERSION,

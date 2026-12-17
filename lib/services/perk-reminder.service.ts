@@ -56,6 +56,7 @@ export async function runPerkReminderScan(): Promise<{
                 policyNumber: true,
                 insurerName: true,
                 status: true,
+                startDate: true,
                 endDate: true,
                 acordData: true,
                 ownerUserId: true,
@@ -70,7 +71,8 @@ export async function runPerkReminderScan(): Promise<{
             if (!policy.acordData || !policy.ownerUserId) continue
             // Cover that the lifecycle says has ENDED has no perks to remind about,
             // whatever the coarse window admitted (a renewed period is resolved here).
-            const daysLeft = resolvePolicyLifecycle(policy).daysUntilExpiry
+            const { status, daysUntilExpiry: daysLeft } = resolvePolicyLifecycle(policy)
+            if (status === "upcoming") continue
             if (daysLeft !== null && daysLeft < 0) continue
 
             const acordData = policy.acordData as unknown as AcordData

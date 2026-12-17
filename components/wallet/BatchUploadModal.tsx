@@ -1,17 +1,18 @@
 "use client"
 
-import { useId, useState, useRef } from "react"
+import { createPortal } from "react-dom"
+import { useEffect, useId, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { AlertTriangle, Check, ChevronDown, Info, RotateCcw, Sparkles } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { getBranchIcon } from "@/lib/insurance/branch-icons"
-import { formatCurrencyFull } from "@/lib/agent/format"
+import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { formatPolicyDate } from "@/lib/wallet/policy-detail"
 import { UploadDropzone } from "@/components/ui/UploadDropzone"
 import { UpgradeModal } from "@/components/monetization/UpgradeModal"
-import { useDialog } from "@/hooks/useDialog"
+import { useWalletDialog } from "@/hooks/useWalletDialog"
 import { acceptAttribute } from "@/lib/security/file-upload"
 import {
     BATCH_UPLOAD_CONCURRENCY,
@@ -42,6 +43,7 @@ interface ExtractedData {
     startDate: string
     endDate: string
     premiumAmount?: number | null
+    premiumCurrency?: string | null
     coverageSummary?: string | null
     /** From the AI classifier — recorded on the document, not guessed later. */
     documentKind?: string
@@ -119,10 +121,14 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
     const batchIdRef = useRef<string>("")
 
     // Hooks must precede the early return below — rules-of-hooks.
-    const dialogRef = useDialog<HTMLDivElement>(() => handleClose(), isOpen)
+    const dialogRef = useWalletDialog(() => { if (!isSaving) handleClose() }, isOpen, showUpgrade)
+    const hasRows = rows.length > 0
+    useEffect(() => {
+        if (isOpen && hasRows && document.activeElement === document.body) dialogRef.current?.focus()
+    }, [isOpen, hasRows, dialogRef])
     const titleId = useId()
 
-    if (!isOpen) return null
+    if (!isOpen || typeof document === "undefined") return null
 
     const withVars = (template: string, vars: Record<string, string | number>) =>
         Object.entries(vars).reduce(
@@ -387,6 +393,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                         startDate: row.data!.startDate,
                         endDate: row.data!.endDate,
                         premiumAmount: row.data!.premiumAmount,
+                        premiumCurrency: row.data!.premiumCurrency,
                         coverageSummary: row.data!.coverageSummary,
                         acordData: row.data!.acordData,
                         extractionMeta: row.data!.extractionMeta,
@@ -472,7 +479,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                 toast.success(
                     remaining > 0
                         ? withVars(copy.savePartialSuccess, { count: created, failed: remaining })
-                        : withVars(copy.saveSuccess, { count: created })
+                        : created === 1 ? copy.savedOne : withVars(copy.saveSuccess, { count: created })
                 )
                 router.refresh()
                 onSuccess?.()
@@ -548,28 +555,17 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
         upgrade: "border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10",
     }
 
-    return (
+    return createPortal(
         <>
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={isSaving ? undefined : handleClose} />
 
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-testid="batch-upload-modal" className="relative w-full max-w-3xl bg-card rounded-[40px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
-                <div className="p-8 pb-0">
-                    <div className="flex items-center gap-3 mb-4 text-primary dark:text-mint">
-                        <div className="w-8 h-8 rounded-xl bg-primary-soft flex items-center justify-center">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                            </svg>
-                        </div>
-                        <span className="text-kicker font-black uppercase tracking-[0.2em]">{copy.badge}</span>
-                    </div>
-                    <h2 id={titleId} className="text-3xl font-black text-foreground tracking-tighter mb-2">{copy.title}</h2>
-                    <p className="text-base text-muted-foreground font-medium">
+            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-testid="batch-upload-modal" className="relative w-full max-w-3xl bg-card rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+                <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                    <h2 id={titleId} className="text-xl font-semibold leading-tight text-foreground sm:text-2xl">{copy.title}</h2>
+                    <p className="mt-2 mb-4 text-sm leading-relaxed text-muted-foreground">
                         {withVars(copy.subtitle, { max: BATCH_UPLOAD_MAX_FILES })}
                     </p>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-8 pt-6">
                     {rows.length === 0 ? (
                         <UploadDropzone
                             onFiles={handleFiles}
@@ -578,7 +574,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                             inputTestId="batch-upload-file-input"
                             title={copy.dropTitle}
                             hint={withVars(copy.dropSubtitle, { max: BATCH_UPLOAD_MAX_FILES })}
-                            className="p-12"
+                            disabled={isSaving}
                         />
                     ) : (
                         <div className="space-y-4">
@@ -588,7 +584,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                 role="status"
                                 aria-live="polite"
                                 data-testid="batch-upload-summary"
-                                className="flex flex-wrap items-center gap-3 mb-6"
+                                className="flex flex-wrap items-center gap-2 mb-3"
                             >
                                 {processingRows.length > 0 && (
                                     <span className="flex items-center gap-2 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 rounded-full text-xs font-bold">
@@ -602,16 +598,16 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                 {readyRows.length > 0 && (
                                     <span className="flex items-center gap-2 px-3 py-1.5 bg-primary-soft text-primary dark:text-mint rounded-full text-xs font-bold">
                                         <Check className="w-4 h-4" aria-hidden="true" />
-                                        {readyRows.length} {copy.completed}
+                                        {copy.completed} · {readyRows.length}
                                     </span>
                                 )}
                                 {failedRows.length > 0 && (
                                     <span className="flex items-center gap-2 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 rounded-full text-xs font-bold">
                                         <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                                        {failedRows.length} {copy.needsReview}
+                                        {copy.needsReview} · {failedRows.length}
                                     </span>
                                 )}
-                                {retryableCount > 0 && !isProcessing && (
+                                {retryableCount > 0 && !isProcessing && !isSaving && (
                                     <button
                                         onClick={handleRetryAll}
                                         data-testid="batch-upload-retry-all"
@@ -640,7 +636,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                         data-status={row.status}
                                         data-code={failure?.code}
                                         className={`
-                                            p-4 rounded-2xl border transition-all
+                                            p-3 sm:p-4 rounded-2xl border [overflow-wrap:anywhere]
                                             ${row.status === "processing"
                                                 ? "border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10"
                                                 : row.status === "ready"
@@ -651,7 +647,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                     >
                                         <div className="flex items-start gap-4">
                                             <div className={`
-                                                w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0
+                                                w-12 h-12 rounded-xl hidden sm:flex items-center justify-center flex-shrink-0
                                                 ${row.status === "processing" ? "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200" : ""}
                                                 ${row.status === "ready" ? "bg-primary-soft text-primary dark:text-mint" : ""}
                                                 ${row.status === "failed" ? "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200" : ""}
@@ -671,12 +667,13 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-start justify-between gap-2 mb-1">
                                                     <span
-                                                        className="text-xs font-mono text-muted-foreground truncate"
+                                                        className="text-sm font-medium text-foreground break-all"
                                                         title={row.fileName}
                                                     >
                                                         {row.fileName}
                                                     </span>
                                                     <button
+                                                        disabled={isSaving}
                                                         onClick={() => handleRemove(row.id)}
                                                         aria-label={`${t.common.delete}: ${row.fileName}`}
                                                         className="flex items-center justify-center w-11 h-11 -mt-3 -mr-2 shrink-0 hover:bg-muted rounded-xl text-muted-foreground hover:text-red-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
@@ -718,7 +715,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                                             {row.review?.resolvable && (
                                                                 <button
                                                                     onClick={() => handleConfirm(row.id)}
-                                                                    disabled={isProcessing}
+                                                                    disabled={isProcessing || isSaving}
                                                                     data-testid="batch-upload-confirm"
                                                                     className="inline-flex items-center gap-1.5 px-3 min-h-11 rounded-full border border-border text-xs font-bold text-foreground hover:bg-muted transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                                                 >
@@ -729,7 +726,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                                             {failure?.retryable && (
                                                                 <button
                                                                     onClick={() => handleRetry(row.id)}
-                                                                    disabled={isProcessing}
+                                                                    disabled={isProcessing || isSaving}
                                                                     data-testid="batch-upload-retry"
                                                                     className="inline-flex items-center gap-1.5 px-3 min-h-11 rounded-full border border-border text-xs font-bold text-foreground hover:bg-muted transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                                                 >
@@ -806,7 +803,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                                                 </span>
                                                             </p>
                                                         )}
-                                                        <div className="grid grid-cols-2 gap-2 text-xs">
+                                                        <div className="grid sm:grid-cols-2 gap-2 text-sm">
                                                             <div>
                                                                 <span className="text-muted-foreground">{copy.policyNumberLabel}: </span>
                                                                 <input
@@ -814,14 +811,15 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                                                     aria-label={copy.policyNumberLabel}
                                                                     value={row.data.policyNumber}
                                                                     onChange={(e) => handleFieldChange(row.id, "policyNumber", e.target.value)}
-                                                                    className="pw-input border-b w-32"
+                                                                    disabled={isSaving}
+                                                                    className="pw-input min-h-11 w-full"
                                                                 />
                                                             </div>
                                                             <div>
                                                                 <span className="text-muted-foreground">{copy.premiumLabel}: </span>
-                                                                <span className="text-foreground">{row.data.premiumAmount ? formatCurrencyFull(row.data.premiumAmount, language === "el" ? "el" : "en") : "—"}</span>
+                                                                <span className="text-foreground">{row.data.premiumAmount && premiumCode(row.data.premiumCurrency) ? new Intl.NumberFormat(language === "el" ? "el-GR" : "en-GB", { style: "currency", currency: premiumCode(row.data.premiumCurrency)! }).format(row.data.premiumAmount) : "—"}</span>
                                                             </div>
-                                                            <div className="col-span-2">
+                                                            <div className="sm:col-span-2">
                                                                 <span className="text-muted-foreground">{copy.periodLabel}: </span>
                                                                 <span className="text-foreground">{formatPolicyDate(row.data.startDate, resolveLocale(language))} → {formatPolicyDate(row.data.endDate, resolveLocale(language))}</span>
                                                             </div>
@@ -846,7 +844,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                             />
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                disabled={isProcessing || rows.length >= BATCH_UPLOAD_MAX_FILES}
+                                disabled={isSaving || isProcessing || rows.length >= BATCH_UPLOAD_MAX_FILES}
                                 data-testid="batch-upload-add-more"
                                 className="w-full py-4 border-2 border-dashed border-border rounded-2xl text-muted-foreground hover:text-primary dark:hover:text-mint hover:border-primary transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                             >
@@ -856,18 +854,19 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                     )}
                 </div>
 
-                <div className="p-8 pt-0 space-y-3">
+                <div className="shrink-0 border-t border-border p-3 sm:p-5 space-y-2">
                     {rows.length > 0 && (readyRows.length > 0 || failedRows.length > 0) && (
-                        <p className="text-sm text-muted-foreground" data-testid="batch-upload-footer-summary">
+                        <p className="sr-only" data-testid="batch-upload-footer-summary">
                             {readyRows.length > 0 && withVars(copy.summaryReady, { count: readyRows.length })}
                             {readyRows.length > 0 && failedRows.length > 0 && " "}
                             {failedRows.length > 0 && withVars(copy.summaryNeedsReview, { count: failedRows.length })}
                         </p>
                     )}
-                    <div className="flex gap-4">
+                    <div className="flex items-center gap-2">
                         <button
                             onClick={handleClose}
-                            className="flex-1 px-8 py-5 bg-muted text-foreground rounded-3xl text-kicker font-black uppercase tracking-widest hover:bg-muted/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            disabled={isSaving}
+                            className="pw-soft-button min-h-11 flex-1 px-2 text-sm"
                         >
                             {copy.cancel}
                         </button>
@@ -876,7 +875,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                                 onClick={handleSaveAll}
                                 disabled={isSaving || isProcessing}
                                 data-testid="batch-upload-save-all"
-                                className="pw-primary-button flex-[2] text-kicker uppercase tracking-widest shadow-primary/20"
+                                className="pw-primary-button min-h-11 flex-[2] px-2 text-sm"
                             >
                                 {isSaving ? copy.saving : withVars(copy.addPolicies, { count: readyRows.length })}
                             </button>
@@ -897,6 +896,7 @@ export function BatchUploadModal({ isOpen, onClose, onSuccess }: BatchUploadModa
                 />
             </div>
         )}
-        </>
+        </>,
+        document.body
     )
 }

@@ -1,26 +1,19 @@
-import { buildRenewalDifferential, type RenewalDifferential } from "@/lib/services/renewal-differential"
+import { compareTerms, type ReviewDocument } from "@/lib/agent/renewal-review"
 
-export interface ChainDocument {
-    id: string
-    uploadedAt: Date
-    effectiveFrom: Date | null
-    extractionCache: unknown
-}
+export type PolicyholderComparison = ReturnType<typeof compareTerms>
 
-/**
- * Spec v2 §10.3 «compare with previous»: the two most recent documents of the
- * policy's chain that each carry an extraction, ordered by the period they
- * COVER (effectiveFrom) and only then by upload time — a back-filled old
- * renewal must not read as the newest. Null when fewer than two documents
- * were read, so the surface says "nothing to compare" instead of inventing.
- */
-export function differentialFromDocuments(docs: ChainDocument[]): RenewalDifferential | null {
-    const read = docs
-        .map((d) => ({ d, acord: (d.extractionCache as { extraction?: { acordData?: unknown } } | null)?.extraction?.acordData }))
-        .filter((x) => x.acord && typeof x.acord === "object")
-        .sort((a, b) => (a.d.effectiveFrom ?? a.d.uploadedAt).getTime() - (b.d.effectiveFrom ?? b.d.uploadedAt).getTime())
-    if (read.length < 2) return null
-    const before = read[read.length - 2]
-    const after = read[read.length - 1]
-    return buildRenewalDifferential({ fromDocumentId: before.d.id, toDocumentId: after.d.id, before: before.acord, after: after.acord })
+/** Both viewers receive the same limited evidence. Do not send an arbitrary
+ * extraction diff to the browser. It can contain private notes and medical data.
+ * Legacy documents may only have a kind on their cached extraction. */
+export function differentialFromDocuments(
+    docs: ReviewDocument[],
+    policyNumber?: string | null
+): PolicyholderComparison | null {
+    const read = docs.filter(doc => {
+        const extraction = (doc.extractionCache as { extraction?: { acordData?: unknown; documentKind?: string } } | null)?.extraction
+        const kind = doc.documentKind ?? extraction?.documentKind
+        return (!kind || kind === "policy_schedule" || kind === "renewal_notice") &&
+            extraction?.acordData && typeof extraction.acordData === "object" && !Array.isArray(extraction.acordData)
+    })
+    return read.length >= 2 ? compareTerms(read, policyNumber) : null
 }

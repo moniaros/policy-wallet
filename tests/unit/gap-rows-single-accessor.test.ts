@@ -94,7 +94,8 @@ describe("gap rows have one accessor", () => {
         const src = readFileSync(ACCESSOR, "utf8")
         expect(src).toMatch(/supersededAt: null/)
         expect(src).toMatch(/LIVE_GAP_STATUSES/)
-        expect(src).toMatch(/isClassified\(r\.provenance\)/)
+        expect(src).toContain("tagged.filter(isReportableGap)")
+        expect(src).toContain("isClassified(row.provenance) && isPublishableVerdict(row.evidence)")
         expect(src).toMatch(/scope === "classified"/)
     })
 

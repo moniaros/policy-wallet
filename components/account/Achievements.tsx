@@ -141,10 +141,10 @@ export function AchievementsPanel({ language }: AchievementsProps) {
                             <div className="flex items-center gap-3">
                                 <span className="text-2xl">{ach.icon}</span>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-black dark:text-white truncate">
+                                    <p className="text-xs font-bold text-black dark:text-white break-words">
                                         {language === "el" ? ach.titleEl : ach.titleEn}
                                     </p>
-                                    <p className="mt-0.5 text-kicker text-black/60 dark:text-white/50 truncate">
+                                    <p className="mt-0.5 text-kicker text-black/60 dark:text-white/50 break-words">
                                         {language === "el" ? ach.descriptionEl : ach.descriptionEn}
                                     </p>
                                     {ach.unlocked && ach.unlockedAt && (

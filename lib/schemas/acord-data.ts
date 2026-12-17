@@ -327,8 +327,8 @@ export const AcordDataSchema = z.object({
             amount: z.number().nullable().optional(),
         }).optional(),
         /**
-         * Currency of the premium and of any amount in this envelope. Defaults
-         * to EUR at the read layer; stated explicitly because crew and hull
+         * Document currency unless a monetary field states its own currency.
+         * Leave unknown if absent. This matters because crew and hull
          * business in the Greek market is routinely written in USD, and a
          * benefit table read as euros overstates the cover by roughly a tenth.
          */

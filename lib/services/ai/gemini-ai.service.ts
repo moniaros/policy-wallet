@@ -282,7 +282,7 @@ ${schemaPromptBlock(PromptSchema)}`
           // Keep the spend cap and respect an explicit per-step override.
           ...geminiThinkingOptions('extraction', modelName === 'gemini-3-flash-preview' ? 'low' : undefined),
         })),
-        'Gemini extraction generateObject'
+        'Gemini extraction generateObject', options?.singleAttempt
       )
 
       const extracted = await validateMetered(meter, result.usage, () => validateJsonModeObject(ExtractionSchema, result.object, 'gemini extraction'))
@@ -302,7 +302,8 @@ ${schemaPromptBlock(PromptSchema)}`
         // Missing dates stay empty — no fabricated 'today' (data integrity).
         startDate: extracted.startDate || '',
         endDate: extracted.endDate || '',
-        premiumAmount: extracted.premiumAmount || 0,
+        premiumAmount: extracted.premiumAmount,
+        premiumCurrency: extracted.premiumCurrency,
         coverageSummary: extracted.coverageSummary || 'Extracted from document',
         issueDate: extracted.issueDate,
         premiumFrequency: extracted.premiumFrequency,

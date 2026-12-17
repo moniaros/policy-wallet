@@ -37,8 +37,11 @@ describe("A17: a premium nobody read is said so, never «0,00 €»", () => {
             expect(getDocumentPolicySummary(walletPolicy(unread), "el", "Αυτοκίνητο").premiumDisplay, String(unread)).toBeNull()
         }
         expect(getDocumentPolicySummary(walletPolicy(320), "el", "Αυτοκίνητο").premiumDisplay).toMatch(/320,00\s€/)
-        // The envelope wins when it was read; a zero envelope does not mask a real column.
-        expect(getDocumentPolicySummary(walletPolicy(0, { policy: { premium: { amount: 410 } } }), "el", "x").premiumDisplay).toMatch(/410,00/)
+        // Original extraction evidence must never restore a cleared price or denomination.
+        expect(getDocumentPolicySummary(walletPolicy(0, { policy: { premium: { amount: 410 } } }), "el", "x").premiumDisplay).toBeNull()
+        const edited = { ...walletPolicy(500.62, { policy: { premium: { amount: 600 }, currency: "EUR" } }), premiumCurrency: "GBP" }
+        expect(getDocumentPolicySummary(edited, "en", "Motor").premiumDisplay).toBe("£500.62")
+        expect(getDocumentPolicySummary({ ...edited, premiumAmount: null }, "en", "Motor").premiumDisplay).toBeNull()
         expect(getDocumentPolicySummary(walletPolicy(250, { policy: { premium: { amount: 0 } } }), "el", "x").premiumDisplay).toMatch(/250,00/)
     })
 

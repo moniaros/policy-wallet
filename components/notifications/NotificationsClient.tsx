@@ -100,6 +100,7 @@ function ClampedMessage({
 // resolves (§11.2, the destination guard; ledger N-07).
 interface NotificationsClientProps {
     /** Role-specific page title; defaults to t.notifications.pageTitle. */
+    initialDeliveries?: boolean
     title?: string
     initialData: {
         nextCursor?: string | null
@@ -152,7 +153,7 @@ interface NotificationsClientProps {
  *   subjects, not one action offered 24 times) and semantics for screen
  *   readers.
  */
-export function NotificationsClient({ initialData, userLanguage = "en", title }: NotificationsClientProps) {
+export function NotificationsClient({ initialData, initialDeliveries = false, userLanguage = "en", title }: NotificationsClientProps) {
     const { t, language } = useLanguage()
     // The policyholder nav calls this page «Υπενθυμίσεις» (story rebuild,
     // 2026-09-07) and the page title follows the menu; agents and admins keep
@@ -173,10 +174,12 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
 
     const [historyItems, setHistoryItems] = useState(initialData.history)
     const [nextCursor, setNextCursor] = useState(initialData.nextCursor ?? null)
-    const [deliveries, setDeliveries] = useState(false)
+    const [deliveries, setDeliveries] = useState(initialDeliveries)
+    const [reading, setReading] = useState<string | null>(null)
     const [loadingHistory, setLoadingHistory] = useState(false)
+    const busy = loadingHistory || markingRead || reading !== null
     async function loadHistory(allDeliveries: boolean, append = false) {
-        if (loadingHistory) return
+        if (busy) return
         setLoadingHistory(true)
         try {
             const { getNotificationData } = await import("@/app/(protected)/notifications/actions")
@@ -188,48 +191,53 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
             setReadIds(previous => new Set([...(append ? previous : []), ...data.history.filter(row => !row.unread).map(row => row.event_id)]))
             setNextCursor(data.nextCursor)
             setDeliveries(allDeliveries)
+            if (!append) {
+                const url = new URL(window.location.href)
+                if (allDeliveries) url.searchParams.set("tab", "deliveries")
+                else url.searchParams.delete("tab")
+                window.history.replaceState(null, "", url)
+            }
         } catch { toast.error(t.policyholderExperience.historyFailed) }
         finally { setLoadingHistory(false) }
     }
     const unreadCount = useMemo(
-        () => currentReminders(historyItems).filter((e) => e.unread && !readIds.has(e.event_id)).length,
-        [historyItems, readIds]
+        () => (deliveries ? historyItems : currentReminders(historyItems)).filter((e) => e.unread && !readIds.has(e.event_id)).length,
+        [deliveries, historyItems, readIds]
     )
 
     const handleMarkRead = useCallback(
         async (eventId: string) => {
-            if (readIds.has(eventId)) return
-            setReadIds((prev) => new Set(prev).add(eventId))
+            if (busy || readIds.has(eventId)) return
+            setReading(eventId)
             try {
                 const { markNotificationRead } = await import("@/app/(protected)/notifications/actions")
-                await markNotificationRead(eventId)
+                const result = await markNotificationRead(eventId)
+                if (!result.success) throw new Error("Read refused")
+                setReadIds(previous => new Set(previous).add(eventId))
             } catch {
-                setReadIds((prev) => {
-                    const next = new Set(prev)
-                    next.delete(eventId)
-                    return next
-                })
+                toast.error(t.notifications.markReadFailed)
+            } finally {
+                setReading(null)
             }
         },
-        [readIds]
+        [busy, readIds, t]
     )
 
     const handleMarkAllRead = useCallback(async () => {
+        if (busy) return
         setMarkingRead(true)
-        const priorReadIds = readIds
-        const allIds = new Set(historyItems.map((e) => e.event_id))
-        setReadIds(allIds)
         try {
             const { markAllNotificationsRead } = await import("@/app/(protected)/notifications/actions")
-            await markAllNotificationsRead()
+            const result = await markAllNotificationsRead()
+            if (!result.success) throw new Error("Read refused")
+            setReadIds(new Set(historyItems.map(e => e.event_id)))
             toast.success(t.notifications.allMarkedRead)
         } catch {
-            setReadIds(priorReadIds)
             toast.error(t.notifications.markAllReadFailed)
         } finally {
             setMarkingRead(false)
         }
-    }, [historyItems, t])
+    }, [busy, historyItems, t])
 
     // One card of DAY-GROUPED rows, not twenty-four same-size cards: the day
     // is the group heading in the app's long-date register, each row keeps
@@ -279,7 +287,7 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                             <button
                                 type="button"
                                 onClick={() => void handleMarkAllRead()}
-                                disabled={markingRead}
+                                disabled={busy}
                                 data-action="dismiss"
                                 className="pw-soft-button cursor-pointer disabled:opacity-60"
                             >
@@ -295,8 +303,8 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                 </header>
 
                 <div className="mb-4 flex flex-wrap gap-2" aria-label={pageTitle}>
-                    <button type="button" className="pw-soft-button" aria-pressed={!deliveries} disabled={loadingHistory} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
-                    <button type="button" className="pw-soft-button" aria-pressed={deliveries} disabled={loadingHistory} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
+                    <button type="button" className="pw-soft-button" aria-pressed={!deliveries} disabled={busy} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
+                    <button type="button" className="pw-soft-button" aria-pressed={deliveries} disabled={busy} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
                 </div>
                 {!deliveries && <p className="mb-4 text-sm text-muted-foreground">{flow.remindersGrouped}</p>}
                 {deliveries && <p className="mb-4 text-sm text-muted-foreground">{t.policyholderExperience.deliveryHint}</p>}
@@ -323,7 +331,7 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                                             const createdAtDate = new Date(event.created_at)
                                             const timeText = Number.isNaN(createdAtDate.getTime())
                                                 ? ""
-                                                : formatTime(createdAtDate, lang, { hour: "numeric" })
+                                                : formatTime(createdAtDate, lang)
                                             const isRead = readIds.has(event.event_id)
 
                                             return (
@@ -336,6 +344,7 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                                                             <button
                                                                 type="button"
                                                                 onClick={() => void handleMarkRead(event.event_id)}
+                                                                disabled={busy}
                                                                 aria-label={t.notifications.markRead}
                                                                 data-action="dismiss"
                                                                 data-action-subject={event.event_id}
@@ -369,7 +378,14 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                                                         />
                                                         {/* No channel chip. One row is one EVENT; which
                                                             pipe delivered it is not customer-facing. */}
-                                                        {event.action_href && <Link href={event.action_href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint">{event.event_type === "collaboration_action_overdue" ? flow.openTask : flow.openMessages}</Link>}
+                                                        {event.action_href && (
+                                                            <Link href={event.action_href}
+                                                                onClick={() => { if (!isRead && !deliveries) void handleMarkRead(event.event_id) }}
+                                                                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 dark:text-mint">
+                                                                {event.action_href.startsWith("/wellness#") ? t.prevention.title
+                                                                    : event.event_type === "collaboration_action_overdue" ? flow.openTask : flow.openMessages}
+                                                            </Link>
+                                                        )}
                                                         {event.related_policy_id && (
                                                             <Link
                                                                 href={`/wallet/${event.related_policy_id}`}
@@ -394,7 +410,7 @@ export function NotificationsClient({ initialData, userLanguage = "en", title }:
                         </div>
                     </section>
                 )}
-                {nextCursor && <button type="button" className="pw-soft-button mt-5" disabled={loadingHistory} onClick={() => void loadHistory(deliveries, true)}>{loadingHistory ? t.common.loading : t.policyholderExperience.olderNotifications}</button>}
+                {nextCursor && <button type="button" className="pw-soft-button mt-5" disabled={busy} onClick={() => void loadHistory(deliveries, true)}>{loadingHistory ? t.common.loading : t.policyholderExperience.olderNotifications}</button>}
                 </div>
             </div>
         </div>

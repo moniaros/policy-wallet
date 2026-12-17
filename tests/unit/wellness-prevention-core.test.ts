@@ -157,3 +157,16 @@ describe("eval-checkup-extraction — scoring rule", () => {
         expect(compareTerm([], ["x"])).toBe("invented")
     })
 })
+
+it("suppresses future check-ups and ends snoozing at Athens midnight", () => {
+    const policy = { startDate: "2026-07-12", endDate: "2027-07-11", acordData: { health: { annualCheckupIncluded: true } } }
+    expect(resolveCheckupBenefit(policy, null, new Date("2026-07-11T20:59Z")).showCard).toBe(false)
+    const usage = { status: "available", intent: "later", remindAt: new Date("2026-07-13") }
+    expect(resolveCheckupBenefit(policy, usage, new Date("2026-07-12T20:59Z")).showCard).toBe(false)
+    expect(resolveCheckupBenefit(policy, usage, new Date("2026-07-12T21:00Z")).showCard).toBe(true)
+})
+it("preserves the euro check-up cap in both languages", async () => {
+    const { formatCheckupCap } = await import("@/lib/i18n/amount-format")
+    expect(formatCheckupCap(235.46, "en")).toBe("€235.46")
+    expect(formatCheckupCap("235.46", "el").replace(/\s/g, "")).toBe("235,46€")
+})

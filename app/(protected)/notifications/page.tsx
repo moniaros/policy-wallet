@@ -10,7 +10,7 @@ import { getNotificationData } from "./actions"
 import { NotificationsClient } from "@/components/notifications/NotificationsClient"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
     const { dbUser } = await getAuthenticatedUser()
     const t = getTranslations(resolveUserLanguage(dbUser.preferredLanguage))
 
@@ -23,7 +23,8 @@ export default async function NotificationsPage() {
     const activeRole = requestedRole && (availableRoles as string[]).includes(requestedRole) ? requestedRole : getPrimaryRole(dbUser.roles)
     const title = activeRole === "policyholder" ? t.nav.reminders : undefined
 
-    const data = await getNotificationData()
+    const deliveries = (await searchParams).tab === "deliveries"
+    const data = await getNotificationData({ deliveries })
     if (!data) {
         return (
             <div className="pw-page-shell px-4 py-8">
@@ -36,6 +37,8 @@ export default async function NotificationsPage() {
 
     return (
         <NotificationsClient
+            key={deliveries ? "deliveries" : "inbox"}
+            initialDeliveries={deliveries}
             initialData={{
                 // One entry per EVENT, no channel: delivery records are
                 // grouped server-side (see getNotificationData) and which

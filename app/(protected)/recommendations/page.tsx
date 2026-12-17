@@ -36,6 +36,7 @@ export default async function RecommendationsPage() {
                 id: true,
                 lineOfBusiness: true,
                 status: true,
+                startDate: true,
                 endDate: true,
                 acordData: true,
                 policyNumber: true,
@@ -75,6 +76,7 @@ export default async function RecommendationsPage() {
                         smartContent={snapshot.smartContent}
                         tier={entitlements.tier}
                         hasPolicies={hasPolicies}
+                        inactiveWallet={!hasPolicies && policies.length ? t.protection.nextStep.check_dates : undefined}
                     />
                 ) : (
                     <div className="pw-card pw-pad text-sm text-muted-foreground" role="status" data-state="unavailable">

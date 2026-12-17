@@ -1,3 +1,4 @@
+import { quickFacts } from '@/lib/wallet/quick-facts'
 import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
 import { HealthCoverageDetails } from '@/components/wallet/coverage-details/HealthCoverageDetails'
@@ -51,5 +52,26 @@ describe('the health panel shows the coverage limits, not just outpatient', () =
     it('shows nothing for a health section with no data at all', () => {
         const { container } = render(<HealthCoverageDetails acordData={{ health: {} } as any} language="el" />)
         expect(container.textContent).toBe('')
+    })
+})
+
+describe("check-up evidence on card and detail", () => {
+    it.each([
+        [true, false, "Needs confirmation"],
+        [false, false, "Needs confirmation"],
+        [true, true, getTranslations("en").coverageDetails.included],
+        [false, true, getTranslations("en").coverageDetails.notIncluded],
+        [null, false, null],
+        ["false", false, null],
+    ] as const)("uses the same wording for %s with verification %s", (value, verified, label) => {
+        const acordData = {
+            health: { annualCheckupIncluded: value },
+            extraction: { sources: { "acordData.health.annualCheckupIncluded": { verified } } },
+        } as any
+        const facts = quickFacts({ lineOfBusiness: "health", acordData }, getTranslations("en"), "en")
+        const { container } = render(<HealthCoverageDetails acordData={acordData} language="en" />)
+        expect(facts[0]?.value ?? null).toBe(label)
+        if (label) expect(container).toHaveTextContent(label)
+        else expect(container).toBeEmptyDOMElement()
     })
 })

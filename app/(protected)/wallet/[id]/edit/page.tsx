@@ -1,5 +1,6 @@
 export const runtime = 'nodejs'
 
+import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { db } from "@/lib/db"
 import { notFound, redirect } from "next/navigation"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
@@ -47,14 +48,15 @@ export default async function EditPolicyPage({ params, searchParams }: Props) {
     // Sanitize Decimal to number/string for client component
     const sanitizedPolicy = {
         ...policy,
+        endDate: resolvePolicyLifecycle(policy).endDate ?? policy.endDate,
         premiumAmount: policy.premiumAmount ? Number(policy.premiumAmount) : undefined,
     }
 
     return (
         <div className="min-h-screen bg-background pb-20">
             {/* Header */}
-            <div className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
-                <Link href={safeReturnTo ?? `/wallet/${id}`} aria-label={t.common.back} className="p-2 -ml-2 hover:bg-muted rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            <div className="bg-card border-b border-border px-4 py-3 flex items-center gap-3">
+                <Link href={safeReturnTo ?? `/wallet/${id}`} aria-label={t.common.back} className="grid size-11 place-items-center -ml-2 hover:bg-muted rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
                     <ChevronLeft className="w-5 h-5 text-muted-foreground" />
                 </Link>
                 <h1 className="text-lg font-bold text-foreground">
@@ -62,14 +64,15 @@ export default async function EditPolicyPage({ params, searchParams }: Props) {
                 </h1>
             </div>
 
-            <main className="max-w-md mx-auto p-4">
+            <div className="max-w-xl mx-auto p-4">
                 <EditPolicyForm
                     policy={sanitizedPolicy}
+                    currencies={Intl.supportedValuesOf("currency")}
                     viewerId={authResult.dbUser.id}
                     t={t}
                     returnTo={safeReturnTo}
                 />
-            </main>
+            </div>
         </div>
     )
 }

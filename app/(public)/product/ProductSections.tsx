@@ -182,8 +182,8 @@ export function ProductSections({ language }: { language: Language }) {
                     <div
                         role="img"
                         aria-label={t(
-                            "Παράδειγμα: τρία ασφαλιστήρια με τις ημερομηνίες λήξης τους, και ένα σημείο που χρειάζεται έλεγχο στο ασφαλιστήριο κατοικίας.",
-                            "Example: three policies with their end dates, and one point to check in the home policy."
+                            "Παράδειγμα: ασφαλιστήρια με τις ημερομηνίες λήξης τους, και ένα σημείο που χρειάζεται έλεγχο στο ασφαλιστήριο κατοικίας.",
+                            "Example: policies with their end dates, and one point to check in the home policy."
                         )}
                         className="relative"
                     >

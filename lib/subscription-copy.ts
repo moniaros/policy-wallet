@@ -7,11 +7,14 @@
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from '@/lib/renewals/reminder-copy'
 import { CANCEL_ANYTIME } from '@/lib/marketing/cancellation-statement'
 import { annualSavingsLabel } from '@/lib/pricing/annual-savings'
+import { formatPlanPrice } from '@/lib/pricing/format-plan-price'
 import { DEFAULT_PLAN_FACTS } from '@/lib/pricing/plan-defaults'
 
 // The render fallback for the saving: derived from the catalog defaults, never typed.
 const factsOf = (tier: 'plus' | 'pro') => DEFAULT_PLAN_FACTS.find((p) => p.tierKey === tier)!
 const savingOf = (tier: 'plus' | 'pro') => annualSavingsLabel(factsOf(tier).monthlyEur, factsOf(tier).annualEur!)!
+
+const prices = (value: number) => ({ el: formatPlanPrice(value, "el"), en: formatPlanPrice(value, "en") })
 
 export const subscriptionCopy = {
     // Pricing Tiers
@@ -33,10 +36,10 @@ export const subscriptionCopy = {
                 el: 'Για όλα τα δικά σας ασφαλιστήρια',
                 en: 'For everything in your own name'
             },
-            price: { el: '€4.99', en: '€4.99' },
+            price: prices(factsOf('plus').monthlyEur),
             period: { el: '/μήνα', en: '/month' },
             annual: {
-                price: { el: '€39', en: '€39' },
+                price: prices(factsOf('plus').annualEur!),
                 period: { el: '/έτος', en: '/year' },
                 savings: savingOf('plus'),
             },
@@ -47,12 +50,12 @@ export const subscriptionCopy = {
                 el: 'Για τα ασφαλιστήρια όλου του σπιτιού',
                 en: "For the whole household's policies"
             },
-            price: { el: '€8.99', en: '€8.99' },
+            price: prices(factsOf('pro').monthlyEur),
             period: { el: '/μήνα', en: '/month' },
-            badge: { el: 'Δημοφιλές', en: 'Popular' },
+            badge: { el: 'Προτεινόμενο', en: 'Recommended' },
             savings: { el: 'Καλύτερη αξία', en: 'Best value' },
             annual: {
-                price: { el: '€79', en: '€79' },
+                price: prices(factsOf('pro').annualEur!),
                 period: { el: '/έτος', en: '/year' },
                 savings: savingOf('pro'),
             },
@@ -62,6 +65,11 @@ export const subscriptionCopy = {
 
     // Feature Labels
     features: {
+        included: { el: 'Περιλαμβάνεται', en: 'Included' },
+        excluded: { el: 'Δεν περιλαμβάνεται', en: 'Not included' },
+        monthlyCostsLess: { el: 'Οι 12 μηνιαίες πληρωμές κοστίζουν λιγότερο συνολικά', en: 'Twelve monthly payments cost less in total' },
+        freePolicy: { el: '1 ασφαλιστήριο', en: '1 policy' },
+        initialExtraction: { el: 'Μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό', en: 'One initial AI extraction attempt per account' },
         policyLimit: {
             el: 'Μέχρι {count} ασφαλιστήρια',
             en: 'Up to {count} policies'
@@ -128,6 +136,7 @@ export const subscriptionCopy = {
 
     // Billing period toggle
     billing: {
+        periodLabel: { el: "Περίοδος χρέωσης", en: "Billing period" },
         monthly: { el: 'Μηνιαία', en: 'Monthly' },
         annual: { el: 'Ετήσια', en: 'Yearly' },
     },
@@ -170,8 +179,8 @@ export const subscriptionCopy = {
                 en: 'Account upgrade'
             },
             title: {
-                el: 'Επιλέξτε το Πλάνο που σας Ταιριάζει',
-                en: 'Choose the Plan That Fits You'
+                el: 'Επιλέξτε συνδρομή',
+                en: 'Choose a plan'
             },
             subtitle: {
                 el: 'Ξεκινήστε δωρεάν και αναβαθμίστε όποτε είστε έτοιμοι',
@@ -180,8 +189,8 @@ export const subscriptionCopy = {
         },
         comparison: {
             title: {
-                el: 'Σύγκριση Χαρακτηριστικών',
-                en: 'Feature Comparison'
+                el: 'Σύγκριση λειτουργιών',
+                en: 'Compare features'
             },
             featureColumn: {
                 el: 'Χαρακτηριστικό',

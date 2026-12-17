@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vitest"
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { render } from "@testing-library/react"
+import { fireEvent, render } from "@testing-library/react"
 import { GAP_PROVENANCE, catalogueIndexOf, provenanceCitation, provenanceOf, isClassified } from "@/lib/gaps/provenance"
 import { summarizeGaps, normalizeGapSlug } from "@/lib/wallet/gap-report"
 import { provenanceLabelWithCitation } from "@/components/gaps/provenance-label"
@@ -147,6 +147,22 @@ describe("F5 — rendered", () => {
         aiExplanation: null, aiExplanationEl: null, aiSuggestion: null, aiSuggestionEl: null,
     }) as any
     const cardCopy = { mechanicChip: { exclusion: "Εξαίρεση" }, validationChip: { probable: "Πιθανό" }, expand: "+", collapse: "−", recommendation: "Σύσταση", hide: "Απόκρυψη", sending: "…", notifyAgent: "Ενημέρωση" }
+
+    it("keeps disclosure-only cards out of advisor requests even with an old link", () => {
+        const card = render(<GapCard item={{ ...item("insured_value_above_declared"), reportable: false, openThreadId: "thread-1" }}
+            lang="en" copy={cardCopy} onNotify={() => {}} ignoring={false} notifying={false} />)
+        fireEvent.click(card.getByRole("button"))
+        expect(card.queryByRole("link")).toBeNull()
+        expect(card.queryByRole("button", { name: cardCopy.notifyAgent })).toBeNull()
+    })
+
+    it("opens the existing conversation in place of asking a second time", () => {
+        const card = render(<GapCard item={{ ...item("insured_value_above_declared"), reportable: true, openThreadId: "thread-1" }}
+            lang="en" copy={cardCopy} onNotify={() => {}} ignoring={false} notifying={false} />)
+        fireEvent.click(card.getByRole("button"))
+        expect(card.getByRole("link", { name: "Open conversation" })).toHaveAttribute("href", "/collaboration/threads/thread-1")
+        expect(card.queryByRole("button", { name: cardCopy.notifyAgent })).toBeNull()
+    })
 
     it("GapCard: a classified finding shows the law and article; an under-review one shows no citation line", () => {
         const a = render(<GapCard item={item("insured_value_above_declared")} lang="el" copy={cardCopy} onIgnore={() => {}} onNotify={() => {}} ignoring={false} notifying={false} />)

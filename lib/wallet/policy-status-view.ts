@@ -25,6 +25,7 @@ type PolicyLike = {
     status?: string | null
     policyNumber?: string | null
     insurerName?: string | null
+    startDate?: Date | string | null
     endDate?: Date | string | null
     acordData?: unknown
 }
@@ -39,6 +40,7 @@ type PolicyLike = {
  *   would be pretending to knowledge we lack.
  */
 const STATUS_TONE: Record<PolicyStatusKey, StatusTone> = {
+    upcoming: 'info',
     active: 'positive',
     expiring_soon: 'critical',
     expired: 'warning',
@@ -50,6 +52,7 @@ const STATUS_TONE: Record<PolicyStatusKey, StatusTone> = {
 
 /** t.policyStatus uses camelCase keys. */
 const STATUS_I18N_KEY: Record<PolicyStatusKey, string> = {
+    upcoming: 'upcoming',
     active: 'active',
     expiring_soon: 'expiringSoon',
     expired: 'expired',
@@ -72,7 +75,7 @@ export const TONE_CHIP: Record<StatusTone, string> = {
     positive: 'bg-primary-soft text-primary dark:bg-primary/15 dark:text-mint',
     warning: 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-900/30 dark:text-amber-300',
     critical: 'bg-[#FEF2F2] text-[#B91C1C] dark:bg-red-900/30 dark:text-red-300',
-    neutral: 'bg-black/5 text-black/50 dark:bg-white/10 dark:text-white/50',
+    neutral: 'bg-black/5 text-foreground dark:bg-white/10',
     info: 'bg-[#EFF6FF] text-[#1E40AF] dark:bg-blue-900/30 dark:text-blue-300',
 }
 

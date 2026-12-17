@@ -58,6 +58,7 @@ const THREAD_TYPE_CONFIG: Record<ThreadType, { icon: React.ElementType; color: s
 }
 
 interface CollaborationTimelineProps {
+    headingLevel?: 2 | 3
     policyId?: string
     relationshipId?: string | null
     viewerRole: ViewerRole
@@ -77,6 +78,7 @@ function isWaitingOnYou(status: string, viewerRole: ViewerRole) {
 }
 
 export function CollaborationTimeline({
+    headingLevel = 3,
     policyId,
     relationshipId,
     viewerRole,
@@ -84,6 +86,8 @@ export function CollaborationTimeline({
     initialThread,
     initialThreadId = null,
 }: CollaborationTimelineProps) {
+    const Heading = headingLevel === 2 ? "h2" : "h3"
+    const ThreadHeading = headingLevel === 2 ? "h3" : "h4"
     const { t, language } = useLanguage()
     const [threads, setThreads] = useState<Thread[]>([])
     const [selectedId, setSelectedId] = useState<string | null>(initialThreadId)
@@ -313,9 +317,9 @@ export function CollaborationTimeline({
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm">
             <div className="p-4 border-b border-neutral-200 dark:border-neutral-700">
                 <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
+                    <Heading className="text-sm font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
                         {t.collaboration.timeline.heading}
-                    </h3>
+                    </Heading>
                     {loading ? <Skeleton className="h-4 w-16" /> : null}
                 </div>
 
@@ -401,7 +405,7 @@ export function CollaborationTimeline({
                     ) : (
                         <div className="space-y-4">
                             <div className="flex flex-col items-start gap-2">
-                                <h4 className="text-sm font-bold text-foreground">{threadLabel(selected.subject, language)}</h4>
+                                <ThreadHeading className="text-sm font-bold text-foreground">{threadLabel(selected.subject, language)}</ThreadHeading>
                                 <div className="flex w-full flex-wrap gap-2">
                                     <button onClick={() => runMutation(() => patchThreadStatus("open"))} disabled={busy} className="min-h-11 shrink-0 whitespace-nowrap text-xs px-2 py-1 rounded border border-neutral-300 disabled:opacity-50 dark:border-neutral-600">{t.collaboration.timeline.statusOpen}</button>
                                     <button onClick={() => runMutation(() => patchThreadStatus("resolved"))} disabled={busy} className="min-h-11 shrink-0 whitespace-nowrap text-xs px-2 py-1 rounded border border-primary text-primary disabled:opacity-50 dark:text-mint">{t.collaboration.timeline.statusResolve}</button>
@@ -560,6 +564,7 @@ export function CollaborationTimeline({
                                     <input
                                         value={actionTitle}
                                         onChange={(e) => setActionTitle(e.target.value)}
+                                        aria-label={t.collaboration.timeline.actionTitlePlaceholder}
                                         placeholder={t.collaboration.timeline.actionTitlePlaceholder}
                                         className="pw-input pw-input-sm"
                                     />
@@ -577,6 +582,7 @@ export function CollaborationTimeline({
                                     </select>
                                     <input
                                         type="date"
+                                        aria-label={t.collaboration.documentRequests.dueDate}
                                         value={actionDueDate}
                                         onChange={(e) => setActionDueDate(e.target.value)}
                                         className="pw-input pw-input-sm"

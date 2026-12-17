@@ -1,4 +1,8 @@
 import { db } from "@/lib/db"
+import type { Prisma } from "@prisma/client"
+
+type VisibilityTables = "accessGrant" | "customerRelationship"
+type VisibilityReader = Pick<Prisma.TransactionClient, VisibilityTables> | Pick<typeof db, VisibilityTables>
 
 /**
  * What an agent is allowed to SEE of a customer's portfolio.
@@ -44,8 +48,8 @@ export function liveAgentRelationshipsWhere(agentUserId: string) {
 }
 
 /** Policy ids this agent holds an active, policy-scoped grant for. */
-export async function getGrantedPolicyIds(agentUserId: string): Promise<string[]> {
-    const grants = await db.accessGrant.findMany({
+export async function getGrantedPolicyIds(agentUserId: string, reader: VisibilityReader = db): Promise<string[]> {
+    const grants = await reader.accessGrant.findMany({
         where: {
             granteeUserId: agentUserId,
             status: "active",
@@ -67,8 +71,8 @@ export async function getGrantedPolicyIds(agentUserId: string): Promise<string[]
  * that call this, and telling someone what they just did is noise
  * (PW-BRIDGE-01 I-22).
  */
-export async function getPolicyGranteeUserIds(policyId: string, exceptUserId?: string): Promise<string[]> {
-    const grants = await db.accessGrant.findMany({
+export async function getPolicyGranteeUserIds(policyId: string, exceptUserId?: string, reader: VisibilityReader = db): Promise<string[]> {
+    const grants = await reader.accessGrant.findMany({
         where: {
             status: "active",
             scope: `${POLICY_SCOPE_PREFIX}${policyId}`,
@@ -113,8 +117,8 @@ export async function resolvePolicyAdvisors(policy: {
     id: string
     ownerUserId: string
     createdByUserId: string
-}): Promise<PolicyAdvisor[]> {
-    const relationships = await db.customerRelationship.findMany({
+}, reader: VisibilityReader = db): Promise<PolicyAdvisor[]> {
+    const relationships = await reader.customerRelationship.findMany({
         where: {
             policyholderUserId: policy.ownerUserId,
             status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] },
@@ -124,7 +128,7 @@ export async function resolvePolicyAdvisors(policy: {
     })
     if (relationships.length === 0) return []
 
-    const grantees = new Set(await getPolicyGranteeUserIds(policy.id, policy.ownerUserId))
+    const grantees = new Set(await getPolicyGranteeUserIds(policy.id, policy.ownerUserId, reader))
 
     return relationships
         .filter(
@@ -169,8 +173,8 @@ export function agentPolicyVisibilityWhere(agentUserId: string, grantedPolicyIds
 }
 
 /** One-call convenience for server code that has no grant list yet. */
-export async function getAgentPolicyVisibilityWhere(agentUserId: string) {
-    const grantedPolicyIds = await getGrantedPolicyIds(agentUserId)
+export async function getAgentPolicyVisibilityWhere(agentUserId: string, reader: VisibilityReader = db) {
+    const grantedPolicyIds = await getGrantedPolicyIds(agentUserId, reader)
     return agentPolicyVisibilityWhere(agentUserId, grantedPolicyIds)
 }
 

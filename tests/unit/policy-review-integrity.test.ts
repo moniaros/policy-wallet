@@ -89,9 +89,9 @@ describe('sumInsuredLabel', () => {
 
 describe('formatExtractedAmount', () => {
     it.each([
-        ['1500000', 'el', '1.500.000 €'],
-        ['2000', 'el', '2.000 €'],
-        ['0', 'el', '0 €'],
+        ['1500000', 'el', '1.500.000'],
+        ['2000', 'el', '2.000'],
+        ['0', 'el', '0'],
         ['Varies', 'el', 'Μεταβλητό'],
         ['varies', 'en', 'Varies'],
         ['10%', 'el', '10%'],

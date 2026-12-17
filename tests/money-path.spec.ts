@@ -112,9 +112,9 @@ test.describe('Checkout return (revenue integrity)', () => {
         await page.goto('/upgrade/success?session_id=cs_test_e2e_bogus_session')
         await dismissCookieBanner(page)
 
-        // Pending state, not the activated one.
+        // No payment is known to be processing for an invalid return.
         await expect(
-            page.getByRole('heading', { name: /επεξεργάζεται|processing/i })
+            page.getByRole('heading', { name: /επιβεβαιώσουμε|couldn.t verify/i })
         ).toBeVisible({ timeout: 20000 })
         await expect(
             page.getByRole('heading', { name: /ολοκληρώθηκε|complete/i })
@@ -127,16 +127,11 @@ test.describe('Checkout return (revenue integrity)', () => {
         expect(body?.data?.tier).toBe('free')
     })
 
-    test('success page without a session id shows the pending state with a way back', async ({ page }) => {
+    test('a direct visit without a checkout returns to plan settings', async ({ page }) => {
         await page.goto('/upgrade/success')
         await dismissCookieBanner(page)
-
-        await expect(
-            page.getByRole('heading', { name: /επεξεργάζεται|processing/i })
-        ).toBeVisible({ timeout: 20000 })
-        await expect(
-            page.getByRole('link', { name: /πορτοφόλι|wallet|Συνέχεια|Continue/i }).first()
-        ).toBeVisible()
+        await expect(page).toHaveURL(/\/account(\/plan)?(\?.*)?$/)
+        await expect(page.getByRole('heading', { name: /ολοκληρώθηκε|complete/i })).not.toBeVisible()
     })
 
     test('upgrade page shows the paid plans to a free user', async ({ page }) => {
@@ -152,7 +147,7 @@ test.describe('Checkout return (revenue integrity)', () => {
         await expect(page.getByText(/Family/).first()).toBeVisible()
         await expect(page.getByText(/Starter/)).toHaveCount(0)
         // Prices come from the live catalog, not a hardcoded pair.
-        await expect(page.getByText(/€\s?4[.,]99|4,99\s?€/).first()).toBeVisible()
+        await expect(page.getByText(/€\s?2[.,]99|2,99\s?€/).first()).toBeVisible()
     })
 })
 
@@ -175,7 +170,7 @@ test.describe('Feature gates on the policy page (free tier)', () => {
         const page = await browser.newPage()
         try {
             await page.goto(`/wallet/${policyId}`, { waitUntil: 'domcontentloaded' })
-            await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {})
+            await expect(page.locator('main h1').first()).toBeVisible({ timeout: 60_000 })
         } finally {
             await page.close()
         }
@@ -251,7 +246,7 @@ test.describe('Feature gates on the policy page (free tier)', () => {
         await expect(qaSection.getByRole('textbox')).toHaveCount(0, { timeout: 15000 })
         // …and the upgrade pre-empt states what paid unlocks.
         await expect(
-            qaSection.getByText(/απεριόριστες ερωτήσεις|unlimited questions/i).first()
+            qaSection.getByText(/Family/i).first()
         ).toBeVisible()
     })
 
@@ -353,7 +348,7 @@ test.describe('Feature gates on the policy page (free tier)', () => {
     })
 })
 
-test.describe('Paid Aha Loop — locked cards + dual-CTA modal (free tier)', () => {
+test.describe('Paid Aha Loop — locked cards + matching plan (free tier)', () => {
     let policyId: string
 
     test.beforeAll(async () => {
@@ -372,7 +367,7 @@ test.describe('Paid Aha Loop — locked cards + dual-CTA modal (free tier)', () 
         await expect(grid.getByText(/Ερωτήσεις στο AI|Ask the AI/i)).toBeVisible()
     })
 
-    test('clicking a locked card opens the dual-CTA modal (Family recommended, Plus cheaper)', async ({ page }) => {
+    test('full AI analysis offers only the plan that unlocks it', async ({ page }) => {
         await page.goto(`/wallet/${policyId}`)
         await dismissCookieBanner(page)
 
@@ -380,18 +375,13 @@ test.describe('Paid Aha Loop — locked cards + dual-CTA modal (free tier)', () 
         await expect(grid).toBeVisible({ timeout: 20000 })
         await grid.getByRole('button', { name: /Πλήρης AI ανάλυση|Full AI analysis/i }).click()
 
-        // Recommended Family + cheaper Plus + tertiary "Όχι τώρα".
-        //
-        // The names come from `planTierName()` and the prices from the live
-        // catalog, so this asserts the NAMES agree with /upgrade rather than
-        // re-hardcoding a pair. The old assertion wanted «Starter» at €2.99 and
-        // «Plus» at €7.99 — neither figure is in the catalog, and «Plus» there
-        // meant the other plan entirely.
+        // A cheaper plan that cannot unlock full analysis must never be sold here.
         await expectUpgradeModalOpen(page)
-        await expect(page.getByRole('button', { name: /Ξεκινήστε με Plus|Start with Plus/i })).toBeVisible()
+        await expect(page.getByRole('button', { name: /Family.*€/i })).toBeVisible()
+        await expect(page.getByRole('button', { name: /Plus.*€/i })).toHaveCount(0)
         await expect(page.getByRole('button', { name: /Όχι τώρα|Not now/i })).toBeVisible()
         await expect(page.getByText(/Starter/)).toHaveCount(0)
-        // Plus is the recommended tier.
+        // Family is the recommended tier.
         await expect(page.getByText(/Προτείνεται|Recommended/i).first()).toBeVisible()
 
         await closeUpgradeModal(page)
@@ -405,7 +395,7 @@ test.describe('Home upgrade triggers with a two-policy portfolio', () => {
         const db = await prismaClient()
         try {
             const owner = await db.user.findUnique({
-                where: { email: E2E_POLICYHOLDER.email },
+                where: { email: E2E_POLICYHOLDER_FREE.email },
                 select: { id: true },
             })
             if (!owner) throw new Error('E2E policyholder missing')
@@ -439,7 +429,7 @@ test.describe('Home upgrade triggers with a two-policy portfolio', () => {
     test.afterAll(async () => {
         const db = await prismaClient()
         try {
-            await db.policy.deleteMany({ where: { policyNumber: EXTRA_POLICY } })
+            await db.policy.deleteMany({ where: { policyNumber: EXTRA_POLICY, owner: { email: E2E_POLICYHOLDER_FREE.email } } })
         } finally {
             await db.$disconnect()
         }
@@ -448,6 +438,8 @@ test.describe('Home upgrade triggers with a two-policy portfolio', () => {
     test('free user with 2 policies sees exactly ONE upgrade surface, and it is the monitor substitution', async ({ page }) => {
         await page.goto('/home')
         await dismissCookieBanner(page)
+
+        await page.locator("#activity > summary").click()
 
         // REWRITTEN 2026-08-28 against the rebuilt dashboard.
         //
@@ -484,7 +476,7 @@ test.describe('Mobile trigger surfaces', () => {
         // Post un-fork the wallet renders one responsive tree at all widths, so
         // the upgrade CTA is reachable at 390px too — this asserts that.
         const upgradeCta = page
-            .getByRole('button', { name: /Ξεκλείδωμα πλήρους|Unlock full/i })
+            .getByRole('button', { name: /Πλήρης ανάλυση|Unlock full/i })
             .first()
         await expect(upgradeCta).toBeVisible({ timeout: 20000 })
         await upgradeCta.click()

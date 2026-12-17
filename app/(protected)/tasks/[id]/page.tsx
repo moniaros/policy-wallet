@@ -1,5 +1,7 @@
 export const runtime = 'nodejs'
 
+import { questionnaireTitle } from "@/lib/questionnaires/presentation"
+import { displayPersonName } from "@/lib/wallet/policy-identity"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -46,7 +48,8 @@ export default async function TaskDetailPage({
             id: true,
             status: true,
             sentToUserId: true,
-            template: { select: { name: true, questions: true } },
+            sender: { select: { name: true } },
+            template: { select: { id: true, isSystem: true, name: true, questions: true } },
         },
     })
 
@@ -68,6 +71,7 @@ export default async function TaskDetailPage({
         options: q.options?.map((o) => (lang === 'el' && o.labelEl ? o.labelEl : o.label)),
     }))
 
+    const title = questionnaireTitle(instance.template, lang)
     if (instance.status === 'completed') {
         return (
             <div className="pw-page-shell">
@@ -76,7 +80,7 @@ export default async function TaskDetailPage({
                         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft" aria-hidden="true">
                             <CheckCircle2 className="h-7 w-7 text-primary dark:text-mint" />
                         </span>
-                        <h1 className="mt-4 text-title font-semibold text-foreground">{instance.template.name}</h1>
+                        <h1 className="mt-4 text-title font-semibold text-foreground">{title}</h1>
                         <p className="mt-1 text-sm text-muted-foreground">{t.agentUi.responsesSubmitted}</p>
                         <Link href="/protection" className="pw-primary-button mt-5">
                             {t.tasks.viewCoverageInsights}
@@ -87,16 +91,18 @@ export default async function TaskDetailPage({
         )
     }
 
+    if (instance.status !== "pending") notFound()
+
     return (
         <div className="pw-page-shell">
             <div className="mx-auto max-w-4xl space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 <div className="min-w-0">
-                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.tasks.actionCenter}</h1>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.tasks.manageTasks}</p>
+                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.tasks.taskTypes.questionnaire}</h1>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.tasks.recipient} {displayPersonName(instance.sender.name, t.tasks.advisorFallback)}</p>
                 </div>
                 <QuestionnaireForm
                     instanceId={instance.id}
-                    templateName={instance.template.name}
+                    templateName={title}
                     questions={questions}
                 />
             </div>

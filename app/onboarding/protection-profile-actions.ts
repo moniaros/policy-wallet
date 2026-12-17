@@ -48,6 +48,7 @@ import {
 } from "@/lib/services/protection-profile/vocabulary"
 import { nextStep } from "@/lib/onboarding/protection-profile/steps"
 import { ProtectionProfileStepSchema, type ProtectionAnswers } from "@/lib/validations/protection-profile"
+import { initialExtractionState } from "@/lib/ai-spend/initial-extraction"
 import type { PlanTier } from "@/types/subscription-entitlements"
 import type { PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -385,6 +386,7 @@ export interface ProtectionOnboardingViewState extends ResolvedProtectionOnboard
      * reads this and never a client-side guess.
      */
     tier: PlanTier
+    initialExtraction?: import("@/lib/ai-spend/initial-extraction").InitialExtraction
     /**
      * The plan's room for policies (`canUserAddPolicy`, the call the upload
      * action refuses on), so the uploader can say «full» before a file is
@@ -413,6 +415,8 @@ export async function getProtectionOnboardingState(): Promise<ProtectionOnboardi
         language:resolveUserLanguage(dbUser.preferredLanguage),
         finished: objectOf(profile?.preferences).onboardingCompleted === true,
         tier: entitlements.tier,
+        initialExtraction: entitlements.isPaid ? undefined :
+            await initialExtractionState(dbUser.id, dbUser.trialAnalysisUsedAt),
         policyCapacity: capacity ? toPolicyCapacity(capacity) : null,
     }
 }

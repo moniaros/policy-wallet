@@ -38,7 +38,7 @@ describe('the raw production plan blobs parse as canonical entitlements (flag R)
             const res = resolveB2cPlanLimits({ tierKey: tier, name: prod.policyholder[tier].display, entitlements: { ...raw, monthlyTokenBudget: SENTINEL } })
             expect(res.limits.monthlyTokenBudget, 'the blob was parsed, not replaced by the code fallback').toBe(SENTINEL)
             expect(res.tier).toBe(tier)
-            expect(resolveB2cPlanLimits({ tierKey: tier, name: prod.policyholder[tier].display, entitlements: raw }).limits).toMatchObject(raw)
+            expect(resolveB2cPlanLimits({ tierKey: tier, name: prod.policyholder[tier].display, entitlements: raw }).limits).toMatchObject(tier === "free" ? { ...raw, policies: 1 } : raw)
         })
         it(`${key}: the fixture row agrees with the blob on every shared key except the superseded budget`, () => {
             const raw = prod.rawEntitlements[key], row = prod.policyholder[tier]
@@ -69,7 +69,7 @@ describe('the raw production plan blobs parse as canonical entitlements (flag R)
     it('the code defaults equal the blobs on every key except the superseded budget', () => {
         for (const [key, tier] of Object.entries(B2C)) {
             const { monthlyTokenBudget: _b, ...rest } = prod.rawEntitlements[key]
-            expect(DEFAULT_ENTITLEMENT_LIMITS[tier as 'free'], key).toMatchObject(rest)
+            expect(DEFAULT_ENTITLEMENT_LIMITS[tier as 'free'], key).toMatchObject(tier === 'free' ? { ...rest, policies: 1 } : rest)
         }
         for (const [key, tier] of Object.entries(AGENT)) {
             const { monthlyTokenBudget: _b, ...rest } = prod.rawEntitlements[key]

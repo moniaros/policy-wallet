@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 const SRC = readFileSync('components/wallet/coverage-details/CoverageTabView.tsx', 'utf-8')
 
 function exclusionsBlock(): string {
-    const start = SRC.indexOf('acordData.exclusions!.map')
+    const start = SRC.indexOf('otherExclusions.map')
     expect(start, 'exclusions map not found').toBeGreaterThan(-1)
     // The row markup is within ~600 chars of the map opener.
     return SRC.slice(start, start + 600)

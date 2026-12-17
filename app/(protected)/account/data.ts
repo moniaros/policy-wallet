@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { listPasskeys, passkeysEnabled, type PasskeySummary } from "@/lib/auth/passkeys"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
-import { notWrittenBy, unacceptedAdvisorIds } from "@/lib/policy-quota"
+import { storedPolicyCount } from "@/lib/policy-quota"
 import { canRunDeepAnalysis } from "@/lib/monetization/feature-gates"
 import { getCanonicalPlanForTier, getPlanById } from "@/lib/pricing/plan-catalog"
 import { syncRevenueCatSubscription } from "@/lib/services/revenuecat.service"
@@ -101,7 +101,7 @@ export async function getPlanData(): Promise<PlanData> {
                 orderBy: { createdAt: "desc" },
             }),
             // The count the quota gate applies (A12), so the meter and the gate agree.
-            unacceptedAdvisorIds(dbUser.id).then((unaccepted) => db.policy.count({ where: { ownerUserId: dbUser.id, ...notWrittenBy(unaccepted) } })),
+            storedPolicyCount(dbUser.id, db),
             db.activityLog.count({
                 where: {
                     adminUserId: dbUser.id,

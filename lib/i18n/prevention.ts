@@ -1,4 +1,6 @@
 export const preventionEl = {
+    dateRange: 'Επιλέξτε ημερομηνία από {from} έως και {to}.',
+    noDates: 'Δεν απομένει διαθέσιμη ημερομηνία υπενθύμισης για αυτή την περίοδο.',
     conflicting: 'Αντικρουόμενα στοιχεία',
     why: 'Γιατί εμφανίζεται', known: 'Τι γνωρίζουμε', confirm: 'Τι χρειάζεται επιβεβαίωση',
     reason: { planned: 'Είναι το βήμα που επιλέξατε.', changed: 'Η πηγή άλλαξε μετά την επιλογή σας.', clarification: 'Μια διευκρίνιση βοηθά να προχωρήσετε.', benefit: 'Η παροχή αναφέρεται σε ασφαλιστήριο που έχετε προσθέσει.', habit: 'Μια προαιρετική ενέργεια για αυτόν τον τομέα ζωής.' },
@@ -56,6 +58,8 @@ export const preventionEl = {
     fallback: 'Οι παροχές προληπτικού ελέγχου που έχουν καταγραφεί στα ασφαλιστήριά σας. Επιβεβαιώστε τους όρους πριν τη χρήση.',
 }
 export const preventionEn: typeof preventionEl = {
+    dateRange: 'Choose a date from {from} through {to}.',
+    noDates: 'No reminder dates remain in this period.',
     conflicting: 'Conflicting information',
     why: 'Why this appears', known: 'What we know', confirm: 'What needs confirmation',
     reason: { planned: 'This is the step you chose.', changed: 'The source changed after your choice.', clarification: 'A clarification can help you move forward.', benefit: 'The benefit is mentioned in a policy you added.', habit: 'An optional action for this life domain.' },

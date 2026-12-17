@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { ChevronDown, ChevronUp, EyeOff, Lightbulb, MessageSquare } from "lucide-react"
 
@@ -23,8 +24,8 @@ interface GapCardProps {
         sending: string
         notifyAgent: string
     }
-    onIgnore: (ids: string[]) => void
-    onNotify: (id: string) => void
+    onIgnore?: (ids: string[]) => void
+    onNotify?: (id: string) => void
     ignoring: boolean
     notifying: boolean
 }
@@ -51,10 +52,13 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
     // Evidence ladder: an AI-detected gap says «Πιθανό» until an advisor confirms
     // it — the honesty chip that separates a probable finding from a validated
     // recommendation (never "MEDIC" in customer-facing copy).
-    const validationLabel = copy.validationChip[item.validationState ?? "probable"]
+    const validationLabel = item.reportable
+        ? copy.validationChip[item.validationState ?? "probable"]
+        : getTranslations(lang).provenance.underReview
     // F5: a classified requirement never renders without the law and article it
     // rests on. An under-review finding carries no line here — its section
     // heading already discloses the state.
+    const canAsk = item.reportable && onNotify
     const citation = provenanceCitation(item.slug)
     const citationLine = citation ? provenanceLabelWithCitation(item.slug, lang, getTranslations(lang).provenance) : null
 
@@ -123,26 +127,34 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                         </div>
                     )}
 
-                    <div className="mt-3 flex justify-end gap-2">
-                        <button
+                    {(onIgnore || canAsk) && <div className="mt-3 flex flex-wrap justify-end gap-2">
+                        {onIgnore && <button
                             type="button"
                             onClick={() => onIgnore([item.id, ...item.duplicateIds])}
                             disabled={ignoring}
-                            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-black/60 transition-colors hover:bg-black/5 hover:text-black/70 disabled:opacity-50 dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white/75"
+                            className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-black/60 transition-colors hover:bg-black/5 hover:text-black/70 disabled:opacity-50 dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white/75"
                         >
                             <EyeOff className="h-3.5 w-3.5" />
                             {copy.hide}
-                        </button>
-                        <button
+                        </button>}
+                        {canAsk && item.openThreadId ? (
+                            <Link
+                                className="pw-soft-button min-h-11 max-w-full text-center"
+                                href={`/collaboration/threads/${encodeURIComponent(item.openThreadId)}`}
+                            >
+                                <MessageSquare className="size-4 shrink-0" aria-hidden />
+                                {getTranslations(lang).analysis.actions.openThread}
+                            </Link>
+                        ) : canAsk && <button
                             type="button"
-                            onClick={() => onNotify(item.id)}
+                            onClick={() => canAsk(item.id)}
                             disabled={notifying}
-                            className="flex items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm transition-colors hover:bg-primary/5 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-mint dark:hover:bg-white/10"
+                            className="flex min-h-11 items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm transition-colors hover:bg-primary/5 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-mint dark:hover:bg-white/10"
                         >
                             <MessageSquare className="h-3.5 w-3.5" />
                             {notifying ? copy.sending : copy.notifyAgent}
-                        </button>
-                    </div>
+                        </button>}
+                    </div>}
                 </div>
             )}
         </div>

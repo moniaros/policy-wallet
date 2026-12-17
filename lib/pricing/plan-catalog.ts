@@ -26,6 +26,7 @@ import {
     B2C_TIER_KEYS,
     DEFAULT_ANNUAL_PRICE_BY_PLAN,
     DEFAULT_PLAN_FACTS,
+    DEFAULT_ENTITLEMENT_LIMITS,
     DEFAULT_TRIAL_DAYS_BY_PLAN,
     PLAN_ID_BY_TIER_KEY,
     defaultEntitlementsForTier,
@@ -104,7 +105,11 @@ function parseEntitlements(
 ): EntitlementLimits | AgentEntitlementLimits {
     const schema = planType === "agent" ? AgentEntitlementLimitsSchema : EntitlementLimitsSchema
     const parsed = schema.safeParse(raw)
-    if (parsed.success) return parsed.data
+    if (parsed.success) {
+        // Match enforcement for users with no subscription and legacy Free rows.
+        if (tierKey === "free") return { ...parsed.data, policies: DEFAULT_ENTITLEMENT_LIMITS.free.policies }
+        return parsed.data
+    }
     // Legacy informational shape (pre-2026-07 rows) or a malformed edit —
     // fail closed to the shipped defaults for this tier. ERROR, not info:
     // while this fires, /admin/plans edits to the row's limits are silently

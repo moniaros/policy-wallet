@@ -3,6 +3,9 @@ export const runtime = 'nodejs'
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { PolicyWalletClient } from "@/components/wallet/PolicyWalletClient"
+import { manualAnalysisAction } from "@/lib/wallet/analysis-state"
+import { termPremium } from "@/lib/wallet/policy-facts"
+import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
 import type { Policy } from "@/components/wallet/types"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
@@ -197,6 +200,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             insurerLogo: null, // Placeholder
             nickname: p.nickname ?? null,
             familyOwnerName,
+            ownerActions: p.ownerUserId === dbUser.id,
+            analysisAction: manualAnalysisAction({ tier, roles: dbUser.roles, canAnalyze: true, documents: p.documents }),
             lineOfBusiness: p.lineOfBusiness as any,
             // Pass the RAW stored status and the extracted envelope; the card
             // derives the displayed status via getPolicyStatusView /
@@ -210,8 +215,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             endDate: p.endDate.toISOString(),
             lastAnalyzedAt: p.lastAnalyzedAt?.toISOString() ?? null,
             lastUpdated: p.updatedAt.toISOString(),
-            premiumAmount: p.premiumAmount ? Number(p.premiumAmount) : undefined,
-            premiumCurrency: p.premiumCurrency || 'EUR',
+            premiumAmount: termPremium(p) ?? undefined,
+            premiumCurrency: premiumCode(p.premiumCurrency) ?? undefined,
             sharedWithAgents: policyGrants.map(g => ({
                 agentName: displayPersonName(g.grantee.name) || roleCopy.defaults.agentName,
                 agentId: g.grantee.id,

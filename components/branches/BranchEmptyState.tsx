@@ -20,6 +20,7 @@ export function BranchEmptyState({
 }) {
     return (
         <EmptyState
+            headingLevel="h2"
             icon={getBranchIcon(branchId)}
             headline={headline}
             description={description}

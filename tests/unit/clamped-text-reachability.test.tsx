@@ -172,17 +172,6 @@ interface RegisterEntry {
 
 const REGISTER: RegisterEntry[] = [
     {
-        file: "app/(protected)/agent/AgentClient.tsx",
-        clamps: { truncate: 3 },
-        kind: "debt",
-        note:
-            "Three sites: the no-agent preview row is fictional demo content, and the " +
-            "shared-policy identity row links to /wallet/[id] which renders identity in " +
-            "full — both fine. The h1 `agent.name` is the DEBT: it truncates at the " +
-            "customer's canonical view of their agent, and no fuller render exists. " +
-            "Clips only at pathological name lengths (~25+ chars at 320px).",
-    },
-    {
         file: "app/(protected)/help/HelpClient.tsx",
         clamps: { "line-clamp-2": 1 },
         kind: "reachable",
@@ -221,15 +210,6 @@ const REGISTER: RegisterEntry[] = [
         note: "The user's own just-picked filename in the picker row; the document renders its name in full on the policy page.",
     },
     {
-        file: "components/account/Achievements.tsx",
-        clamps: { truncate: 2 },
-        kind: "debt",
-        note:
-            "Achievement title AND one-line description truncate on /account; achievements " +
-            "render nowhere else and there is no expand — a long description's tail is " +
-            "unreachable. Candidates: let the description wrap, or expand on tap.",
-    },
-    {
         file: "components/branches/BranchDetail.tsx",
         clamps: { truncate: 3, "line-clamp-2": 1 },
         kind: "reachable",
@@ -247,14 +227,6 @@ const REGISTER: RegisterEntry[] = [
             "on the /protection card; the card links to /protection/[branch], whose " +
             "header renders the same tagline in full. Enforced on rendered DOM below, " +
             "not by this sentence.",
-    },
-    {
-        file: "components/collaboration/AgentCard.tsx",
-        clamps: { truncate: 1 },
-        kind: "debt",
-        note:
-            "Agent name h3 truncates; the canonical surface (/agent h1) truncates too — " +
-            "same debt as AgentClient. No fuller render of the name exists.",
     },
     {
         file: "components/collaboration/AgentInbox.tsx",
@@ -389,21 +361,6 @@ const REGISTER: RegisterEntry[] = [
         note: "file.name of the file the user just picked — transient upload UI; the artifact itself is the canonical copy.",
     },
     {
-        file: "components/wallet/BatchUploadModal.tsx",
-        clamps: { truncate: 1 },
-        kind: "no-information-loss",
-        note: "file.name in the bulk-upload queue — same as AddPolicyClient.",
-    },
-    {
-        file: "components/wallet/CollaborationPanel.tsx",
-        clamps: { truncate: 2 },
-        kind: "debt",
-        note:
-            "Grantee name and email truncate in the sharing list; a long email has no " +
-            "fuller render. Low severity — the customer created the share — but " +
-            "unreachable is unreachable.",
-    },
-    {
         file: "components/wallet/DocumentPreview.tsx",
         clamps: { truncate: 1 },
         kind: "reachable",
@@ -414,17 +371,6 @@ const REGISTER: RegisterEntry[] = [
         clamps: { truncate: 1 },
         kind: "reachable",
         note: "Policy identity truncates on the card; the card opens /wallet/[id] (full identity).",
-    },
-    {
-        file: "components/wallet/PolicyComparison.tsx",
-        clamps: { truncate: 2 },
-        kind: "reachable",
-        note:
-            "Insurer name and the row identifier truncate in the comparison picker; the policy page " +
-            "renders full identity. The identifier was ADDED 2026-08-28 — the picker previously showed " +
-            "only insurer + policy number, so choosing between two motor policies meant choosing " +
-            "between two identical cards. A clamped plate or insured name is still more than nothing, " +
-            "and the card opens /wallet/[id].",
     },
     {
         file: "components/wallet/PolicyReviewScreen.tsx",
@@ -461,12 +407,7 @@ const REGISTER: RegisterEntry[] = [
  * its REGISTER entry; adding a file here is not an allowed edit — make the
  * text reachable instead. (Named as V2-P3-01 findings, 2026-08-25.)
  */
-const DEBT_BASELINE = [
-    "app/(protected)/agent/AgentClient.tsx",
-    "components/account/Achievements.tsx",
-    "components/collaboration/AgentCard.tsx",
-    "components/wallet/CollaborationPanel.tsx",
-]
+const DEBT_BASELINE: string[] = []
 
 // ── 1. Completeness: every clamp site is registered, exactly ─────────
 

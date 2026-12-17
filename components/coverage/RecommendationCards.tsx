@@ -94,6 +94,7 @@ interface RecommendationCardsProps {
     /** When "free", evidence/next-step details render behind a soft paywall. */
     tier?: "free" | "plus" | "pro"
     /** ≥1 active policy exists — drives the empty-state message/CTA. */
+    inactiveWallet?: { title: string; body: string; cta: string }
     hasPolicies?: boolean
     /**
      * Registered data-count key for the «N προτάσεις» header (and «Εμφάνιση
@@ -161,6 +162,7 @@ export function RecommendationCards({
     profileIncomplete = false,
     smartContent = {},
     tier,
+    inactiveWallet,
     hasPolicies = true,
     countKey,
     countSubject,
@@ -215,6 +217,10 @@ export function RecommendationCards({
     }
 
     if (visible.length === 0) {
+        if (inactiveWallet) {
+            return <EmptyState icon={Lightbulb} headline={inactiveWallet.title} description={inactiveWallet.body}
+                cta={{ label: inactiveWallet.cta, href: "/wallet" }} />
+        }
         // Three honest empty states — never "preparing" indefinitely:
         //  • no policies → add one;
         //  • profile incomplete → complete it (recommendations sharpen);

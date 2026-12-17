@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { WalletReview } from "@/components/wallet/WalletReview"
 import type { Policy } from "@/components/wallet/types"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
-import { premiumChange, reminderFile } from "@/lib/wallet/review-tools"
+import { premiumChange, reminderFile, suggestedTime } from "@/lib/wallet/review-tools"
 import { getTranslations } from "@/lib/i18n"
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: getTranslations("en") }) }))
@@ -30,7 +30,7 @@ describe("wallet review", () => {
         const review = buildPortfolioReview([policy("A"), policy("A"), second, policy("C", "ABC1235"), policy("D", "XXXX"), policy("E", "XXXX")], "en", now)
         expect(review.rows).toHaveLength(5)
         expect(review.pairs).toEqual([{ left: 0, right: 1, shared: ["Glass"] }])
-        expect(review.rows[0].covers.map(v => v.status)).toEqual(["included", "excluded", "excluded", "unknown"])
+        expect(review.rows[0].covers.map(v => v.status)).toEqual(["included", "notTaken", "excluded", "unknown"])
     })
     it("ignores expired, cancelled and future contracts, orders dates in Athens and localizes benefits", () => {
         const p = policy("A")
@@ -41,10 +41,42 @@ describe("wallet review", () => {
         expect(review.rows[0].perks[0].name).toBe("Ρυμούλκηση")
         expect(review.rows[0].premium).toBe(420)
     })
+    it("uses the same structured terms in the portfolio as the policy detail, without repeating exclusions", () => {
+        const p = policy("A")
+        p.acordData.policy = { currency: "GBP" }
+        p.acordData.exclusions = ["Fire", "Wear"]
+        p.acordData.coverages[0].limits = [{ basis: "per_item", amount: 125.36, currency: "USD" }]
+        p.acordData.coverages[0].deductibles = [{ basis: "per_event", percent: 5, minimum: 10.44, maximum: 99.87 }]
+        const row = buildPortfolioReview([p], "en", now).rows[0]
+        expect(row.covers[0].limit).toContain("$125.36")
+        expect(row.covers[0].deductible).toContain("5% · minimum £10.44 · maximum £99.87")
+        expect(row.exclusions).toEqual(["Wear"])
+    })
     it("compares whole terms in cents", () => {
         expect(premiumChange(120.12, "100,10")).toEqual({ difference: 20.02, percent: 0.2 })
         expect(premiumChange(90, "100")?.difference).toBe(-10)
         for (const invalid of ["0", "12,345", "-10", "1e6"]) expect(premiumChange(100, invalid)).toBeNull()
+    })
+    it("keeps explicit renewal and expiry on the same day in a single reminder", () => {
+        const p = policy("R")
+        p.acordData.policy = { renewalDate: "2026-12-31" }
+        expect(buildPortfolioReview([p], "en", now).dates).toEqual([
+            { index: 0, date: "2026-12-31", kind: "combined" },
+        ])
+    })
+    it("rejects stale times and dates beyond the deadline without moving the alert into tomorrow", () => {
+        const late = new Date("2026-12-17T17:10:00")
+        expect(suggestedTime("2026-12-17", late)).toBe("17:20")
+        expect(suggestedTime("2026-12-18", late)).toBe("09:00")
+        expect(suggestedTime("2026-12-17", new Date("2026-12-17T23:55:00"))).toBe("")
+        expect(() => reminderFile("2026-12-17", "en", late)).toThrow()
+        expect(() => reminderFile("2026-12-18", "en", late, "renewal", "2026-12-17")).toThrow()
+    })
+    it("separates the reminder from the deadline and folds Greek text at byte boundaries", () => {
+        const file = reminderFile("2026-11-18", "el", now, "combined", "2026-12-31", "14:30")
+        expect(file).toContain("DTSTART:20261118T143000")
+        expect(file.replaceAll("\r\n ", "")).toContain("31/12/2026")
+        expect(file.split("\r\n").every(line => new TextEncoder().encode(line).length <= 75)).toBe(true)
     })
     it("exports a private timed reminder without policy data", () => {
         const file = reminderFile("2026-11-18", "el", now)
@@ -65,7 +97,9 @@ describe("wallet review", () => {
         render(<WalletReview review={buildPortfolioReview([policy("A"), policy("B")], "en", now)} compare={compare} />)
         fireEvent.click(screen.getByRole("button", { name: /^Coverage/ }))
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "flood" } })
-        expect(screen.getAllByText("Excluded or not selected")).toHaveLength(2)
+        expect(screen.getAllByText("Optional — not taken")).toHaveLength(2)
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "fire" } })
+        expect(screen.getAllByText("Excluded")).toHaveLength(2)
         fireEvent.click(screen.getByRole("button", { name: /Overlap & cost/ }))
         fireEvent.click(screen.getByText("Compare these policies"))
         expect(compare).toHaveBeenCalledWith(["A", "B"])

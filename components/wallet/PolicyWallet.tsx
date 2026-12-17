@@ -21,6 +21,7 @@ import { AssetGroups, type AssetGroupRow } from './AssetGroups'
 const NO_BREAK_SPACE = String.fromCharCode(160)
 
 export function PolicyWallet({
+    reviewPanel,
     initialStatusFilter,
     policies,
     assetRows: serverAssetRows,
@@ -36,6 +37,7 @@ export function PolicyWallet({
     onDeletePolicy,
     onViewHistory,
 }: PolicyWalletProps & {
+    reviewPanel?: React.ReactNode
     isLoading?: boolean
     onRunAnalysis?: (policyId: string) => void
     onDeletePolicy?: (policyId: string) => void
@@ -310,24 +312,6 @@ export function PolicyWallet({
 
     return (
         <div className="mx-auto max-w-7xl bg-transparent px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-            {/* KPIs lead — they are the answer to "how is my cover doing?" and used to
-                sit below the filter bar, where nobody looked. */}
-            <details className="mb-4 rounded-xl border border-border px-4 py-2">
-                <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t.policyholderExperience.portfolioDetails}</summary>
-            <StatusSummary
-                activeCount={activeCount}
-                expiringCount={expiringCount}
-                attentionCount={attentionCount}
-                totalPolicies={policies.length}
-                totalPremium={premiumFootprint.total}
-                unknownDurationCount={premiumFootprint.unknownDurationCount}
-                unknownPremiumCount={premiumFootprint.unknownPremiumCount}
-                premiumCurrency={premiumFootprint.currency}
-                otherCurrencyCount={premiumFootprint.otherCurrencyCount}
-            />
-
-            </details>
-
             {notices.length === 0 && policies.some(policy => policy.status === 'analyzing') ? (
                 <p role="status" className="mb-4 px-1 text-caption text-muted-foreground">{t.wallet.analysisNotifications.inProgress}</p>
             ) : (
@@ -337,9 +321,10 @@ export function PolicyWallet({
             {statusFilter !== 'all' && <button type="button" className="pw-soft-button mb-4" onClick={() => setStatusFilter('all')}>{t.policyholderExperience.allPolicies}</button>}
             <div className="mb-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="relative group w-full sm:max-w-md">
+                    <div className="flex w-full items-center gap-2 sm:max-w-lg">
+                    <div className="relative min-w-0 flex-1">
                         <input
-                            type="text"
+                            type="search"
                             id="tour-search"
                             aria-label={t.wallet.searchPlaceholder}
                             placeholder={t.wallet.searchPlaceholder}
@@ -352,6 +337,72 @@ export function PolicyWallet({
                         </svg>
                     </div>
 
+                    <div ref={addMenuRef} className="relative shrink-0"
+                        onBlur={event => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) setShowAddMenu(false)
+                        }}
+                        onKeyDown={event => {
+                            if (event.key === "Escape" && showAddMenu) {
+                                setShowAddMenu(false)
+                                event.currentTarget.querySelector("button")?.focus()
+                            }
+                        }}
+                    >
+                        <button type="button" id="tour-fab"
+                            onClick={() => setShowAddMenu(open => !open)}
+                            className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover"
+                            aria-label={roleCopy.walletDashboard.addPolicyAria}
+                            aria-expanded={showAddMenu}
+                            aria-controls={showAddMenu ? "wallet-add-actions" : undefined}
+                        >
+                            <Plus className="size-5" aria-hidden="true" />
+                        </button>
+                        {showAddMenu && (
+                            <div id="wallet-add-actions" className="absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-2 shadow-lg">
+                            <button
+                                onClick={() => {
+                                    onAddManually?.()
+                                    setShowAddMenu(false)
+                                }}
+                                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
+                            >
+                                {roleCopy.walletDashboard.addDetailsManually}
+                                <span className="pw-card-chip">
+                                    <PenSquare className="w-4 h-4" />
+                                </span>
+                            </button>
+                            <button
+                                onClick={() => {
+                                    onUploadDocument?.()
+                                    setShowAddMenu(false)
+                                }}
+                                data-testid="wallet-menu-upload-document"
+                                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
+                            >
+                                {roleCopy.walletDashboard.uploadDocument}
+                                <span className="pw-card-chip">
+                                    <FileUp className="w-4 h-4" />
+                                </span>
+                            </button>
+                            {onBatchUpload && (
+                            <button
+                                onClick={() => {
+                                    onBatchUpload?.()
+                                    setShowAddMenu(false)
+                                }}
+                                data-testid="wallet-menu-batch-upload"
+                                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
+                            >
+                                {roleCopy.walletDashboard.batchUpload}
+                                <span className="pw-card-chip">
+                                    <List className="w-4 h-4" />
+                                </span>
+                            </button>
+                            )}
+                            </div>
+                        )}
+                    </div>
+                    </div>
                     <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
                         <label className="sr-only" htmlFor="wallet-sort">{t.common.sort}</label>
                         <select
@@ -424,6 +475,23 @@ export function PolicyWallet({
                 </div>
             </div>
 
+            {reviewPanel && <div className="-mx-4 mb-4 sm:-mx-6 lg:-mx-8">{reviewPanel}</div>}
+            <details className="mb-4 rounded-xl border border-border px-4 py-2">
+                <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t.policyholderExperience.portfolioDetails}</summary>
+            <StatusSummary
+                activeCount={activeCount}
+                expiringCount={expiringCount}
+                attentionCount={attentionCount}
+                totalPolicies={policies.length}
+                totalPremium={premiumFootprint.total}
+                unknownDurationCount={premiumFootprint.unknownDurationCount}
+                unknownPremiumCount={premiumFootprint.unknownPremiumCount}
+                premiumCurrency={premiumFootprint.currency}
+                otherCurrencyCount={premiumFootprint.otherCurrencyCount}
+            />
+
+            </details>
+
             {/* The policy list needs an accessible name. The old table carried this
                 heading inside itself; the rewrite dropped it, which left the whole
                 list unnamed to a screen reader (the only heading on the page was the
@@ -476,9 +544,9 @@ export function PolicyWallet({
                                     key={policy.id}
                                     policy={policy}
                                     onView={() => onViewPolicy?.(policy.id)}
-                                    onShare={() => onShareWithAgent?.(policy.id)}
-                                    onViewDocuments={() => onViewDocuments?.(policy.id)}
-                                    onRunAnalysis={() => onRunAnalysis?.(policy.id)}
+                                    onShare={onShareWithAgent && (() => onShareWithAgent(policy.id))}
+                                    onViewDocuments={onViewDocuments && (() => onViewDocuments(policy.id))}
+                                    onRunAnalysis={onRunAnalysis && (() => onRunAnalysis(policy.id))}
                                     onViewHistory={() => onViewHistory?.(policy.id)}
                                 />
                             ))}
@@ -520,9 +588,9 @@ export function PolicyWallet({
                                         key={policy.id}
                                         policy={policy}
                                         onView={() => onViewPolicy?.(policy.id)}
-                                        onShare={() => onShareWithAgent?.(policy.id)}
-                                        onViewDocuments={() => onViewDocuments?.(policy.id)}
-                                        onRunAnalysis={() => onRunAnalysis?.(policy.id)}
+                                        onShare={onShareWithAgent && (() => onShareWithAgent(policy.id))}
+                                        onViewDocuments={onViewDocuments && (() => onViewDocuments(policy.id))}
+                                        onRunAnalysis={onRunAnalysis && (() => onRunAnalysis(policy.id))}
                                         // No onDelete on the LIST card. A red trash on every
                                         // row keeps a destructive action permanently in
                                         // thumb's reach next to three routine ones — the
@@ -577,80 +645,7 @@ export function PolicyWallet({
                 </div>
             )}
 
-            {/* Sits ABOVE the mobile bottom nav (77px + safe-area, also z-40) — at
-                bottom-8 the two overlapped by ~45px at 375px, burying half the
-                add-policy button behind the nav. Desktop has no bottom nav, so it
-                keeps the original position from lg up. */}
-            <div className="fixed bottom-28 right-6 z-40 lg:bottom-8 lg:right-8">
-                {policies.length > 0 ? (
-                    <div ref={addMenuRef} className="relative">
-                        <div
-                            className={`absolute bottom-full right-0 mb-4 flex flex-col gap-2 transition-all duration-200 origin-bottom-right ${showAddMenu ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
-                                }`}
-                        >
-                            <button
-                                onClick={() => {
-                                    onAddManually?.()
-                                    setShowAddMenu(false)
-                                }}
-                                className="pw-card flex min-h-11 cursor-pointer items-center gap-3 whitespace-nowrap py-2 pl-4 pr-2 text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
-                            >
-                                {roleCopy.walletDashboard.addDetailsManually}
-                                <span className="pw-card-chip">
-                                    <PenSquare className="w-4 h-4" />
-                                </span>
-                            </button>
-                            <button
-                                onClick={() => {
-                                    onUploadDocument?.()
-                                    setShowAddMenu(false)
-                                }}
-                                data-testid="wallet-menu-upload-document"
-                                className="pw-card flex min-h-11 cursor-pointer items-center gap-3 whitespace-nowrap py-2 pl-4 pr-2 text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
-                            >
-                                {roleCopy.walletDashboard.uploadDocument}
-                                <span className="pw-card-chip">
-                                    <FileUp className="w-4 h-4" />
-                                </span>
-                            </button>
-                            <button
-                                onClick={() => {
-                                    onBatchUpload?.()
-                                    setShowAddMenu(false)
-                                }}
-                                data-testid="wallet-menu-batch-upload"
-                                className="pw-card flex min-h-11 cursor-pointer items-center gap-3 whitespace-nowrap py-2 pl-4 pr-2 text-sm font-semibold text-foreground shadow-xl transition-colors hover:bg-muted"
-                            >
-                                {roleCopy.walletDashboard.batchUpload}
-                                <span className="pw-card-chip">
-                                    <List className="w-4 h-4" />
-                                </span>
-                            </button>
-                        </div>
-                        <button
-                            id="tour-fab"
-                            onClick={() => setShowAddMenu((prev) => !prev)}
-                            className="grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-200 hover:bg-primary-hover active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                            aria-label={roleCopy.walletDashboard.addPolicyAria}
-                            aria-expanded={showAddMenu}
-                            aria-haspopup="menu"
-                        >
-                            <Plus className="h-6 w-6" aria-hidden="true" />
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        onClick={onAddManually}
-                        id="tour-fab"
-                        className="pw-primary-button group relative w-16 h-16"
-                        aria-label={roleCopy.walletDashboard.addPolicyAria}
-                    >
-                        <svg className="w-8 h-8 transition-transform duration-300 group-hover:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4" />
-                        </svg>
-                    </button>
-                )}
-            </div>
+
         </div>
     )
 }

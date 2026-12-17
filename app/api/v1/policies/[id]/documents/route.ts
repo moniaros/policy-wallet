@@ -44,7 +44,19 @@ export const POST = withApiGuard(
         const { id } = params
 
         try {
-            const formData = await req.formData()
+            const access = await getPolicyAccess(id, {
+                id: authResult.dbUser.id,
+                roles: authResult.dbUser.roles,
+            })
+            if (!access.exists) {
+                return createApiError("NOT_FOUND", "Policy not found", 404)
+            }
+            if (!access.canManageDocuments) {
+                return createApiError("FORBIDDEN", "You do not have permission to add documents to this policy", 403)
+            }
+
+            const formData = await req.formData().catch(() => null)
+            if (!formData) return createApiError("BAD_REQUEST", "Invalid upload form", 400)
             const file = formData.get("file")
 
             if (!(file instanceof File)) {
@@ -77,17 +89,6 @@ export const POST = withApiGuard(
                 typeof declaredKind === "string" && (DOCUMENT_KINDS as readonly string[]).includes(declaredKind)
                     ? declaredKind
                     : null
-
-            const access = await getPolicyAccess(id, {
-                id: authResult.dbUser.id,
-                roles: authResult.dbUser.roles,
-            })
-            if (!access.exists) {
-                return createApiError("NOT_FOUND", "Policy not found", 404)
-            }
-            if (!access.canManageDocuments) {
-                return createApiError("FORBIDDEN", "You do not have permission to add documents to this policy", 403)
-            }
 
             const policy = await db.policy.findUnique({ where: { id } })
             if (!policy) {

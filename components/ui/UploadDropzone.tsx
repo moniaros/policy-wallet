@@ -61,7 +61,7 @@ export function UploadDropzone({
     return (
         <div
             className={cn(
-                "rounded-2xl border-2 border-dashed p-8 text-center transition-colors",
+                "rounded-2xl border-2 border-dashed text-center transition-colors focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2",
                 disabled
                     ? "cursor-not-allowed border-border opacity-60"
                     : dragActive
@@ -83,18 +83,20 @@ export function UploadDropzone({
                 multiple={multiple}
                 accept={accept}
                 disabled={disabled}
-                className="hidden"
+                className="sr-only"
+                aria-labelledby={`${inputId}-title`}
+                aria-describedby={`${inputId}-hint`}
                 onChange={(e) => {
                     if (disabled) return
                     if (e.target.files?.length) onFiles(Array.from(e.target.files))
                 }}
             />
-            <label htmlFor={inputId} className={disabled ? "block cursor-not-allowed" : "cursor-pointer block"}>
-                <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted text-primary dark:text-mint">
+            <label htmlFor={inputId} className={cn("block p-8", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted text-primary dark:text-mint">
                     <FileText className="h-7 w-7" aria-hidden="true" />
-                </div>
-                <h3 className="mb-1 text-base font-semibold text-foreground">{title}</h3>
-                <p className="text-caption text-muted-foreground">{hint}</p>
+                </span>
+                <span id={`${inputId}-title`} className="mb-1 block text-base font-semibold text-foreground">{title}</span>
+                <span id={`${inputId}-hint`} className="block text-caption text-muted-foreground">{hint}</span>
             </label>
         </div>
     )

@@ -2,7 +2,7 @@ export const runtime = "nodejs"
 
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
-import { NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
+import { resolvePolicyLifecycle, NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { displayPersonName, policyLabel } from "@/lib/wallet/policy-identity"
 import { ENDED_RELATIONSHIP_STATUSES, resolvePolicyAdvisors } from "@/lib/agent-visibility"
@@ -37,7 +37,7 @@ export default async function WellnessPage() {
     const [policies, policyCount, usages, assessments, settings, relationships, shares, entitlements] = await Promise.all([
         db.policy.findMany({
             where: { ownerUserId: dbUser.id, status: { notIn: [...NON_LIVE_POLICY_STATUSES] } },
-            select: { id: true, ownerUserId: true, createdByUserId: true, insurerName: true, policyNumber: true, nickname: true, lineOfBusiness: true, status: true, endDate: true, acordData: true },
+            select: { id: true, ownerUserId: true, createdByUserId: true, insurerName: true, policyNumber: true, nickname: true, lineOfBusiness: true, status: true, startDate: true, endDate: true, acordData: true },
         }),
         db.policy.count({ where: { ownerUserId: dbUser.id, status: { notIn: [...NON_LIVE_POLICY_STATUSES] } } }),
         db.healthBenefitUsage.findMany({ where: { userId: dbUser.id, year: { in: [year - 1, year] }, benefit: "annual_checkup" }, select: { policyKey: true, year: true, status: true, intent: true, remindAt: true, remindedAt: true } }),
@@ -52,7 +52,7 @@ export default async function WellnessPage() {
         resolveUserEntitlements(dbUser.id),
     ])
 
-    const health = policies.filter((p) => (p.acordData as any)?.health?.annualCheckupIncluded !== undefined)
+    const health = policies.filter((p) => resolvePolicyLifecycle(p, now).status !== "upcoming" && (p.acordData as any)?.health?.annualCheckupIncluded !== undefined)
     const catalogue = health.length ? await loadCatalogueInsurers() : []
     const benefits: BenefitView[] = await Promise.all(
         health.map(async (p) => {

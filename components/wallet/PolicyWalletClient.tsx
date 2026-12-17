@@ -1,5 +1,6 @@
 "use client"
 
+import { createPortal } from "react-dom"
 import { WalletReview } from "./WalletReview"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
@@ -22,7 +23,7 @@ import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
 import { usePolling } from "@/hooks/usePolling"
 import { getOrRegisterServiceWorker } from "@/lib/push/register"
-import { firstNameLabel, policyLabel } from '@/lib/wallet/policy-identity'
+import { policyLabel } from '@/lib/wallet/policy-identity'
 
 interface PolicyWalletClientProps {
     review?: PortfolioReview
@@ -45,7 +46,7 @@ interface PolicyWalletClientProps {
 
 export function PolicyWalletClient({ review, initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
     const router = useRouter()
-    const { t } = useLanguage()
+    const { t, language } = useLanguage()
     const previousStatusesRef = useRef<Map<string, string>>(new Map())
     const announcedRef = useRef<Set<string>>(new Set())
     const [isBatchUploadOpen, setIsBatchUploadOpen] = React.useState(false)
@@ -59,8 +60,14 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
     const [deletePolicyId, setDeletePolicyId] = React.useState<string | null>(null)
 
     const runAnalysis = async (policyId: string) => {
+        const action = policies.find(p => p.id === policyId)?.analysisAction
+        if (typeof action === "object") {
+            setAnalysisUpgradeOpen(true)
+            return
+        }
+        if (action === "readOnly" || action === "document") return
         const toastId = toast.loading(t.toast.analysisStarting)
-        const result = await runPolicyAnalysis(policyId)
+        const result = await runPolicyAnalysis(policyId).catch(() => ({ error: "NETWORK_ERROR" }))
         if (result.error) {
             if (result.error === "AI_CONSENT_REQUIRED") {
                 toast.dismiss(toastId)
@@ -99,10 +106,22 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
     const copy = t.wallet.analysisNotifications
 
     // Spec v2 §18.1: refresh the roadside-numbers card the service worker
-    // caches for /offline. Fire-and-forget — the worker stores the response.
+    // caches for /offline. Router refreshes preserve the mounted wallet after
+    // edits and removals. Ignore polling refreshes with no change to owned rows.
+    const cardRevision = policies.filter(p => !p.familyOwnerName)
+        .map(p => [p.id, p.lastUpdated].join(":")).sort().join("|")
     React.useEffect(() => {
-        void fetch("/api/v1/me/offline-card", { cache: "no-store" }).catch(() => undefined)
-    }, [])
+        const controller = new AbortController()
+        const refresh = () => {
+            void fetch("/api/v1/me/offline-card", { cache: "no-store", signal: controller.signal }).catch(() => undefined)
+        }
+        void getOrRegisterServiceWorker().then(registration => {
+            if (!registration || controller.signal.aborted) return
+            if (navigator.serviceWorker.controller) refresh()
+            else navigator.serviceWorker.addEventListener("controllerchange", refresh, { once: true, signal: controller.signal })
+        })
+        return () => controller.abort()
+    }, [cardRevision, language])
 
     /**
      * Raise the "your analysis finished" notification.
@@ -306,24 +325,14 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
     }, [policies, router, copy.completed, copy.failed, copy.failedDesc, copy.view])
 
     return (
-        <div className="pw-page-shell relative isolate">
-            <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none pw-app-canvas" />
+        <div className="pw-page-shell relative">
 
-            {/* A stored display name can be synthetic ("E2E Policyholder",
-                "Policyholder 1234") — firstNameLabel greets only a real person,
-                and the greeting degrades to the wallet title otherwise. */}
-            {/* Direction A: the page's own header, not the shared sticky
-                PageHeader — the app shell already pins a top bar, and a
-                second sticky white band under it stacked two chrome strips
-                before any content (the same reason SettingsShell dropped it). */}
             <header className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-                <h1 className="text-h3 font-semibold tracking-tight text-foreground">
-                    {firstNameLabel(user?.name, user?.email) ? `${t.auth.welcomeBack}, ${firstNameLabel(user?.name, user?.email)}!` : t.wallet.title}
-                </h1>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.wallet.manageTrack}</p>
+                <h1 className="pw-holder-title">{t.wallet.title}</h1>
             </header>
 
-            {review?.rows.length ? (
+            <PolicyWallet
+                reviewPanel={review?.rows.length ? (
                 <WalletReview review={review} compare={hasComparablePolicies ? ids => {
                     setPair(ids)
                     setIsCompareOpen(true)
@@ -335,8 +344,6 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                     </button>
                 </div>
             )}
-
-            <PolicyWallet
                 initialStatusFilter={initialStatusFilter}
                 policies={policies}
                 assetRows={assetRows}
@@ -347,7 +354,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 onViewPolicy={(policyId) => router.push(`/wallet/${policyId}`)}
                 onAddManually={() => router.push('/wallet/add?method=manual')}
                 onUploadDocument={() => router.push('/wallet/add?method=upload')}
-                onBatchUpload={() => setIsBatchUploadOpen(true)}
+                onBatchUpload={tier === 'free' ? undefined : () => setIsBatchUploadOpen(true)}
                 // `/wallet/[id]/share` has never existed — this control 404'd.
                 // Found by the dead-link guard V2-P2-03 built, which enumerates
                 // routes from the filesystem; nothing else was checking that a
@@ -355,6 +362,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 // CollaborationPanel, inside the `#agent` section of the policy
                 // page, and calls the sharePolicy action from wallet/actions.
                 onShareWithAgent={(policyId) => router.push(`/wallet/${policyId}#agent`)}
+                onViewDocuments={(policyId) => router.push(`/wallet/${policyId}?section=documents#documents`)}
                 onRunAnalysis={runAnalysis}
                 onDeletePolicy={(policyId) => setDeletePolicyId(policyId)}
             />
@@ -386,10 +394,6 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
             <BatchUploadModal
                 isOpen={isBatchUploadOpen}
                 onClose={() => setIsBatchUploadOpen(false)}
-                onSuccess={() => {
-                    setIsBatchUploadOpen(false)
-                    router.refresh()
-                }}
             />
 
             <AiConsentModal
@@ -403,7 +407,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 source="wallet_policy_list"
             />
 
-            {hasComparablePolicies && (
+            {hasComparablePolicies && isCompareOpen && createPortal(
                 <PolicyComparison
                     key={pair.join(",")}
                     selectedPolicyIds={pair}
@@ -421,7 +425,8 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                     }))}
                     isOpen={isCompareOpen}
                     onClose={() => { setIsCompareOpen(false); setPair([]) }}
-                />
+                />,
+                document.body
             )}
 
             {showTour && <DashboardTour onComplete={() => dismissTour()} />}

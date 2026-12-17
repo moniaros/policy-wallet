@@ -1,7 +1,8 @@
 "use client"
 
+import { coverageAmounts } from "@/lib/wallet/coverage-amounts"
 import { formatExtractedAmount } from "@/lib/i18n/amount-format"
-import { formatCurrency } from "@/lib/i18n/format"
+import { formatNumber } from "@/lib/i18n/format"
 import { getTranslations } from "@/lib/i18n"
 import type { AcordData } from "@/types/domain"
 
@@ -22,11 +23,12 @@ import type { AcordData } from "@/types/domain"
 type Coverage = NonNullable<AcordData["coverages"]>[number]
 
 interface Props {
-    acordData: AcordData
+    acordData: Pick<AcordData, "coverages" | "policy" | "deductibleResolution">
+    includeText?: boolean
     language: "el" | "en"
 }
 
-export function StructuredCoverageTable({ acordData, language }: Props) {
+export function StructuredCoverageTable({ acordData, language, includeText }: Props) {
     const copy = getTranslations(language).coverageDetails
     const coverages = acordData.coverages ?? []
     if (coverages.length === 0) return null
@@ -37,23 +39,9 @@ export function StructuredCoverageTable({ acordData, language }: Props) {
     // With no structured amounts anywhere, the existing free-text coverage list
     // already says everything this table would. Rendering an empty grid beside
     // it would be noise.
-    if (!hasStructure) return null
+    if (!hasStructure && !includeText) return null
 
-    const basisLabel = (basis: string): string => {
-        const map: Record<string, string> = {
-            per_claim: copy.limitsBasisPerClaim,
-            per_event: copy.limitsBasisPerEvent,
-            per_person: copy.limitsBasisPerPerson,
-            per_item: copy.limitsBasisPerItem,
-            per_location: copy.limitsBasisPerLocation,
-            per_period_aggregate: copy.limitsBasisAggregate,
-            daily: copy.limitsBasisDaily,
-            monthly: copy.limitsBasisMonthly,
-            annual: copy.limitsBasisAnnual,
-        }
-        return map[basis] ?? basis
-    }
-
+    const { basisLabel, limitValue, deductibleValue } = coverageAmounts(language, copy, acordData.policy?.currency)
     const statusLabel = (status: Coverage["status"]): string | null => {
         switch (status) {
             case "included":
@@ -69,50 +57,40 @@ export function StructuredCoverageTable({ acordData, language }: Props) {
         }
     }
 
-    // Currency is read from the document rather than assumed: the corpus holds a
-    // crew benefit table written in USD, and rendering it with a euro sign would
-    // overstate the cover by roughly a tenth while looking authoritative.
-    const amount = (value: number | undefined, currency: string | undefined) =>
-        typeof value === "number"
-            ? formatCurrency(value, language, { currency: currency ?? "EUR" })
-            : null
-
     return (
         <section className="pw-card pw-pad space-y-4">
-            <h3 className="text-caption font-semibold text-muted-foreground">{copy.limitsTitle}</h3>
+            <h3 className="text-caption font-semibold text-muted-foreground">{hasStructure ? copy.limitsTitle : copy.structuredCoverages}</h3>
 
             <ul className="space-y-4">
                 {coverages.map((coverage, index) => {
-                    const limits = coverage.limits ?? []
-                    const deductibles = coverage.deductibles ?? []
+                    const limits = Array.isArray(coverage.limits) ? coverage.limits.filter(Boolean) : []
+                    const deductibles = Array.isArray(coverage.deductibles) ? coverage.deductibles.filter(Boolean) : []
                     const status = statusLabel(coverage.status)
-                    // A cover that was offered and not taken is the quiet cause
-                    // of "but I have all-risks" — it earns a visible marker.
-                    const notTaken = coverage.status === "optional_not_taken" || coverage.status === "excluded"
-
                     return (
                         <li
                             key={`${coverage.name}-${index}`}
-                            className={notTaken ? "opacity-60" : undefined}
+                            className="min-w-0 space-y-1 [overflow-wrap:anywhere]"
                         >
-                            <div className="flex items-baseline justify-between gap-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                                 <span className="text-sm font-semibold text-foreground">{coverage.name}</span>
-                                {status ? <span className="pw-pill text-xs shrink-0">{status}</span> : null}
+                                {status ? <span className="pw-pill max-w-full whitespace-normal text-xs">{status}</span> : null}
                             </div>
 
+                            {coverage.description && <p className="text-sm text-muted-foreground">{coverage.description}</p>}
+                            {coverage.explanation?.[language] && coverage.explanation[language] !== coverage.description && (
+                                <p className="text-sm text-muted-foreground">{coverage.explanation[language]}</p>
+                            )}
                             {limits.length > 0 ? (
                                 <dl className="mt-2 grid gap-1">
                                     {limits.map((limit, limitIndex) => (
-                                        <div key={limitIndex} className="flex items-baseline justify-between gap-3 text-sm">
-                                            <dt className="text-neutral-500 dark:text-neutral-400">
+                                        <div key={limitIndex} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                                            <dt className="text-neutral-600 dark:text-neutral-400">
                                                 {limit.appliesTo || basisLabel(limit.basis)}
                                             </dt>
                                             <dd className="font-medium text-foreground tabular-nums">
-                                                {limit.unlimited
-                                                    ? copy.limitUnlimited
-                                                    : amount(limit.amount, limit.currency) ?? "—"}
+                                                {limitValue(limit)}
                                                 {limit.appliesTo ? (
-                                                    <span className="ml-1 text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                                                    <span className="ml-1 text-xs font-normal text-neutral-600 dark:text-neutral-400">
                                                         {basisLabel(limit.basis)}
                                                     </span>
                                                 ) : null}
@@ -121,31 +99,30 @@ export function StructuredCoverageTable({ acordData, language }: Props) {
                                     ))}
                                 </dl>
                             ) : coverage.limit ? (
-                                <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{formatExtractedAmount(coverage.limit, language)}</p>
+                                <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{copy.limit}: {formatExtractedAmount(coverage.limit, language, acordData.policy?.currency)}</p>
                             ) : null}
 
                             {deductibles.length > 0 ? (
                                 <dl className="mt-2 grid gap-1 border-t border-neutral-200 dark:border-neutral-800 pt-2">
                                     {deductibles.map((deductible, deductibleIndex) => (
-                                        <div key={deductibleIndex} className="flex items-baseline justify-between gap-3 text-sm">
-                                            <dt className="text-neutral-500 dark:text-neutral-400">
-                                                {copy.deductibleLabel}
+                                        <div key={deductibleIndex} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                                            <dt className="text-neutral-600 dark:text-neutral-400">
+                                                {copy.deductibleLabel} {basisLabel(deductible.basis)}
                                                 {deductible.appliesTo ? ` — ${deductible.appliesTo}` : ""}
                                             </dt>
                                             <dd className="font-medium text-foreground tabular-nums">
-                                                {amount(deductible.amount, deductible.currency) ??
-                                                    (typeof deductible.minimum === "number"
-                                                        ? `${copy.deductibleMinimum} ${amount(deductible.minimum, deductible.currency)}`
-                                                        : "—")}
+                                                {deductibleValue(deductible)}
                                             </dd>
                                         </div>
                                     ))}
                                 </dl>
+                            ) : coverage.deductible ? (
+                                <p className="text-sm text-muted-foreground">{copy.deductible}: {formatExtractedAmount(coverage.deductible, language, acordData.policy?.currency)}</p>
                             ) : null}
 
                             {typeof coverage.coinsurancePercent === "number" ? (
                                 <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">
-                                    {copy.coinsuranceLabel}: {coverage.coinsurancePercent}%
+                                    {copy.coinsuranceLabel}: {formatNumber(coverage.coinsurancePercent, language, { maximumFractionDigits: 6 })}%
                                 </p>
                             ) : null}
 
@@ -160,9 +137,9 @@ export function StructuredCoverageTable({ acordData, language }: Props) {
             </ul>
 
             {acordData.deductibleResolution === "largest_applies" ? (
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">{copy.deductibleLargestApplies}</p>
+                <p className="text-xs text-neutral-600 dark:text-neutral-400">{copy.deductibleLargestApplies}</p>
             ) : acordData.deductibleResolution === "cumulative" ? (
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">{copy.deductibleCumulative}</p>
+                <p className="text-xs text-neutral-600 dark:text-neutral-400">{copy.deductibleCumulative}</p>
             ) : null}
         </section>
     )

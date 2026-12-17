@@ -588,6 +588,7 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
                     startingFrom={startingFrom}
                     hasAiConsent={initialState.hasAiConsent}
                     deepAnalysisAvailable={deepAnalysisAvailable}
+                    initialExtraction={initialState.initialExtraction}
                     policyCapacity={initialState.policyCapacity ?? null}
                     busy={busy}
                     onPhase={(phase, errorCode) => {

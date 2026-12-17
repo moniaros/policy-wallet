@@ -3,6 +3,7 @@
 import { getAuthenticatedUser, getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { PolicyService } from "@/lib/services/policy.service"
+import { PolicyCapacityError } from "@/lib/policy-quota"
 import { DocumentGateError } from "@/lib/ingestion/ingest-policy-document"
 import { revalidatePath } from "next/cache"
 import { after } from "next/server"
@@ -170,6 +171,7 @@ export async function uploadOnboardingPolicy(formData: FormData) {
 
     try {
         const result = await policyService.uploadAndParse(userId, file, resolveUserLanguage(dbUser.preferredLanguage), {
+            policyLimit: canAdd.limit,
             surface: "onboarding",
             // The person resolved a «needs a confirmation» verdict on these
             // same bytes (UploadScreen re-submits with the flag).
@@ -207,6 +209,10 @@ export async function uploadOnboardingPolicy(formData: FormData) {
         // The document gate refused or held the file BEFORE anything was
         // stored or analysed. The CODE travels (wallet.batchUpload.failures
         // localises it); never prose, never the verdict's internals.
+        if (error instanceof PolicyCapacityError) {
+            return { success: false as const, capacity: { used: canAdd.limit ?? 0, limit: canAdd.limit ?? null },
+                error: getUpgradeMessage("policy_limit_reached", resolveUserLanguage(dbUser.preferredLanguage)) }
+        }
         if (error instanceof DocumentGateError) {
             const r = error.rejection
             return {

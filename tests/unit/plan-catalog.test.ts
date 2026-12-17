@@ -145,6 +145,14 @@ describe('tier-key resolution', () => {
 })
 
 describe('catalog loading', () => {
+    it('keeps the Free card aligned with the single enforced place on older rows', async () => {
+        findMany.mockResolvedValue([dbRow({
+            id: 'ph-free', tierKey: 'free', name: 'Free', price: 0,
+            entitlements: { ...DEFAULT_ENTITLEMENT_LIMITS.free, policies: 3 },
+        })])
+        expect((await loadPlanCatalogUncached())[0].entitlements).toMatchObject({ policies: 1 })
+    })
+
     it('maps canonical DB rows into serializable DTOs (Decimal-free)', async () => {
         findMany.mockResolvedValue([dbRow()])
         const catalog = await loadPlanCatalogUncached()

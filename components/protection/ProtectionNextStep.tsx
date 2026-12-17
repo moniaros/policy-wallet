@@ -11,6 +11,7 @@ import { AnalyseNowButton } from "./AnalyseNowButton"
  * obvious.
  */
 const ICONS: Record<Step["id"], LucideIcon> = {
+    check_dates: Compass,
     add_first: Upload,
     analyse: Sparkles,
     unlock: Lock,

@@ -5,7 +5,8 @@ import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { logAdminAction, verifyAdminRole } from "@/lib/admin/admin-guard"
 import { computePlanDiff, parsePlanUpdateForm } from "@/lib/admin/plan-update"
-import { PLAN_CATALOG_CACHE_TAG } from "@/lib/pricing/plan-catalog"
+import { DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
+import { PLAN_CATALOG_CACHE_TAG, resolveTierKey } from "@/lib/pricing/plan-catalog"
 
 // Every surface that renders plan prices/facts — revalidated on save so an
 // admin edit lands everywhere without waiting out the cache TTL.
@@ -30,6 +31,10 @@ export async function updatePlan(formData: FormData) {
     // Identity is frozen: tierKey/planType/name are not form fields, and the
     // update below never touches them. Parse against the row's audience.
     const planType = plan.planType === "agent" ? "agent" : "policyholder"
+    if (resolveTierKey(planType, plan.tierKey, plan.name) === "free") {
+        formData.set("ent_policies", String(DEFAULT_ENTITLEMENT_LIMITS.free.policies))
+        formData.delete("ent_policies_unlimited")
+    }
     const parsed = parsePlanUpdateForm(formData, planType)
 
     const diff = computePlanDiff(

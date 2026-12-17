@@ -1,5 +1,6 @@
 "use client"
 
+import { clearOfflineCard } from "@/lib/wallet/offline-cache"
 import React, { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -107,7 +108,7 @@ const getBottomNavItems = (role: UserRole['role'], t: any): BottomNavItem[] => {
         // The bell (→ /notifications, with the unread badge) lives in the
         // mobile top header, so the badge does not ride on a tab. The advisor
         // (/agent) is one tap away in the drawer and on the home's support
-        // card; the phone bar is not the sidebar shrunk, it is the four things
+        // card; the phone bar is not the sidebar shrunk, it is the five things
         // a policyholder opens most, in the order the home tells them.
         return [
             { href: '/dashboard', icon: LayoutDashboard, label: t.nav.home, id: 'home' },
@@ -190,7 +191,7 @@ export function AppShell({
     searchLabels,
     onNavigate,
     onRoleSwitch,
-    onLogout,
+    onLogout: logoutAction,
 }: AppShellProps) {
     const { t, language, setLanguage } = useLanguage()
     const roleCopy = getRoleCopy(language)
@@ -200,10 +201,25 @@ export function AppShell({
         navigation.flatMap((group) => group.items.map((item) => item.href))
     )
     const router = useRouter()
+    const onLogout = logoutAction && (async () => {
+        await clearOfflineCard()
+        await logoutAction()
+    })
     const [sidebarOpen, setSidebarOpen] = useState(false)
     // Focus trap + Escape + focus-return for the mobile drawer.
     const drawerRef = useDialog<HTMLElement>(() => setSidebarOpen(false), sidebarOpen)
     const [, startRoleSwitch] = useTransition()
+
+    // At desktop width the same element becomes permanent navigation.
+    // Release the mobile focus trap even if the device rotated mid-dialog.
+    React.useEffect(() => {
+        if (!sidebarOpen || !window.matchMedia) return
+        const desktop = window.matchMedia("(min-width: 1024px)")
+        const closeOnDesktop = () => { if (desktop.matches) setSidebarOpen(false) }
+        closeOnDesktop()
+        desktop.addEventListener?.("change", closeOnDesktop)
+        return () => desktop.removeEventListener?.("change", closeOnDesktop)
+    }, [sidebarOpen])
 
     /**
      * Side effects that accompany a navigation. Nav items are real <Link>s now
@@ -273,7 +289,7 @@ export function AppShell({
 
     return (
         <>
-            <div className="min-h-screen pw-app-canvas font-sans text-foreground">
+            <div data-workspace={currentRole.role} className="min-h-screen pw-app-canvas font-sans text-foreground">
                 {/* Skip link — first focusable element in the authenticated app, so a
                     keyboard/SR user can jump the sidebar instead of tabbing ~14 items
                     on every page. Visually hidden until focused. */}
@@ -321,11 +337,18 @@ export function AppShell({
                         <PolicyWalletLogo size="sm" language={language} />
                     </Link>
 
-                    {/* Notifications. This was an empty 40px spacer "kept balanced for
-                        now" — dead space on the most valuable strip of a phone screen,
-                        while the unread count was reachable only by opening the drawer.
-                        A 44px target (the iOS/Android minimum) keeps the logo optically
-                        centred and gives the badge somewhere to live. */}
+                    <div className="flex items-center gap-1">
+                        {showAddAction && (
+                            <Link
+                                href={BOTTOM_NAV_ADD_HREF}
+                                onClick={() => handleNavigate(BOTTOM_NAV_ADD_HREF, 'mobile_nav', 'add')}
+                                aria-label={t.nav.addPolicy}
+                                data-testid="bottom-nav-add-policy"
+                                className="grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                            >
+                                <Plus className="size-5" aria-hidden="true" />
+                            </Link>
+                        )}
                     <Link
                         href="/notifications"
                         onClick={() => handleNavigate('/notifications')}
@@ -347,6 +370,7 @@ export function AppShell({
                             </span>
                         )}
                     </Link>
+                    </div>
                 </header>
 
                 {/* Desktop top bar — the reference's one command surface: search,
@@ -355,7 +379,7 @@ export function AppShell({
                     lg:block` on the wrapper: below 1024px the mobile header owns
                     these controls, and the drawer's inert/scrim contract is
                     measured against that header, not this one. */}
-                <div className="hidden lg:block sticky top-0 z-30 lg:pl-64 xl:pl-72" inert={sidebarOpen || undefined}>
+                <header className="hidden lg:block sticky top-0 z-30 lg:pl-64 xl:pl-72" inert={sidebarOpen || undefined}>
                     <div className="flex h-16 items-center gap-4 border-b border-border bg-card/95 px-6 backdrop-blur-xl xl:px-8">
                         {searchItems && searchLabels ? (
                             <CommandSearch items={searchItems} labels={searchLabels} className="w-full max-w-xl" />
@@ -389,7 +413,7 @@ export function AppShell({
                             />
                         </div>
                     </div>
-                </div>
+                </header>
 
                 {/* Sidebar — a static landmark at lg+, a modal drawer below it.
                     The drawer had no focus trap, no dialog semantics and no Escape:
@@ -402,12 +426,12 @@ export function AppShell({
                     ref={drawerRef}
                     {...(sidebarOpen
                         ? { role: 'dialog' as const, 'aria-modal': true, 'aria-label': t.nav.primaryNavigation, tabIndex: -1 }
-                        : {})}
+                        : { 'aria-label': t.nav.navigation })}
                     className={`
           fixed top-0 left-0 z-50 h-full w-[17rem] lg:w-64 xl:w-72 bg-card border-r border-border
           transform transition-transform duration-300 ease-in-out shadow-xl lg:shadow-none
           lg:translate-x-0
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'}
         `}
                 >
                     <div className="flex flex-col h-full">
@@ -513,9 +537,7 @@ export function AppShell({
                 {/* `pw-bottom-nav-reserve`, not `pb-24`: the reservation has to include
                     env(safe-area-inset-bottom) or the bar covers the last 15px of
                     every page on a notched iPhone. See app/globals.css. */}
-                {/* With the bar's «+» above it, the reservation grows by the button
-                    (pw-bottom-add-reserve) so a page's last line can scroll clear of it. */}
-                <main id="main-content" className={`lg:pl-64 xl:pl-72 lg:pb-0 ${hasBottomNav ? 'pw-bottom-nav-reserve lg:!pb-0' : ''}${showAddAction ? ' pw-bottom-add-reserve' : ''}`}>
+                <main id="main-content" inert={sidebarOpen || undefined} className={`lg:pl-64 xl:pl-72 lg:pb-0 ${hasBottomNav ? 'pw-bottom-nav-reserve lg:!pb-0' : ''}`}>
                     {/* No min-height: the root above already spans the viewport; a
                         second 100vh floor here sat UNDER the 64px top bar and added
                         exactly that much empty canvas to every short page. */}
@@ -532,7 +554,7 @@ export function AppShell({
                         aria-label={t.nav.bottomNavigation}
                         // inert while the drawer is open — see the header's comment.
                         inert={sidebarOpen || undefined}
-                        /* Steady's tab bar: a floating ink pill of icon-only tabs, not
+                        /* Steady's tab bar: a floating row of labeled tabs, not
                            a full-width strip. The nav is still the fixed, bottom-
                            anchored element (the shell guards locate it by
                            `fixed bottom-0`) and still reserves the safe area — as the
@@ -569,7 +591,7 @@ export function AppShell({
                                         key={item.id}
                                         {...tagProps}
                                         /* Visible labels keep destinations recognizable on a phone. */
-                                        className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground ${isActive
+                                        className={`relative flex min-h-14 ${currentRole.role === "policyholder" ? "min-w-11 flex-auto px-0.5" : "min-w-0 flex-1"} flex-col items-center justify-center gap-1 rounded-xl transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground ${isActive
                                             ? 'bg-background text-foreground'
                                             : 'text-background/90 hover:text-background'
                                             }`}
@@ -602,22 +624,6 @@ export function AppShell({
                                     </Tag>
                                 )
                             })}
-                            {showAddAction && (
-                                /* B15: the add action, floating above the pill's right
-                                   end (absolute, so the five tabs keep their width).
-                                   It rides the pill, so it inherits the bar's consent
-                                   offset and safe area; an open install card publishes
-                                   its clearance and the button lifts above it. */
-                                <Link
-                                    href={BOTTOM_NAV_ADD_HREF}
-                                    onClick={() => handleNavigate(BOTTOM_NAV_ADD_HREF, 'mobile_nav', 'add')}
-                                    aria-label={t.nav.addPolicy}
-                                    data-testid="bottom-nav-add-policy"
-                                    className="absolute bottom-full right-1.5 mb-[calc(0.75rem+var(--pw-install-prompt-clearance,0px))] grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:bg-primary-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                                >
-                                    <Plus className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
-                                </Link>
-                            )}
                         </div>
                     </nav>
                 )}

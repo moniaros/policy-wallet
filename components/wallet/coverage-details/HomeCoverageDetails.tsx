@@ -1,8 +1,9 @@
 "use client"
 
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+
 import { GlossaryHint } from "@/components/insurance/GlossaryHint"
 import type { PolicyGlossaryHints } from "@/lib/glossary/hints"
-import { formatCurrency } from "@/lib/i18n/format"
 import {
   Phone,
   CheckCircle2,
@@ -51,7 +52,7 @@ export function HomeCoverageDetails({ acordData, language, hints }: HomeCoverage
   if (!hasAnyData) return null
 
   // Shared formatter — these three files each carried an identical private copy.
-  const fmt = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 2 })
+  const fmt = (value: number) => formatCoverageAmount(value, language === "el" ? "el" : "en", acordData.policy?.currency)
 
   // Whether the building, its contents, or both are insured — the difference
   // between a burglary claim being paid and being declined. Shown verbatim when

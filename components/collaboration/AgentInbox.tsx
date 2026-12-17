@@ -168,7 +168,7 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
                     <Inbox className="h-5 w-5 text-primary dark:text-mint" />
                     {t.collaboration.inbox.title}
                     {threads.length > 0 && (
-                        <span className="text-xs text-neutral-500 dark:text-neutral-400 font-normal">({threads.length})</span>
+                        <span className="text-xs text-muted-foreground font-normal">({threads.length})</span>
                     )}
                 </h2>
             </div>

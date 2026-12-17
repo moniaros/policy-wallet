@@ -50,6 +50,7 @@ function needFromBlockedReason(reason: string | null | undefined): RecordNeed {
     switch (reason) {
         case "ai_consent_missing":
             return "consent"
+        case "initial_extraction_used":
         case "free_tier_ai_locked":
             return "plan"
         case "insufficient_tokens":

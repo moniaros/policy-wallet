@@ -1,3 +1,4 @@
+import { coverageTerms, type CoverageTerm } from "./coverage-terms"
 /**
  * Shared read model for the post-upload extraction review screen.
  *
@@ -10,6 +11,8 @@
 import * as Sentry from '@sentry/nextjs'
 
 import { isSameDocumentDate, parseDocumentDate } from '@/lib/dates/document-date'
+import { resolvePolicyLifecycle } from '@/lib/policy-status'
+import { premiumCode } from './premium-footprint'
 import { resolveInsurerDisplay } from '@/lib/wallet/insurer-registry'
 import {
     isPlaceholderInsurerName,
@@ -27,14 +30,7 @@ export interface ReviewFieldFlags {
     sourceMismatch: boolean
 }
 
-export interface ReviewCoverage {
-    name: string
-    type?: string
-    limit?: string
-    deductible?: string
-    description?: string
-    explanation?: { en: string; el: string }
-}
+export type ReviewCoverage = CoverageTerm
 
 export interface ReviewPerk {
     perkType: string
@@ -74,6 +70,8 @@ export interface PolicyReviewData {
     premiumFrequency: string | null
     sumInsured: { value: number; label: string } | null
     coverageSummary: string | null
+    documentCurrency?: string
+    outsideCover?: ReviewCoverage[]
     coverages: ReviewCoverage[]
     exclusions: string[]
     perksAndBenefits: ReviewPerk[]
@@ -141,7 +139,7 @@ export function sumInsuredTargetPath(lineOfBusiness: string): [section: string, 
     if (branchFamilyId(lob) === 'home') return ['property', 'insuredValue']
     if (branchFamilyId(lob) === 'health') return ['health', 'annualLimit']
     if (branchFamilyId(lob) === 'life') return ['lifeAndInvestment', 'deathBenefit']
-    if (branchFamilyId(lob) === 'motor') return ['vehicle', 'estimatedMarketValue']
+    if (branchFamilyId(lob) === 'motor') return ['vehicle', 'insuredValue']
     if (branchFamilyId(lob) === 'pet') return ['pet', 'annualLimit']
     return ['policy', 'sumInsured']
 }
@@ -160,7 +158,8 @@ export function deriveSumInsured(
     const candidates: Array<[string, string]> = [[section, key]]
     const lob = (lineOfBusiness || '').toLowerCase()
     if (branchFamilyId(lob) === 'home') {
-        candidates.push(['property', 'replacementValue'], ['home', 'insuredValue'], ['home', 'replacementValue'])
+        // Replacement cost is not the contracted limit, just as motor market value is not the insured value.
+        candidates.push(['home', 'insuredValue'])
     }
     if (branchFamilyId(lob) === 'pet') {
         candidates.push(['pet', 'annualLimitTotal'])
@@ -183,6 +182,7 @@ const SUM_INSURED_PATH_LABELS: Record<string, { el: string; en: string }> = {
     'home.insuredValue': { el: 'Ασφαλισμένη αξία κατοικίας', en: 'Insured home value' },
     'home.replacementValue': { el: 'Αξία αντικατάστασης κατοικίας', en: 'Home replacement value' },
     'lifeAndInvestment.deathBenefit': { el: 'Κεφάλαιο θανάτου', en: 'Death benefit' },
+    'vehicle.insuredValue': { el: 'Ασφαλισμένη αξία οχήματος', en: 'Insured vehicle value' },
     'vehicle.estimatedMarketValue': { el: 'Εκτιμώμενη αξία οχήματος', en: 'Estimated vehicle value' },
     'pet.annualLimit': { el: 'Ετήσιο όριο κάλυψης κατοικιδίου', en: 'Annual pet coverage limit' },
     'pet.annualLimitTotal': { el: 'Ετήσιο όριο κάλυψης κατοικιδίου', en: 'Annual pet coverage limit' },
@@ -222,6 +222,7 @@ export function confidenceLevel(score: number | undefined | null): ConfidenceLev
 
 export function buildPolicyReviewData(policy: PolicyRowForReview): PolicyReviewData {
     const acord = (policy.acordData as any) || {}
+    const terms = coverageTerms(acord)
     const extraction = acord?.extraction || null
     const envelope = acord?.policy || {}
 
@@ -241,7 +242,11 @@ export function buildPolicyReviewData(policy: PolicyRowForReview): PolicyReviewD
     }
     const issueDate = sanitize(envDate('issueDate'))
     const startDate = envDate('effectiveDate') ?? (policy.startDate ? new Date(policy.startDate).toISOString() : null)
-    const endDate = envDate('expirationDate') ?? (policy.endDate ? new Date(policy.endDate).toISOString() : null)
+    // Keep an unreadable original value for the review warning, but never
+    // submit an old expiry over a saved correction or a later renewal.
+    const currentEnd = acord.dateCorrection || acord.renewalHistory?.length
+        ? resolvePolicyLifecycle(policy).endDate : null
+    const endDate = currentEnd?.toISOString() ?? envDate('expirationDate') ?? (policy.endDate ? new Date(policy.endDate).toISOString() : null)
     const renewalDate = sanitize(envDate('renewalDate'))
 
     const sources: Record<string, { page?: number; snippet?: string }> =
@@ -275,17 +280,17 @@ export function buildPolicyReviewData(policy: PolicyRowForReview): PolicyReviewD
         endDate,
         renewalDate,
         premiumAmount: asNumber(policy.premiumAmount),
-        premiumCurrency: policy.premiumCurrency || 'EUR',
+        premiumCurrency: premiumCode(policy.premiumCurrency) ?? '',
         premiumFrequency: typeof envelope?.premiumFrequency === 'string' ? envelope.premiumFrequency : null,
         sumInsured: deriveSumInsured(policy.lineOfBusiness, acord),
         coverageSummary:
             policy.coverageSummary ||
             extraction?.coverageSummary ||
             null,
-        coverages: asArray<ReviewCoverage>(acord?.coverages).filter((c) => c && typeof c.name === 'string'),
-        exclusions: asArray<unknown>(acord?.exclusions)
-            .map((e) => (typeof e === 'string' ? e.trim() : ''))
-            .filter(Boolean),
+        documentCurrency: typeof acord.policy?.currency === "string" ? premiumCode(acord.policy.currency) ?? undefined : undefined,
+        coverages: terms.covered,
+        outsideCover: terms.outside,
+        exclusions: terms.otherExclusions,
         perksAndBenefits: asArray<ReviewPerk>(acord?.perksAndBenefits).filter((p) => p && p.name),
         notableConditions: asArray<ReviewCondition>(acord?.notableConditions).filter((c) => c && c.summary),
         finePrintClauses: asArray<ReviewFinePrint>(acord?.finePrintClauses).filter((f) => f && typeof f.clause === 'string'),

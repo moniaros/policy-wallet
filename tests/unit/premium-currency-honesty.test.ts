@@ -1,3 +1,4 @@
+import { premiumComparison } from "@/lib/wallet/policy-facts"
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { calculatePremiumFootprintDetailed } from '@/lib/wallet/premium-footprint'
@@ -111,14 +112,13 @@ describe('the comparison total refuses to add across currencies', () => {
     const COMPARE = strip(readFileSync('components/wallet/PolicyComparison.tsx', 'utf-8'))
 
     it('decides comparability from the selected policies', () => {
-        expect(COMPARE).toMatch(/const currencies = new Set\(/)
-        expect(COMPARE).toMatch(/p\.premiumCurrency \|\| 'EUR'/)
-        expect(COMPARE).toMatch(/const comparable = currencies\.size === 1/)
+        expect(COMPARE).toContain("premiumComparison(selectedPolicies)")
+        expect(premiumComparison([live(25, "GBP"), live(30, "EUR")]).total).toBeNull()
     })
 
     it('only sums when they agree, and formats in the currency it summed', () => {
-        expect(COMPARE).toMatch(/comparable[\s\S]{0,200}selectedPolicies\.reduce/)
-        expect(COMPARE).toMatch(/currency\s*\n?\s*\)/)
+        expect(premiumComparison([live(25, "GBP"), live(30, "GBP")])).toMatchObject({ currency: "GBP", total: 55 })
+        expect(COMPARE).toContain("formatCurrency(premiums.total, premiums.currency)")
     })
 
     it('says why there is no total otherwise, in both languages', () => {

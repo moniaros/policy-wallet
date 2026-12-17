@@ -46,6 +46,9 @@ export function tierComparisons(src: string): string[] {
  * `snippet` is matched as a substring of the normalised comparison.
  */
 const ALLOWED: Array<{ file: string; snippet: string; reason: string }> = [
+    { file: "app/api/policies/extract/route.ts", snippet: 'tier === "free"', reason: "bulk extraction unavailable on the single-policy tier" },
+    { file: "lib/services/analysis/policy-analysis-orchestrator.service.ts", snippet: 'tier === "free"', reason: "atomic claim for initial basic extraction only" },
+    { file: "lib/subscription-entitlements.ts", snippet: 'tier === "free"', reason: "legacy Free plan capacity" },
     { file: "app/(protected)/admin/partners/[vendorId]/page.tsx", snippet: 'tier === "pro"', reason: "partner-offer tier checkbox default" },
     { file: "app/(protected)/dashboard/PolicyholderHome.tsx", snippet: 'tier === "free"', reason: "dashboard upsell band — free-only copy, not the analysis gate" },
     { file: "app/(protected)/protection/areas/[area]/page.tsx", snippet: 'tier === "free"', reason: "display lock; its owner is migrating it to canRunDeepAnalysis — delete this entry when the match disappears" },

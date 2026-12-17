@@ -10,5 +10,10 @@ export const metadata: Metadata = { title: "PolicyWallet", robots: { index: fals
  * both languages' copy is resolved here and the client picks by `language`.
  */
 export default function OfflinePage() {
-    return <OfflineClient copy={{ el: getTranslations("el").offline, en: getTranslations("en").offline }} />
+    const el = getTranslations("el")
+    const en = getTranslations("en")
+    return <OfflineClient copy={{
+        el: { ...el.offline, wallet: el.nav.wallet },
+        en: { ...en.offline, wallet: en.nav.wallet },
+    }} />
 }

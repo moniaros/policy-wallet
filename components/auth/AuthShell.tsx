@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import type { ReactNode } from "react"
+import { clearOfflineCard } from "@/lib/wallet/offline-cache"
+import { useEffect, type ReactNode } from "react"
 import { PolicyWalletLogo } from "@/components/branding/Logo"
 import { LocaleToggle } from "@/components/ui/LocaleToggle"
 import { DesktopOnly } from "@/components/auth/DesktopOnly"
@@ -18,6 +19,8 @@ export function AuthShell({
     panel?: ReactNode
     children: ReactNode
 }) {
+    // The previous session may have expired without an explicit logout.
+    useEffect(() => { void clearOfflineCard() }, [])
     const { language } = useLanguage()
     const locale: "el" | "en" = language === "en" ? "en" : "el"
     const t = (el: string, en: string) => (locale === "el" ? el : en)

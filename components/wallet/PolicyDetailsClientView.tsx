@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { usePolling } from "@/hooks/usePolling"
@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { CollaborationPanel } from "@/components/wallet/CollaborationPanel"
 import { PolicyNoteCard } from "@/components/wallet/policy-detail/PolicyNoteCard"
 import { RenewalDifferentialCard } from "@/components/wallet/policy-detail/RenewalDifferentialCard"
-import type { RenewalDifferential } from "@/lib/services/renewal-differential"
+import type { PolicyholderComparison } from "@/lib/wallet/renewal-compare"
 import { DeletePolicyDialog } from "@/components/wallet/DeletePolicy"
 import { MergeRequestBanner } from "@/components/wallet/MergeRequestBanner"
 import { PolicyHeaderMenu } from "@/components/wallet/policy-detail/PolicyHeaderMenu"
@@ -40,7 +40,6 @@ import {
     extractPolicySections,
     hasAutoRenewal,
     normalizeRenewalHistory,
-    parsePolicyDate,
     resolveCoverageAbsenceCopy,
     type PolicyRenewalEntry,
 } from "@/lib/wallet/policy-detail"
@@ -70,7 +69,9 @@ import { resolveClaimsContact } from "@/lib/wallet/claims-contact"
 import { deriveInsuredNames } from "@/lib/wallet/insured-people"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { selectSourceDocument } from "@/lib/wallet/renewal-chain"
-import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
+import { premiumCurrencyOf } from "@/lib/wallet/premium-footprint"
+import { resolvePolicyLifecycle } from "@/lib/policy-status"
+import { termPremium, policyOrigin } from "@/lib/wallet/policy-facts"
 // Trigger J: savings-report export (Pro). Bilingual copy kept as a pair map
 // so the changed-file i18n lint stays clean.
 const EXPORT_COPY = {
@@ -126,6 +127,8 @@ interface PolicyDetailsClientProps {
     lifecycleStatus?: string | null
     isOwner: boolean
     relationshipId?: string | null
+    gapAdvisorName?: string | null
+    canHideGaps?: boolean
     t: any
     tier?: 'free' | 'plus' | 'pro'
     tierLimits?: {
@@ -138,8 +141,7 @@ interface PolicyDetailsClientProps {
     }
     relatedRecommendations?: any[]
     renewals?: PolicyRenewalEntry[]
-    /** Free-tier owners: is the complimentary deep analysis still unused? (null = n/a) */
-    trialAnalysisAvailable?: boolean | null
+    analysisAction?: import("@/lib/wallet/analysis-state").ManualAnalysisAction
     /** Free-tier owners: complimentary lifetime AI questions left (null = n/a). */
     freeQuestionsRemaining?: number | null
     gapReportItems?: GapReportItem[]
@@ -161,7 +163,7 @@ interface PolicyDetailsClientProps {
     /** Spec v2 §10.3: the viewer's private note body ("" when none). */
     viewerNote?: string
     /** Spec v2 §10.3: newest document vs the one before it; null = nothing to compare. */
-    renewalDifferential?: RenewalDifferential | null
+    renewalDifferential?: PolicyholderComparison | null
     /** The insurer's verified call centre from the catalogue — fallback only. */
     insurerCallCentre?: { insurer: string; phone: string } | null
 }
@@ -174,16 +176,18 @@ export function PolicyDetailsClient({
     statusColor,
     statusColorOnDark,
     daysLeft,
-    resolvedEndDate = null,
+    resolvedEndDate,
     lifecycleStatus = null,
     isOwner,
     relationshipId,
+    gapAdvisorName,
+    canHideGaps,
     t,
     tier = 'free',
     tierLimits,
     relatedRecommendations = [],
     renewals = [],
-    trialAnalysisAvailable = null,
+    analysisAction,
     freeQuestionsRemaining = null,
     gapReportItems = [],
     reportUnlocked = true,
@@ -224,9 +228,13 @@ export function PolicyDetailsClient({
     useEffect(() => {
         if (searchParams?.get("q")) setAskAiOpen(true)
         const section = searchParams?.get("section")
-        if (section === "coverage" || section === "dates") {
+        if (section === "coverage" || section === "dates" || section === "documents" || section === "review") {
             setForcedOpen(section)
-            const frame = requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView?.({ block: "start" }))
+            const frame = requestAnimationFrame(() => {
+                const target = document.getElementById(section)
+                target?.querySelector<HTMLButtonElement>("h2 button")?.focus({ preventScroll: true })
+                target?.scrollIntoView?.({ block: "start" })
+            })
             return () => cancelAnimationFrame(frame)
         }
     }, [searchParams])
@@ -288,49 +296,27 @@ export function PolicyDetailsClient({
     }
 
     const canUseCollaboration = tierLimits?.agentCollaboration !== false
-    const canShowCollaborationPanel = (isOwner || (serializedShares?.length ?? 0) > 0) && canUseCollaboration
+    const canShowCollaborationPanel = (isOwner && canUseCollaboration) || (serializedShares?.length ?? 0) > 0
     const isFreeTier = tier === 'free'
     const canShowCollaborationTimeline = Boolean(relationshipId) && canUseCollaboration && !isFreeTier
 
-    // Raw extracted value — pending-placeholder checks run against THIS;
-    // display goes through the insurer registry (canonical Greek-market name).
-    const getInsurerName = () => policy.acordData?.policy?.insurerName || policy.insurerName
-    const getPolicyNumber = () => policy.acordData?.policy?.policyNumber || policy.policyNumber
-    const getCoverageType = () => policy.acordData?.policy?.lineOfBusiness || policy.lineOfBusiness
-    /**
-     * The premium that was READ, or undefined. `|| 0` used to turn "not read"
-     * into a premium of zero (A17); the upload path stores 0 for an unread
-     * premium, so zero and below are "not recorded" (hasRecordedPremium), and
-     * the card says so instead of hiding the tile or formatting «0,00 €».
-     */
-    const getPremiumAmount = (): number | undefined => {
-        const extractedPremium = Number(policy.acordData?.policy?.premium?.amount)
-        if (Number.isFinite(extractedPremium) && extractedPremium > 0) return extractedPremium
-        return hasRecordedPremium(policy) ? Number(policy.premiumAmount) : undefined
-    }
-    const getPremiumCurrency = () => policy.acordData?.policy?.currency || policy.premiumCurrency || "EUR"
+    const getInsurerName = () => policy.insurerName
+    const getPolicyNumber = () => policy.policyNumber
+    const getCoverageType = () => policy.lineOfBusiness
+    const getPremiumAmount = () => termPremium(policy) ?? undefined
+    const getPremiumCurrency = () => premiumCurrencyOf(policy)
+    const origin = policyOrigin(policy)
 
     // Newest-first past policy periods recorded by re-uploads; the latest
     // renewal's end date supersedes the originally extracted expiration.
     const renewalHistory = useMemo(() => normalizeRenewalHistory(policy?.acordData), [policy])
-    const latestRenewalEnd = parsePolicyDate(renewalHistory[0]?.endDate)
     const { renewalDate, premiumFrequency } = derivePolicyMeta(policy?.acordData)
 
-    const getStartDate = () => policy.acordData?.policy?.effectiveDate || policy.startDate
-    /**
-     * ONE end date for the whole page.
-     *
-     * `resolvedEndDate` is the server's `resolvePolicyLifecycle` output — the
-     * same call that produced `statusLabel` and `daysLeft`, applying the same
-     * resolution order (renewal history → extracted envelope → endDate column).
-     * The local fallback exists only for a caller that has not been updated to
-     * pass it; it reproduces that order rather than inventing another one.
-     */
-    const getEndDate = () => {
-        if (resolvedEndDate) return resolvedEndDate
-        if (latestRenewalEnd) return latestRenewalEnd.toISOString()
-        return policy.acordData?.policy?.expirationDate || policy.endDate
-    }
+    const getStartDate = () => policy.startDate
+    // An explicit null from the server means the expiry could not be verified.
+    const getEndDate = () => resolvedEndDate === undefined
+        ? resolvePolicyLifecycle(policy).endDate?.toISOString() ?? null
+        : resolvedEndDate
 
     /**
      * The day count is the SERVER's, not a re-computation.
@@ -475,7 +461,7 @@ export function PolicyDetailsClient({
         (o) => o.severity === "critical" || o.severity === "high"
     )
     const renewalChecklist = deriveRenewalChecklist({
-        openGapCount: gapReportItems.length,
+        openGapCount: gapReportItems.filter(item => item.reportable).length,
         deadlineConditionCount: claimDeadlines.length,
         obligationCount: renewalObligations.length,
         hasAutoRenewal: autoRenewal,
@@ -575,14 +561,27 @@ export function PolicyDetailsClient({
         setShareRequest(n => n + 1)
     }
 
+    const handledShareLink = useRef<string | null>(null)
     useEffect(() => {
-        if (window.location.hash === "#agent" && isOwner) {
+        if (window.location.hash === "#agent" && isOwner && handledShareLink.current !== policy.id) {
+            handledShareLink.current = policy.id
             if (canUseCollaboration) {
                 setForcedOpen("documents")
                 setShareRequest(n => n + 1)
+            } else if (canShowCollaborationPanel) {
+                setForcedOpen("documents")
+                let pending = true
+                const frame = requestAnimationFrame(() => {
+                    pending = false
+                    document.getElementById("policy-access")?.scrollIntoView?.({ block: "start" })
+                })
+                return () => {
+                    if (pending) handledShareLink.current = null
+                    cancelAnimationFrame(frame)
+                }
             } else setBranchAgentUpgradeOpen(true)
         }
-    }, [isOwner, canUseCollaboration])
+    }, [policy.id, isOwner, canUseCollaboration, canShowCollaborationPanel])
 
     const handleCallInsurer = () => {
         if (!insurerPhone) {
@@ -786,7 +785,7 @@ export function PolicyDetailsClient({
             : null
 
     const attention = resolveAttention({
-        daysLeft: computedDaysLeft,
+        daysLeft: lifecycleStatus === "upcoming" ? null : computedDaysLeft,
         analysisFailed: Boolean(policy.acordData?.processingError) || lastRun?.status === "failed",
         reviewItemCount: gapReportItems.length,
         unverified: policy.reviewState === "unconfirmed" || policy.reviewState === "flagged",
@@ -902,9 +901,10 @@ export function PolicyDetailsClient({
                     displayPolicyNumber={displayPolicyNumber}
                     insuredSubject={insuredSubject}
                     endDate={getEndDate()}
+                    upcomingStart={lifecycleStatus === "upcoming" ? getStartDate() : undefined}
                     statusLabel={statusLabel}
                     statusColor={statusColor}
-                    recordStatus={recordStatus}
+                    recordStatus={origin === "manual" && recordStatus?.status === "under_examination" ? null : recordStatus}
                     recordStatusCopy={t.recordStatus}
                     daysLeft={computedDaysLeft}
                     isAnalyzing={isAnalyzing}
@@ -918,7 +918,7 @@ export function PolicyDetailsClient({
                         plateNumber: t.wallet.plateNumber,
                         valueUnreadable: detailsCopy.valueUnreadable,
                         valueUnreadableCta: detailsCopy.valueUnreadableCta,
-                        inForceUntil: detailsCopy.headInForceUntil,
+                        inForceUntil: lifecycleStatus === "upcoming" || lifecycleStatus === "cancelled" ? detailsCopy.expiresOn : detailsCopy.headInForceUntil,
                         expiredOn: detailsCopy.headExpiredOn,
                         unknownDuration: detailsCopy.headUnknownDuration,
                         attentionTitle: detailsCopy.headAttentionTitle,
@@ -937,6 +937,12 @@ export function PolicyDetailsClient({
                        (LEDGER: P5-detail-goal2-01). */
                     askAi={{ label: detailsCopy.headAskAi, onOpen: () => setAskAiOpen((v) => !v) }}
                 />
+
+                {!isAnalyzing && origin !== "unknown" && (
+                    <p className="mt-3 px-1 text-sm leading-relaxed text-muted-foreground" data-policy-origin={origin}>
+                        {t.policyholderExperience.origin[origin]}
+                    </p>
+                )}
 
                 {askAiOpen && (
                     <div id="policy-qa" className="mt-3 scroll-mt-20">
@@ -1029,7 +1035,6 @@ export function PolicyDetailsClient({
                                         visitSiteCta: detailsCopy.visitSiteCta,
                                         dontForgetChip: detailsCopy.dontForgetChip,
                                         noPerksDetected: detailsCopy.noPerksDetected,
-                                        exclusionsReanalyzeHint: detailsCopy.exclusionsReanalyzeHint,
                                         perksSourceLink: detailsCopy.perksSourceLink,
                                         perksSourceMissing: detailsCopy.perksSourceMissing,
                                         perkTypes: detailsCopy.perkTypes,
@@ -1134,8 +1139,10 @@ export function PolicyDetailsClient({
                                 processingError={policy.acordData?.processingError || null}
                                 analysisPipeline={policy.acordData?.analysis?.pipeline || null}
                                 report={{ items: gapReportItems, reportUnlocked }}
-                                tier={tier}
-                                trialAnalysisAvailable={trialAnalysisAvailable}
+                                analysisAction={analysisAction}
+                                canHideGaps={canHideGaps ?? isOwner}
+                                gapAdvisor={isOwner && relationshipId && gapAdvisorName && canUseCollaboration
+                                    ? { relationshipId, name: gapAdvisorName } : undefined}
                                 findingsProvenance={findingsProvenance}
                                 composition={composition}
                             />
@@ -1202,19 +1209,9 @@ export function PolicyDetailsClient({
                             <div className="space-y-4">
                                 {renewalDifferential && (
                                     <RenewalDifferentialCard
-                                        diff={renewalDifferential}
-                                        locale={locale}
-                                        copy={{
-                                            title: detailsCopy.compareTitle,
-                                            intro: detailsCopy.compareIntro,
-                                            premium: detailsCopy.comparePremium,
-                                            sums: detailsCopy.compareSums,
-                                            terms: detailsCopy.compareTerms,
-                                            noChanges: detailsCopy.compareNoChanges,
-                                            added: detailsCopy.compareAdded,
-                                            removed: detailsCopy.compareRemoved,
-                                            modified: detailsCopy.compareModified,
-                                        }}
+                                        comparison={renewalDifferential}
+                                        policyId={policy.id}
+                                        title={detailsCopy.compareTitle}
                                     />
                                 )}
                                 <KeyDatesCard
@@ -1259,7 +1256,7 @@ export function PolicyDetailsClient({
                                             : undefined
                                     }
                                     dateSources={{
-                                        endDate: policy.acordData?.extraction?.sources?.endDate,
+                                        endDate: policy.acordData?.dateCorrection || renewalHistory.length ? undefined : policy.acordData?.extraction?.sources?.endDate,
                                         renewalDate: policy.acordData?.extraction?.sources?.renewalDate,
                                     }}
                                     sourceLabels={{
@@ -1283,9 +1280,9 @@ export function PolicyDetailsClient({
                                         requestQuote: detailsCopy.requestQuote,
                                         requestingQuote: detailsCopy.requestingQuote,
                                         reminders: detailsCopy.renewalReminders,
-                                        premiumLabel: detailsCopy.premiumLabel,
+                                        premiumLabel: t.wallet.review.termPremium,
+                                        paymentFrequencyLabel: t.wallet.review.premiumFrequency,
                                         premiumFrequencies: detailsCopy.premiumFrequency,
-                                        annualPremium: t.wallet.annualPremium,
                                     }}
                                 />
 
@@ -1561,6 +1558,7 @@ export function PolicyDetailsClient({
                                 <CollaborationPanel
                                     policyId={policy.id}
                                     policyNumber={policyNumber}
+                                    canInvite={canUseCollaboration}
                                     shareRequest={shareRequest}
                                     initialShares={serializedShares || []}
                                     isOwner={isOwner}

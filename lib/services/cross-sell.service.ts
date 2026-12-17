@@ -142,6 +142,7 @@ export async function runCrossSellForCustomer(
             lineOfBusiness: true,
             premiumAmount: true,
             status: true,
+            startDate: true,
             endDate: true,
             acordData: true,
         },

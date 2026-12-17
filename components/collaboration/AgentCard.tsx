@@ -70,7 +70,7 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
 
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-bold text-foreground truncate">
+                        <h3 className="text-lg font-bold text-foreground break-words">
                             {agent.name}
                         </h3>
                         {isAgentVerified(agent.verificationStatus) && (

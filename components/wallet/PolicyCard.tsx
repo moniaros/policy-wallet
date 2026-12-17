@@ -5,10 +5,11 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { resolvePolicyLifecycle, type PolicyLifecycle } from '@/lib/policy-status'
 import { formatDate } from '@/lib/i18n/format'
 import { getPolicyStatusView, TONE_CHIP } from '@/lib/wallet/policy-status-view'
+import { termPremiumDisplay } from '@/lib/wallet/policy-facts'
 import { quickFacts } from '@/lib/wallet/quick-facts'
 import { displayInsurerName, isPlaceholderInsurerName, policyAssetIdentifier, policyRowIdentity } from '@/lib/wallet/policy-identity'
 import { StatusPill } from '@/components/ui/StatusPill'
-import { BadgeCheck, Sparkles, Search, FileText, Share2, Trash2 } from 'lucide-react'
+import { BadgeCheck, Sparkles, LockKeyhole, Search, FileText, Share2, Trash2 } from 'lucide-react'
 import { normalizeBranch } from '@/lib/insurance/taxonomy'
 import { getBranchIcon } from '@/lib/insurance/branch-icons'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -116,10 +117,11 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
     // is never recomputed as time passes, so it cannot be trusted for expiry.
     const lifecycle = resolvePolicyLifecycle(policy)
     const view = getPolicyStatusView(policy, t)
-    const expiryInline = isAnalyzing ? '' : formatRelativeExpiry(lifecycle, locale)
+    const expiryInline = isAnalyzing || view.key === 'upcoming' ? '' : formatRelativeExpiry(lifecycle, locale)
     // Spec v2 §6: the branch's glanceable facts (hospital class, green card,
     // ENFIA, fund value, microchip…) from the ONE resolver that knows which
     // extracted field answers «am I covered?» and when it is safe to show.
+    const termPrice = isAnalyzing ? null : termPremiumDisplay(policy, locale)
     const facts = isAnalyzing ? [] : quickFacts(policy, t, locale)
 
     // The card used to be ONE <button> that accepted onShare/onViewDocuments/
@@ -129,7 +131,9 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
     // shared, analyzed or deleted at all. The card is now a container: the content
     // stays one big "view" target, and the actions sit beside it as real buttons
     // (they cannot nest inside the view button — interactive elements can't nest).
-    const hasActions = Boolean(onRunAnalysis || onViewDocuments || onShare || onDelete)
+    const showAnalysis = onRunAnalysis && policy.analysisAction !== "document" && policy.analysisAction !== "readOnly"
+    const analysisPlan = typeof policy.analysisAction === "object" ? policy.analysisAction.plan : null
+    const hasActions = Boolean(showAnalysis || onViewDocuments || (policy.ownerActions !== false && (onShare || onDelete)))
 
     return (
         // data-testid is the stable hook the UX-audit suite selects on; without
@@ -248,7 +252,7 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
                         const tone = fact.tone ?? 'neutral'
                         const body = (
                             <>
-                                <span className="text-muted-foreground">{fact.label}</span>
+                                <span>{fact.label}</span>
                                 <span className="font-semibold">{fact.value}</span>
                             </>
                         )
@@ -267,19 +271,29 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
             )}
 
             {hasActions && (
-                <div className="mt-3 flex items-center justify-end gap-0.5 border-t border-border pt-2">
-                    {onRunAnalysis && (
-                        <CardAction icon={Search} label={t.dashboard.runAnalysis} onClick={onRunAnalysis} />
+                <div className="mt-3 flex flex-wrap items-center justify-end gap-0.5 border-t border-border pt-2">
+                    {termPrice && (
+                        <p className="flex min-w-0 flex-1 basis-24 flex-col text-caption text-muted-foreground [overflow-wrap:anywhere]">
+                            {t.wallet.review.termPremium}
+                            <span className="text-sm font-semibold tabular-nums text-foreground" data-fact="policy.premium" data-fact-subject={policy.id}>{termPrice}</span>
+                        </p>
                     )}
-                    {onViewDocuments && (
-                        <CardAction icon={FileText} label={t.wallet.documents} onClick={onViewDocuments} />
-                    )}
-                    {onShare && (
-                        <CardAction icon={Share2} label={t.wallet.shareWithAgent} onClick={onShare} />
-                    )}
-                    {onDelete && (
-                        <CardAction icon={Trash2} label={t.dashboard.delete} onClick={onDelete} destructive />
-                    )}
+                    <div className="flex flex-wrap justify-end gap-0.5">
+                        {showAnalysis && (
+                            <CardAction icon={analysisPlan ? LockKeyhole : Search}
+                                label={analysisPlan ? t.wallet.analysisPlanAction.replace("{plan}", analysisPlan) : t.dashboard.runAnalysis}
+                                onClick={onRunAnalysis} />
+                        )}
+                        {onViewDocuments && (
+                            <CardAction icon={FileText} label={t.wallet.documents} onClick={onViewDocuments} />
+                        )}
+                        {policy.ownerActions !== false && onShare && (
+                            <CardAction icon={Share2} label={t.wallet.shareWithAgent} onClick={onShare} />
+                        )}
+                        {policy.ownerActions !== false && onDelete && (
+                            <CardAction icon={Trash2} label={t.dashboard.delete} onClick={onDelete} destructive />
+                        )}
+                    </div>
                 </div>
             )}
         </div>

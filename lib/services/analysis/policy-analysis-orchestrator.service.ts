@@ -1,3 +1,5 @@
+import { premiumCode } from "@/lib/wallet/premium-footprint"
+import { termPremium } from "@/lib/wallet/policy-facts"
 import { resolveCoverageEndDate } from "@/lib/policy-status"
 import { preventionPersonalizationEnabled } from '@/lib/prevention/flag'
 import { composeBenefits, type ContractDocument } from '@/lib/prevention/compose'
@@ -9,6 +11,7 @@ import path from "path"
 import { randomUUID } from "crypto"
 import { z } from "zod"
 import { Prisma } from "@prisma/client"
+import { initialExtractionState } from "@/lib/ai-spend/initial-extraction"
 import { db } from "@/lib/db"
 import { decideGapsForPolicy, GAP_ENGINE_VERSION } from "@/lib/gap-detection"
 import { planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
@@ -82,6 +85,7 @@ import { getPromptOverrides, resolveOperatorGuidance } from "@/lib/services/ai/p
 import { pickCanonicalGapDefinition } from "@/lib/wallet/gap-report"
 import { detectDeterministicSavings } from "./deterministic-savings"
 import { resolveUserEntitlements, resolveAgentEntitlements } from "@/lib/subscription-entitlements"
+import { isB2cTierKey } from "@/lib/pricing/plan-defaults"
 import { canRunDeepAnalysis } from "@/lib/monetization/feature-gates"
 import {
     emitAnalysisRunTelemetry,
@@ -425,7 +429,7 @@ export class PolicyAnalysisOrchestratorService {
         // bytes reach the LLM without the owner's AI-processing consent.
         const owner = await db.user.findUnique({
             where: { id: policy.ownerUserId },
-            select: { aiProcessingConsentVersion: true },
+            select: { aiProcessingConsentVersion: true, trialAnalysisUsedAt: true },
         })
         if (!owner?.aiProcessingConsentVersion) {
             return { status: "blocked", reason: "ai_consent_missing" }
@@ -467,7 +471,19 @@ export class PolicyAnalysisOrchestratorService {
                 // breaker, the per-person daily cap and the monthly count. A
                 // refusal is KEEP-AND-INFORM — the row is stamped with a code
                 // the wallet says in Greek; nothing is discarded.
-                const refusal = await this.basicExtractionRefusal(userId)
+                // Renewal comparisons are paid advisor work. Do not spend or check the
+                // advisor's personal Free wallet allowance for a client document.
+                const plan = comparisonId
+                    ? await resolveAgentEntitlements(userId).catch(() => null)
+                    : await resolveUserEntitlements(userId).catch(() => null)
+                if (comparisonId && !plan?.isPaid) return { status: "blocked", reason: "agent_upgrade_required" }
+                const tier = plan?.tier
+                const allowance = tier === "free"
+                    ? await initialExtractionState(userId, userId === policy.ownerUserId ? owner.trialAnalysisUsedAt : undefined)
+                    : undefined
+                const refusal = !tier || allowance === "unavailable" ? "ai_capacity_paused"
+                    : allowance === "used" ? "initial_extraction_used"
+                    : await this.basicExtractionRefusal(userId, tier)
                 if (refusal) {
                     if (!comparisonId) await this.markBasicExtractionBlocked(policyId, policy.acordData, refusal)
                     return { status: "blocked", reason: refusal }
@@ -503,9 +519,21 @@ export class PolicyAnalysisOrchestratorService {
                         ? await getCachedExtraction(policyId, prepared.documentHash, prepared.documentId, cacheVersion)
                         : null
                     if (!extraction) {
+                        // One account-wide claim, even across concurrent uploads, replacements
+                        // and deletions. A cache hit or unreadable file spends no claim.
+                        if (tier === "free") {
+                            const claimed = await db.user.updateMany({
+                                where: { id: userId, trialAnalysisUsedAt: null },
+                                data: { trialAnalysisUsedAt: new Date() },
+                            })
+                            if (claimed.count !== 1) {
+                                if (!comparisonId) await this.markBasicExtractionBlocked(policyId, policy.acordData, "initial_extraction_used")
+                                return { status: "blocked", reason: "initial_extraction_used" }
+                            }
+                        }
                         // Meter the spend: without userId the provider records no
                         // TokenUsage row, so this parse ran entirely off the books.
-                        extraction = await service.extractPolicyData(prepared.document, { userId, policyId, lineOfBusinessHint: policy.lineOfBusiness })
+                        extraction = await service.extractPolicyData(prepared.document, { userId, policyId, lineOfBusinessHint: policy.lineOfBusiness, singleAttempt: tier === "free" })
                         await setCachedExtraction(policyId, prepared.documentHash, extraction, cacheVersion)
                     }
                 } finally {
@@ -558,7 +586,7 @@ export class PolicyAnalysisOrchestratorService {
             // Composition reads the documents themselves; on the stored-result
             // path nothing was read yet, so it loads them here (flag-gated, 0 in
             // production).
-            const benefitComposition = preventionPersonalizationEnabled() ? await this.composeBenefitDocuments(policyId, userId, prepared ?? await this.prepareDocument(policyId, source.id), extraction, null) : null
+            const benefitComposition = preventionPersonalizationEnabled() && (await resolveUserEntitlements(userId)).isPaid ? await this.composeBenefitDocuments(policyId, userId, prepared ?? await this.prepareDocument(policyId, source.id), extraction, null) : null
             const basicAcord = {
                 ...((policy.acordData as Record<string, unknown>) || {}),
                 ...(extraction.acordData || {}),
@@ -583,7 +611,7 @@ export class PolicyAnalysisOrchestratorService {
                     lineOfBusiness: metadata.lineOfBusiness,
                     ...(metadata.startDate ? { startDate: metadata.startDate } : {}),
                     ...(metadata.endDate ? { endDate: metadata.endDate } : {}),
-                    ...(metadata.premiumAmount != null ? { premiumAmount: metadata.premiumAmount } : {}),
+                    ...(metadata.premiumAmount != null ? { premiumAmount: metadata.premiumAmount, premiumCurrency: metadata.premiumCurrency } : {}),
                     ...(metadata.coverageSummary ? { coverageSummary: metadata.coverageSummary } : {}),
                     acordData: basicAcord as any,
                     coverageEndDate: resolveCoverageEndDate({
@@ -658,16 +686,7 @@ export class PolicyAnalysisOrchestratorService {
      * rolling-24h cap (A1), the tier's monthly extraction count (A6). All read
      * counts and a cached sum — none reads the document.
      */
-    private async basicExtractionRefusal(userId: string): Promise<string | null> {
-        let tier: string | null = null
-        try {
-            tier = (await resolveUserEntitlements(userId))?.tier ?? null
-        } catch (error) {
-            logger("warn", "Entitlements unavailable for the extraction caps — tier-free checks only", {
-                userId,
-                error: error instanceof Error ? error.message : String(error),
-            })
-        }
+    private async basicExtractionRefusal(userId: string, tier: string): Promise<string | null> {
         if (tier && (await spendBreakerVerdict(tier)).shed) return "ai_capacity_paused"
         if (!(await basicExtractionDailyAllowance(userId)).allowed) return "ai_daily_limit"
         if (!(await monthlyExtractionAllowance(userId, tier)).allowed) return "monthly_limit_reached"
@@ -696,12 +715,12 @@ export class PolicyAnalysisOrchestratorService {
                 ? (await resolveAgentEntitlements(userId))?.tier ?? null
                 : (await resolveUserEntitlements(userId))?.tier ?? null
         } catch (error) {
-            logger("warn", "Entitlements unavailable for the deep extraction caps — admitting", {
+            logger("warn", "Entitlements unavailable for the deep extraction caps — pausing", {
                 userId,
                 error: error instanceof Error ? error.message : String(error),
             })
         }
-        if (tier && (await spendBreakerVerdict(tier)).shed) {
+        if (!tier || (!isAgent && (!isB2cTierKey(tier) || !canRunDeepAnalysis(tier))) || (await spendBreakerVerdict(tier)).shed) {
             throw new OrchestrationError("AI work paused by the spend breaker", {
                 code: "AI_UNAVAILABLE",
                 hardFailure: true,
@@ -2387,6 +2406,7 @@ export class PolicyAnalysisOrchestratorService {
                 startDate: metadata.startDate.toISOString(),
                 endDate: metadata.endDate.toISOString(),
                 premiumAmount: metadata.premiumAmount,
+                premiumCurrency: metadata.premiumCurrency,
                 coverageSummary: metadata.coverageSummary,
             },
             plainLanguageSummary: clarityResult.plainLanguageSummary,
@@ -3343,6 +3363,19 @@ export class PolicyAnalysisOrchestratorService {
     }
 
     private buildMetadata(policy: any, extraction: AIPolicyExtractionResponse): PolicyMetadata {
+        const recorded = { premiumAmount: termPremium(policy), premiumCurrency: premiumCode(policy.premiumCurrency) }
+        const extracted = typeof extraction.premiumAmount === "number"
+            ? { premiumAmount: termPremium(extraction), premiumCurrency: premiumCode(extraction.premiumCurrency) }
+            : recorded
+        // A re-analysis of the same contract must respect human corrections.
+        if (extraction.documentKind !== "renewal_notice" && (policy.acordData?.editedBy || policy.reviewState === "confirmed")) {
+            return {
+                insurerName: policy.insurerName, policyNumber: policy.policyNumber,
+                lineOfBusiness: normalizeLineOfBusiness(policy.lineOfBusiness),
+                startDate: policy.startDate, endDate: resolveCoverageEndDate(policy) ?? policy.endDate,
+                ...recorded, coverageSummary: extraction.coverageSummary || policy.coverageSummary,
+            }
+        }
         if (extraction.evidence && !extraction.evidence.sufficient) {
             // NARROW EXCEPTION — a renewal notice on an ALREADY-IDENTIFIED policy.
             //
@@ -3383,12 +3416,7 @@ export class PolicyAnalysisOrchestratorService {
                     lineOfBusiness: normalizeLineOfBusiness(policy.lineOfBusiness),
                     startDate: parseDateMaybe(extraction.startDate, policy.startDate),
                     endDate: parseDateMaybe(extraction.endDate, policy.endDate),
-                    premiumAmount:
-                        typeof extraction.premiumAmount === "number"
-                            ? extraction.premiumAmount
-                            : policy.premiumAmount
-                              ? Number(policy.premiumAmount)
-                              : null,
+                    ...extracted,
                     // A notice quotes a price for the next term; it does not
                     // restate the cover. The stored summary remains the truth.
                     coverageSummary: policy.coverageSummary,
@@ -3406,7 +3434,7 @@ export class PolicyAnalysisOrchestratorService {
                 lineOfBusiness: normalizeLineOfBusiness(policy.lineOfBusiness),
                 startDate: policy.startDate,
                 endDate: policy.endDate,
-                premiumAmount: policy.premiumAmount ? Number(policy.premiumAmount) : null,
+                ...recorded,
                 coverageSummary: policy.coverageSummary,
             }
         }
@@ -3417,12 +3445,7 @@ export class PolicyAnalysisOrchestratorService {
             lineOfBusiness: resolveLineOfBusiness(policy, extraction),
             startDate: parseDateMaybe(extraction.startDate, policy.startDate),
             endDate: parseDateMaybe(extraction.endDate, policy.endDate),
-            premiumAmount:
-                typeof extraction.premiumAmount === "number"
-                    ? extraction.premiumAmount
-                    : policy.premiumAmount
-                      ? Number(policy.premiumAmount)
-                      : null,
+            ...extracted,
             coverageSummary: extraction.coverageSummary || policy.coverageSummary,
         }
     }
@@ -3780,7 +3803,7 @@ export class PolicyAnalysisOrchestratorService {
         // persisted. Only the policy+gap swap runs inside the tx now — no
         // per-gap round-trips — so it completes well within the timeout.
         const resolvedEnd = renewalMatch.matches
-            ? parseDateMaybe(extraction.endDate, policy.endDate)
+            ? metadata.endDate
             : policy.endDate
         await db.$transaction(async (tx) => {
             await tx.policy.update({
@@ -3790,21 +3813,21 @@ export class PolicyAnalysisOrchestratorService {
                     // so none of its identity or period may land here. Everything
                     // stays as recorded and the wallet explains why.
                     insurerName: renewalMatch.matches
-                        ? extraction.insurerName || metadata.insurerName
+                        ? metadata.insurerName
                         : policy.insurerName,
                     policyNumber: renewalMatch.matches
-                        ? extraction.policyNumber || metadata.policyNumber
+                        ? metadata.policyNumber
                         : policy.policyNumber,
                     lineOfBusiness: normalizedLob,
                     startDate: renewalMatch.matches
-                        ? parseDateMaybe(extraction.startDate, policy.startDate)
+                        ? metadata.startDate
                         : policy.startDate,
                     endDate: resolvedEnd,
                     coverageEndDate: resolveCoverageEndDate({ endDate: resolvedEnd, acordData: mergedAcord }),
-                    premiumAmount:
-                        typeof extraction.premiumAmount === "number"
-                            ? extraction.premiumAmount
-                            : policy.premiumAmount,
+                    ...(renewalMatch.matches ? {
+                        premiumAmount: metadata.premiumAmount,
+                        premiumCurrency: metadata.premiumCurrency,
+                    } : {}),
                     coverageSummary,
                     acordData: mergedAcord,
                     lastAnalyzedAt: now,

@@ -17,13 +17,13 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { dismissCookieBanner } from "./helpers/ui"
 
-const FIXTURES = path.join(process.cwd(), "tests/fixtures/documents")
+const FIXTURES = process.env.PW_TEST_DOCUMENTS || path.join(process.cwd(), "tests/fixtures/documents")
 const fixture = (name: string) => path.join(FIXTURES, name)
 
 async function acceptConsentIfShown(page: Page) {
     const dialog = page.getByRole("dialog")
-    if (await dialog.isVisible({ timeout: 2_000 }).catch(() => false)) {
-        const accept = dialog.getByRole("button", { name: /συμφωνώ|αποδέχομαι|αποδοχή|συνέχεια|accept|agree|continue|allow/i }).first()
+    if (await dialog.waitFor({ state: "visible", timeout: 2_000 }).then(() => true, () => false)) {
+        const accept = dialog.getByRole("button", { name: /συναινώ|consent|συμφωνώ|αποδέχομαι|αποδοχή|συνέχεια|accept|agree|continue|allow/i }).first()
         if (await accept.isVisible().catch(() => false)) await accept.click()
     }
 }
@@ -32,7 +32,7 @@ async function submitUpload(page: Page, file: string, branch: string) {
     await page.goto("/wallet/add")
     await dismissCookieBanner(page)
     await page.setInputFiles("#file-upload", fixture(file))
-    await page.click(`#add-lineOfBusiness [data-branch="${branch}"]`)
+    await page.selectOption("#add-lineOfBusiness", branch)
     await page.locator("form button[type=submit]").click()
     await acceptConsentIfShown(page)
 }
@@ -52,7 +52,10 @@ test.describe("/wallet/add — the gate decides before anything is stored", () =
         const list = await request.get("/api/v1/policies")
         const payload = list.ok() ? await list.json() : null
         const count = (payload?.data?.policies ?? payload?.data ?? []).length
-        test.skip(count >= 3, `the E2E policyholder holds ${count} policies — at the free cap; prune before running`)
+        const usage = await request.get("/api/v1/tokens/usage")
+        expect(usage.ok()).toBe(true)
+        const tier = (await usage.json()).data.tier
+        test.skip(tier === "free" && count >= 1, "Use an uncapped test account for upload checks")
     })
 
     test("a restaurant menu declared as Motor is refused as not an insurance document", async ({ page }) => {
@@ -116,10 +119,9 @@ test.describe("/wallet/add — the gate decides before anything is stored", () =
 
 test.describe("direct API — the same gate for callers that skip the UI", () => {
     test.beforeAll(async ({ request }) => {
-        const list = await request.get("/api/v1/policies")
-        const payload = list.ok() ? await list.json() : null
-        const count = (payload?.data?.policies ?? payload?.data ?? []).length
-        test.skip(count >= 3, `the E2E policyholder holds ${count} policies — the extract route caps before the gate`)
+        const usage = await request.get("/api/v1/tokens/usage")
+        expect(usage.ok()).toBe(true)
+        test.skip((await usage.json()).data.tier === "free", "Bulk extraction requires a paid test account")
     })
 
     test("POST /api/policies/extract refuses a menu with 422 and the gate's code", async ({ request }) => {

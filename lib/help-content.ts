@@ -24,65 +24,47 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         'upload-policy': {
             id: 'upload-policy',
             title: 'How to Upload Your First Policy',
-            subtitle: 'Securely digitize your policies using our AI-powered scanner.',
+            subtitle: 'Add a document and check the details in your wallet.',
             readTime: '4 min',
             category: 'Getting Started',
             sections: [
                 {
-                    heading: 'Preparation',
-                    text: 'Before you begin, ensure you have a clear PDF copy or a high-quality photo of your insurance policy document. Our AI works best with documents where the text is clearly legible.',
-                    note: 'Top Tip: You can upload multiple files at once if your policy spans several documents.'
+                    heading: "Choose how to add a policy",
+                    text: "In your wallet, select the plus sign beside search. If the wallet is empty, choose document upload or manual entry directly.",
                 },
                 {
-                    heading: 'Step 1: Navigate to Wallet',
-                    text: 'From your dashboard, locate the "Wallet" tab in the main navigation menu. This is your central hub for all your policies.',
+                    heading: "Add the document",
+                    text: "Choose a legible PDF or photo. Leave the category on automatic detection if you’re unsure. AI processing needs your consent. Free includes one AI attempt per account. A failed analysis can use it. You can still add the details manually.",
                 },
                 {
-                    heading: 'Step 2: Add New Policy',
-                    text: 'Click the large teal "Add Policy" button. You will be presented with two options: "Upload Document" and "Manual Entry". Select "Upload Document" for the fastest experience.',
+                    heading: "Check the details",
+                    text: "The result may appear within a few minutes. Check the insurer, policy number, dates and premium against your document. Use Edit to correct any differences.",
                 },
                 {
-                    heading: 'Step 3: Analyze & Verify',
-                    text: 'Once your file is uploaded, our AI will automatically start scanning it. You will see a "Processing" status — the analysis usually completes within a few minutes, and you will be notified when it is ready.',
-                    list: [
-                        'The AI extracts the Insurer Name',
-                        'It identifies the Policy Number',
-                        'It captures coverage dates and premiums',
-                        'It scans for specific coverage details'
-                    ]
+                    heading: "If the file cannot be read",
+                    text: "Check for missing pages or blurred text. You can enter the details manually without AI.",
                 },
-                {
-                    heading: 'Step 4: Confirm Details',
-                    text: 'Review the extracted information. While our AI is highly accurate, it is always good practice to double-check the critical details like start/end dates and premium amounts against your original document. Click "Save" to finish.',
-                }
             ]
         },
         'sharing-access': {
             id: 'sharing-access',
             title: 'Sharing Policy Access',
-            subtitle: 'Grant secure, temporary, or permanent access to family members or your insurance advisor.',
+            subtitle: 'Choose who can access your policies.',
             readTime: '2 min',
             category: 'Collaboration',
             sections: [
                 {
-                    heading: 'Why Share Access?',
-                    text: 'Sharing access is crucial for ensuring your loved ones have access to critical documents in an emergency, or for allowing your advisor to review your coverage for gaps.',
+                    heading: "Who can see your policies",
+                    text: "Connecting with an advisor does not automatically share every policy. Review the permissions before giving access.",
                 },
                 {
-                    heading: 'Sharing with Family',
-                    text: 'Go to the policy you want to share. Click the "Share" icon (usually looks like a user with a plus sign). Enter the email address of the family member. They will receive a secure link to view the policy.',
-                    note: 'They do not need a paid account to view policies you share with them.'
+                    heading: "Family wallet",
+                    text: "Open Family wallet in Settings. Review what members will see before sending an invitation. To keep a policy out of the family wallet, edit the policy and mark it private.",
                 },
                 {
-                    heading: 'Sharing with an Advisor',
-                    text: 'If you are working with an insurance advisor, you can share individual policies with them so they can review your covers and propose options. You stay in control: you choose what to share, and you can revoke access at any time.',
-                    list: [
-                        'Open the policy you want to share and click "Share with Advisor"',
-                        'Enter your advisor\'s email address',
-                        'Alternatively, open the "Advisor" page to connect with your advisor once — policies you share appear there',
-                        'Review or revoke any shared access from the same place at any time'
-                    ]
-                }
+                    heading: "Share with Advisor",
+                    text: "On the advisor page, send an invitation or enter the code you received. Choose a policy to share and review the permissions. You can revoke access from the advisor page.",
+                },
             ]
         },
         'premium-features': {
@@ -98,7 +80,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
                 },
                 {
                     heading: 'More Policy Storage',
-                    text: `The free plan includes ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} policies with a basic summary. Plus allows up to ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} and Family up to ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — including past/expired policies for historical review.`,
+                    text: `The free plan includes ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} policy and one initial AI extraction attempt per account. Plus allows up to ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} and Family up to ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — including past/expired policies for historical review.`,
                 },
                 {
                     heading: 'Support',
@@ -210,65 +192,47 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         'upload-policy': {
             id: 'upload-policy',
             title: 'Πώς να ανεβάσετε το πρώτο σας ασφαλιστήριο',
-            subtitle: 'Ψηφιοποιήστε με ασφάλεια τα ασφαλιστήριά σας χρησιμοποιώντας τον AI σαρωτή μας.',
+            subtitle: 'Από το έγγραφο στο πορτοφόλι σας, με έλεγχο των στοιχείων.',
             readTime: '4 λεπτά',
             category: 'Ξεκινώντας',
             sections: [
                 {
-                    heading: 'Προετοιμασία',
-                    text: 'Πριν ξεκινήσετε, βεβαιωθείτε ότι έχετε ένα καθαρό αντίγραφο PDF ή μια φωτογραφία υψηλής ποιότητας του εγγράφου του ασφαλιστηρίου σας. Η AI μας λειτουργεί καλύτερα με έγγραφα όπου το κείμενο είναι ευανάγνωστο.',
-                    note: 'Συμβουλή: Μπορείτε να ανεβάσετε πολλά αρχεία ταυτόχρονα εάν το ασφαλιστήριό σας καλύπτει πολλά έγγραφα.'
+                    heading: "Επιλέξτε τρόπο προσθήκης",
+                    text: "Στο πορτοφόλι πατήστε το σύμβολο + δίπλα στην αναζήτηση. Αν δεν έχετε ακόμη ασφαλιστήρια, επιλέξτε απευθείας μεταφόρτωση εγγράφου ή χειροκίνητη προσθήκη.",
                 },
                 {
-                    heading: 'Βήμα 1: Μετάβαση στα ασφαλιστήριά σας',
-                    text: 'Από τον πίνακα ελέγχου, ανοίξτε τα «Ασφαλιστήρια» από το κεντρικό μενού. Εκεί βρίσκονται όλα τα ασφαλιστήριά σας.',
+                    heading: "Ανεβάστε το έγγραφο",
+                    text: "Επιλέξτε ευανάγνωστο PDF ή φωτογραφία. Αφήστε την κατηγορία στην αυτόματη αναγνώριση αν δεν είστε σίγουροι. Η επεξεργασία με AI χρειάζεται τη συγκατάθεσή σας. Το δωρεάν πλάνο περιλαμβάνει μία προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Αν η ανάλυση αποτύχει, μπορείτε να προσθέσετε τα στοιχεία χειροκίνητα.",
                 },
                 {
-                    heading: 'Βήμα 2: Προσθήκη Νέου Ασφαλιστηρίου',
-                    text: 'Κάντε κλικ στο μεγάλο πετρόλ κουμπί "Προσθήκη ασφαλιστηρίου". Θα σας παρουσιαστούν δύο επιλογές: "Μεταφόρτωση εγγράφου" και "Χειροκίνητη προσθήκη". Επιλέξτε "Μεταφόρτωση εγγράφου" — είναι ο πιο γρήγορος τρόπος.',
+                    heading: "Ελέγξτε τα στοιχεία",
+                    text: "Η ανάγνωση μπορεί να διαρκέσει λίγα λεπτά. Συγκρίνετε τον αριθμό, την ασφαλιστική εταιρεία, τις ημερομηνίες και το ασφάλιστρο με το έγγραφο. Διορθώστε τυχόν διαφορές στην επεξεργασία του ασφαλιστηρίου.",
                 },
                 {
-                    heading: 'Βήμα 3: Ανάλυση & Επαλήθευση',
-                    text: 'Μόλις μεταφορτωθεί το αρχείο σας, η AI μας θα ξεκινήσει αυτόματα τη σάρωση. Θα δείτε μια κατάσταση "Επεξεργασία" — η ανάλυση ολοκληρώνεται συνήθως μέσα σε λίγα λεπτά και θα ειδοποιηθείτε μόλις είναι έτοιμη.',
-                    list: [
-                        'Η AI εξάγει το Όνομα της Ασφαλιστικής',
-                        'Εντοπίζει τον Αριθμό Ασφαλιστηρίου',
-                        'Καταγράφει ημερομηνίες κάλυψης και ασφάλιστρα',
-                        'Σαρώνει για συγκεκριμένες λεπτομέρειες κάλυψης'
-                    ]
+                    heading: "Αν το αρχείο δεν διαβάζεται",
+                    text: "Ελέγξτε αν το κείμενο είναι ευανάγνωστο και αν λείπουν σελίδες. Μπορείτε να συμπληρώσετε τα στοιχεία χειροκίνητα χωρίς AI.",
                 },
-                {
-                    heading: 'Βήμα 4: Επιβεβαίωση Στοιχείων',
-                    text: 'Ελέγξτε τις πληροφορίες που εξαγάγαμε. Ενώ η AI μας είναι εξαιρετικά ακριβής, είναι πάντα καλή πρακτική να ελέγχετε ξανά τις κρίσιμες λεπτομέρειες όπως ημερομηνίες έναρξης/λήξης και ποσά ασφαλίστρων σε σύγκριση με το αρχικό σας έγγραφο. Κάντε κλικ στο "Αποθήκευση" για να ολοκληρώσετε.',
-                }
             ]
         },
         'sharing-access': {
             id: 'sharing-access',
             title: 'Κοινοποίηση πρόσβασης ασφαλιστηρίου',
-            subtitle: 'Δώστε ασφαλή, προσωρινή ή μόνιμη πρόσβαση σε μέλη της οικογένειας ή στον ασφαλιστικό σας σύμβουλο.',
+            subtitle: 'Επιλέξτε ποιος έχει πρόσβαση στα ασφαλιστήριά σας.',
             readTime: '2 λεπτά',
             category: 'Συνεργασία',
             sections: [
                 {
-                    heading: 'Γιατί να Κοινοποιήσετε Πρόσβαση;',
-                    text: 'Η κοινοποίηση πρόσβασης είναι κρίσιμη για να διασφαλίσετε ότι οι αγαπημένοι σας έχουν πρόσβαση σε κρίσιμα έγγραφα σε περίπτωση έκτακτης ανάγκης, ή για να επιτρέψετε στον σύμβουλό σας να ελέγξει την κάλυψή σας για κενά.',
+                    heading: "Ποιος βλέπει τι",
+                    text: "Η σύνδεση με έναν σύμβουλο δεν του δίνει αυτόματα πρόσβαση σε όλα τα ασφαλιστήριά σας. Ελέγξτε ποια στοιχεία μοιράζεστε πριν συνεχίσετε.",
                 },
                 {
-                    heading: 'Κοινοποίηση με Οικογένεια',
-                    text: 'Μεταβείτε στο ασφαλιστήριο που θέλετε να μοιραστείτε. Κάντε κλικ στο εικονίδιο "Κοινοποίηση". Εισάγετε τη διεύθυνση email του μέλους της οικογένειας. Θα λάβουν έναν ασφαλή σύνδεσμο για να δουν το ασφαλιστήριο.',
-                    note: 'Δεν χρειάζονται πληρωμένο λογαριασμό για να δουν ασφαλιστήρια που μοιράζεστε μαζί τους.'
+                    heading: "Οικογενειακό πορτοφόλι",
+                    text: "Στις Ρυθμίσεις ανοίξτε το Οικογενειακό πορτοφόλι. Πριν προσκαλέσετε μέλος, ελέγξτε τι θα βλέπει. Για να εξαιρέσετε ένα ασφαλιστήριο, ανοίξτε την επεξεργασία του και επιλέξτε «Ιδιωτικό».",
                 },
                 {
-                    heading: 'Κοινοποίηση με Σύμβουλο',
-                    text: 'Εάν συνεργάζεστε με ασφαλιστικό σύμβουλο, μπορείτε να μοιραστείτε μαζί του μεμονωμένα ασφαλιστήρια, ώστε να ελέγξει τις καλύψεις σας και να σας προτείνει επιλογές. Εσείς έχετε τον έλεγχο: επιλέγετε τι κοινοποιείτε και μπορείτε να ανακαλέσετε την πρόσβαση όποτε θέλετε.',
-                    list: [
-                        'Ανοίξτε το ασφαλιστήριο που θέλετε να μοιραστείτε και πατήστε "Κοινοποίηση σε σύμβουλο"',
-                        'Εισάγετε το email του συμβούλου σας',
-                        'Εναλλακτικά, ανοίξτε τη σελίδα "Σύμβουλος" για να συνδεθείτε μία φορά — τα ασφαλιστήρια που μοιράζεστε εμφανίζονται εκεί',
-                        'Ελέγχετε ή ανακαλείτε οποιαδήποτε πρόσβαση από το ίδιο σημείο, όποτε θέλετε'
-                    ]
-                }
+                    heading: "Κοινοποίηση σε σύμβουλο",
+                    text: "Στη σελίδα «Ο σύμβουλός μου» στείλτε πρόσκληση ή εισαγάγετε τον κωδικό που λάβατε. Επιλέξτε το ασφαλιστήριο που θέλετε να μοιραστείτε και ελέγξτε τα δικαιώματα πρόσβασης. Μπορείτε να ανακαλέσετε την πρόσβαση από την ίδια σελίδα.",
+                },
             ]
         },
         'premium-features': {
@@ -284,7 +248,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
                 },
                 {
                     heading: 'Περισσότερος χώρος ασφαλιστηρίων',
-                    text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήρια με βασική σύνοψη. Το Plus επιτρέπει έως ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} και το Family έως ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — συμπεριλαμβανομένων παλαιών/ληγμένων ασφαλιστηρίων για ιστορικό έλεγχο.`,
+                    text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήριο και μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Το Plus επιτρέπει έως ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} και το Family έως ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — συμπεριλαμβανομένων παλαιών/ληγμένων ασφαλιστηρίων για ιστορικό έλεγχο.`,
                 },
                 {
                     heading: 'Υποστήριξη',

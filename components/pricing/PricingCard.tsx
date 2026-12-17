@@ -2,6 +2,7 @@
 
 import React from "react"
 import { Check, Sparkles, X } from "lucide-react"
+import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 // The «purchases are paused» sentence is shared with every in-app upgrade door,
@@ -72,6 +73,7 @@ export function PricingCard({
                         {plan.pricing.annual.savings[language]}
                     </p>
                 )}
+                {displayAnnual && <AnnualCostNotice monthly={plan.pricing.monthly.value} annual={pricing.value} language={language} />}
                 {trial && (
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{trial[language]}</p>
                 )}

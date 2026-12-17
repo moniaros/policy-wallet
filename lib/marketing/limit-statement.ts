@@ -21,16 +21,16 @@ type Bilingual = { el: string; en: string }
 
 const FREE_POLICIES = DEFAULT_ENTITLEMENT_LIMITS.free.policies
 
-/** «Δωρεάν για 3 ασφαλιστήρια» — the enforced policy cap of the free plan, as a sentence. */
+/** «Δωρεάν για 1 ασφαλιστήριο» — the enforced policy cap of the free plan, as a sentence. */
 export const FREE_PLAN_LIMIT: Bilingual = {
-    el: `Δωρεάν για ${FREE_POLICIES} ασφαλιστήρια`,
-    en: `Free for ${FREE_POLICIES} policies`,
+    el: `Δωρεάν για ${FREE_POLICIES} ασφαλιστήριο`,
+    en: `Free for ${FREE_POLICIES} policy`,
 }
 
-/** «έως 3 ασφαλιστήρια» — the same cap mid-sentence, for FAQ answers and meta descriptions. */
+/** «έως 1 ασφαλιστήριο» — the same cap mid-sentence, for FAQ answers and meta descriptions. */
 export const FREE_UP_TO: Bilingual = {
-    el: `έως ${FREE_POLICIES} ασφαλιστήρια`,
-    en: `up to ${FREE_POLICIES} policies`,
+    el: `έως ${FREE_POLICIES} ασφαλιστήριο`,
+    en: `up to ${FREE_POLICIES} policy`,
 }
 
 /**

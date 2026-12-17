@@ -273,7 +273,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                             <h2 id="help-quick-heading" className="mb-3 text-body font-semibold text-foreground">
                                 {t.help.quickActions}
                             </h2>
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                 {taskShortcuts.map((task) => (
                                     <Link
                                         key={task.id}
@@ -318,7 +318,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                                 <p className="mt-1 text-caption text-muted-foreground">{t.help.noArticlesHint}</p>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                                 {(hasFilters ? filtered : featured).map((article) => (
                                     <Link
                                         key={article.id}
@@ -345,7 +345,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                         )}
                     </section>
 
-                    <section className="grid grid-cols-1 gap-3 lg:grid-cols-3" aria-label={t.help.emailSupport}>
+                    <section className="grid grid-cols-1 gap-3 xl:grid-cols-3" aria-label={t.help.emailSupport}>
                         <div className="pw-card pw-pad flex flex-col">
                             <CardHead icon={GraduationCap} title={t.help.dictionaryTitle} as="h3" />
                             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.help.dictionaryDesc}</p>
@@ -361,7 +361,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                             <CardHead icon={Mail} title={t.help.emailSupport} as="h3" />
                             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.help.emailDesc}</p>
                             <div className="mt-auto pt-4">
-                                <a href={`mailto:${siteConfig.contactEmail}`} className="pw-soft-button">
+                                <a href={`mailto:${siteConfig.contactEmail}`} className="pw-soft-button max-w-full whitespace-normal text-center">
                                     {t.help.sendEmail}
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </a>
@@ -372,7 +372,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                             <CardHead icon={MessageCircle} title={t.help.communityChat} as="h3" />
                             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.help.communityDesc}</p>
                             <div className="mt-auto pt-4">
-                                <Link href="/agent" className="pw-soft-button">
+                                <Link href="/agent" className="pw-soft-button max-w-full whitespace-normal text-center">
                                     {t.help.openAdvisorPage}
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>

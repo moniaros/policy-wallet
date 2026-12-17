@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { withApiGuard } from "@/lib/api-guard"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
-import { notWrittenBy, unacceptedAdvisorIds } from "@/lib/policy-quota"
+import { storedPolicyCount, policyPlaceAvailable } from "@/lib/policy-quota"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { BATCH_UPLOAD_MAX_FILES } from "@/lib/constants/time"
+import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { buildFailure, type BatchFailureCode } from "@/lib/wallet/batch-upload-errors"
 
 // A bulk upload is a BATCH, not a transaction. Every policy that can be written
@@ -27,7 +28,8 @@ const policySchema = z.object({
     lineOfBusiness: z.string(),
     startDate: z.string(),
     endDate: z.string(),
-    premiumAmount: z.number().nullable().optional(),
+    premiumAmount: z.number().nonnegative().nullable().optional(),
+    premiumCurrency: z.string().nullish(),
     coverageSummary: z.string().nullable().optional(),
     acordData: z.any().optional(),
     extractionMeta: z.object({
@@ -67,13 +69,14 @@ export const POST = withApiGuard(
             // Enforce the plan's policy quota — batch upload must not bypass
             // the same limit that single-policy creation enforces.
             const entitlements = await resolveUserEntitlements(userId)
+            if (!entitlements.isPaid) {
+                return NextResponse.json({ success: false, ...buildFailure("POLICY_LIMIT_REACHED") }, { status: 403 })
+            }
             const policyLimit = entitlements.limits.policies
             if (policyLimit !== null) {
                 // The same count every quota gate applies (A12): an unaccepted
                 // advisor's writes are not the owner's to pay for.
-                const currentCount = await db.policy.count({
-                    where: { ownerUserId: userId, status: { not: "deleted" }, ...notWrittenBy(await unacceptedAdvisorIds(userId)) },
-                })
+                const currentCount = await storedPolicyCount(userId)
                 const remaining = Math.max(policyLimit - currentCount, 0)
                 if (policies.length > remaining) {
                     await recordConversionEvent(userId, "limit_hit", { kind: "policy", source: "batch_create" })
@@ -96,7 +99,7 @@ export const POST = withApiGuard(
             // document already in the wallet silently produced a second copy —
             // and a retry of a partly-saved batch produced one per attempt.
             const existing = await db.policy.findMany({
-                where: { ownerUserId: userId, NOT: { status: "cancelled" } },
+                where: { ownerUserId: userId, status: { notIn: ["cancelled", "deleted"] } },
                 select: { id: true, insurerName: true, policyNumber: true },
             })
             const existingByKey = new Map(
@@ -178,7 +181,7 @@ export const POST = withApiGuard(
                     )
                     const initialStatus = passesQA ? 'active' : 'incomplete'
 
-                    const policy = await db.policy.create({
+                    const create = (client: Pick<typeof db, "policy">) => client.policy.create({
                         data: {
                             ownerUserId: userId,
                             createdByUserId: userId,
@@ -190,12 +193,23 @@ export const POST = withApiGuard(
                             lineOfBusiness: normalizeBranch(policyData.lineOfBusiness).id,
                             startDate,
                             endDate,
-                            premiumAmount: policyData.premiumAmount || null,
+                            premiumAmount: policyData.premiumAmount ?? null,
+                            premiumCurrency: premiumCode(policyData.premiumCurrency),
                             coverageSummary: policyData.coverageSummary || null,
                             acordData: policyData.acordData || undefined,
                             status: initialStatus,
                         }
                     })
+                    // Preserve partial success, but serialize each finite-plan
+                    // write against other batches and single uploads.
+                    const policy = policyLimit === null ? await create(db) : await db.$transaction(async tx => {
+                        if (!await policyPlaceAvailable(tx, userId, policyLimit)) return null
+                        return create(tx)
+                    })
+                    if (!policy) {
+                        fail(index, policyNumber, "POLICY_LIMIT_REACHED")
+                        continue
+                    }
                     createdPolicies.push({ id: policy.id, index })
                     // Claim the key so a second copy later in the same batch is
                     // caught even though it is not yet visible in `existing`.

@@ -5,7 +5,7 @@ import { Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CardHead } from '@/components/dashboard/home/CardHead'
 import { premiumExclusionParts } from '@/lib/wallet/premium-exclusion-note'
-import { resolveLocale } from "@/lib/i18n/format"
+import { formatCurrency } from "@/lib/i18n/format"
 
 interface StatusSummaryProps {
     /** "p" inside a marketing sample: keeps app h2s out of the public outline (SEO review 2026-10 S4). */
@@ -56,11 +56,10 @@ export function StatusSummary({
     // is extracted from each document, so a policy written in sterling is
     // representable and the detail page already renders it as such. Hardcoding
     // EUR here labelled whatever was summed as euros.
-    const premiumLabel = new Intl.NumberFormat(resolveLocale(language), {
-        style: 'currency',
+    const premiumLabel = totalPremium > 0 ? formatCurrency(totalPremium, language, {
         currency: premiumCurrency || 'EUR',
-        maximumFractionDigits: 0,
-    }).format(totalPremium)
+        decimals: Number.isInteger(totalPremium) ? 0 : 2,
+    }) : '—'
 
     // A policy can be missing from the total for three different reasons: no
     // readable end date (excluded from "in force" entirely), no premium

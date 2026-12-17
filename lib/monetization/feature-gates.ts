@@ -9,6 +9,7 @@
  * drive UI, copy and analytics only.
  */
 
+import { DEFAULT_ENTITLEMENT_LIMITS, DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
 import type { PlanTier } from "@/types/subscription-entitlements"
 import type { JourneyEventName } from "@/types/journey-events"
 
@@ -170,7 +171,7 @@ export const FEATURE_GATES: Record<FeatureKey, FeatureGate> = {
 
 // ── Client-safe plan facts (parity-tested against server tables) ────
 
-export const FREE_POLICY_LIMIT = 3
+export const FREE_POLICY_LIMIT = DEFAULT_ENTITLEMENT_LIMITS.free.policies!
 /** "Plus" (code key `plus`) policy cap. */
 export const PLUS_POLICY_LIMIT = 10
 /** "Family" (code key `pro`) policy cap. Finite in pricing v2 — the tier
@@ -192,13 +193,13 @@ export interface PlanPricing {
     trialDays?: number
 }
 
-// Code key `plus` = displayed "Plus" (€4.99); code key `pro` = displayed "Family" (€8.99, the
+// Code key `plus` = displayed "Plus" (€2.99); code key `pro` = displayed "Family" (€7.99, the
 // recommended tier). See PlanBadge / public pricing for the display labels.
 export const PLAN_PRICING: Record<Exclude<PlanTier, "free">, PlanPricing> = {
     // Pricing v2: annual-first. The saving is never stored here: it is derived from these two
     // prices by lib/pricing/annual-savings.ts (a typed month count was false by up to a month).
-    plus: { planId: "ph-plus", monthlyEur: 4.99, annualEur: 39 },
-    pro: { planId: "ph-pro", monthlyEur: 8.99, annualEur: 79, trialDays: 14 },
+    plus: { planId: "ph-plus", monthlyEur: DEFAULT_PLAN_FACTS.find(p => p.id === "ph-plus")!.monthlyEur, annualEur: 39 },
+    pro: { planId: "ph-pro", monthlyEur: DEFAULT_PLAN_FACTS.find(p => p.id === "ph-pro")!.monthlyEur, annualEur: 79, trialDays: 14 },
 }
 
 const TIER_RANK: Record<PlanTier, number> = { free: 0, plus: 1, pro: 2 }

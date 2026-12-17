@@ -1,6 +1,7 @@
 import { getInsurers, getInsuranceTypes } from "../actions"
 import { AddPolicyClient } from "@/components/wallet/AddPolicyClient"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { initialExtractionState } from "@/lib/ai-spend/initial-extraction"
 import { db } from "@/lib/db"
 import { canUserAddPolicy } from "@/lib/subscription-limits"
 import { toPolicyCapacity } from "@/lib/wallet/policy-capacity"
@@ -32,6 +33,7 @@ export default async function AddPolicyPage({ searchParams }: { searchParams: Pr
             manual={manual}
             insurers={insurers}
             types={types}
+            initialExtraction={entitlements.isPaid ? undefined : await initialExtractionState(dbUser.id, dbUser.trialAnalysisUsedAt)}
             hasAiConsent={Boolean(dbUser.aiProcessingConsentVersion)}
             policyCapacity={toPolicyCapacity(capacity)}
             hasAdvisor={Boolean(advisor)}

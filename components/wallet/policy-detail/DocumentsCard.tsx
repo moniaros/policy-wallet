@@ -1,5 +1,6 @@
 "use client"
 
+import { formatDate } from "@/lib/i18n/format"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { Download, FileText } from "lucide-react"
@@ -139,8 +140,7 @@ export function DocumentsCard({ policyId, documents, isFreeTier, copy, locale = 
                                                 <>
                                                     {" · "}
                                                     <time dateTime={doc.uploadedAt}>
-                                                        {new Date(doc.uploadedAt).toLocaleDateString(
-                                                            locale === "el" ? "el-GR" : "en-GB",
+                                                        {formatDate(doc.uploadedAt, locale,
                                                             { day: "numeric", month: "short", year: "numeric" }
                                                         )}
                                                     </time>

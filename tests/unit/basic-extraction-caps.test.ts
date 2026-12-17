@@ -70,7 +70,8 @@ vi.mock("@/lib/db", () => ({
                 return { count: hit.length }
             }),
         },
-        user: { findUnique: vi.fn(async () => ({ aiProcessingConsentVersion: "2026-07" })) },
+        subscription: { findFirst: vi.fn(async () => null) },
+        user: { updateMany: vi.fn(async () => ({ count: 1 })), findUnique: vi.fn(async () => ({ aiProcessingConsentVersion: "2026-07" })) },
         accessGrant: { findMany: vi.fn(async () => []) },
         customerRelationship: { findFirst: vi.fn(async () => null) },
         activityLog: {
@@ -89,6 +90,7 @@ vi.mock("@/lib/db", () => ({
             }),
         },
         tokenUsage: {
+            findFirst: vi.fn(async () => null),
             aggregate: vi.fn(async () => {
                 if (state.spend instanceof Error) throw state.spend
                 return { _sum: { costEur: state.spend } }
@@ -130,11 +132,12 @@ vi.mock("@/lib/services/ai", () => ({
 const tier = vi.hoisted(() => ({ value: "free" }))
 vi.mock("@/lib/subscription-entitlements", () => ({
     resolveUserEntitlements: vi.fn(async () => ({ tier: tier.value, limits: {} })),
-    resolveAgentEntitlements: vi.fn(async () => ({ tier: "agent_free", limits: {} })),
+    resolveAgentEntitlements: vi.fn(async () => ({ tier: "agent_pro", isPaid: true, limits: {} })),
 }))
 vi.mock("@/lib/services/gap-engine", () => ({ refreshProtectionScore: vi.fn() }))
 vi.mock("@/lib/services/risk-review/service", () => ({ closeReviewsByPolicyEvidence: vi.fn() }))
 
+import { db } from "@/lib/db"
 import { PolicyAnalysisOrchestratorService } from "@/lib/services/analysis/policy-analysis-orchestrator.service"
 import { BASIC_EXTRACTION_DAILY_CAP, EXTRACTION_ACTIONS, MONTHLY_EXTRACTION_CAP, estimateExtractionTokens } from "@/lib/ai-spend/caps"
 import { __resetSpendBreakerCache, DEFAULT_DAILY_SPEND_CEILING, dailySpendCeiling } from "@/lib/ai-spend/spend-breaker"
@@ -224,6 +227,7 @@ describe("the stored result is served — the document is read and bought once",
 
     it("reserves the tier's tokens before the call and releases them after", async () => {
         await orchestrator().svc.extractBasicSummary("pol-1", OWNER)
+        expect(extractPolicyData).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ singleAttempt: true }))
         expect(reserveTokens).toHaveBeenCalledTimes(1)
         const [, estimate] = reserveTokens.mock.calls[0] as [string, number]
         expect(estimate).toBeGreaterThan(0)
@@ -234,6 +238,52 @@ describe("the stored result is served — the document is read and bought once",
 })
 
 describe("one extraction per policy at a time", () => {
+    it("blocks a new document after the lifetime Free extraction, even in a fresh month", async () => {
+        vi.mocked(db.user.updateMany).mockResolvedValueOnce({ count: 0 })
+        const result = await orchestrator().svc.extractBasicSummary("pol-1", OWNER)
+        expect(result).toMatchObject({ status: "blocked", reason: "initial_extraction_used" })
+        expect(db.user.updateMany).toHaveBeenCalledWith({
+            where: { id: OWNER, trialAnalysisUsedAt: null },
+            data: { trialAnalysisUsedAt: expect.any(Date) },
+        })
+        expect(extractPolicyData).not.toHaveBeenCalled()
+        expect(releaseTokenReservation).toHaveBeenCalled()
+    })
+
+    it("stops historical personal usage before reading or reserving, even without the new marker", async () => {
+        vi.mocked(db.tokenUsage.findFirst).mockResolvedValueOnce({ createdAt: new Date("2025-01-01") } as any)
+        const { svc, read } = orchestrator()
+        expect(await svc.extractBasicSummary("pol-1", OWNER)).toMatchObject({ status: "blocked", reason: "initial_extraction_used" })
+        expect(db.tokenUsage.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+            where: { userId: OWNER, policy: { ownerUserId: OWNER }, operationType: "policy_analysis", totalTokens: { gt: 0 } },
+        }))
+        expect(state.policy!.acordData.processingError).toMatchObject({ code: "INITIAL_EXTRACTION_USED", retryable: false })
+        expect(read).not.toHaveBeenCalled()
+        expect(reserveTokens).not.toHaveBeenCalled()
+        expect(extractPolicyData).not.toHaveBeenCalled()
+    })
+
+    it("does not charge a possible paid reading against the personal Free allowance", async () => {
+        vi.mocked(db.tokenUsage.findFirst).mockResolvedValueOnce({ createdAt: new Date("2025-01-01") } as any)
+        vi.mocked(db.subscription.findFirst).mockResolvedValueOnce({ id: "paid" } as any)
+        expect((await orchestrator().svc.extractBasicSummary("pol-1", OWNER)).status).toBe("completed")
+        expect(extractPolicyData).toHaveBeenCalledOnce()
+    })
+
+    it("keeps the document and fails closed on a history lookup error", async () => {
+        vi.mocked(db.tokenUsage.findFirst).mockRejectedValueOnce(new Error("offline"))
+        expect(await orchestrator().svc.extractBasicSummary("pol-1", OWNER)).toMatchObject({ status: "blocked", reason: "ai_capacity_paused" })
+        expect(extractPolicyData).not.toHaveBeenCalled()
+        expect(db.user.updateMany).not.toHaveBeenCalled()
+    })
+
+    it("does not spend a lifetime claim on Plus", async () => {
+        tier.value = "plus"
+        await orchestrator().svc.extractBasicSummary("pol-1", OWNER)
+        expect(db.user.updateMany).not.toHaveBeenCalled()
+        expect(extractPolicyData).toHaveBeenCalledTimes(1)
+    })
+
     it("two concurrent calls: one provider call, the other reports in_progress and writes no counted row", async () => {
         let finish!: (v: unknown) => void
         extractPolicyData.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
@@ -355,9 +405,9 @@ describe("the bounds do not starve a legitimate wallet", () => {
         expect(admitted(monthlyTokenBudget as number, estimate)).toBeGreaterThan(policies as number)
     })
 
-    it("the deep pipeline's 102,000 reservation would have stopped a Free wallet short of its places", () => {
+    it("the token budget alone cannot enforce the lifetime Free cap", () => {
         const { monthlyTokenBudget, policies } = DEFAULT_ENTITLEMENT_LIMITS.free
-        expect(admitted(monthlyTokenBudget as number, 102_000)).toBeLessThan(policies as number)
+        expect(admitted(monthlyTokenBudget as number, 102_000)).toBeGreaterThan(policies as number)
     })
 
     it.each(["free", "plus", "pro"] as const)("%s: the monthly count admits every policy place", (tier) => {
@@ -378,6 +428,7 @@ describe("comparison-only extraction", () => {
         const before = structuredClone(state.policy)
         const { svc, read } = orchestrator()
         expect((await svc.extractBasicSummary("pol-1", OWNER, { documentId: "doc-1" })).status).toBe("completed")
+        expect(db.user.updateMany).not.toHaveBeenCalled()
         expect(read).toHaveBeenCalledWith("pol-1", "doc-1")
         expect(state.docs[0].extractionCache).toBeTruthy()
         expect(state.policy).toEqual(before)

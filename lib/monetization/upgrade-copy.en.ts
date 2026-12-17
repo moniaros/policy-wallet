@@ -27,7 +27,7 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
     },
     full_ai_policy_analysis: {
         headline: "Unlock the full analysis",
-        body: "Your basic summary is ready. Unlock the full analysis to see gaps, exclusions, limits and suggested actions.",
+        body: "Review possible gaps, exclusions and limits in your policy document and see suggested next steps.",
         primaryCta: "Unlock full analysis",
         secondaryCta: "Not now",
         benefits: [

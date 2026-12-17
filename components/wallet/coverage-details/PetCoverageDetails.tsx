@@ -1,6 +1,8 @@
 "use client"
 
-import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+
+import { resolveLocale } from "@/lib/i18n/format"
 import {
   CheckCircle2,
   XCircle,
@@ -62,7 +64,7 @@ export function PetCoverageDetails({ acordData, language }: PetCoverageDetailsPr
     : 0
 
   // Shared formatter — these three files each carried an identical private copy.
-  const fmt = (value: number) => formatCurrency(value, language === "el" ? "el" : "en", { decimals: 2 })
+  const fmt = (value: number) => formatCoverageAmount(value, language === "el" ? "el" : "en", acordData.policy?.currency)
 
   return (
     <div className="space-y-3">

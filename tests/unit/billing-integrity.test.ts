@@ -115,6 +115,17 @@ describe('persistStripeCustomerId', () => {
 })
 
 describe('handleSubscriptionSuccess', () => {
+    const grant = { userId: 'user-1', planId: 'ph-plus', status: 'active', createdAt: new Date(), currentPeriodEnd: new Date(Date.now() + 86400000) }
+    it.each([{ status: 'expired' }, { currentPeriodEnd: new Date(0) }, { userId: 'other' }, { planId: 'ph-pro' }])(
+        'leaves newer payments alone on a stale return %o', async override => {
+            planFindUnique.mockResolvedValue({ planType: 'policyholder' })
+            subFindUnique.mockResolvedValue({ ...grant, ...override })
+            await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_old')
+            expect(subFindMany).not.toHaveBeenCalled()
+            expect(stripeSubCancel).not.toHaveBeenCalled()
+            expect(subCreate).not.toHaveBeenCalled()
+        })
+
     const plan = { id: 'ph-plus', name: 'plus', planType: 'policyholder' }
 
     it('mirrors the real Stripe period (annual) and persists the customer id', async () => {
@@ -171,7 +182,7 @@ describe('handleSubscriptionSuccess', () => {
 
     it('stays idempotent: an already-recorded subscription creates nothing', async () => {
         planFindUnique.mockResolvedValue(plan)
-        subFindUnique.mockResolvedValue({ id: 'existing' })
+        subFindUnique.mockResolvedValue(grant)
 
         await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_dup', 'cus_x')
 
@@ -208,7 +219,7 @@ describe('handleSubscriptionSuccess', () => {
 
     it('treats a P2002 on create as a concurrent grant: no double grant, but priors still converge', async () => {
         planFindUnique.mockResolvedValue(plan)
-        subFindUnique.mockResolvedValue(null)
+        subFindUnique.mockResolvedValueOnce(null).mockResolvedValue(grant)
         subFindMany.mockResolvedValue([{ id: 'prior-1', stripeSubscriptionId: 'sub_old' }])
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
@@ -251,13 +262,16 @@ describe('handleSubscriptionSuccess', () => {
 
     it('converges prior cleanup on the already-granted short-circuit', async () => {
         planFindUnique.mockResolvedValue(plan)
-        subFindUnique.mockResolvedValue({ id: 'existing' })
+        subFindUnique.mockResolvedValue(grant)
         subFindMany.mockResolvedValue([{ id: 'prior-1', stripeSubscriptionId: 'sub_old' }])
         stripeSubCancel.mockResolvedValue({})
 
         await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_dup', 'cus_x')
 
         expect(subCreate).not.toHaveBeenCalled()
+        expect(subFindMany).toHaveBeenCalledWith(expect.objectContaining({
+            where: expect.objectContaining({ createdAt: { lt: grant.createdAt } }),
+        }))
         expect(subUpdateMany).toHaveBeenCalledWith({
             where: { id: { in: ['prior-1'] } },
             data: { status: 'expired', autoRenew: false },

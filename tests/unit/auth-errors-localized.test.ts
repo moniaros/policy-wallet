@@ -36,7 +36,8 @@ const LOCALIZED_MESSAGES = [
     'Invalid reset request.',
     'Password must be at least 8 characters.',
     'Could not find account for this reset request.',
-    'Server auth configuration is incomplete.',
+    'Password reset is temporarily unavailable. Please try again shortly.',
+    'This link has expired or is no longer valid.',
     // verifyEmailToken — language threaded from the verify-email page.
     'Missing token or email',
     'Invalid or expired verification link',

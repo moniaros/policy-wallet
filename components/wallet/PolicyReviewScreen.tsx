@@ -23,7 +23,8 @@ import { ConfidenceBadge } from "@/components/ui/ConfidenceBadge"
 import { SourceSnippetBox } from "@/components/ui/SourceSnippetBox"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
 import { formatDocumentDate, parseDocumentDate, toIsoDateString } from "@/lib/dates/document-date"
-import { formatExtractedAmount } from "@/lib/i18n/amount-format"
+import { StructuredCoverageTable } from "./coverage-details/StructuredCoverageTable"
+import { formatCoverageAmount, formatExtractedAmount } from "@/lib/i18n/amount-format"
 import { confirmPolicyReview, flagPolicyExtraction } from "@/app/(protected)/wallet/actions"
 import {
     confidenceLevel,
@@ -111,8 +112,10 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
     // anything unparseable renders as null (never the literal "Invalid Date").
     const formatDate = (iso: string | null) => formatDocumentDate(iso, locale)
     const formatMoney = (amount: number | null) =>
-        amount !== null
-            ? new Intl.NumberFormat(locale, { style: "currency", currency: data.premiumCurrency || "EUR" }).format(amount)
+        amount !== null && Number.isFinite(amount)
+            ? data.premiumCurrency
+                ? new Intl.NumberFormat(locale, { style: "currency", currency: data.premiumCurrency }).format(amount)
+                : new Intl.NumberFormat(locale).format(amount)
             : null
 
     // Date edit inputs are type="date" — they need yyyy-MM-dd or nothing.
@@ -146,7 +149,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
             case "endDate":
             case "renewalDate": return formatDate(raw)
             case "premiumAmount": return formatMoney(Number(raw))
-            case "sumInsured": return formatMoney(Number(raw))
+            case "sumInsured": return formatCoverageAmount(Number(raw), language === "el" ? "el" : "en", data.documentCurrency)
             case "premiumFrequency": return frequencyLabels[raw] || raw
             default: return raw
         }
@@ -211,6 +214,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
     const renderEditor = (field: EditableField) => {
         const commonProps = {
             autoFocus: true,
+            "aria-labelledby": `review-label-${field}`,
             value: rawValue(field),
             onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setEdit(field, e.target.value),
             className: inputClasses,
@@ -284,7 +288,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
             >
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <p id={`review-label-${field}`} className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             {label}
                         </p>
                         {CHIP_FIELDS.includes(field) && !isDirty && (
@@ -318,8 +322,8 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                             <button
                                 type="button"
                                 onClick={() => setEditingField(null)}
-                                aria-label={reviewCopy.confirm}
-                                className="flex-shrink-0 rounded-xl bg-primary p-2 text-primary-foreground transition-colors hover:bg-primary-hover"
+                                aria-label={t.common.confirm}
+                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary p-2 text-primary-foreground transition-colors hover:bg-primary-hover"
                             >
                                 <Check className="h-4 w-4" />
                             </button>
@@ -352,7 +356,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                         type="button"
                         onClick={() => setEditingField(field)}
                         aria-label={`${reviewCopy.editField}: ${label}`}
-                        className={`flex-shrink-0 rounded-lg p-1.5 transition-colors ${
+                        className={`inline-flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors ${
                             fieldFlagged
                                 ? "bg-amber-100 text-status-warning hover:bg-amber-200 dark:bg-amber-900/30 dark:hover:bg-amber-900/50"
                                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300"
@@ -378,7 +382,8 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                 <button
                     type="button"
                     onClick={() => setOpenSections((prev) => ({ ...prev, [id]: !open }))}
-                    className="flex w-full items-center gap-2 text-left"
+                    aria-expanded={open}
+                    className="flex min-h-11 w-full items-center gap-2 text-left"
                 >
                     <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {title}
@@ -482,34 +487,21 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
             {/* Extracted list sections */}
             <div>
                 {renderListSection("coverages", reviewCopy.mainCoverages, data.coverages.length, (
-                    data.coverages.map((coverage, i) => (
-                        <div key={i} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/40">
-                            <div className="flex items-center gap-2">
-                                <p className="flex-1 text-sm font-semibold text-slate-900 dark:text-white">
-                                    {coverage.name}
-                                </p>
-                                {coverage.limit && (
-                                    <span className="flex-shrink-0 text-xs font-bold text-primary dark:text-mint">
-                                        {formatExtractedAmount(coverage.limit, language === "el" ? "el" : "en")}
-                                    </span>
-                                )}
-                            </div>
-                            {(pick(coverage.explanation) || coverage.description) && (
-                                <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                                    {pick(coverage.explanation) || coverage.description}
-                                </p>
-                            )}
-                        </div>
-                    ))
+                    <StructuredCoverageTable includeText language={language === "el" ? "el" : "en"}
+                        acordData={{ coverages: data.coverages, policy: { currency: data.documentCurrency } }} />
                 ))}
 
-                {renderListSection("exclusions", reviewCopy.exclusionsTitle, data.exclusions.length, (
-                    data.exclusions.map((exclusion, i) => (
+                {renderListSection("exclusions", reviewCopy.exclusionsTitle, data.exclusions.length + (data.outsideCover?.length ?? 0), (
+                    <>
+                    <StructuredCoverageTable includeText language={language === "el" ? "el" : "en"}
+                        acordData={{ coverages: data.outsideCover, policy: { currency: data.documentCurrency } }} />
+                    {data.exclusions.map((exclusion, i) => (
                         <div key={i} className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900/40">
                             <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red-500" />
                             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{exclusion}</p>
                         </div>
-                    ))
+                    ))}
+                    </>
                 ))}
 
                 {renderListSection("perks", reviewCopy.perksTitle, data.perksAndBenefits.length, (

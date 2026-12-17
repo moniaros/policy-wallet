@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/i18n/format"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import type { Language } from "@/lib/i18n/types"
 
@@ -11,20 +12,55 @@ export function premiumChange(current: number, previous: string) {
     return { difference: difference / 100, percent: Math.abs(difference / before) }
 }
 
-// Floating local time keeps the alert at 09:00 in the importing calendar.
-// Never put an insurer, document identifier or medical detail on a lock screen.
-export function reminderFile(day: string, language: Language, now = new Date(), benefit = false) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) ||
-        new Date(day).toISOString().slice(0, 10) !== day) throw new RangeError("Invalid date")
-    const date = day.replaceAll("-", "")
+export type ReminderKind = "benefit" | "expiry" | "renewal" | "combined"
+
+export function suggestedTime(day: string, now = new Date()) {
+    const morning = new Date(day + "T09:00")
+    if (morning > now) return "09:00"
+    const later = new Date(now.getTime() + 10 * 60000)
+    if (later.toDateString() !== morning.toDateString()) return ""
+    return later.toTimeString().slice(0, 5)
+}
+
+function validDay(day: string) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) &&
+        new Date(day).toISOString().slice(0, 10) === day
+}
+
+// RFC 5545 counts bytes, including the space that starts a continuation.
+function foldLine(line: string) {
+    const encoder = new TextEncoder()
+    let bytes = 0
+    let result = ""
+    for (const char of line) {
+        const size = encoder.encode(char).length
+        if (bytes + size > 75) {
+            result += "\r\n "
+            bytes = 1
+        }
+        result += char
+        bytes += size
+    }
+    return result
+}
+
+// Floating local time in the importing calendar. Keep identities and medical details private.
+export function reminderFile(day: string, language: Language, now = new Date(),
+    kind: ReminderKind = "expiry", deadline = day, time = "09:00") {
+    const start = new Date(day + "T" + time)
+    if (!validDay(day) || !validDay(deadline) || day > deadline || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ||
+        start <= now || start.toTimeString().slice(0, 5) !== time) throw new RangeError("Invalid reminder")
     const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
-    const title = benefit ? walletReviewCopy[language].benefitEvent : walletReviewCopy[language].event
+    const copy = walletReviewCopy[language]
+    const title = "PolicyWallet · " + (kind === "benefit" ? copy.benefit : copy[`${kind}Event`])
+    const detail = (kind === "benefit" ? copy.expiry : copy[kind]) + " · " + formatDate(deadline, language)
     return [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PolicyWallet//Reminders//EN",
         "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@policywallet.gr", "DTSTAMP:" + stamp,
-        "DTSTART:" + date + "T090000", "DURATION:PT15M", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-        "SUMMARY:" + title, "URL:https://www.policywallet.gr/wallet",
+        "DTSTART:" + day.replaceAll("-", "") + "T" + time.replace(":", "") + "00",
+        "DURATION:PT15M", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
+        "SUMMARY:" + title, "DESCRIPTION:" + detail, "URL:https://www.policywallet.gr/wallet",
         "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0S", "DESCRIPTION:" + title,
         "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
-    ].join("\r\n")
+    ].map(foldLine).join("\r\n")
 }

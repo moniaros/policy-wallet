@@ -40,6 +40,18 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
     // 1. Validate Token
     const invite = await db.invite.findUnique({ where: { token } })
 
+    const isClientAgent = invite?.inviteType === "signup" && invite.relationshipType === "client_agent"
+    const destination = isClientAgent ? "/dashboard/agent"
+        : invite?.inviteType === "signup" && invite.relationshipType === "agent_client" ? "/agent"
+            : invite?.inviteType === "family" ? "/account/family" : "/wallet"
+
+    // A second render after sign-in or reopening the same email should lead
+    // the original recipient back to their own current access. Never grant
+    // anything again, even if the relationship has since ended.
+    if (invite?.consumedAt && authResult && invite.inviteeUserId === authResult.dbUser.id) {
+        redirect(destination)
+    }
+
     if (!invite || invite.consumedAt || invite.expiresAt < new Date()) {
         // This is a ROUTINE path, not an exotic one: every redeemed invite
         // email leaves behind a consumed link, so any recipient who clicks it
@@ -70,10 +82,6 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
         )
     }
 
-    // Policyholder→advisor "connect" invite (inverse direction): the recipient
-    // becomes an agent connected to the inviting policyholder.
-    const isClientAgent = invite.inviteType === "signup" && invite.relationshipType === "client_agent"
-
     // 2. If logged in, redeem and redirect to the right home.
     if (authResult) {
         if (invite.inviteeEmail && normalizeEmail(authResult.dbUser.email) !== normalizeEmail(invite.inviteeEmail)) {
@@ -87,7 +95,7 @@ export default async function InviteRedeemPage({ params }: { params: Promise<{ t
             )
         }
         await redeemInvite(token)
-        redirect(isClientAgent ? "/dashboard/agent" : "/wallet")
+        redirect(destination)
     }
 
     // Policyholder→advisor: the advisor may or may not already have an account,

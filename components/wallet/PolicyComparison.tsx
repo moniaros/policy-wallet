@@ -1,14 +1,17 @@
 "use client"
 
-import { useId, useState, useMemo } from "react"
+import { useEffect, useId, useState, useMemo, useRef } from "react"
+import { premiumCode } from "@/lib/wallet/premium-footprint"
+import { premiumComparison, termPremium } from "@/lib/wallet/policy-facts"
 import { Info } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { parseDocumentDate } from "@/lib/dates/document-date"
 import { APP_TIME_ZONE, resolveLocale } from "@/lib/i18n/format"
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { getPolicyStatusView } from "@/lib/wallet/policy-status-view"
 import { StatusPill } from "@/components/ui/StatusPill"
-import { useDialog } from "@/hooks/useDialog"
+import { useWalletDialog } from "@/hooks/useWalletDialog"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { branchFamilyId, normalizeBranch } from "@/lib/insurance/taxonomy"
 import { motorSection, homeSection, lifeSection } from "@/lib/wallet/coverage-sections"
@@ -60,7 +63,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
         return policies.filter(p => branchFamilyId(p.lineOfBusiness) === branchFamilyId(firstSelected.lineOfBusiness))
     }, [policies, selectedIds])
 
-    const selectedPolicies = policies.filter(p => selectedIds.includes(p.id))
+    const selectedPolicies = selectedIds.flatMap(id => policies.filter(p => p.id === id))
 
     const handleClearAndClose = () => {
         setSelectedIds([])
@@ -68,8 +71,16 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
     }
 
     // Hooks must precede the early return below — rules-of-hooks.
-    const dialogRef = useDialog<HTMLDivElement>(handleClearAndClose, isOpen)
+    const dialogRef = useWalletDialog(handleClearAndClose, isOpen)
     const titleId = useId()
+    const bodyRef = useRef<HTMLDivElement>(null)
+    const showingResults = selectedIds.length >= 2
+    useEffect(() => {
+        if (isOpen && bodyRef.current) {
+            bodyRef.current.scrollTop = 0
+            if (showingResults) bodyRef.current.focus()
+        }
+    }, [isOpen, showingResults, selectedIds.length])
 
     if (!isOpen) return null
 
@@ -120,10 +131,11 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
     // "1.105 €" — two visibly identical figures, one flagged cheapest — so the
     // comparison hid the very difference it exists to show. Cents stay.
     const formatCurrency = (amount: number | null | undefined, currency = 'EUR') => {
-        if (amount === null || amount === undefined) return '—'
+        const code = premiumCode(currency)
+        if (amount === null || amount === undefined || !Number.isFinite(amount) || !code) return '—'
         return new Intl.NumberFormat(locale, {
             style: 'currency',
-            currency,
+            currency: code,
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         }).format(amount)
@@ -131,6 +143,12 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
 
 
     // Define comparison rows based on line of business
+    const premiums = premiumComparison(selectedPolicies)
+    const coverageCurrencies = selectedPolicies.map(policy => {
+        const code = policy.acordData?.policy?.currency
+        return typeof code === "string" ? premiumCode(code) : null
+    })
+    const comparableCover = coverageCurrencies.every(Boolean) && new Set(coverageCurrencies).size === 1
     const getCoverageRows = () => {
         const lob = selectedPolicies[0]?.lineOfBusiness
 
@@ -138,9 +156,9 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
             { key: 'insurer', label: c.rowInsurer, getValue: (p: PolicyForComparison) => displayInsurerName(p.insurerName) },
             { key: 'policyNumber', label: c.rowPolicyNumber, getValue: (p: PolicyForComparison) => displayPolicyNumber(p.policyNumber) ?? '' },
             { key: 'status', label: c.rowStatus, getValue: (p: PolicyForComparison) => p.status, isStatus: true },
-            { key: 'premium', label: c.rowPremium, getValue: (p: PolicyForComparison) => formatCurrency(p.premiumAmount, p.premiumCurrency), highlight: 'lowest', rawValue: (p: PolicyForComparison) => p.premiumAmount ?? null },
+            { key: 'premium', label: c.rowPremium, getValue: (p: PolicyForComparison) => formatCurrency(termPremium(p), p.premiumCurrency), highlight: 'lowest', rawValue: (p: PolicyForComparison) => termPremium(p) },
             { key: 'startDate', label: c.rowStartDate, getValue: (p: PolicyForComparison) => formatDate(p.startDate) },
-            { key: 'endDate', label: c.rowEndDate, getValue: (p: PolicyForComparison) => formatDate(p.endDate) },
+            { key: 'endDate', label: c.rowEndDate, getValue: (p: PolicyForComparison) => formatDate(resolvePolicyLifecycle(p).endDate?.toISOString() ?? null) },
         ]
 
         const family = branchFamilyId(lob || '')
@@ -149,8 +167,8 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
         // policies of the same type. Without these, comparing two health plans
         // showed only insurer/premium/dates, not which one has the higher annual
         // limit or better hospital class: the whole point of the comparison.
-        const money = (n: number | null | undefined) =>
-            n === null || n === undefined ? '—' : formatCurrency(n)
+        const money = (n: number | null | undefined, policy: PolicyForComparison) =>
+            n === null || n === undefined ? '—' : formatCoverageAmount(n, language === "el" ? "el" : "en", policy.acordData?.policy?.currency)
         const yesNo = (v: boolean | undefined) =>
             v === undefined ? '—' : v ? c.covered : c.notCovered
 
@@ -182,7 +200,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
         if (family === 'health') {
             return [
                 ...commonRows,
-                { key: 'healthAnnual', label: c.rowAnnualLimit, getValue: (p: PolicyForComparison) => money(p.acordData?.health?.annualLimit), highlight: 'highest', rawValue: (p: PolicyForComparison) => p.acordData?.health?.annualLimit ?? null },
+                { key: 'healthAnnual', label: c.rowAnnualLimit, getValue: (p: PolicyForComparison) => money(p.acordData?.health?.annualLimit, p), highlight: 'highest', rawValue: (p: PolicyForComparison) => p.acordData?.health?.annualLimit ?? null },
                 { key: 'healthClass', label: c.rowHospitalClass, getValue: (p: PolicyForComparison) => p.acordData?.health?.hospitalClass || '—' },
             ]
         }
@@ -190,7 +208,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
         if (family === 'home') {
             return [
                 ...commonRows,
-                { key: 'homeSum', label: c.rowSumInsured, getValue: (p: PolicyForComparison) => money(homeSection(p.acordData)?.insuredValue), highlight: 'highest', rawValue: (p: PolicyForComparison) => homeSection(p.acordData)?.insuredValue ?? null },
+                { key: 'homeSum', label: c.rowSumInsured, getValue: (p: PolicyForComparison) => money(homeSection(p.acordData)?.insuredValue, p), highlight: 'highest', rawValue: (p: PolicyForComparison) => homeSection(p.acordData)?.insuredValue ?? null },
                 { key: 'homeEq', label: c.rowEarthquake, getValue: (p: PolicyForComparison) => yesNo(homeSection(p.acordData)?.catastropheCoverage?.earthquake) },
             ]
         }
@@ -198,7 +216,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
         if (family === 'life') {
             return [
                 ...commonRows,
-                { key: 'lifeDeath', label: c.rowDeathBenefit, getValue: (p: PolicyForComparison) => money(lifeSection(p.acordData)?.deathBenefit), highlight: 'highest', rawValue: (p: PolicyForComparison) => lifeSection(p.acordData)?.deathBenefit ?? null },
+                { key: 'lifeDeath', label: c.rowDeathBenefit, getValue: (p: PolicyForComparison) => money(lifeSection(p.acordData)?.deathBenefit, p), highlight: 'highest', rawValue: (p: PolicyForComparison) => lifeSection(p.acordData)?.deathBenefit ?? null },
             ]
         }
 
@@ -206,40 +224,25 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
     }
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClearAndClose} />
 
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="relative w-full max-w-6xl bg-card rounded-[40px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
-                {/* Header */}
-                <div className="p-8 pb-0 border-b border-border">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3 text-primary dark:text-mint">
-                            <div className="w-8 h-8 rounded-xl bg-primary-soft flex items-center justify-center">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                </svg>
-                            </div>
-                            <span className="text-kicker font-black uppercase tracking-[0.2em]">{c.kicker}</span>
-                        </div>
+            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="relative min-w-0 w-full max-w-6xl bg-card rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-300 max-h-[92dvh] flex flex-col">
+                <div className="flex items-center justify-between gap-2 p-4 border-b border-border">
+                    <h2 id={titleId} className="text-xl font-semibold text-foreground leading-tight">{t.wallet.comparePolicies}</h2>
                         <button
                             onClick={handleClearAndClose}
                             aria-label={t.common.close}
-                            className="p-2 hover:bg-muted rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            className="grid place-items-center size-11 shrink-0 hover:bg-muted rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
                             <svg className="w-5 h-5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                             </svg>
                         </button>
-                    </div>
-                    <h2 id={titleId} className="text-3xl font-black text-foreground tracking-tighter mb-2">
-                        {c.headingLead} <span className="text-muted-foreground italic">{c.headingEmphasis}</span>
-                    </h2>
-                    <p className="text-base text-muted-foreground font-medium pb-6">
-                        {c.subtitle}
-                    </p>
                 </div>
 
-                <div className="flex-1 overflow-auto p-8">
+                <div ref={bodyRef} tabIndex={-1} className="relative min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                    {!showingResults && <p className="mb-4 text-sm text-muted-foreground">{c.subtitle}</p>}
                     {selectedIds.length < 2 ? (
                         /* Policy Selection */
                         <div className="space-y-4">
@@ -271,8 +274,9 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                             key={policy.id}
                                             onClick={() => toggleSelect(policy.id)}
                                             disabled={isDisabled}
+                                            aria-pressed={isSelected}
                                             className={`
-                                                p-4 rounded-2xl text-left transition-all border-2
+                                                min-w-0 p-3 rounded-2xl text-left transition-all border-2 [overflow-wrap:anywhere]
                                                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40
                                                 ${isSelected
                                                     ? 'border-primary bg-primary-tint'
@@ -284,7 +288,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                             <div className="flex items-start gap-3">
                                                 <span className="text-2xl">{getPolicyTypeIcon(policy.lineOfBusiness)}</span>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-bold text-foreground truncate">
+                                                    <p className="font-bold text-foreground">
                                                         {displayInsurerName(policy.insurerName)}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground font-mono">
@@ -299,7 +303,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                                         const identity = policyRowIdentity(policy)
                                                         return identity.kind === "asset" || identity.kind === "person" ? (
                                                             <p
-                                                                className="text-xs text-muted-foreground truncate"
+                                                                className="text-xs text-muted-foreground"
                                                                 data-fact="asset.identifier"
                                                                 data-fact-subject={policy.id}
                                                             >
@@ -307,14 +311,14 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                                             </p>
                                                         ) : null
                                                     })()}
-                                                    <div className="flex items-center gap-2 mt-2">
+                                                    <div className="flex flex-wrap items-center gap-2 mt-2">
                                                         {(() => {
                                                             const view = getPolicyStatusView(policy, t)
                                                             return <StatusPill tone={view.tone} label={view.label} icon={false} />
                                                         })()}
-                                                        {policy.premiumAmount && (
+                                                        {termPremium(policy) !== null && (
                                                             <span className="text-xs text-muted-foreground">
-                                                                {formatCurrency(policy.premiumAmount)}{c.perYearShort}
+                                                                {formatCurrency(policy.premiumAmount, policy.premiumCurrency)}
                                                             </span>
                                                         )}
                                                     </div>
@@ -333,101 +337,123 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                             </div>
                         </div>
                     ) : (
-                        /* Comparison Table */
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-b border-border">
-                                        <th scope="col" className="py-4 px-4 text-left w-40"><span className="sr-only">{c.rowInsurer}</span></th>
-                                        {selectedPolicies.map(policy => (
-                                            <th scope="col" key={policy.id} className="py-4 px-6 text-center">
-                                                <div className="flex flex-col items-center gap-2">
-                                                    <span className="text-3xl">{getPolicyTypeIcon(policy.lineOfBusiness)}</span>
-                                                    <span className="font-bold text-foreground">
-                                                        {displayInsurerName(policy.insurerName)}
-                                                    </span>
-                                                    <button
-                                                        onClick={() => router.push(`/wallet/${policy.id}`)}
-                                                        className="text-xs text-primary dark:text-mint hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
-                                                    >
-                                                        {c.viewDetails} →
-                                                    </button>
-                                                </div>
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {getCoverageRows().map(row => (
-                                        <tr key={row.key} className="border-b border-border">
-                                            <th scope="row" className="py-4 px-4 text-left text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                                                {row.label}
-                                            </th>
-                                            {(() => {
-                                                // Which cell (if any) is the best in this row — lowest for
-                                                // premium, HIGHEST for cover figures (annual limit, sum
-                                                // insured, death benefit). Only star when at least two
-                                                // policies have a value AND they are not all equal, so an
-                                                // identical row isn't cluttered with stars.
-                                                const rawOf = (p: PolicyForComparison) =>
-                                                    (row as any).rawValue ? (row as any).rawValue(p) as number | null : null
-                                                const nums = selectedPolicies
-                                                    .map(rawOf)
-                                                    .filter((v): v is number => typeof v === 'number')
-                                                const best = !(row as any).highlight || nums.length < 2 || new Set(nums).size < 2
-                                                    ? null
-                                                    : (row as any).highlight === 'lowest' ? Math.min(...nums) : Math.max(...nums)
-                                                return selectedPolicies.map(policy => {
-                                                    const value = row.getValue(policy)
-                                                    const raw = rawOf(policy)
-                                                    const isBest = best !== null && typeof raw === 'number' && raw === best
-                                                    return (
-                                                        <td key={policy.id} className={`py-4 px-6 text-center ${isBest ? 'bg-primary-tint' : ''}`}>
-                                                            {(row as any).isStatus ? (
-                                                                (() => {
-                                                                    const view = getPolicyStatusView(policy, t)
-                                                                    return <StatusPill tone={view.tone} label={view.label} icon={false} />
-                                                                })()
-                                                            ) : (
-                                                                <span className={`text-sm ${isBest ? 'text-primary dark:text-mint font-bold' : 'text-foreground'}`}>
-                                                                    {value}
-                                                                    {isBest && (
-                                                                        <span className="ml-1">
-                                                                            <span aria-hidden="true">⭐</span>
-                                                                            <span className="sr-only">
-                                                                                {' '}{(row as any).highlight === 'lowest' ? c.bestLowest : c.bestHighest}
-                                                                            </span>
-                                                                        </span>
-                                                                    )}
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                    )
-                                                })
-                                            })()}
-                                        </tr>
+                        <div className="space-y-4">
+                            {selectedIds.length === 2 && comparablePolicies.length > 2 && (
+                                <select className="pw-input min-h-11 w-full" aria-label={c.addThird}
+                                    value="" onChange={event => { if (event.target.value) toggleSelect(event.target.value) }}>
+                                    <option value="">{c.addThird}</option>
+                                    {comparablePolicies.filter(p => !selectedIds.includes(p.id)).map(p => (
+                                        <option key={p.id} value={p.id}>
+                                            {[displayInsurerName(p.insurerName), displayPolicyNumber(p.policyNumber)].filter(Boolean).join(" · ")}
+                                        </option>
                                     ))}
-                                </tbody>
-                            </table>
+                                </select>
+                            )}
+                            <div role="region" aria-labelledby={titleId} tabIndex={0} className="overflow-x-auto focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-primary">
+                                <table className="w-full max-sm:block">
+                                    <thead className="max-sm:block">
+                                        <tr className="border-b border-border max-sm:block max-sm:py-2">
+                                            <th scope="col" className="max-sm:sr-only py-3 px-2 text-left w-24 sm:w-40"><span className="sr-only">{c.rowInsurer}</span></th>
+                                            {selectedPolicies.map((policy, index) => (
+                                                <th scope="col" key={policy.id} className="py-1 sm:py-3 sm:px-4 text-center sm:min-w-36 [overflow-wrap:anywhere] max-sm:block">
+                                                    <div className="flex sm:flex-col items-center gap-2">
+                                                        <span className="text-3xl hidden sm:inline">{getPolicyTypeIcon(policy.lineOfBusiness)}</span>
+                                                        <span className="sm:hidden text-sm">{index + 1}.</span>
+                                                        <span className="font-semibold text-foreground max-sm:text-left max-sm:text-sm max-sm:flex-1">
+                                                            {displayInsurerName(policy.insurerName)}
+                                                            <span className="block text-xs font-normal text-muted-foreground">
+                                                                {displayPolicyNumber(policy.policyNumber)}
+                                                            </span>
+                                                        </span>
+                                                        <button
+                                                            onClick={() => router.push(`/wallet/${policy.id}`)}
+                                                            aria-label={`${c.viewDetails} · ${displayInsurerName(policy.insurerName)} ${displayPolicyNumber(policy.policyNumber) ?? ""}`}
+                                                            className="min-h-11 max-sm:max-w-24 text-sm text-primary dark:text-mint hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+                                                        >
+                                                            {c.viewDetails} →
+                                                        </button>
+                                                    </div>
+                                                </th>
+                                            ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="max-sm:block">
+                                        {getCoverageRows().map(row => (
+                                            <tr key={row.key} className={['insurer', 'policyNumber'].includes(row.key) ? 'border-b border-border max-sm:hidden' : 'border-b border-border max-sm:block max-sm:py-2'}>
+                                                <th scope="row" className="sm:sticky sm:left-0 bg-card py-2 sm:px-2 text-left text-sm font-semibold text-foreground sm:min-w-24 sm:max-w-32 max-sm:block [overflow-wrap:anywhere]">
+                                                    {row.label}
+                                                </th>
+                                                {(() => {
+                                                    // Which cell (if any) is the best in this row — lowest for
+                                                    // premium, HIGHEST for cover figures (annual limit, sum
+                                                    // insured, death benefit). Only star when at least two
+                                                    // policies have a value AND they are not all equal, so an
+                                                    // identical row isn't cluttered with stars.
+                                                    const rawOf = (p: PolicyForComparison) =>
+                                                        (row as any).rawValue ? (row as any).rawValue(p) as number | null : null
+                                                    const nums = selectedPolicies
+                                                        .map(rawOf)
+                                                        .filter((v): v is number => typeof v === 'number')
+                                                    const comparable = row.key === "premium" ? premiums.complete && premiums.currency : comparableCover
+                                                    const best = !comparable || !(row as any).highlight || nums.length !== selectedPolicies.length || new Set(nums).size < 2
+                                                        ? null
+                                                        : (row as any).highlight === 'lowest' ? Math.min(...nums) : Math.max(...nums)
+                                                    return selectedPolicies.map((policy, index) => {
+                                                        const value = row.getValue(policy)
+                                                        const raw = rawOf(policy)
+                                                        const isBest = best !== null && typeof raw === 'number' && raw === best
+                                                        return (
+                                                            <td key={policy.id} className={`py-2 px-2 sm:px-4 text-right sm:text-center sm:min-w-36 max-sm:flex max-sm:justify-between max-sm:items-center max-sm:gap-2 [overflow-wrap:anywhere] ${isBest ? 'bg-primary-tint' : ''}`}>
+                                                                <span aria-hidden="true" className="sm:hidden text-left text-xs text-muted-foreground">
+                                                                    {index + 1}. {displayInsurerName(policy.insurerName)}
+                                                                </span>
+                                                                {(row as any).isStatus ? (
+                                                                    (() => {
+                                                                        const view = getPolicyStatusView(policy, t)
+                                                                        return <StatusPill tone={view.tone} label={view.label} icon={false} />
+                                                                    })()
+                                                                ) : (
+                                                                    <span className={`text-sm ${isBest ? 'text-primary dark:text-mint font-bold' : 'text-foreground'}`}>
+                                                                        {value}
+                                                                        {isBest && (
+                                                                            <span className="ml-1">
+                                                                                <span aria-hidden="true">⭐</span>
+                                                                                <span className="sr-only">
+                                                                                    {' '}{(row as any).highlight === 'lowest' ? c.bestLowest : c.bestHighest}
+                                                                                </span>
+                                                                            </span>
+                                                                        )}
+                                                                    </span>
+                                                                )}
+                                                            </td>
+                                                        )
+                                                    })
+                                                })()}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
 
                             {/* Footer with Key Insights */}
-                            <div className="mt-8 p-6 bg-muted rounded-2xl">
-                                <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4">
+                            <div className="mt-5 p-4 bg-muted rounded-2xl">
+                                <h3 className="text-base font-semibold text-foreground mb-4">
                                     {c.quickInsights}
-                                </h4>
+                                </h3>
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     {/* Lowest Premium */}
                                     {(() => {
+                                        if (premiums.total === null) return null
                                         const sorted = [...selectedPolicies]
                                             .filter(p => p.premiumAmount)
                                             .sort((a, b) => (a.premiumAmount || 0) - (b.premiumAmount || 0))
                                         const lowest = sorted[0]
-                                        if (!lowest) return null
+                                        if (!lowest || !sorted[1] || lowest.premiumAmount === sorted[1].premiumAmount) return null
                                         return (
                                             <div className="bg-card p-4 rounded-xl">
                                                 <p className="text-xs text-muted-foreground font-bold uppercase mb-1">{c.lowestPremium}</p>
                                                 <p className="text-lg font-bold text-primary dark:text-mint">{displayInsurerName(lowest.insurerName)}</p>
-                                                <p className="text-sm text-muted-foreground">{formatCurrency(lowest.premiumAmount)}{c.perYear}</p>
+                                                <p className="text-sm text-muted-foreground">{formatCurrency(lowest.premiumAmount, lowest.premiumCurrency)}</p>
                                             </div>
                                         )
                                     })()}
@@ -469,21 +495,13 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                         // euros, so a sterling policy compared against euro
                                         // ones produced a "total" that was not the total of
                                         // anything. Same defect the wallet footprint had.
-                                        const currencies = new Set(
-                                            selectedPolicies.map((p) => (p.premiumCurrency || 'EUR').trim().toUpperCase())
-                                        )
-                                        const comparable = currencies.size === 1
-                                        const currency = [...currencies][0] || 'EUR'
                                         return (
                                             <div className="bg-card p-4 rounded-xl">
                                                 <p className="text-xs text-muted-foreground font-bold uppercase mb-1">{c.totalAnnualCost}</p>
                                                 <p className="text-lg font-bold text-foreground">
-                                                    {comparable
-                                                        ? formatCurrency(
-                                                              selectedPolicies.reduce((sum, p) => sum + (p.premiumAmount || 0), 0),
-                                                              currency
-                                                          )
-                                                        : c.totalMixedCurrency}
+                                                    {!premiums.currency ? c.totalMixedCurrency
+                                                        : premiums.total === null ? c.totalMissing
+                                                        : formatCurrency(premiums.total, premiums.currency)}
                                                 </p>
                                                 <p className="text-sm text-muted-foreground">{selectedPolicies.length} {c.policiesCompared}</p>
                                             </div>
@@ -503,29 +521,20 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                             </div>
                         </div>
                     )}
+                    <div className="mt-4"><AiDisclaimer variant="inline" /></div>
                 </div>
 
-                {/* Footer */}
-                <div className="p-8 pt-0 border-t border-border flex gap-4">
-                    <button
-                        onClick={handleClearAndClose}
-                        className="flex-1 px-8 py-4 bg-muted text-foreground rounded-2xl text-kicker font-black uppercase tracking-widest hover:bg-muted/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
+                <div className="p-3 shrink-0 border-t border-border flex gap-2">
+                    <button onClick={handleClearAndClose} className="pw-soft-button min-h-11 flex-1 px-2">
                         {t.common.close}
                     </button>
                     {selectedIds.length >= 2 && (
-                        <button
-                            onClick={() => setSelectedIds([])}
-                            className="flex-1 px-8 py-4 bg-primary text-primary-foreground rounded-2xl text-kicker font-black uppercase tracking-widest hover:bg-primary-hover transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                        >
+                        <button onClick={() => setSelectedIds([])} className="pw-primary-button flex-[2] min-h-11 px-2">
                             {c.compareDifferent}
                         </button>
                     )}
                 </div>
             </div>
-            {/* H-006/H-007: this surface compares AI-extracted coverage. Once per
-                screen, the reader is told what that is and who to ask. */}
-            <AiDisclaimer variant="inline" />
         </div>
     )
 }

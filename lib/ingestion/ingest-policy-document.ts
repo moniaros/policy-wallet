@@ -53,7 +53,10 @@ export interface IngestTypedMetadata {
     premiumCurrency?: string | null
 }
 
+import { policyPlaceAvailable, PolicyCapacityError } from "@/lib/policy-quota"
+
 export interface IngestPolicyDocumentInput {
+    policyLimit?: number
     /** Who is uploading — consent for the gate's classifier and the rejection budget are theirs. */
     actorUserId: string
     /** Whose wallet the policy is in (the customer, on the agent path). */
@@ -301,6 +304,9 @@ export async function ingestPolicyDocument(input: IngestPolicyDocumentInput): Pr
             input.declaredBranch ?? (verdict.detectedBranch ? FAMILY_DEFAULT_BRANCH[verdict.detectedBranch] : "other")
 
         const result = await db.$transaction(async (tx) => {
+            if (input.policyLimit !== undefined && !await policyPlaceAvailable(tx, input.ownerUserId, input.policyLimit)) {
+                throw new PolicyCapacityError()
+            }
             const created = await tx.policy.create({
                 data: {
                     ownerUserId: input.ownerUserId,
@@ -311,7 +317,7 @@ export async function ingestPolicyDocument(input: IngestPolicyDocumentInput): Pr
                     startDate,
                     endDate,
                     coverageEndDate: endDate,
-                    premiumAmount: typed.premiumAmount ?? 0,
+                    premiumAmount: typed.premiumAmount ?? null,
                     premiumCurrency: typed.premiumCurrency || "EUR",
                     status: input.policyStatus ?? "analyzing",
                     ...(input.acordData !== undefined ? { acordData: input.acordData } : {}),

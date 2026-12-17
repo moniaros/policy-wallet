@@ -214,6 +214,7 @@ export async function getRiskIntelligence(userId: string, now: Date = new Date()
                 lineOfBusiness: true,
                 status: true,
                 insurerName: true,
+                startDate: true,
                 endDate: true,
                 acordData: true,
             },

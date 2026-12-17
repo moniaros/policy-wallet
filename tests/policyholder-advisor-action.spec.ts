@@ -5,7 +5,9 @@ config({ path: '.env.local', quiet: true })
 
 test('reviewed question survives failure, retries once, and its reminder can be postponed and completed', async ({ page }, info) => {
     test.setTimeout(120000)
-    if (!new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
+    const isLocal = ["DIRECT_URL", "DATABASE_URL", "BASE_URL"].every(key =>
+        ["127.0.0.1", "localhost"].includes(new URL(process.env[key] || "about:blank").hostname))
+    if (!isLocal && !new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
     const { db } = require('../lib/db') as typeof import('../lib/db')
     const holder = await db.user.findUniqueOrThrow({ where: { email: 'e2e-ph@policywallet.test' } })
     const agent = await db.user.findUniqueOrThrow({ where: { email: 'e2e-agent@policywallet.test' } })

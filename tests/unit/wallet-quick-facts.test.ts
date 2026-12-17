@@ -23,7 +23,7 @@ describe('quickFacts', () => {
         }, t, 'el')
         expect(facts.map((f) => f.key)).toEqual(['hospitalClass', 'coordinationCentre', 'annualCheckup', 'directBilling'])
         expect(facts[1].href).toBe('tel:2101234567')
-        expect(facts[2].value).toBe(t.coverageDetails.included)
+        expect(facts[2].value).toBe(t.coverageDetails.health.confirmCheckup)
         expect(facts[3].tone).toBe('warning')
     })
 

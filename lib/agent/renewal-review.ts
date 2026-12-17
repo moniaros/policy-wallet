@@ -6,9 +6,11 @@ import { calendarDaysUntil } from "@/lib/policy-status"
 // ACORD diff (which can include names, health history and extraction metadata).
 const amounts = {
     sum: "policy.sumInsured", vehicle: "vehicle.insuredValue", excess: "vehicle.deductible",
+    marketValue: "vehicle.estimatedMarketValue", rebuildCost: "property.estimatedRebuildCost",
     property: "property.insuredValue", theft: "property.theftCoverageLimit",
 }
 const flags = {
+    legal: "vehicle.legalProtection",
     glass: "vehicle.glassBreakage", roadside: "vehicle.hasRoadsideAssistance", damage: "vehicle.ownVehicleDamage",
     fire: "property.fireCoverageIncluded", flood: "property.floodCoverageIncluded", quake: "property.earthquakeCoverageIncluded",
 }
@@ -37,7 +39,7 @@ function read(doc: ReviewDocument) {
     const data = record(extraction.acordData)
     const policy = record(data.policy)
     const premium = record(policy.premium)
-    const currency = String(premium.currency ?? extraction.premiumCurrency ?? "").trim().toUpperCase()
+    const currency = String(premium.currency ?? extraction.premiumCurrency ?? policy.currency ?? "").trim().toUpperCase()
     const frequency = policy.premiumFrequency ?? premium.frequency ?? extraction.premiumFrequency
     const date = doc.effectiveFrom ?? parseDocumentDate(policy.effectiveDate ?? extraction.startDate)
     const values = {} as Record<TermKey, number | boolean | null>

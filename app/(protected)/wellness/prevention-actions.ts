@@ -10,6 +10,7 @@ import { actionsForPolicy } from '@/lib/prevention/catalogue'
 import { PREVENTION_POLICY_SELECT } from '@/lib/prevention/service'
 import { ProgressInput, CheckInInput, BenefitUseInput, validReminderDate } from '@/lib/prevention/input'
 import { HEALTH_PROGRESS_CONSENT } from '@/lib/prevention/types'
+import { benefitWindow } from "@/lib/prevention/reminder-dates"
 import { reminderWindow } from '@/lib/wellness/checkup-benefit'
 import { athensDate } from '@/lib/wellness/nudges'
 import { setCheckupIntent } from './actions'
@@ -29,8 +30,11 @@ export async function savePreventionProgress(input: unknown) {
     if (!item || policy.historical) return { error: 'NOT_AVAILABLE' as const }
     if (item.sourceVersion !== data.sourceVersion) return { error: 'SOURCE_CHANGED' as const }
     if (item.healthRelated && data.healthConsent !== true && data.choice !== 'clear') return { error: 'CONSENT_REQUIRED' as const }
-    if (data.plannedFor && !validReminderDate(data.plannedFor, reminderWindow())) return { error: 'INVALID_DATE' as const }
-    if (data.remindAt && !validReminderDate(data.remindAt, reminderWindow())) return { error: 'INVALID_DATE' as const }
+    const scheduling = data.choice === 'later' || data.choice === 'planned'
+    const range = benefitWindow(reminderWindow(), policy.expires, item.period)
+    if (scheduling && [data.remindAt, data.plannedFor].some(date => date && !validReminderDate(date, range))) {
+        return { error: 'INVALID_DATE' as const }
+    }
     if (item.legacyCheckup) {
         // The old table is canonical: no migration copies, no second reminder emitter.
         const choice = { planned: 'considering', done: 'done', later: 'later', dismissed: 'not_relevant', clear: 'clear' } as const
@@ -43,7 +47,7 @@ export async function savePreventionProgress(input: unknown) {
             remindAt: data.choice === 'later' || data.choice === 'planned' ? data.remindAt ? new Date(`${data.remindAt}T00:00:00Z`) : null : null,
             remindedAt: null, completedAt: data.choice === 'done' ? new Date() : null,
             barrier: data.barrier ?? null, helpful: data.helpful ?? null,
-            ...(preventionPersonalizationEnabled() ? { periodKey: item.period?.key ?? null, knowsProcedure: data.knowsProcedure ?? null, plannedFor: data.plannedFor ? new Date(`${data.plannedFor}T00:00:00Z`) : null } : {}) }
+            ...(preventionPersonalizationEnabled() ? { periodKey: item.period?.key ?? null, knowsProcedure: data.knowsProcedure ?? null, plannedFor: scheduling && data.plannedFor ? new Date(`${data.plannedFor}T00:00:00Z`) : null } : {}) }
         if (preventionPersonalizationEnabled() && item.rules?.code === 'annual_checkup') {
             // Explicitly choosing a new plan cancels the old emitter, but keeps its sent history.
             await db.$transaction(async tx => {

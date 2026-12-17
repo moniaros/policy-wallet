@@ -12,7 +12,9 @@ const composition = { version: '1', sourceVersion: 'e2e-source-v1', generatedAt:
 test.describe.configure({ mode: 'serial', timeout: 120000 })
 test.beforeAll(async () => {
     test.setTimeout(120000)
-    if (!new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
+    const isLocal = ["DIRECT_URL", "DATABASE_URL", "BASE_URL"].every(key =>
+        ["127.0.0.1", "localhost"].includes(new URL(process.env[key] || "about:blank").hostname))
+    if (!isLocal && !new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
     const { db } = require('../lib/db')
     ownerId = (await db.user.findUniqueOrThrow({ where: { email: 'e2e-ph@policywallet.test' }, select: { id: true } })).id
     // Recover only this disposable fixture after a worker/connection failure.

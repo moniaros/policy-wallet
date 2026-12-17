@@ -51,6 +51,7 @@ const IDENTIFIED = {
     startDate: new Date("2025-07-11"),
     endDate: new Date("2026-07-11"),
     premiumAmount: 320,
+    premiumCurrency: "EUR",
     coverageSummary: "Η αρχική περίληψη",
 }
 
@@ -65,6 +66,7 @@ const RENEWAL = {
     // end to end, not just in its own unit test.
     policyNumber: "900-0001",
     premiumAmount: 355,
+    premiumCurrency: "USD",
     coverageSummary: "Prose the notice happens to carry",
 }
 
@@ -89,7 +91,7 @@ describe("a renewal notice on an identified policy", () => {
     })
 
     it("takes the renewal premium, which is the other thing a notice does state", () => {
-        expect(buildMetadata(IDENTIFIED, RENEWAL).premiumAmount).toBe(355)
+        expect(buildMetadata(IDENTIFIED, RENEWAL)).toMatchObject({ premiumAmount: 355, premiumCurrency: "USD" })
     })
 })
 
@@ -143,7 +145,7 @@ describe("a renewal that names a different policy", () => {
     })
 
     it("does not take its premium either — nothing on it describes this policy", () => {
-        expect(buildMetadata(IDENTIFIED, WRONG).premiumAmount).toBe(320)
+        expect(buildMetadata(IDENTIFIED, WRONG)).toMatchObject({ premiumAmount: 320, premiumCurrency: "EUR" })
     })
 
     it("leaves the identity exactly as recorded", () => {
@@ -151,4 +153,10 @@ describe("a renewal that names a different policy", () => {
         expect(m.insurerName).toBe("Εθνική Ασφαλιστική")
         expect(m.policyNumber).toBe("9000001")
     })
+})
+
+it("keeps a corrected contract and cleared premium on repeat extraction", () => {
+    const edited = { ...IDENTIFIED, premiumAmount: null, acordData: { editedBy: "owner" } }
+    expect(buildMetadata(edited, { ...RENEWAL, documentKind: "policy", evidence: { sufficient: true } }))
+        .toMatchObject({ premiumAmount: null, premiumCurrency: "EUR", endDate: edited.endDate, policyNumber: edited.policyNumber })
 })

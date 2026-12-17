@@ -4,6 +4,7 @@ import {
     isCoveredByEndDate,
     isPolicyCoverageActive,
     coveredPolicyWhere,
+    startOfAthensDay,
 } from '@/lib/policy-status'
 
 const now = new Date('2026-07-16T00:00:00Z')
@@ -64,6 +65,18 @@ describe('coveredPolicyWhere', () => {
     it('excludes analyzing/cancelled/deleted and requires null-or-future coverageEndDate', () => {
         const w = coveredPolicyWhere(now)
         expect(w.status).toEqual({ notIn: ['analyzing', 'cancelled', 'deleted'] })
-        expect(w.OR).toEqual([{ coverageEndDate: null }, { coverageEndDate: { gte: now } }])
+        expect(w.startDate.lt).toEqual(startOfAthensDay(new Date(startOfAthensDay(now).getTime() + 36 * 3600000)))
+        expect(w.OR).toEqual([{ coverageEndDate: null }, { coverageEndDate: { gte: startOfAthensDay(now) } }])
     })
+})
+
+it('excludes future cover even without an end, then covers the whole start and end day', () => {
+    const startDate = new Date('2026-07-17T00:00Z')
+    for (const endDate of [null, startDate]) {
+        for (const hour of [0, 1, 23]) {
+            const at = new Date(Date.parse('2026-07-16T20:00Z') + hour * 3600000)
+            expect(isPolicyCoverageActive({ startDate, endDate }, at)).toBe(hour > 0)
+            expect(isCoveredByEndDate({ startDate, coverageEndDate: endDate }, at)).toBe(hour > 0)
+        }
+    }
 })

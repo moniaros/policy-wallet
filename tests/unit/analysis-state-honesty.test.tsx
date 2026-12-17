@@ -14,6 +14,7 @@ import {
     POLICY_ANALYSIS_STATES,
     deepAnalysisAvailableFor,
     deepAnalysisPlanName,
+    manualAnalysisAction,
     resolvePolicyAnalysisState,
 } from "@/lib/wallet/analysis-state"
 import { canRunDeepAnalysis } from "@/lib/monetization/feature-gates"
@@ -43,6 +44,7 @@ describe("resolvePolicyAnalysisState — one word per situation", () => {
     it("names the block: consent, quota — and a block outranks the plan", () => {
         for (const deepAnalysisAvailable of [true, false]) {
             expect(resolvePolicyAnalysisState(blocked("AI_CONSENT_REQUIRED"), { deepAnalysisAvailable })).toBe("blocked_consent")
+            expect(resolvePolicyAnalysisState(blocked("INITIAL_EXTRACTION_USED"), { deepAnalysisAvailable })).toBe("initial_used")
             expect(resolvePolicyAnalysisState(blocked("TOKEN_LIMIT_BLOCKED"), { deepAnalysisAvailable })).toBe("blocked_quota")
             expect(resolvePolicyAnalysisState(blocked("ANALYSIS_FAILED"), { deepAnalysisAvailable })).toBe("failed")
         }
@@ -142,5 +144,41 @@ describe("«Καλύψεις & κενά»: a plan without the check never reads 
     it("unchanged where the plan includes the check, or the caller does not say", () => {
         expect(motorRow(derive(true)).reason).toBe("never_analysed")
         expect(motorRow(derive(undefined)).reason).toBe("never_analysed")
+    })
+})
+
+describe("manual analysis actions", () => {
+    const policy = { tier: "free" as const, canAnalyze: true, documents: [{ documentKind: "policy_schedule" }] }
+
+    it("does not offer an upgrade to bypass a read-only grant", () => {
+        expect(manualAnalysisAction({ ...policy, canAnalyze: false })).toBe("readOnly")
+        expect(manualAnalysisAction({ ...policy, canAnalyze: false, tier: "pro" })).toBe("readOnly")
+    })
+
+    it("requires a live analysis source before offering a run or upgrade", () => {
+        for (const tier of ["free", "plus", "pro"] as const) {
+            expect(manualAnalysisAction({ ...policy, tier, documents: [] })).toBe("document")
+            expect(manualAnalysisAction({ ...policy, tier, documents: [
+                { documentKind: "invoice" },
+                { documentKind: "forms" },
+                { documentKind: "renewal_notice", source: "agent" },
+                { documentKind: "policy_schedule", supersededById: "replacement" },
+            ] })).toBe("document")
+        }
+    })
+
+    it("preserves the booklet fallback and legacy uploads", () => {
+        for (const documentKind of ["terms_and_conditions", null]) {
+            expect(manualAnalysisAction({ ...policy, tier: "pro", documents: [{ documentKind }] })).toBe("run")
+        }
+    })
+
+    it("keeps the initial upload separate from a manual run and respects agent billing", () => {
+        for (const tier of ["free", "plus", "pro"] as const) {
+            expect(manualAnalysisAction({ ...policy, tier })).toEqual(
+                canRunDeepAnalysis(tier) ? "run" : { plan: deepAnalysisPlanName() }
+            )
+        }
+        expect(manualAnalysisAction({ ...policy, roles: "agent" })).toBe("run")
     })
 })

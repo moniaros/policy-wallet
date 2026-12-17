@@ -1,9 +1,10 @@
+import { coverageTerms, isOutsideCover } from "./coverage-terms"
 import { resolvePolicyLifecycle } from '@/lib/policy-status'
 import { policyRowIdentity } from "./policy-identity"
 import type { Policy } from "@/components/wallet/types"
 import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
-import { resolveLocale } from "@/lib/i18n/format"
-import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
+import { formatDate } from "@/lib/i18n/format"
+import { termPremiumDisplay } from "./policy-facts"
 
 type Lang = "el" | "en"
 
@@ -37,11 +38,6 @@ export type DocumentPolicySummary = {
     coverageItems: Array<{ label: string; limit?: string }>
 }
 
-function toNumber(value: unknown): number | null {
-    const n = Number(value)
-    return Number.isFinite(n) ? n : null
-}
-
 function compactText(value: unknown): string {
     return String(value || "").trim()
 }
@@ -51,7 +47,6 @@ export function getDocumentPolicySummary(
     language: Lang,
     policyTypeLabel: string
 ): DocumentPolicySummary {
-    const locale = resolveLocale(language)
     const vehicle = (policy.acordData as any)?.vehicle
     const property = (policy.acordData as any)?.property
     const extraction = (policy.acordData as any)?.extraction
@@ -77,26 +72,8 @@ export function getDocumentPolicySummary(
 
     const coverageTypeRaw = compactText(policyTypeLabel)
 
-    // Recorded = a positive number, from the envelope first, then the column.
-    // Zero is what the upload path stores when nothing was read, so it is
-    // "not read", never a premium of 0,00 €.
-    const envelopePremium = toNumber((policy.acordData as any)?.policy?.premium?.amount)
-    const premiumAmount =
-        envelopePremium !== null && envelopePremium > 0
-            ? envelopePremium
-            : hasRecordedPremium(policy)
-                ? Number(policy.premiumAmount)
-                : null
-    const premiumCurrency = compactText((policy.acordData as any)?.policy?.currency) || policy.premiumCurrency || "EUR"
-    const premiumDisplay =
-        premiumAmount === null
-            ? null
-            : new Intl.NumberFormat(locale, {
-                  style: "currency",
-                  currency: premiumCurrency,
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-              }).format(premiumAmount)
+    // The extracted amount and currency can both predate a correction.
+    const premiumDisplay = termPremiumDisplay(policy, language)
 
     // ONE call resolves the real end date (latest renewal-history end →
     // extracted envelope → column; an envelope value that exists but cannot be
@@ -106,7 +83,7 @@ export function getDocumentPolicySummary(
     const lifecycle = resolvePolicyLifecycle(policy)
     const endDate = lifecycle.endDate
     const daysUntilExpiry = lifecycle.daysUntilExpiry
-    const expiryDisplay = endDate ? endDate.toLocaleDateString(locale, { timeZone: "UTC" }) : null
+    const expiryDisplay = endDate ? formatDate(endDate, language) : null
 
     const status: DocumentStatus = (() => {
         const s = String(policy.status || "").toLowerCase()
@@ -202,6 +179,7 @@ export function getDocumentPolicySummary(
 
     const coverageItems = Array.isArray((policy.acordData as any)?.coverages)
         ? (policy.acordData as any).coverages
+            .filter((term: any) => term && !isOutsideCover(term))
             .map((cov: any) => ({
                 label: compactText(cov.coverageName || cov.name || cov.type || cov.title),
                 limit: compactText(cov.limitAmount || cov.limit || cov.amount || cov.value),
@@ -209,13 +187,11 @@ export function getDocumentPolicySummary(
             .filter((cov: any) => cov.label)
         : []
 
-    const exclusionsFromAcord = Array.isArray((policy.acordData as any)?.exclusions)
-        ? (policy.acordData as any).exclusions
-        : []
+    const exclusionsFromAcord = coverageTerms(policy.acordData).exclusions
     const exclusionsFromAi = Array.isArray(policy.aiInsights?.exclusions)
         ? policy.aiInsights?.exclusions
         : []
-    const exclusions = [...exclusionsFromAcord, ...exclusionsFromAi]
+    const exclusions = [...new Set([...exclusionsFromAcord, ...exclusionsFromAi])]
         .map((e) => compactText(e))
         .filter(Boolean)
         .slice(0, 5)

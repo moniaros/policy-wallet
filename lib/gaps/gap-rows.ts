@@ -95,6 +95,14 @@ function withSlug(args: Pick<ReadLiveGapRowsArgs, "select" | "include">): Pick<P
     return { include: { definition: { select: { slug: true } } } }
 }
 
+export function isReportableGap(row: { provenance: GapProvenance; evidence: EvidenceVerdict }): boolean {
+    return isClassified(row.provenance) && isPublishableVerdict(row.evidence)
+}
+
+export function canReportFinding(row: { definition: { slug: string }; ruleInputs: unknown }): boolean {
+    return isReportableGap(tag(row))
+}
+
 function tag<T extends { definition?: { slug?: string | null } | null; ruleInputs?: unknown }>(
     row: T
 ): T & { provenance: GapProvenance; evidence: EvidenceVerdict } {
@@ -118,7 +126,7 @@ export async function readLiveGapRows<const A extends ReadLiveGapRowsArgs>(args:
         tagged.sort((a: any, b: any) => compareFindingSlugs(a.definition?.slug, b.definition?.slug) || time(a) - time(b) || String(a.id ?? "").localeCompare(String(b.id ?? "")))
     }
     return args.scope === "classified"
-        ? tagged.filter((r) => isClassified(r.provenance) && isPublishableVerdict(r.evidence))
+        ? tagged.filter(isReportableGap)
         : tagged
 }
 
@@ -147,10 +155,10 @@ export interface ReadGapRowArgs {
     select?: Prisma.GapInstanceSelect
     include?: Prisma.GapInstanceInclude
 }
-export async function readGapRow<const A extends ReadGapRowArgs>(args: A): Promise<(Prisma.GapInstanceGetPayload<ShapeOf<A>> & { provenance: GapProvenance; definition: { slug: string } }) | null> {
+export async function readGapRow<const A extends ReadGapRowArgs>(args: A): Promise<(Prisma.GapInstanceGetPayload<ShapeOf<A>> & { provenance: GapProvenance; evidence: EvidenceVerdict; definition: { slug: string } }) | null> {
     const client = (args.client ?? db) as Client
     const row = (await client.gapInstance.findFirst({ where: args.where, ...withSlug(args) } as any)) as { definition?: { slug?: string | null } | null } | null
-    return row ? (tag(row) as unknown as Prisma.GapInstanceGetPayload<ShapeOf<A>> & { provenance: GapProvenance; definition: { slug: string } }) : null
+    return row ? (tag(row) as unknown as Prisma.GapInstanceGetPayload<ShapeOf<A>> & { provenance: GapProvenance; evidence: EvidenceVerdict; definition: { slug: string } }) : null
 }
 
 /**

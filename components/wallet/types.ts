@@ -11,6 +11,8 @@ export interface SharedAgent {
 }
 
 export interface Policy {
+    analysisAction?: import("@/lib/wallet/analysis-state").ManualAnalysisAction
+    ownerActions?: boolean
     id: string
     policyNumber: string
     insurerName: string

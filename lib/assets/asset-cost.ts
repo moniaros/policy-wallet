@@ -69,6 +69,20 @@ export function resolveAssetCost(policies: AssetCostPolicy[], now: Date): AssetC
     // The policies the total was summed over: in force, in the footprint's currency.
     // `premiumCurrencyOf` and `hasRecordedPremium` are the footprint's own, so
     // "counted" and "priced" here cannot drift from the total they describe.
+    // A single document can still show its original, unrecognised currency
+    // text (e.g. EURO). Never add it to another amount or infer a currency.
+    const raw = selected[0]
+    if (selected.length === 1 && raw.premiumCurrency?.trim() && !hasRecordedPremium(raw)
+        && Number.isFinite(Number(raw.premiumAmount)) && Number(raw.premiumAmount) > 0) {
+        return {
+            state: 'stated',
+            amount: Number(raw.premiumAmount),
+            currency: raw.premiumCurrency.trim(),
+            annual: isAnnualTerm(raw, now),
+            duplicateCount: policies.filter(p => isPremiumBearing(p, now)).length - selected.length,
+            footprint: { ...footprint, unknownPremiumCount: 0 },
+        }
+    }
     const counted = selected.filter((policy) => premiumCurrencyOf(policy) === footprint.currency)
     const priced = counted.filter(hasRecordedPremium)
     if (priced.length === 0) return { state: 'unread', footprint }

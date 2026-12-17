@@ -128,6 +128,7 @@ describe('createPolicy at the policy cap', () => {
 
 describe('createPolicy under the cap', () => {
     it('creates a manual (document-less) policy as active and returns the policyId', async () => {
+        dbTransaction.mockImplementation(async callback => callback({ policy: { create: policyCreate } }))
         canUserAddPolicy.mockResolvedValue({ allowed: true })
         policyCreate.mockResolvedValue({ id: 'pol-1', policyNumber: 'PN-1', insurerName: 'Test Insurer' })
         activityLogCreate.mockResolvedValue({})

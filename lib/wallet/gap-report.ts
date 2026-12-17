@@ -55,6 +55,10 @@ export interface GapContentContext {
 }
 
 export interface GapReportItem {
+    /** Server decision based on both catalogue classification and recorded evidence. */
+    reportable?: boolean
+    /** Present only for an owner with a current advisor conversation for this finding. */
+    openThreadId?: string
     id: string
     slug: string
     /** GapInstance ids of DB-level duplicates collapsed into this item */
@@ -91,7 +95,8 @@ export interface GapReportItem {
  */
 export function selectFreePreviewGapIds(items: GapReportItem[], count: number): Set<string> {
     // F1: provenance class, then the catalogue's declared order — never row order.
-    const ranked = orderByProvenance(items, (item) => item.slug).map((item) => ({ id: item.id }))
+    const ranked = orderByProvenance(items, (item) => item.slug)
+        .sort((a, b) => Number(!!b.reportable) - Number(!!a.reportable)).map((item) => ({ id: item.id }))
     return new Set(ranked.slice(0, Math.max(0, count)).map((entry) => entry.id))
 }
 

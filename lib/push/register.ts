@@ -46,8 +46,8 @@ export type SubscribeResult =
  * Settings had no worker at all, so the local "analysis finished" notification
  * had nothing to go through and threw on exactly the platform most of them use.
  *
- * Registering here is safe and cheap: `public/sw.js` deliberately caches
- * nothing, so taking control of the page changes no behaviour. Returns null
+ * The worker caches only the generic fallback and the roadside card
+ * requested by the wallet. Registration alone stores no personal data. Returns null
  * rather than throwing — a notification is never worth an exception on a render
  * path.
  */

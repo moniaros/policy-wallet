@@ -167,7 +167,10 @@ describe("the dashboard uses the shared helpers", () => {
     const HOME = readFileSync("app/(protected)/dashboard/PolicyholderHome.tsx", "utf-8")
 
     it("counts calendar days rather than 24-hour blocks", () => {
-        expect(HOME).toContain("calendarDaysUntil")
+        expect(HOME).toContain("upcomingTermEnds(activePolicies, now)")
+        const facts = readFileSync("lib/wallet/policy-facts.ts", "utf-8")
+        expect(facts).toMatch(/daysUntilExpiry: days.*resolvePolicyLifecycle\(policy, now\)/)
+        expect(readFileSync("lib/policy-status.ts", "utf-8")).toContain("calendarDaysUntil(endDate, now)")
         expect(HOME).not.toMatch(/Date\.now\(\)\s*\)\s*\/\s*\(1000 \* 60 \* 60 \* 24\)/)
     })
 

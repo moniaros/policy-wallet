@@ -5,31 +5,43 @@ import { test, expect } from '@playwright/test'
  * a fixed 288px sidebar appearing at exactly 1024px clipped the table's actions
  * column, stat hints truncated, and a primary nav label rendered as "Ανάλυση…".
  */
-const WIDTHS = [375, 768, 1024, 1280, 1440]
+const WIDTHS = [320, 375, 768, 1024, 1280, 1440]
 
 for (const width of WIDTHS) {
     test(`shell has no truncated navigation labels @ ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
         await page.goto('/wallet')
-        await page.waitForLoadState('networkidle')
+        await expect(page.locator('main h1').first()).toBeVisible()
+        await page.evaluate(() => document.fonts.ready.then(() => true))
         const truncated = await page.evaluate(() =>
             Array.from(document.querySelectorAll('nav a span, nav button span'))
                 .filter((el) => (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1)
                 .map((el) => el.textContent?.trim())
         )
+        if (width < 1024) {
+            const tabs = page.locator('nav.fixed.bottom-0 a')
+            await expect(tabs).toHaveCount(5)
+            const crowded = await tabs.evaluateAll(items => items.filter(item => {
+                const tab = item.getBoundingClientRect()
+                const label = item.querySelector('span')!.getBoundingClientRect()
+                return tab.width < 44 || label.left < tab.left + 2 || label.right > tab.right - 2
+            }).map(item => item.textContent))
+            expect(crowded).toEqual([])
+        }
         expect(truncated, `truncated nav labels: ${truncated.join(', ')}`).toEqual([])
     })
 }
 
 test('primary actions are never clipped by the viewport edge', async ({ page }) => {
-    // Five full /wallet loads (one per width) share one budget — over a
+    // Six full /wallet loads (one per width) share one budget — over a
     // remote-pooler dev DB each load is seconds, so 30s times out while the
     // assertions themselves are instant. Latency accommodation, not a cheat.
     test.setTimeout(90_000)
     for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 })
         await page.goto('/wallet')
-        await page.waitForLoadState('networkidle')
+        await expect(page.locator('main h1').first()).toBeVisible()
+        await page.evaluate(() => document.fonts.ready.then(() => true))
         const clipped = await page.evaluate(() => {
             const vw = document.documentElement.clientWidth
             return Array.from(document.querySelectorAll('main a, main button'))
@@ -53,7 +65,8 @@ test('primary actions are never clipped by the viewport edge', async ({ page }) 
 test('the mobile header exposes a real action, not dead space', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/wallet')
-    await page.waitForLoadState('networkidle')
+    await expect(page.locator('main h1').first()).toBeVisible()
+        await page.evaluate(() => document.fonts.ready.then(() => true))
     const header = page.locator('header').first()
     // Hamburger + logo + notifications — all reachable, all >= 44px targets.
     const targets = await header.evaluate((h) =>

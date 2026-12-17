@@ -275,14 +275,15 @@ function SignupConfirmationContent() {
                     {copy.secureSetup}
                 </span>
             </div>
-            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{copy.heading}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{copy.subtitle}</p>
+            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">
+                {loadingState ? copy.loading : !isAuthenticated ? copy.signin : showVerificationCard ? copy.verifyTitle : copy.heading}
+            </h1>
+            {!loadingState && isAuthenticated && !showVerificationCard && <p className="mt-g-3 text-g-body text-fg-secondary">{copy.subtitle}</p>}
 
             <div className="mt-g-6">
                     {loadingState ? (
                         <div className="flex items-center justify-center rounded-g-lg bg-surface-sunken p-g-6 text-g-body-sm text-fg-secondary">
                             <Loader2 aria-hidden className="mr-g-2 size-4 animate-spin text-fg-brand" />
-                            {copy.loading}
                         </div>
                     ) : null}
 

@@ -1,8 +1,7 @@
 import { db } from "@/lib/db"
 import { emit } from "@/lib/notifications/dispatch"
 import { logger } from "@/lib/logger"
-import { getTranslations } from "@/lib/i18n"
-import { policyLabel } from "@/lib/wallet/policy-identity"
+import { NOTIFICATION_EVENTS } from "@/lib/notifications/registry"
 import { athensDate } from "@/lib/wellness/nudges"
 import { NON_LIVE_POLICY_STATUSES, resolvePolicyLifecycle } from "@/lib/policy-status"
 
@@ -35,28 +34,30 @@ export async function runCheckupReminderScan(now: Date = new Date()): Promise<{ 
         for (const row of due) {
             try {
                 const policy = row.policyKey
-                    ? await db.policy.findFirst({ where: { id: row.policyKey, ownerUserId: row.userId }, select: { insurerName: true, policyNumber: true, status: true, endDate: true } })
+                    ? await db.policy.findFirst({ where: { id: row.policyKey, ownerUserId: row.userId }, select: { status: true, startDate: true, endDate: true, acordData: true } })
                     : null
-                const gone = !policy || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status) || resolvePolicyLifecycle(policy, now).status === "expired"
+                const checkup = (policy?.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health
+                const gone = !policy || checkup?.annualCheckupIncluded === false || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status) || ["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)
                 if (gone) {
-                    await db.healthBenefitUsage.update({ where: { id: row.id }, data: { remindAt: null } })
-                    summary.cancelled++
+                    const cleared = await db.healthBenefitUsage.updateMany({ where: { id: row.id, updatedAt: row.updatedAt, remindAt: row.remindAt, remindedAt: null }, data: { remindAt: null } })
+                    summary.cancelled += cleared.count
                     continue
                 }
-                const label = policyLabel(policy)
-                const el = getTranslations("el").wellness.benefit
-                const en = getTranslations("en").wellness.benefit
+                // Lock screens and email previews should never expose policy or health details.
+                const copy = NOTIFICATION_EVENTS.benefit_reminder.copy!
                 await db.$transaction(async tx => {
                     // Competes on the same row as the explicit migration to a personal plan.
                     // A scan that read the old schedule before cancellation cannot send afterwards.
                     const claimed = await tx.healthBenefitUsage.updateMany({ where: { id: row.id, remindAt: row.remindAt, updatedAt: row.updatedAt, remindedAt: null }, data: { remindedAt: now } })
                     if (!claimed.count) return
                     const delivery = await emit({
-                    event: "benefit_reminder",
-                    userId: row.userId,
-                    title: { el: el.reminderTitle, en: en.reminderTitle },
-                    message: { el: el.reminderBody.replace("{label}", label).replace("  ", " "), en: en.reminderBody.replace("{label}", label).replace("  ", " ") },
-                    dedupeKey: `benefit_reminder:${row.id}:${row.remindAt!.toISOString().slice(0, 10)}`,
+                        event: "benefit_reminder",
+                        userId: row.userId,
+                        title: copy.title,
+                        message: copy.message,
+                        relatedObjectType: "prevention",
+                        relatedObjectId: "benefit",
+                        dedupeKey: `benefit_reminder:${row.id}:${row.remindAt!.toISOString().slice(0, 10)}`,
                     })
                     if (!delivery.written && !delivery.deduped) throw new Error('delivery_not_recorded')
                     summary.reminded++

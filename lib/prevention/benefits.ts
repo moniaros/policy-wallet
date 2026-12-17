@@ -26,7 +26,7 @@ function benefitCost(perk: any, source?: ExtractionSource): PreventionItem['cost
 
 export interface PolicyInput {
     id: string; nickname?: string | null; policyNumber?: string | null; insurerName?: string | null
-    lineOfBusiness: string; status: string; endDate?: Date | string | null; acordData: unknown
+    lineOfBusiness: string; status: string; startDate?: Date | string | null; endDate?: Date | string | null; acordData: unknown
     documents?: Array<{ id: string; documentHash: string | null; documentKind: string | null }>
 }
 /** Evidence belongs to the extraction envelope, never the newest document/run by coincidence. */
@@ -65,6 +65,9 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
     // This view describes the documented benefit period, never whether renewal was paid.
     // Keep the shared Athens lifecycle resolver; do not mutate the policy/gap timeline.
     const lifecycle = resolvePolicyLifecycle(composition?.period ? { ...policy, endDate: composition.period.end, acordData: undefined } : policy, now)
+    if (lifecycle.status === 'upcoming' || (composition?.period && composition.period.start > athensDate(now))) {
+        return { id: policy.id, label: policy.nickname || policyLabel(policy), historical: false, upcoming: true, domains: [area], items: [] }
+    }
     const historical = lifecycle.status === 'expired' || lifecycle.status === 'cancelled'
     // Document membership is checked on every read, including actions and reminder jobs.
     // A removed, replaced or newly attached source requires explicit reanalysis, never a page-load model call.
@@ -125,6 +128,6 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
             domains: ['health'], state: historical ? 'historical' : source?.verified && source.snippet ? 'documented' : 'clarify',
             sourceVersion: digest([provenance, checkup, source]), healthRelated: true, costType: 'not_stated', terms, source, ...provenance })
     }
-    return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, items,
+    return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, items, expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
         domains: [...new Set<AttentionAreaId>([area, ...items.flatMap(i => i.domains)])] }
 }

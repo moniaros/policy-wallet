@@ -98,6 +98,7 @@ export function formatDateTime(
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
+        hourCycle: 'h23',
         hour: '2-digit',
         minute: '2-digit',
         timeZone: APP_TIME_ZONE,
@@ -113,7 +114,10 @@ export function formatTime(
 ): string {
     const date = toDate(value)
     if (!date) return '—'
+    // Server and WebKit use different Greek day-period punctuation.
+    // 00–23 keeps the same local time and text on both sides of hydration.
     return new Intl.DateTimeFormat(resolveLocale(language), {
+        hourCycle: 'h23',
         hour: '2-digit',
         minute: '2-digit',
         timeZone: APP_TIME_ZONE,

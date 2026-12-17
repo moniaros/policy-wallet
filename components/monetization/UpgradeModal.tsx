@@ -33,7 +33,9 @@ import {
     type FeatureKey,
 } from "@/lib/monetization"
 import type { PlanTier } from "@/types/subscription-entitlements"
-import { formatEur } from "@/lib/pricing/pricing-view-model"
+import { BillingPeriodPicker } from "./BillingPeriodPicker"
+import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
@@ -250,24 +252,8 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     ))}
                 </ul>
 
-                {/* Billing period toggle */}
-                <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1" role="radiogroup">
-                    {(["monthly", "annual"] as const).map((period) => (
-                        <button
-                            key={period}
-                            type="button"
-                            role="radio"
-                            aria-checked={billingPeriod === period}
-                            onClick={() => selectPeriod(period)}
-                            className={`rounded-xl px-3 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                                billingPeriod === period
-                                    ? "bg-card text-foreground shadow-sm"
-                                    : "text-muted-foreground"
-                            }`}
-                        >
-                            {period === "monthly" ? pick(MODAL_COPY.monthly, language) : pick(MODAL_COPY.annual, language)}
-                        </button>
-                    ))}
+                <div className="mt-5">
+                    <BillingPeriodPicker value={billingPeriod} onChange={selectPeriod} />
                 </div>
 
                 {/* Primary CTA — Family (recommended; unlocks every gate) */}
@@ -277,15 +263,15 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                         onClick={() => startCheckout(PLUS.planId, "pro", "plus_selected")}
                         disabled={isRedirecting}
                         aria-busy={redirectingPlan === PLUS.planId}
-                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     >
                         {redirectingPlan === PLUS.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                        {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName("pro", language))} {formatEur(plusPrice)}{suffix}
+                        {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName("pro", language))} {formatPlanPrice(plusPrice, language)}{suffix}
                     </button>
                 ) : (
                     /* The price is true; the offer to buy is not, on this deployment. */
                     <p className="mt-5 text-center text-sm font-bold text-foreground">
-                        {planTierName("pro", language)} — {formatEur(plusPrice)}{suffix}
+                        {planTierName("pro", language)} — {formatPlanPrice(plusPrice, language)}{suffix}
                     </p>
                 )}
                 {plusTrial && (
@@ -294,6 +280,7 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     </p>
                 )}
 
+                {billingPeriod === "annual" && <AnnualCostNotice monthly={PLUS.monthlyEur} annual={PLUS.annualEur} language={language} />}
                 {plusSaving && (
                     <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(plusSaving, language)}</p>
                 )}
@@ -308,14 +295,15 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                         className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-border bg-transparent py-3.5 text-sm font-bold text-foreground transition-all hover:bg-muted disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
                         {redirectingPlan === STARTER.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                        {pick(MODAL_COPY.starterPrefix, language).replace("{plan}", planTierName("plus", language))} {formatEur(starterPrice)}{suffix}
+                        {pick(MODAL_COPY.starterPrefix, language).replace("{plan}", planTierName("plus", language))} {formatPlanPrice(starterPrice, language)}{suffix}
                     </button>
                 ) : (
                     <p className="mt-3 text-center text-sm font-bold text-foreground">
-                        {planTierName("plus", language)} — {formatEur(starterPrice)}{suffix}
+                        {planTierName("plus", language)} — {formatPlanPrice(starterPrice, language)}{suffix}
                     </p>
                 ))}
 
+                {offerStarter && billingPeriod === "annual" && <AnnualCostNotice monthly={STARTER.monthlyEur} annual={STARTER.annualEur} language={language} />}
                 {offerStarter && starterSaving && (
                     <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(starterSaving, language)}</p>
                 )}
@@ -334,13 +322,13 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     type="button"
                     onClick={handleDismiss}
                     disabled={isRedirecting}
-                    className="mt-3 w-full rounded text-center text-xs text-muted-foreground underline transition-colors hover:text-foreground disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="mt-3 min-h-11 w-full rounded text-center text-sm text-muted-foreground underline transition-colors hover:text-foreground disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                     {pick(MODAL_COPY.notNow, language)}
                 </button>
 
                 <div className="mt-4">
-                    <BillingTrustBox text={copy.trust} />
+                    {canBuy && <BillingTrustBox text={copy.trust} />}
                 </div>
             </div>
         </Modal>

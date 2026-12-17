@@ -19,10 +19,10 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4421
-# inline entries: 5130 across 253 files
-# ternary entries: 301 across 51 files
-# call entries: 1079 across 81 files
+# bundle entries: 4475
+# inline entries: 5138 across 253 files
+# ternary entries: 300 across 51 files
+# call entries: 1078 across 81 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -500,14 +500,22 @@ bundle	agentUi.upgrade	"Αναβάθμιση"
 bundle	agentUi.urgent	"επείγοντα"
 bundle	agentUi.verified	"Πιστοποιημένος"
 bundle	agentUi.website	"Ιστοσελίδα"
-bundle	analysis.actions.agentNotified	"Ο σύμβουλος ενημερώθηκε"
+bundle	analysis.actions.agentNotified	"Η ερώτησή σας προστέθηκε στη συζήτηση."
+bundle	analysis.actions.askAboutGap	"Ρωτήστε τον σύμβουλο"
+bundle	analysis.actions.confirmGapRequest	"Να σταλεί η ερώτηση;"
+bundle	analysis.actions.gapRequestChanged	"Η σύνδεση με τον σύμβουλο ή το εύρημα άλλαξε. Ανανεώστε τη σελίδα πριν συνεχίσετε."
+bundle	analysis.actions.gapRequestEffect	"Ο σύμβουλος θα λάβει ερώτηση για αυτό το εύρημα και θα δημιουργηθεί αίτημα παρακολούθησης για το ασφαλιστήριο."
+bundle	analysis.actions.gapRequestExists	"Η ερώτηση υπάρχει ήδη στη συζήτησή σας."
+bundle	analysis.actions.gapRequestUnconfirmed	"Δεν μπορέσαμε να επιβεβαιώσουμε την αποστολή της ερώτησης. Ανανεώστε τη σελίδα και ελέγξτε αν υπάρχει συζήτηση πριν δοκιμάσετε ξανά."
 bundle	analysis.actions.hidden	"Η ειδοποίηση αποκρύφθηκε"
 bundle	analysis.actions.hide	"Απόκρυψη"
 bundle	analysis.actions.openThread	"Άνοιγμα συζήτησης"
+bundle	analysis.actions.recipient	"Παραλήπτης"
+bundle	analysis.actions.sendGapRequest	"Αποστολή ερώτησης"
 bundle	analysis.actions.sending	"Αποστολή..."
 bundle	analysis.actions.unknownSection	"Ελλιπής ενότητα"
 bundle	analysis.actions.viewAgentPlans	"Δείτε τα πλάνα συνεργατών"
-bundle	analysis.actions.viewMoreDetails	"Περισσότερες λεπτομέρειες"
+bundle	analysis.actions.yourAdvisor	"Ο σύμβουλός σας"
 bundle	analysis.analysisComplete	"Η ανάλυση ολοκληρώθηκε. Βρέθηκαν "
 bundle	analysis.analyzing	"Ανάλυση..."
 bundle	analysis.errors.agentUpgradeRequired	"Η επανάληψη ανάλυσης απαιτεί πληρωμένο πλάνο συμβούλου"
@@ -546,10 +554,10 @@ bundle	analysis.report.mechanics.costSharing	"Συμμετοχές"
 bundle	analysis.report.mechanics.exclusion	"Εξαιρέσεις"
 bundle	analysis.report.mechanics.limit	"Όρια"
 bundle	analysis.report.mechanics.other	"Λοιπά σημεία"
-bundle	analysis.report.summaryFoundMany	"κενά κάλυψης"
-bundle	analysis.report.summaryFoundOne	"κενό κάλυψης"
-bundle	analysis.report.summaryFoundPrefix	"Εντοπίστηκαν"
-bundle	analysis.report.summaryUnderReview	"· Επιπλέον {count} ευρήματα περιμένουν αξιολόγηση"
+bundle	analysis.report.summaryFoundMany	"ευρήματα"
+bundle	analysis.report.summaryFoundOne	"εύρημα"
+bundle	analysis.report.summaryFoundPrefix	"Ανάλυση"
+bundle	analysis.report.summaryUnderReview	"{count} υπό αξιολόγηση"
 bundle	analysis.report.unlockCtaPrefix	"Δείτε και τα υπόλοιπα"
 bundle	analysis.report.unlockCtaSuffix	"κενά — €3"
 bundle	analysis.report.unlockError	"Η έναρξη πληρωμής απέτυχε. Δοκιμάστε ξανά."
@@ -752,11 +760,11 @@ bundle	auth.signInPage.forgotPassword	"Ξέχασα τον κωδικό μου"
 bundle	auth.signInPage.invalidCredentials	"Λάθος στοιχεία σύνδεσης. Ελέγξτε το email και τον κωδικό σας."
 bundle	auth.signInPage.newPassword	"Νέος κωδικός"
 bundle	auth.signInPage.noAccountYet	"Δεν έχετε λογαριασμό;"
-bundle	auth.signInPage.otpExpired	"Ο κωδικός OTP έληξε. Ζητήστε νέο κωδικό."
-bundle	auth.signInPage.otpInvalid	"Ο κωδικός OTP δεν είναι έγκυρος."
-bundle	auth.signInPage.otpLabel	"Κωδικός OTP"
-bundle	auth.signInPage.otpRequestFailed	"Σφάλμα αποστολής OTP."
-bundle	auth.signInPage.otpSentIfExists	"Αν το email υπάρχει, θα λάβετε κωδικό OTP."
+bundle	auth.signInPage.otpExpired	"Ο κωδικός έληξε. Ζητήστε νέο κωδικό."
+bundle	auth.signInPage.otpInvalid	"Δώστε έγκυρο εξαψήφιο κωδικό."
+bundle	auth.signInPage.otpLabel	"Κωδικός email"
+bundle	auth.signInPage.otpRequestFailed	"Η αποστολή απέτυχε."
+bundle	auth.signInPage.otpSentIfExists	"Αν υπάρχει λογαριασμός, θα λάβετε κωδικό."
 bundle	auth.signInPage.passkeyButton	"Σύνδεση με κλειδί πρόσβασης"
 bundle	auth.signInPage.passkeyFailed	"Η σύνδεση με κλειδί δεν ολοκληρώθηκε. Δοκιμάστε ξανά ή συνδεθείτε με τον κωδικό σας."
 bundle	auth.signInPage.passkeyNeedsEmail	"Γράψτε πρώτα το email σας για να χρησιμοποιήσετε το κλειδί πρόσβασης."
@@ -769,14 +777,15 @@ bundle	auth.signInPage.passwordsDoNotMatch	"Οι κωδικοί δεν ταιρ�
 bundle	auth.signInPage.phonePlaceholder	"Κινητό"
 bundle	auth.signInPage.phoneTab	"Τηλέφωνο"
 bundle	auth.signInPage.processing	"Επεξεργασία..."
+bundle	auth.signInPage.requestAnotherCode	"Ζητήστε νέο κωδικό"
 bundle	auth.signInPage.resendVerification	"Επαναποστολή επιβεβαίωσης"
 bundle	auth.signInPage.resetEmailLabel	"Email λογαριασμού"
 bundle	auth.signInPage.resetFailed	"Σφάλμα επαναφοράς."
-bundle	auth.signInPage.resetStepRequest	"Εισάγετε email για να σας στείλουμε OTP."
-bundle	auth.signInPage.resetStepVerify	"Εισάγετε τον OTP και τον νέο κωδικό."
+bundle	auth.signInPage.resetStepRequest	"Δώστε email για να λάβετε κωδικό."
+bundle	auth.signInPage.resetStepVerify	"Ορίστε νέο κωδικό πρόσβασης."
 bundle	auth.signInPage.resetTitle	"Επαναφορά κωδικού"
 bundle	auth.signInPage.resetUnavailable	"Η υπηρεσία επαναφοράς δεν είναι διαθέσιμη."
-bundle	auth.signInPage.sendOtp	"Αποστολή OTP"
+bundle	auth.signInPage.sendOtp	"Αποστολή"
 bundle	auth.signInPage.sending	"Αποστολή..."
 bundle	auth.signInPage.signInFailed	"Αποτυχία σύνδεσης."
 bundle	auth.signInPage.signInToContinue	"Συνδεθείτε για να συνεχίσετε."
@@ -1172,6 +1181,7 @@ bundle	coverageDetails.deductible	"Απαλλαγή"
 bundle	coverageDetails.deductibleCumulative	"Όταν εφαρμόζονται περισσότερες από μία απαλλαγές, αθροίζονται."
 bundle	coverageDetails.deductibleLabel	"Απαλλαγή"
 bundle	coverageDetails.deductibleLargestApplies	"Όταν εφαρμόζονται περισσότερες από μία απαλλαγές, ισχύει η μεγαλύτερη μεμονωμένη."
+bundle	coverageDetails.deductibleMaximum	"μέγιστο"
 bundle	coverageDetails.deductibleMinimum	"ελάχιστο"
 bundle	coverageDetails.eligible	"Επιλέξιμο"
 bundle	coverageDetails.endsOn	"Λήγει στις"
@@ -1186,6 +1196,7 @@ bundle	coverageDetails.health.annualLimit	"Ετήσιο όριο κάλυψης"
 bundle	coverageDetails.health.classA	"Κατηγορία Α"
 bundle	coverageDetails.health.classB	"Κατηγορία Β"
 bundle	coverageDetails.health.classC	"Κατηγορία Γ"
+bundle	coverageDetails.health.confirmCheckup	"Χρειάζεται επιβεβαίωση"
 bundle	coverageDetails.health.coordinationCentre	"Κέντρο συντονισμού"
 bundle	coverageDetails.health.coordinationPhone	"Τηλέφωνο συντονισμού"
 bundle	coverageDetails.health.deductiblePerClaim	"Απαλλαγή ανά ζημιά"
@@ -1288,9 +1299,9 @@ bundle	coverageDetails.namedClausesTitle	"Ρήτρες που κατονομάζ
 bundle	coverageDetails.namedClausesUnrecognised	"Δεν έχουμε καταχώριση αναφοράς για αυτή τη ρήτρα — διαβάστε την στους όρους του ασφαλιστηρίου σας."
 bundle	coverageDetails.no	"Όχι"
 bundle	coverageDetails.noCoverageData	"Δεν υπάρχουν δεδομένα κάλυψης"
-bundle	coverageDetails.noCoverageDataDesc	"Τα δεδομένα κάλυψης θα εμφανιστούν μετά την ανάλυση AI"
+bundle	coverageDetails.noCoverageDataDesc	"Δείτε στο ασφαλιστήριο ποιες καλύψεις περιλαμβάνονται."
 bundle	coverageDetails.noExclusions	"Δεν εντοπίστηκαν εξαιρέσεις"
-bundle	coverageDetails.noExclusionsDesc	"Δεν καταφέραμε να εντοπίσουμε εξαιρέσεις — κάθε ασφαλιστήριο όμως περιλαμβάνει. Ανατρέξτε στους όρους του ασφαλιστηρίου σας."
+bundle	coverageDetails.noExclusionsDesc	"Αυτό δεν σημαίνει ότι δεν υπάρχουν εξαιρέσεις. Ελέγξτε τους όρους του ασφαλιστηρίου σας."
 bundle	coverageDetails.notAvailable	"Μη διαθέσιμη"
 bundle	coverageDetails.notCovered	"Δεν καλύπτεται"
 bundle	coverageDetails.notEligible	"Μη επιλέξιμο"
@@ -1320,8 +1331,8 @@ bundle	coverageDetails.used	"Χρησιμοποιημένο"
 bundle	coverageDetails.valid	"Σε ισχύ"
 bundle	coverageDetails.waitingPeriodDays	"ημέρες"
 bundle	coverageDetails.waitingPeriodLabel	"Περίοδος αναμονής"
-bundle	coverageDetails.whatsCovered	"Τι καλύπτεται"
-bundle	coverageDetails.whatsNotCovered	"Τι ΔΕΝ καλύπτεται"
+bundle	coverageDetails.whatsCovered	"Όροι κάλυψης"
+bundle	coverageDetails.whatsNotCovered	"Εξαιρέσεις"
 bundle	coverageDetails.yes	"Ναι"
 bundle	coverage_names.ACCIDENTAL DEATH	"Θάνατος από ατύχημα"
 bundle	coverage_names.BUILDING	"Κτίριο"
@@ -1551,13 +1562,13 @@ bundle	dashboard.home.recentChangesViewAll	"Προβολή όλων"
 bundle	dashboard.home.recentDocuments	"Πρόσφατα έγγραφα"
 bundle	dashboard.home.renewalCheckpointsMany	"{count} σημεία για έλεγχο"
 bundle	dashboard.home.renewalCheckpointsOne	"1 σημείο για έλεγχο"
-bundle	dashboard.home.renewalInDays	"{type}: ανανέωση σε {days} ημέρες"
-bundle	dashboard.home.renewalInOneDay	"{type}: ανανέωση αύριο"
+bundle	dashboard.home.renewalInDays	"{type}: λήγει σε {days} ημέρες"
+bundle	dashboard.home.renewalInOneDay	"{type}: λήγει αύριο"
 bundle	dashboard.home.renewalTermAria	"Διάρκεια {start} έως {end}"
 bundle	dashboard.home.renewalTermEnd	"Λήγει {end}"
 bundle	dashboard.home.renewalTermStart	"Από {start}"
 bundle	dashboard.home.renewalTimeline	"Ανανεώσεις & υπενθυμίσεις"
-bundle	dashboard.home.renewalToday	"{type}: ανανέωση σήμερα"
+bundle	dashboard.home.renewalToday	"{type}: λήγει σήμερα"
 bundle	dashboard.home.resumeInProgressBody	"Λίγες ερωτήσεις ακόμη και θα έχετε την εικόνα σας — τι έχει σημασία να προστατέψετε."
 bundle	dashboard.home.resumeInProgressCta	"Ολοκληρώστε την εικόνα σας"
 bundle	dashboard.home.resumeInProgressKicker	"Συνεχίστε από εκεί που μείνατε."
@@ -1664,6 +1675,9 @@ bundle	errors.notFound	"Δεν βρέθηκε"
 bundle	errors.somethingWentWrong	"Κάτι πήγε στραβά"
 bundle	errors.tryAgain	"Δοκιμάστε ξανά"
 bundle	errors.unauthorized	"Μη εξουσιοδοτημένο"
+bundle	family.confirm.leave	"Θα χάσετε την πρόσβαση σε αυτό το πορτοφόλι."
+bundle	family.confirm.remove	"Το μέλος θα χάσει την πρόσβαση στο πορτοφόλι σας."
+bundle	family.confirm.revokeInvite	"Οι σύνδεσμοι πρόσκλησης για αυτό το email θα πάψουν να ισχύουν."
 bundle	family.ended	"Η πρόσβαση έκλεισε."
 bundle	family.errors.ALREADY_MEMBER	"Αυτό το άτομο είναι ήδη μέλος."
 bundle	family.errors.INVALID_EMAIL	"Γράψτε ένα έγκυρο email."
@@ -1684,9 +1698,9 @@ bundle	family.membersTitle	"Μέλη του πορτοφολιού σας"
 bundle	family.membershipsTitle	"Πορτοφόλια στα οποία συμμετέχετε"
 bundle	family.noMembers	"Δεν έχετε προσθέσει κανένα μέλος ακόμη."
 bundle	family.noMemberships	"Δεν συμμετέχετε σε άλλο πορτοφόλι."
-bundle	family.pendingSince	"Πρόσκληση εστάλη {date}"
+bundle	family.pendingSince	"Σε αναμονή από {date}"
 bundle	family.remove	"Αφαίρεση"
-bundle	family.revokeInvite	"Ακύρωση"
+bundle	family.revokeInvite	"Ακύρωση πρόσκλησης"
 bundle	family.since	"Από {date}"
 bundle	family.title	"Οικογενειακό πορτοφόλι"
 bundle	family.upgradeCta	"Δείτε τα πλάνα"
@@ -1933,6 +1947,7 @@ bundle	notifications.dualRole	"Διπλός ρόλος"
 bundle	notifications.markAllRead	"Σήμανση όλων ως αναγνωσμένα"
 bundle	notifications.markAllReadFailed	"Τα μηνύματα δεν σημάνθηκαν ως αναγνωσμένα. Δοκιμάστε ξανά."
 bundle	notifications.markRead	"Σήμανση ως αναγνωσμένο"
+bundle	notifications.markReadFailed	"Το μήνυμα δεν σημάνθηκε ως αναγνωσμένο. Δοκιμάστε ξανά."
 bundle	notifications.markingAllRead	"Σήμανση..."
 bundle	notifications.noNotificationsYet	"Δεν υπάρχουν ειδοποιήσεις ακόμη"
 bundle	notifications.pageSubtitle	"Τι σας έχουμε στείλει πρόσφατα."
@@ -1949,10 +1964,10 @@ bundle	notifications.showFullMessage	"Εμφάνιση ολόκληρου μην
 bundle	notifications.showLessMessage	"Εμφάνιση λιγότερων"
 bundle	notifications.viewAllNotifications	"Προβολή όλων των ειδοποιήσεων"
 bundle	notifications.viewPolicy	"Προβολή ασφαλιστηρίου"
-bundle	offline.asOf	"Αποθηκεύτηκαν: {when}"
+bundle	offline.asOf	"Αποθήκευση {when} (Αθήνα)"
 bundle	offline.endsOn	"Λήγει στις {date}"
 bundle	offline.insurerNote	"Όπου το ασφαλιστήριο δεν αναφέρει δικό του τηλέφωνο, εμφανίζεται το επιβεβαιωμένο τηλέφωνο εξυπηρέτησης της ασφαλιστικής."
-bundle	offline.intro	"Δεν υπάρχει σύνδεση στο δίκτυο. Εδώ είναι τα τηλέφωνα που καταγράφουν τα ασφαλιστήριά σας, όπως αποθηκεύτηκαν την τελευταία φορά που ανοίξατε το πορτοφόλι σας."
+bundle	offline.intro	"Τα τηλέφωνα αποθηκεύονται σε αυτή τη συσκευή για να μπορείτε να καλέσετε την ασφαλιστική σας ακόμη και χωρίς σύνδεση στο διαδίκτυο."
 bundle	offline.kinds.accident	"Δήλωση ατυχήματος"
 bundle	offline.kinds.coordination	"Κέντρο συντονισμού"
 bundle	offline.kinds.emergency	"Βοήθεια έκτακτης ανάγκης"
@@ -1960,7 +1975,7 @@ bundle	offline.kinds.insurer	"Εξυπηρέτηση ασφαλιστικής"
 bundle	offline.kinds.roadside	"Οδική βοήθεια"
 bundle	offline.kinds.technical	"Τεχνική βοήθεια"
 bundle	offline.nothingCached	"Δεν έχουν αποθηκευτεί ακόμη τηλέφωνα. Ανοίξτε το πορτοφόλι σας μία φορά με σύνδεση."
-bundle	offline.retryHint	"Μόλις επανέλθει η σύνδεση, ανανεώστε τη σελίδα."
+bundle	offline.retryHint	"Για ενημέρωση, ανοίξτε το πορτοφόλι με σύνδεση."
 bundle	offline.title	"Χωρίς σύνδεση"
 bundle	offline.unknownInsurer	"Ασφαλιστική εταιρεία"
 bundle	onboarding.protectionProfile.advisor.advisorLabel	"Σύμβουλος"
@@ -2263,6 +2278,7 @@ bundle	policyStatus.noIssues	"ΚΑΝΕΝΑ ΖΗΤΗΜΑ"
 bundle	policyStatus.renewalPending	"ΕΚΚΡΕΜΕΙ ΑΝΑΝΕΩΣΗ"
 bundle	policyStatus.unknownDuration	"ΑΓΝΩΣΤΗ ΔΙΑΡΚΕΙΑ"
 bundle	policyStatus.unverified	"ΜΗ ΕΠΑΛΗΘΕΥΜΕΝΟ"
+bundle	policyStatus.upcoming	"Δεν έχει ξεκινήσει"
 bundle	policyTypes.bicycle	"Ποδήλατο"
 bundle	policyTypes.boat	"Σκάφος"
 bundle	policyTypes.boat_hull	"Σκάφος — Ίδιες Ζημιές"
@@ -2317,6 +2333,7 @@ bundle	policyholderExperience.analysisRow.basic_not_in_plan	"Διαβάστηκ�
 bundle	policyholderExperience.analysisRow.blocked_consent	"Δεν διαβάστηκε: χρειάζεται η συγκατάθεσή σας για την ανάλυση AI"
 bundle	policyholderExperience.analysisRow.blocked_quota	"Δεν διαβάστηκε: εξαντλήθηκε το μηνιαίο όριο ανάλυσης"
 bundle	policyholderExperience.analysisRow.failed	"Η ανάγνωση του εγγράφου δεν ολοκληρώθηκε"
+bundle	policyholderExperience.analysisRow.initial_used	"Δεν έγινε ανάγνωση. Έχετε ήδη χρησιμοποιήσει τη δωρεάν εξαγωγή στοιχείων."
 bundle	policyholderExperience.analysisRow.pending	"Δεν έχει αναλυθεί"
 bundle	policyholderExperience.analysisRow.reading	"Διαβάζουμε το έγγραφο…"
 bundle	policyholderExperience.automaticType	"Αυτόματη αναγνώριση κατηγορίας"
@@ -2330,7 +2347,7 @@ bundle	policyholderExperience.discussInsurance	"Τι να συζητήσετε �
 bundle	policyholderExperience.historicalFacts	"Στοιχεία παλαιότερης περιόδου — δεν επιβεβαιώνουν σημερινή κάλυψη."
 bundle	policyholderExperience.historyFailed	"Δεν φορτώθηκαν οι ειδοποιήσεις. Δοκιμάστε ξανά."
 bundle	policyholderExperience.homeLead	"Τι χρειάζεται προσοχή, τι αναφέρει το έγγραφο και πώς μπορείτε να προλάβετε έναν κίνδυνο."
-bundle	policyholderExperience.homeTitle	"Τα ασφαλιστήριά σας, στην πράξη"
+bundle	policyholderExperience.homeTitle	"Η ασφάλισή σας"
 bundle	policyholderExperience.inbox	"Μέσα στην εφαρμογή"
 bundle	policyholderExperience.navActions	"Ενέργειες"
 bundle	policyholderExperience.navPolicies	"Πορτοφόλι"
@@ -2341,16 +2358,23 @@ bundle	policyholderExperience.openConversations	"Δείτε τις συζητή�
 bundle	policyholderExperience.openExplanation	"Δείτε την εξήγηση"
 bundle	policyholderExperience.openPolicy	"Δείτε το ασφαλιστήριο"
 bundle	policyholderExperience.optionalDetails	"Προσθήκη στοιχείων χειροκίνητα (προαιρετικά)"
+bundle	policyholderExperience.origin.advisor	"Διορθωμένα στοιχεία από σύμβουλο. Ελέγξτε τα με βάση το έγγραφο."
+bundle	policyholderExperience.origin.confirmed	"Επιβεβαιωμένα στοιχεία από τον σύμβουλό σας"
+bundle	policyholderExperience.origin.edited	"Διορθωμένα στοιχεία από τον κάτοχο. Η σύνοψη AI ενδέχεται να διαφέρει."
+bundle	policyholderExperience.origin.extracted	"Στοιχεία από εξαγωγή με AI. Ελέγξτε τα με βάση το έγγραφο."
+bundle	policyholderExperience.origin.manual	"Χειροκίνητη καταχώριση από τον κάτοχο"
 bundle	policyholderExperience.personalize	"Προφίλ, αλλαγές ζωής & αρχικά βήματα"
 bundle	policyholderExperience.policies	"Τα ασφαλιστήριά σας"
 bundle	policyholderExperience.policiesLead	"Δείτε την ανάγνωση AI, τις καλύψεις, τα όρια και τους όρους μαζί με το αρχικό έγγραφο."
 bundle	policyholderExperience.policyDetails	"Δείτε ανάλυση & στοιχεία"
 bundle	policyholderExperience.portfolioDetails	"Συνοπτική εικόνα & χάρτης κάλυψης"
 bundle	policyholderExperience.practicalSteps	"Πρακτικά βήματα πρόληψης & προετοιμασίας"
+bundle	policyholderExperience.premiumCurrency	"Νόμισμα ασφαλίστρου"
 bundle	policyholderExperience.prevention	"Πρόληψη στην πράξη"
 bundle	policyholderExperience.preventionLead	"Ελέγξτε όσα χρειάζονται διευκρίνιση πριν προκύψει μια ζημιά. Οι ενδείξεις δεν αποτελούν επιβεβαίωση κάλυψης."
 bundle	policyholderExperience.renewalAction	"Δείτε τη λήξη & τις ενέργειες"
 bundle	policyholderExperience.renewalTitle	"Η επόμενη ανανέωσή σας"
+bundle	policyholderExperience.termPremium	"Ασφάλιστρο περιόδου"
 bundle	policyholderExperience.typeHint	"Αν γνωρίζετε την κατηγορία, μπορείτε να την επιλέξετε. Μια αβέβαιη αναγνώριση χρειάζεται επιβεβαίωση."
 bundle	policyholderExperience.uploadLead	"Επιλέξτε το ασφαλιστήριο. Θα ελέγξουμε το έγγραφο και θα προσπαθήσουμε να αναγνωρίσουμε την κατηγορία και τα στοιχεία του."
 bundle	prevention.action	"Γενική πρόληψη"
@@ -2394,6 +2418,7 @@ bundle	prevention.cost.discount	"Έκπτωση · όχι δωρεάν υπηρ�
 bundle	prevention.cost.free_service	"Αναφέρεται ως δωρεάν · ισχύουν όροι"
 bundle	prevention.cost.not_stated	"Κόστος προς διευκρίνιση"
 bundle	prevention.date	"Ημερομηνία υπενθύμισης"
+bundle	prevention.dateRange	"Επιλέξτε ημερομηνία από {from} έως και {to}."
 bundle	prevention.deleted	"Τα στοιχεία πρόληψης διαγράφηκαν."
 bundle	prevention.dismissed	"Δεν με αφορά"
 bundle	prevention.document	"Έγγραφο"
@@ -2443,6 +2468,7 @@ bundle	prevention.next	"Ένα μικρό βήμα"
 bundle	prevention.nextBody	"Ξεκινήστε από κάτι εφικτό αυτή την εβδομάδα."
 bundle	prevention.no	"Όχι"
 bundle	prevention.noActions	"Δεν υπάρχουν διαθέσιμα μικρά βήματα από τα τρέχοντα ασφαλιστήρια."
+bundle	prevention.noDates	"Δεν απομένει διαθέσιμη ημερομηνία υπενθύμισης για αυτή την περίοδο."
 bundle	prevention.noPolicies	"Προσθέστε ένα ασφαλιστήριο για να δείτε τις παροχές που αναφέρει."
 bundle	prevention.noReminder	"Χωρίς αποστολή υπενθύμισης αν δεν την επιλέξετε."
 bundle	prevention.none	"Δεν εντοπίστηκε παροχή στην ανάλυση. Αυτό δεν σημαίνει ότι δεν υπάρχει στο ασφαλιστήριο."
@@ -2801,7 +2827,7 @@ bundle	protection.gaps.notAnalysedNotInPlanHint	"Διαβάζουμε τα βα�
 bundle	protection.gaps.review	"Προβολή ασφαλιστηρίου"
 bundle	protection.gaps.title	"Τι αξίζει να δείτε"
 bundle	protection.gaps.underReviewTitle	"Ευρήματα υπό εξέταση"
-bundle	protection.gaps.unverifiedDisclosure	"Ο έλεγχος βασίστηκε σε τιμή που δεν επιβεβαιώθηκε στο κείμενο του ασφαλιστηρίου. Δεν μετρούν σε καμία σύνοψη και δεν αποστέλλονται."
+bundle	protection.gaps.unverifiedDisclosure	"Το ασφαλιστήριο δεν επιβεβαιώνει μια τιμή του ελέγχου. Τα ευρήματα δεν προσμετρώνται στα κενά κάλυψης και δεν αποστέλλονται σε σύμβουλο."
 bundle	protection.gaps.unverifiedTitle	"Ευρήματα χωρίς επιβεβαίωση από το έγγραφο"
 bundle	protection.gaps.why	"Γιατί έχει σημασία"
 bundle	protection.improve.lastChecked	"Τελευταίος έλεγχος: {date}"
@@ -2825,6 +2851,9 @@ bundle	protection.nextStep.analyse.cta	"Ελέγξτε τα ασφαλιστήρ
 bundle	protection.nextStep.answer.body	"Λίγες απαντήσεις θα μας βοηθήσουν να ελέγξουμε τι σας αφορά."
 bundle	protection.nextStep.answer.cta	"Απαντήστε {n} ερωτήσεις"
 bundle	protection.nextStep.answer.ctaOne	"Απαντήστε 1 ερώτηση"
+bundle	protection.nextStep.check_dates.body	"Ελέγξτε την κατάσταση και τις ημερομηνίες των ασφαλιστηρίων σας στο πορτοφόλι."
+bundle	protection.nextStep.check_dates.cta	"Άνοιγμα πορτοφολιού"
+bundle	protection.nextStep.check_dates.title	"Δεν βρήκαμε ενεργό ασφαλιστήριο"
 bundle	protection.nextStep.gaps.body	"Ο έλεγχος βρήκε σημεία που αξίζει να δείτε."
 bundle	protection.nextStep.gaps.cta	"Δείτε τα κενά μου"
 bundle	protection.nextStep.recommendations.body	"Στα ασφαλιστήρια που ελέγξαμε δεν βρήκαμε κάτι που λείπει. Υπάρχουν ενέργειες που μπορείτε να δείτε."
@@ -2888,7 +2917,7 @@ bundle	provenance.market	"Πρακτική αγοράς"
 bundle	provenance.marketFraming	"Συνηθισμένη κάλυψη στην αγορά, όχι υποχρεωτική. Αξίζει να τη συζητήσετε — δεν σημαίνει έλλειψη."
 bundle	provenance.marketHeading	"Πρακτική αγοράς — για δική σας εξέταση"
 bundle	provenance.underReview	"Υπό αξιολόγηση"
-bundle	provenance.underReviewDisclosure	"Δεν έχουν ταξινομηθεί ακόμη ως νομοθετικές, συμβατικές ή πρακτική αγοράς. Δεν μετρούν σε καμία σύνοψη και δεν αποστέλλονται."
+bundle	provenance.underReviewDisclosure	"Ελέγχουμε αν βασίζονται σε νόμο, όρο ασφαλιστηρίου ή πρακτική της αγοράς. Δεν προσμετρώνται στα κενά κάλυψης ούτε αποστέλλονται σε σύμβουλο."
 bundle	provenance.underReviewHeading	"Ευρήματα υπό αξιολόγηση"
 bundle	provenance.underReviewLink	"Δείτε τα ευρήματα υπό αξιολόγηση"
 bundle	provenance.underReviewSummaryOmitted	"Τα ευρήματα υπό αξιολόγηση δεν περιλαμβάνονται σε αυτή τη σύνοψη — τα βλέπετε σε κάθε ασφαλιστήριο."
@@ -3156,7 +3185,7 @@ bundle	settings.security.passkeyLabel	"Κλειδί πρόσβασης"
 bundle	settings.security.passkeyLastUsed	"τελευταία χρήση"
 bundle	settings.security.passkeyRemove	"Αφαίρεση"
 bundle	settings.security.passkeysAdded	"Το κλειδί πρόσβασης καταχωρίστηκε."
-bundle	settings.security.passkeysDesc	"Ένας δεύτερος παράγοντας: το δακτυλικό σας αποτύπωμα, το πρόσωπό σας ή το κλειδί ασφαλείας σας, μετά τον κωδικό."
+bundle	settings.security.passkeysDesc	"Συνδεθείτε με κλειδί πρόσβασης ή χρησιμοποιήστε το για επιβεβαίωση μετά τον κωδικό σας."
 bundle	settings.security.passkeysEffect	"Από την επόμενη σύνδεση και μετά, ο λογαριασμός θα το ζητά σε κάθε νέο πρόγραμμα περιήγησης — και ξανά κάθε 12 ώρες."
 bundle	settings.security.passkeysFailed	"Δεν ολοκληρώθηκε. Δοκιμάστε ξανά."
 bundle	settings.security.passkeysNone	"Δεν έχετε καταχωρίσει κλειδί πρόσβασης."
@@ -3212,16 +3241,19 @@ bundle	status.upcomingRenewals	"Επερχόμενες ανανεώσεις"
 bundle	status.within30Days	"Εντός 30 ημερών"
 bundle	tasks.actionCenter	"Κέντρο ενεργειών"
 bundle	tasks.actionRequired	"Απαιτείται ενέργεια"
+bundle	tasks.advisorFallback	"Ο σύμβουλός σας"
 bundle	tasks.assessingRisk	"Αξιολόγηση του"
 bundle	tasks.completeSubmission	"ΟΛΟΚΛΗΡΩΣΗ ΥΠΟΒΟΛΗΣ"
 bundle	tasks.completedAllTasks	"Έχετε ολοκληρώσει όλες τις εκκρεμείς αιτήσεις. Θα σας ειδοποιήσουμε όταν υπάρχουν νέες πληροφορίες."
 bundle	tasks.completion	"Ολοκλήρωση"
 bundle	tasks.daily	"Καθημερινή"
+bundle	tasks.draftFailed	"Οι απαντήσεις δεν αποθηκεύτηκαν στη συσκευή σας. Κρατήστε τη σελίδα ανοιχτή."
 bundle	tasks.draftSaved	"Η πρόοδος αποθηκεύτηκε"
 bundle	tasks.everythingPerfect	"Όλα τέλεια!"
 bundle	tasks.helpDetectGaps	"Δίνοντας αυτές τις πληροφορίες, βοηθάτε τον {name} να εντοπίσει κρυφά ασφαλιστικά κενά και να βελτιστοποιήσει την κάλυψή σας."
 bundle	tasks.manageTasks	"Ελέγξτε και ολοκληρώστε τις εκκρεμείς ασφαλιστικές σας υποχρεώσεις"
 bundle	tasks.markAsDone	"Σήμανση ως ολοκληρωμένο"
+bundle	tasks.noQuestionsAvailable	"Δεν υπάρχουν ερωτήσεις. Επικοινωνήστε με τον σύμβουλό σας."
 bundle	tasks.priorities.high	"Υψηλή"
 bundle	tasks.priorities.low	"Χαμηλή"
 bundle	tasks.priorities.medium	"Μέτρια"
@@ -3229,11 +3261,13 @@ bundle	tasks.questionnaireFrom	"Ερωτηματολόγιο από {name}"
 bundle	tasks.questionnairePrivacyLink	"Πολιτική απορρήτου μας"
 bundle	tasks.questionnairePrivacyNote	"Οι απαντήσεις σας — συμπεριλαμβανομένων τυχόν στοιχείων υγείας — κοινοποιούνται στον ασφαλιστικό σας σύμβουλο για την αξιολόγηση των αναγκών σας και τυγχάνουν επεξεργασίας σύμφωνα με την"
 bundle	tasks.questions	"Ερωτήσεις"
+bundle	tasks.recipient	"Παραλήπτης"
 bundle	tasks.responsesSentToAdvisor	"Ο σύμβουλός σας έλαβε τις απαντήσεις σας"
 bundle	tasks.review	"Αξιολόγηση"
 bundle	tasks.riskProfile	"Προφίλ κινδύνου"
 bundle	tasks.saveForLater	"Αποθήκευση για αργότερα"
 bundle	tasks.startAssessment	"Έναρξη αξιολόγησης"
+bundle	tasks.submissionRule	"Απαντήστε σε όλες τις υποχρεωτικές ερωτήσεις και τουλάχιστον στις μισές συνολικά."
 bundle	tasks.submitError	"Η υποβολή απέτυχε. Δοκιμάστε ξανά."
 bundle	tasks.submitting	"ΥΠΟΒΟΛΗ..."
 bundle	tasks.taskTypes.confirmation	"Επιβεβαιώσεις"
@@ -3277,7 +3311,7 @@ bundle	userMenu.toggleTheme	"Εναλλαγή θέματος"
 bundle	userMenu.viewingAs	"Προβολή ως"
 bundle	wallet.accessGrantedTo	"Πρόσβαση δόθηκε σε"
 bundle	wallet.accessRevoked	"Η πρόσβαση ανακλήθηκε"
-bundle	wallet.acordVerified	"Επαληθεύτηκε"
+bundle	wallet.acordVerified	"Εξαγωγή με AI"
 bundle	wallet.actionItems	"Ενέργειες"
 bundle	wallet.activePolicies	"Ενεργά"
 bundle	wallet.addFirstPolicy	"Προσθέστε το Πρώτο σας Ασφαλιστήριο"
@@ -3286,6 +3320,7 @@ bundle	wallet.addPolicyForm.addFailed	"Η προσθήκη ασφαλιστηρ�
 bundle	wallet.addPolicyForm.addSuccess	"Το ασφαλιστήριο προστέθηκε επιτυχώς"
 bundle	wallet.addPolicyForm.attachmentsSkipped	"Το ασφαλιστήριο προστέθηκε· {count} συνοδευτικά αρχεία δεν επισυνάφθηκαν."
 bundle	wallet.addPolicyForm.capacity.fullBody	"Για να προσθέσετε άλλο, διαγράψτε ένα από το πορτοφόλι ή δείτε τα πλάνα με περισσότερο χώρο."
+bundle	wallet.addPolicyForm.capacity.fullSingle	"Το πλάνο σας χωρά ένα ασφαλιστήριο. Η θέση έχει καλυφθεί."
 bundle	wallet.addPolicyForm.capacity.fullTitle	"Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια."
 bundle	wallet.addPolicyForm.capacity.openWallet	"Μετάβαση στο πορτοφόλι"
 bundle	wallet.addPolicyForm.capacity.remainingMany	"Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit})."
@@ -3325,6 +3360,7 @@ bundle	wallet.allInsurers	"Όλες οι εταιρείες"
 bundle	wallet.allPolicies	"Όλα τα ασφαλιστήρια"
 bundle	wallet.analyses	"αναλύσεις"
 bundle	wallet.analysesRemaining	"αναλύσεις απομένουν αυτόν τον μήνα"
+bundle	wallet.analysisDocumentNeeded	"Για τον έλεγχο κενών χρειάζεται έγγραφο κάλυψης. Τα τιμολόγια και τα άλλα συνοδευτικά έγγραφα δεν αρκούν."
 bundle	wallet.analysisNotifications.completed	"Η ανάλυση ασφαλιστηρίου ολοκληρώθηκε"
 bundle	wallet.analysisNotifications.failed	"Η ανάλυση απέτυχε"
 bundle	wallet.analysisNotifications.failedDesc	"Μπορείτε να δοκιμάσετε ξανά την ανάλυση."
@@ -3335,6 +3371,9 @@ bundle	wallet.analysisNotifications.notificationsEnabled	"Οι ειδοποιή�
 bundle	wallet.analysisNotifications.notifyMe	"Ειδοποίησέ με"
 bundle	wallet.analysisNotifications.notifyPrompt	"Θέλετε ειδοποίηση όταν ολοκληρωθεί;"
 bundle	wallet.analysisNotifications.view	"Προβολή"
+bundle	wallet.analysisPlanAction	"Δείτε την ανάλυση AI με το {plan}"
+bundle	wallet.analysisPlanCta	"Δείτε το {plan}"
+bundle	wallet.analysisPlanNote	"Το {plan} περιλαμβάνει αναλυτικό έλεγχο για πιθανά κενά κάλυψης."
 bundle	wallet.analysisSubtitle	"Σαφής επεξήγηση της κάλυψής σας"
 bundle	wallet.analysisTabsLabel	"Ανάλυση ασφαλιστηρίου"
 bundle	wallet.annualPremium	"Ετήσιο ασφάλιστρο"
@@ -3344,12 +3383,12 @@ bundle	wallet.askAiSubtitle	"Λάβετε άμεσες απαντήσεις στ
 bundle	wallet.askAiTitle	"Ρωτήστε το AI για το Ασφαλιστήριο"
 bundle	wallet.attentionNeeded	"Προσοχή"
 bundle	wallet.batchUpload.addMoreFiles	"Προσθήκη περισσότερων αρχείων"
-bundle	wallet.batchUpload.addPolicies	"Προσθήκη {count} ασφαλιστηρίων"
+bundle	wallet.batchUpload.addPolicies	"Προσθήκη ({count})"
 bundle	wallet.batchUpload.analyzing	"Ανάλυση με AI..."
 bundle	wallet.batchUpload.badge	"Μαζική μεταφόρτωση"
 bundle	wallet.batchUpload.cancel	"Ακύρωση"
 bundle	wallet.batchUpload.completeFields	"Συμπληρώστε τα στοιχεία που λείπουν"
-bundle	wallet.batchUpload.completed	"Ολοκληρώθηκαν"
+bundle	wallet.batchUpload.completed	"Έτοιμα"
 bundle	wallet.batchUpload.confidenceLabel	"Βεβαιότητα"
 bundle	wallet.batchUpload.confirmAndContinue	"Επιβεβαίωση και συνέχεια"
 bundle	wallet.batchUpload.documentKinds.certificate	"βεβαίωση ασφάλισης"
@@ -3463,7 +3502,7 @@ bundle	wallet.batchUpload.fieldNames.insurerName	"ασφαλιστική ετα�
 bundle	wallet.batchUpload.fieldNames.policyNumber	"αριθμός ασφαλιστηρίου"
 bundle	wallet.batchUpload.fieldNames.startDate	"ημερομηνία έναρξης"
 bundle	wallet.batchUpload.hideDetails	"Απόκρυψη λεπτομερειών"
-bundle	wallet.batchUpload.needsReview	"Χρειάζονται έλεγχο"
+bundle	wallet.batchUpload.needsReview	"Για έλεγχο"
 bundle	wallet.batchUpload.newLineOfBusiness	"Νέος κλάδος ασφάλισης"
 bundle	wallet.batchUpload.newLineOfBusinessHint	"Δεν έχουμε ακόμη εξειδικευμένο μοντέλο για αυτόν τον κλάδο, αλλά το ασφαλιστήριο αποθηκεύεται και παρακολουθείται κανονικά."
 bundle	wallet.batchUpload.noValidPolicies	"Δεν υπάρχουν έγκυρα ασφαλιστήρια για αποθήκευση"
@@ -3483,9 +3522,10 @@ bundle	wallet.batchUpload.reviewNeededBadge	"Θέλει έλεγχο"
 bundle	wallet.batchUpload.saveError	"Παρουσιάστηκε σφάλμα κατά την αποθήκευση"
 bundle	wallet.batchUpload.saveFailed	"Η αποθήκευση ασφαλιστηρίων απέτυχε"
 bundle	wallet.batchUpload.saveNoneFailedValidation	"Δεν αποθηκεύτηκαν ασφαλιστήρια. {failed} απέτυχαν στον έλεγχο."
-bundle	wallet.batchUpload.savePartialSuccess	"Προστέθηκαν {count} ασφαλιστήρια. {failed} απέτυχαν."
+bundle	wallet.batchUpload.savePartialSuccess	"Προσθήκες · {count}. Για έλεγχο · {failed}."
 bundle	wallet.batchUpload.savePolicies	"Αποθήκευση {count} Ασφαλιστηρίων"
-bundle	wallet.batchUpload.saveSuccess	"Προστέθηκαν επιτυχώς {count} ασφαλιστήρια!"
+bundle	wallet.batchUpload.saveSuccess	"Προστέθηκαν {count} ασφαλιστήρια."
+bundle	wallet.batchUpload.savedOne	"Το ασφαλιστήριο προστέθηκε."
 bundle	wallet.batchUpload.saving	"Αποθήκευση..."
 bundle	wallet.batchUpload.stageLabel	"Στάδιο"
 bundle	wallet.batchUpload.stages.data_quality	"Έλεγχος στοιχείων"
@@ -3496,10 +3536,10 @@ bundle	wallet.batchUpload.stages.portfolio	"Έλεγχος χαρτοφυλακ�
 bundle	wallet.batchUpload.stages.quota	"Όρια χρήσης"
 bundle	wallet.batchUpload.stages.recognition	"Αναγνώριση εγγράφου"
 bundle	wallet.batchUpload.stages.validation	"Έλεγχος αρχείου"
-bundle	wallet.batchUpload.subtitle	"Σύρετε έως {max} έγγραφα και αφήστε την AI να εξαγάγει και να οργανώσει τα στοιχεία τους."
-bundle	wallet.batchUpload.summaryNeedsReview	"{count} αρχεία χρειάζονται έλεγχο."
-bundle	wallet.batchUpload.summaryReady	"{count} ασφαλιστήρια είναι έτοιμα να προστεθούν."
-bundle	wallet.batchUpload.title	"Μεταφόρτωση πολλαπλών ασφαλιστηρίων."
+bundle	wallet.batchUpload.subtitle	"Επιλέξτε έως {max} έγγραφα. Ελέγξτε τα στοιχεία που διάβασε η AI πριν τα αποθηκεύσετε."
+bundle	wallet.batchUpload.summaryNeedsReview	"Για έλεγχο · {count}"
+bundle	wallet.batchUpload.summaryReady	"Έτοιμα για προσθήκη · {count}"
+bundle	wallet.batchUpload.title	"Προσθήκη ασφαλιστηρίων"
 bundle	wallet.batchUpload.whatToDo	"Τι μπορείτε να κάνετε"
 bundle	wallet.batchUpload.whyItFailed	"Γιατί απέτυχε"
 bundle	wallet.card.expired	"Έληξε"
@@ -3535,10 +3575,12 @@ bundle	wallet.columns.policy	"Ασφαλιστήριο"
 bundle	wallet.columns.renewal	"Ανανέωση"
 bundle	wallet.columns.status	"Κατάσταση"
 bundle	wallet.columns.type	"Κλάδος"
+bundle	wallet.comparePlansLink	"Σύγκριση συνδρομών"
 bundle	wallet.comparePolicies	"Σύγκριση ασφαλιστηρίων"
-bundle	wallet.comparison.bestHighest	"(μεγαλύτερη κάλυψη)"
+bundle	wallet.comparison.addThird	"Προσθήκη τρίτου"
+bundle	wallet.comparison.bestHighest	"(υψηλότερο ποσό)"
 bundle	wallet.comparison.bestLowest	"(χαμηλότερο ασφάλιστρο)"
-bundle	wallet.comparison.compareDifferent	"Σύγκριση άλλων ασφαλιστηρίων"
+bundle	wallet.comparison.compareDifferent	"Νέα σύγκριση"
 bundle	wallet.comparison.covered	"Ναι"
 bundle	wallet.comparison.daysSuffix	"ημέρες"
 bundle	wallet.comparison.expiresSoonest	"Λήγει νωρίτερα"
@@ -3564,7 +3606,7 @@ bundle	wallet.comparison.rowEndDate	"Ημ. λήξης"
 bundle	wallet.comparison.rowHospitalClass	"Κατηγορία νοσοκομείου"
 bundle	wallet.comparison.rowInsurer	"Ασφαλιστής"
 bundle	wallet.comparison.rowPolicyNumber	"Αρ. ασφαλιστηρίου"
-bundle	wallet.comparison.rowPremium	"Ετήσιο ασφάλιστρο"
+bundle	wallet.comparison.rowPremium	"Ασφάλιστρο περιόδου"
 bundle	wallet.comparison.rowStartDate	"Ημ. έναρξης"
 bundle	wallet.comparison.rowStatus	"Κατάσταση"
 bundle	wallet.comparison.rowSumInsured	"Ασφαλισμένο κεφάλαιο"
@@ -3576,9 +3618,10 @@ bundle	wallet.comparison.subtitle	"Επιλέξτε έως 3 ασφαλιστή�
 bundle	wallet.comparison.tierComprehensive	"Μικτή"
 bundle	wallet.comparison.tierThirdParty	"Τρίτων"
 bundle	wallet.comparison.tierThirdPartyFireTheft	"Τρίτων, Πυρός & Κλοπής"
-bundle	wallet.comparison.totalAnnualCost	"Συνολικό ετήσιο κόστος"
+bundle	wallet.comparison.totalAnnualCost	"Σύνολο ασφαλίστρων"
+bundle	wallet.comparison.totalMissing	"Λείπουν στοιχεία ασφαλίστρων"
 bundle	wallet.comparison.totalMixedCurrency	"Δεν αθροίζεται — διαφορετικά νομίσματα"
-bundle	wallet.comparison.viewDetails	"Προβολή λεπτομερειών"
+bundle	wallet.comparison.viewDetails	"Προβολή"
 bundle	wallet.connectAdvisor	"Συνδέστε τον σύμβουλό σας"
 bundle	wallet.contract	"Ασφαλιστήριο"
 bundle	wallet.contractInsurer	"Ασφαλιστική εταιρεία"
@@ -3666,6 +3709,7 @@ bundle	wallet.errors.questionFailed	"Η επεξεργασία της ερώτη
 bundle	wallet.errors.questionTooLong	"Η ερώτηση είναι πολύ μεγάλη. Συντομεύστε την και δοκιμάστε ξανά."
 bundle	wallet.errors.rateLimited	"Στέλνετε ερωτήσεις πολύ γρήγορα. Περιμένετε λίγο και δοκιμάστε ξανά."
 bundle	wallet.errors.revokeFailed	"Η ανάκληση πρόσβασης απέτυχε."
+bundle	wallet.errors.selfShare	"Χρησιμοποιήστε το email του ατόμου που θέλετε να προσκαλέσετε, όχι το δικό σας."
 bundle	wallet.errors.sessionExpired	"Η σύνδεσή σας έληξε. Συνδεθείτε ξανά για να συνεχίσετε — το αρχείο θα χρειαστεί να το επιλέξετε ξανά."
 bundle	wallet.errors.sessionExpiredCta	"Σύνδεση"
 bundle	wallet.errors.shareFailed	"Η κοινοποίηση ασφαλιστηρίου απέτυχε."
@@ -3687,6 +3731,9 @@ bundle	wallet.healthScore.methodologyTitle	"Πώς προκύπτει ο δεί�
 bundle	wallet.healthScore.recommendations	"Προτάσεις AI"
 bundle	wallet.healthScore.title	"Έλεγχος ασφαλιστηρίου"
 bundle	wallet.history	"Ιστορικό"
+bundle	wallet.initialExtraction	"Το δωρεάν πλάνο περιλαμβάνει μία προσπάθεια ανάγνωσης με AI ανά λογαριασμό, ακόμη κι αν η ανάλυση αποτύχει. Ελέγξτε τα στοιχεία με βάση το έγγραφο."
+bundle	wallet.initialExtractionUnavailable	"Δεν μπορέσαμε να ελέγξουμε αν έχετε διαθέσιμη δωρεάν ανάγνωση. Μπορείτε να καταχωρίσετε το ασφαλιστήριο χειροκίνητα ή να δοκιμάσετε ξανά."
+bundle	wallet.initialExtractionUsed	"Έχετε χρησιμοποιήσει τη δωρεάν εξαγωγή στοιχείων. Μπορείτε να καταχωρίσετε το ασφαλιστήριο χειροκίνητα ή να επιλέξετε συνδρομή."
 bundle	wallet.insurer	"Ασφαλιστική εταιρεία"
 bundle	wallet.insurerFilterLabel	"Φιλτράρισμα ανά εταιρεία"
 bundle	wallet.insurerProvider	"Ασφαλιστικός πάροχος"
@@ -3709,7 +3756,7 @@ bundle	wallet.mobileCard.hideInsights	"Απόκρυψη ανάλυσης"
 bundle	wallet.mobileCard.policyWord	"ασφαλιστήριο"
 bundle	wallet.mobileCard.premium	"Ασφάλιστρο"
 bundle	wallet.mobileCard.renew	"Ανανέωση"
-bundle	wallet.mobileCard.verifiedByAi	"Επαληθεύτηκε από AI"
+bundle	wallet.mobileCard.verifiedByAi	"Εξαγωγή με AI"
 bundle	wallet.mobileCard.viewDetails	"Προβολή λεπτομερειών"
 bundle	wallet.mobileShell.allCaughtUp	"Δεν υπάρχει κάτι νέο"
 bundle	wallet.mobileShell.allTasksDone	"Όλες οι εργασίες ολοκληρώθηκαν"
@@ -3904,6 +3951,7 @@ bundle	wallet.policyDetailsPage.headAttention.renewal_mismatch	"Το ανανε�
 bundle	wallet.policyDetailsPage.headAttention.renewal_under_review	"Ανανεωτήριο παρελήφθη — το ελέγχουμε. Η κάλυψη θα ενημερωθεί μόλις ολοκληρωθεί ο έλεγχος."
 bundle	wallet.policyDetailsPage.headAttention.unverified	"Τα στοιχεία διαβάστηκαν αυτόματα και δεν έχουν επαληθευτεί."
 bundle	wallet.policyDetailsPage.headAttentionTitle	"Χρειάζεται προσοχή"
+bundle	wallet.policyDetailsPage.headAttentionTitleByKind.clear	"Τρέχουσα κατάσταση"
 bundle	wallet.policyDetailsPage.headAttentionTitleByKind.renewal_mismatch	"Δεν εφαρμόστηκε"
 bundle	wallet.policyDetailsPage.headAttentionTitleByKind.renewal_under_review	"Σε εξέλιξη"
 bundle	wallet.policyDetailsPage.headExpiredOn	"Έληξε στις"
@@ -3941,7 +3989,7 @@ bundle	wallet.policyDetailsPage.nextBestActions	"Επόμενες ενέργει
 bundle	wallet.policyDetailsPage.noExclusionsDetected	"Δεν καταφέραμε να εντοπίσουμε εξαιρέσεις σε αυτό το έγγραφο — αυτό δεν σημαίνει ότι δεν υπάρχουν."
 bundle	wallet.policyDetailsPage.noInsuredPeople	"Δεν βρέθηκαν ονόματα ασφαλισμένων."
 bundle	wallet.policyDetailsPage.noInsurerPhone	"Δεν υπάρχει διαθέσιμο τηλέφωνο ασφαλιστή."
-bundle	wallet.policyDetailsPage.noPerksDetected	"Δεν εντοπίστηκαν επιπλέον παροχές στο έγγραφο — ενδέχεται να υπάρχουν και να μην αναφέρονται ρητά."
+bundle	wallet.policyDetailsPage.noPerksDetected	"Δεν έχουν καταγραφεί πρόσθετες παροχές. Ελέγξτε τους όρους ή ρωτήστε τον ασφαλιστή σας."
 bundle	wallet.policyDetailsPage.noRenewalHistory	"Δεν υπάρχει ακόμη ιστορικό ανανεώσεων."
 bundle	wallet.policyDetailsPage.notRenewedFailed	"Η αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά."
 bundle	wallet.policyDetailsPage.notRenewedHint	"Αν δεν το ανανεώσατε ή το αντικαταστήσατε, σημειώστε το και η αρχική δεν θα ρωτά πια για ανανεωτήριο. Το ασφαλιστήριο μένει στο ιστορικό σας."
@@ -4094,6 +4142,7 @@ bundle	wallet.quickFactsLabel	"Βασικά στοιχεία κάλυψης"
 bundle	wallet.reportUnlockWidgetBody	"Κάποια κενά κάλυψης εμφανίζονται μόνο ως τίτλοι. Δείτε την πλήρη εξήγηση και τις προτάσεις με ένα εφάπαξ ξεκλείδωμα."
 bundle	wallet.reportUnlockWidgetCta	"Προβολή κενών κάλυψης"
 bundle	wallet.reportUnlockWidgetTitle	"Η πλήρης εικόνα του ασφαλιστηρίου σας"
+bundle	wallet.retryAllowance	"Νέος έλεγχος"
 bundle	wallet.review.actionRequired	"Απαιτείται ενέργεια"
 bundle	wallet.review.agentBannerCta	"Ελέγξτε τα στοιχεία που εξήγαγε το AI για αυτό το ασφαλιστήριο"
 bundle	wallet.review.aiMistakeNotice	"Η τεχνητή νοημοσύνη μπορεί να κάνει λάθη. Ελέγξτε τα σημαντικά στοιχεία πριν την επιβεβαίωση."
@@ -4112,6 +4161,10 @@ bundle	wallet.review.blockedTokenLimit	"Δεν ξεκίνησε: εξαντλή�
 bundle	wallet.review.blockedTokenLimitHint	"Το έγγραφό σας αποθηκεύτηκε. Το μηνιαίο όριο ανάλυσης ξαναρχίζει την 1η κάθε μήνα· δοκιμάστε ξανά την ανάλυση τότε."
 bundle	wallet.review.blockedUnavailable	"Δεν ξεκίνησε: η αυτόματη ανάγνωση δεν είναι διαθέσιμη προσωρινά"
 bundle	wallet.review.blockedUnavailableHint	"Το έγγραφό σας αποθηκεύτηκε. Δοκιμάστε ξανά την ανάλυση σε λίγες ώρες."
+bundle	wallet.review.checkDelayed	"Η ανάλυση διαρκεί περισσότερο από το συνηθισμένο. Ελέγξτε ξανά την κατάσταση ή επιστρέψτε στο πορτοφόλι σας."
+bundle	wallet.review.checkFailed	"Δεν μπορέσαμε να ελέγξουμε το αποτέλεσμα. Δοκιμάστε ξανά χωρίς να ανεβάσετε δεύτερη φορά το έγγραφο."
+bundle	wallet.review.checkSession	"Συνδεθείτε ξανά για να ελέγξετε το πορτοφόλι σας."
+bundle	wallet.review.checkStatus	"Έλεγχος κατάστασης"
 bundle	wallet.review.conditionsTitle	"Σημαντικοί όροι"
 bundle	wallet.review.confidenceHigh	"Υψηλή βεβαιότητα"
 bundle	wallet.review.confidenceInvalidated	"Απαιτεί επιβεβαίωση"
@@ -4121,6 +4174,7 @@ bundle	wallet.review.confirm	"Επιβεβαίωση & αποθήκευση"
 bundle	wallet.review.confirmBlockedNotice	"Κάποια πεδία χρειάζονται συμπλήρωση ή επιβεβαίωση πριν την αποθήκευση."
 bundle	wallet.review.coverageType	"Τύπος κάλυψης"
 bundle	wallet.review.deepAnalysisNotInPlan	"Διαβάσαμε τα βασικά στοιχεία. Ο έλεγχος κενών κάλυψης περιλαμβάνεται στο {plan}."
+bundle	wallet.review.discardedFree	"Το ασφαλιστήριο δεν αποθηκεύτηκε. Η δωρεάν προσπάθεια ανάγνωσης με AI χρησιμοποιήθηκε. Μπορείτε να καταχωρίσετε τα στοιχεία χειροκίνητα."
 bundle	wallet.review.discardedHint	"Το ασφαλιστήριο δεν αποθηκεύτηκε. Δοκιμάστε ξανά αργότερα ή συμπληρώστε τα στοιχεία χειροκίνητα."
 bundle	wallet.review.discardedTitle	"Το έγγραφο δεν μπόρεσε να αναλυθεί"
 bundle	wallet.review.edit	"Επεξεργασία στοιχείων"
@@ -4153,6 +4207,7 @@ bundle	wallet.review.premiumFrequency	"Συχνότητα πληρωμής"
 bundle	wallet.review.renewalDate	"Ημερομηνία ανανέωσης"
 bundle	wallet.review.reviewNow	"Έλεγχος τώρα"
 bundle	wallet.review.saveFailed	"Η αποθήκευση απέτυχε. Δοκιμάστε ξανά."
+bundle	wallet.review.savedFree	"Η δωρεάν προσπάθεια ανάγνωσης με AI χρησιμοποιήθηκε. Ανοίξτε το αποθηκευμένο ασφαλιστήριο για να συμπληρώσετε τα στοιχεία χειροκίνητα."
 bundle	wallet.review.skipField	"Παράλειψη προς το παρόν"
 bundle	wallet.review.skipForNow	"Παράλειψη, θα το δω αργότερα"
 bundle	wallet.review.skippedChip	"Παραλείφθηκε"
@@ -4164,6 +4219,7 @@ bundle	wallet.review.stepExtracting	"Ανάγνωση του εγγράφου…
 bundle	wallet.review.stepUploading	"Το έγγραφο ανέβηκε"
 bundle	wallet.review.success	"Το ασφαλιστήριό σας αποθηκεύτηκε επιτυχώς"
 bundle	wallet.review.sumInsured	"Ασφαλισμένο κεφάλαιο"
+bundle	wallet.review.termPremium	"Ασφάλιστρο περιόδου"
 bundle	wallet.review.title	"Επισκόπηση ασφαλιστηρίου"
 bundle	wallet.review.tryAgain	"Δοκιμάστε ξανά"
 bundle	wallet.review.uploadAgain	"Νέα μεταφόρτωση"
@@ -4183,7 +4239,7 @@ bundle	wallet.shareWithAgent	"Κοινοποίηση σε σύμβουλο"
 bundle	wallet.sharedWithAdvisor	"Κοινοποιημένο στον σύμβουλο"
 bundle	wallet.sharing	"Κοινοποίηση..."
 bundle	wallet.sortByInsurer	"Ασφαλιστική εταιρεία"
-bundle	wallet.sortByRenewal	"Ημερομηνία ανανέωσης"
+bundle	wallet.sortByRenewal	"Ημερομηνία λήξης"
 bundle	wallet.sortByType	"Είδος ασφάλισης"
 bundle	wallet.startDate	"Ημερομηνία έναρξης"
 bundle	wallet.starts	"Έναρξη"
@@ -4210,8 +4266,8 @@ bundle	wallet.uploadDocument	"Μεταφόρτωση εγγράφου"
 bundle	wallet.uploadPolicyDocument	"Μεταφόρτωση εγγράφου ασφάλισης"
 bundle	wallet.uploadTitle	"Τι είδους ασφαλιστήριο θέλετε να προσθέσετε;"
 bundle	wallet.vehicle	"Όχημα"
-bundle	wallet.verificationDesc	"Η AI έχει διασταυρώσει το ασφαλιστήριο με τα δεδομένα του ψηφιακού πορτοφολιού. Οι παρακάτω λεπτομέρειες έχουν εξαχθεί απευθείας από το επίσημο έγγραφο."
-bundle	wallet.verificationOverview	"Επισκόπηση"
+bundle	wallet.verificationDesc	"Η AI μπορεί να κάνει λάθη. Συγκρίνετε τα στοιχεία με το ασφαλιστήριό σας και ρωτήστε τον ασφαλιστή σας αν έχετε απορίες."
+bundle	wallet.verificationOverview	"Έλεγχος στοιχείων"
 bundle	wallet.viewDetails	"Προβολή λεπτομερειών"
 bundle	wallet.walletPass.appleDownloaded	"Το πάσο Apple Wallet λήφθηκε."
 bundle	wallet.walletPass.cardHolder	"Κάτοχος κάρτας"
@@ -4301,8 +4357,6 @@ bundle	wellness.benefit.notRecorded	"Δεν καταγράφηκε αν το α�
 bundle	wellness.benefit.pageAbbrev	"σελ."
 bundle	wellness.benefit.remindPrompt	"Πότε να σας το θυμίσουμε;"
 bundle	wellness.benefit.remindSave	"Αποθήκευση"
-bundle	wellness.benefit.reminderBody	"Ζητήσατε υπενθύμιση για τον ετήσιο έλεγχο που αναφέρει το ασφαλιστήριό σας {label}."
-bundle	wellness.benefit.reminderTitle	"Ο ετήσιος έλεγχός σας"
 bundle	wellness.benefit.statedNotIncluded	"Το ασφαλιστήριο {label} αναφέρει ότι δεν περιλαμβάνει ετήσιο έλεγχο."
 bundle	wellness.benefit.termUnverified	"δεν εντοπίστηκε αυτούσιο στο έγγραφο"
 bundle	wellness.benefit.title	"Ετήσιος έλεγχος υγείας"
@@ -4485,6 +4539,7 @@ inline	app/(protected)/agent/AgentClient.tsx	"Δεν υπάρχουν προτά
 inline	app/(protected)/agent/AgentClient.tsx	"Διαχειρίζεται το ασφαλιστήριο"
 inline	app/(protected)/agent/AgentClient.tsx	"Ελέγχετε τι βλέπει ο σύμβουλός σας. Ανακαλέστε ανά πάσα στιγμή."
 inline	app/(protected)/agent/AgentClient.tsx	"Ενότητες"
+inline	app/(protected)/agent/AgentClient.tsx	"Επιλέξτε και αντιγράψτε τον σύνδεσμο."
 inline	app/(protected)/agent/AgentClient.tsx	"Επισκόπηση"
 inline	app/(protected)/agent/AgentClient.tsx	"Εσείς ελέγχετε την πρόσβαση — μπορείτε να την ανακαλέσετε ανά πάσα στιγμή"
 inline	app/(protected)/agent/AgentClient.tsx	"Η αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά."
@@ -4600,14 +4655,18 @@ inline	app/(protected)/tasks/actions.ts	"Ο πελάτης συμπλήρωσε 
 inline	app/(protected)/tasks/actions.ts	`${customerName} απάντησε στο «${instance.template.name}».`
 inline	app/(protected)/upgrade/page.tsx	'Κάτι πήγε στραβά. Δοκιμάστε ξανά.'
 inline	app/(protected)/upgrade/page.tsx	'Μετάβαση σε ασφαλή πληρωμή...'
+inline	app/(protected)/upgrade/success/page.tsx	"Έλεγχος λογαριασμού"
 inline	app/(protected)/upgrade/success/page.tsx	"Όλα τα κενά κάλυψης του ασφαλιστηρίου σας είναι πλέον ορατά, μαζί με τις πλήρεις εξηγήσεις και προτάσεις."
+inline	app/(protected)/upgrade/success/page.tsx	"Βοήθεια και υποστήριξη"
+inline	app/(protected)/upgrade/success/page.tsx	"Δεν μπορέσαμε να επιβεβαιώσουμε την αγορά"
+inline	app/(protected)/upgrade/success/page.tsx	"Ελέγξτε τον λογαριασμό σας πριν δοκιμάσετε ξανά. Αν έχετε χρεωθεί και δεν βλέπετε την αγορά σας, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Η αγορά καταχωρήθηκε στον λογαριασμό σας και είναι άμεσα διαθέσιμη."
 inline	app/(protected)/upgrade/success/page.tsx	"Η αγορά ολοκληρώθηκε"
 inline	app/(protected)/upgrade/success/page.tsx	"Η αναβάθμιση ολοκληρώθηκε"
 inline	app/(protected)/upgrade/success/page.tsx	"Η αναφορά είναι διαθέσιμη"
 inline	app/(protected)/upgrade/success/page.tsx	"Η πληρωμή επεξεργάζεται"
-inline	app/(protected)/upgrade/success/page.tsx	"Η συνδρομή σας ενεργοποιείται. Αν δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Μετάβαση στο πορτοφόλι"
+inline	app/(protected)/upgrade/success/page.tsx	"Μην πληρώσετε ξανά. Αν η αγορά δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Συνέχεια"
 inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο σας είναι ενεργό. Έχετε πλέον περισσότερα ασφαλιστήρια και, με το Family, πλήρη ανάλυση και ερωτήσεις AI."
 inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο συμβούλου είναι ενεργό. Έχετε πλέον περισσότερους πελάτες και περισσότερες αναλύσεις AI τον μήνα."
@@ -4691,7 +4750,7 @@ inline	app/(public)/en/guides/[slug]/page.tsx	path
 inline	app/(public)/en/lexiko/[term]/page.tsx	path
 inline	app/(public)/guides/[slug]/page.tsx	path
 inline	app/(public)/lexiko/[term]/page.tsx	path
-inline	app/(public)/offline/page.tsx	getTranslations("el").offline
+inline	app/(public)/offline/page.tsx	{ ...el.offline, wallet: el.nav.wallet }
 inline	app/(public)/platform/PlatformSections.tsx	"«Δεν ξέρω» δεν σημαίνει «δεν καλύπτεσαι»"
 inline	app/(public)/platform/PlatformSections.tsx	"Αν δεν βρίσκουμε μια πληροφορία, το λέμε. Αυτό δεν σημαίνει ότι η κάλυψη λείπει. Για παράδειγμα, «δεν βρέθηκε ο δικαιούχος» σημαίνει ότι χρειάζεται έλεγχος στο έγγραφο."
 inline	app/(public)/platform/PlatformSections.tsx	"Αποφασίζει η τεχνητή νοημοσύνη αν έχω κενό κάλυψης;"
@@ -4784,14 +4843,14 @@ inline	app/api/v1/recommendations/[id]/route.ts	parsed.data.reason
 inline	app/auth/forgot-password/page.tsx	"Δώστε ένα έγκυρο email"
 inline	app/auth/reset-password/page.tsx	"Αποθήκευση νέου κωδικού"
 inline	app/auth/reset-password/page.tsx	"Αποθήκευση..."
-inline	app/auth/reset-password/page.tsx	"Επαναφορά ασφαλείας"
+inline	app/auth/reset-password/page.tsx	"Δεν λάβαμε επιβεβαίωση. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά."
+inline	app/auth/reset-password/page.tsx	"Επαναφορά κωδικού"
 inline	app/auth/reset-password/page.tsx	"Επιβεβαίωση κωδικού"
-inline	app/auth/reset-password/page.tsx	"Ζήτα νέο σύνδεσμο"
 inline	app/auth/reset-password/page.tsx	"Η ενημέρωση απέτυχε."
-inline	app/auth/reset-password/page.tsx	"Κρυπτογραφημένη ροή"
 inline	app/auth/reset-password/page.tsx	"Μετάβαση στη σύνδεση"
 inline	app/auth/reset-password/page.tsx	"Νέος κωδικός"
 inline	app/auth/reset-password/page.tsx	"Νέος κωδικός"
+inline	app/auth/reset-password/page.tsx	"Νέος σύνδεσμος"
 inline	app/auth/reset-password/page.tsx	"Ο κωδικός ενημερώθηκε"
 inline	app/auth/reset-password/page.tsx	"Οι κωδικοί δεν ταιριάζουν"
 inline	app/auth/reset-password/page.tsx	"Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες"
@@ -4812,7 +4871,7 @@ inline	components/account/Achievements.tsx	"Ορόσημα"
 inline	components/account/BillingHistory.tsx	'Απέτυχε'
 inline	components/account/BillingHistory.tsx	'Εκκρεμεί'
 inline	components/account/BillingHistory.tsx	'Πληρώθηκε'
-inline	components/account/PricingComparison.tsx	value
+inline	components/account/PricingComparison.tsx	formatPlanPrice(value, 'el')
 inline	components/admin/TokenAnalyticsDashboard.tsx	'Ανά λειτουργία'
 inline	components/admin/TokenAnalyticsDashboard.tsx	'Ανά πλάνο'
 inline	components/admin/TokenAnalyticsDashboard.tsx	'Ανάλυση χρήσης Tokens'
@@ -4961,9 +5020,9 @@ inline	components/landing/TrustBadges.tsx	"Ταξίδι"
 inline	components/landing/TrustBadges.tsx	"Υγεία"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε την προσέγγισή μας"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε το παράδειγμα ανάγνωσης"
+inline	components/monetization/PremiumInsightCards.tsx	"Δείτε τι περιλαμβάνει η πλήρης ανάλυση AI."
 inline	components/monetization/PremiumInsightCards.tsx	"Διαθέσιμα με το Family"
 inline	components/monetization/PremiumInsightCards.tsx	"Ερωτήσεις στο AI"
-inline	components/monetization/PremiumInsightCards.tsx	"Η βασική σας σύνοψη είναι έτοιμη. Δείτε τι προσθέτει η πλήρης ανάλυση AI."
 inline	components/monetization/PremiumInsightCards.tsx	"Πιθανά κενά κάλυψης"
 inline	components/monetization/PremiumInsightCards.tsx	"Πλήρης AI ανάλυση"
 inline	components/monetization/UpgradeModal.tsx	"/έτος"
@@ -6112,7 +6171,7 @@ inline	lib/guides/content.ts	`Από εκεί και πέρα: υπενθυμί�
 inline	lib/guides/content.ts	`Με το Family, βλέπετε ευρήματα προς έλεγχο, κάνετε ερωτήσεις για τα έγγραφα και μοιράζεστε στοιχεία με ασφαλιστή. Η υπενθύμιση ανανέωσης ${BASIC_WHEN.el} ισχύει σε όλα τα πλάνα· οι υπενθυμίσεις ${LADDER_FROM.el} προσφέρονται στα Plus και Family. Δείτε τις ακριβείς δυνατότητες κάθε πλάνου στη σελίδα τιμών.`
 inline	lib/guides/content.ts	`Οι τιμές διαφέρουν ανά υπηρεσία. Το PolicyWallet διαθέτει δωρεάν πλάνο για ${FREE_UP_TO.el}. Δείτε τις τρέχουσες τιμές, τις λειτουργίες και τα όρια στη σελίδα τιμών.`
 inline	lib/guides/content.ts	`Τις ημερομηνίες λήξης και ανανέωσης, με υπενθυμίσεις ${LADDER_FROM.el} στα Plus και Family.`
-inline	lib/help-content.ts	{ 'upload-policy': { id: 'upload-policy', title: 'Πώς να ανεβάσετε το πρώτο σας ασφαλιστήριο', subtitle: 'Ψηφιοποιήστε με ασφάλεια τα ασφαλιστήριά σας χρησιμοποιώντας τον AI σαρωτή μας.', readTime: '4 λεπτά', category: 'Ξεκινώντας', sections: [ { heading: 'Προετοιμασία', text: 'Πριν ξεκινήσετε, βεβαιωθείτε ότι έχετε ένα καθαρό αντίγραφο PDF ή μια φωτογραφία υψηλής ποιότητας του εγγράφου του ασφαλιστηρίου σας. Η AI μας λειτουργεί καλύτερα με έγγραφα όπου το κείμενο είναι ευανάγνωστο.', note: 'Συμβουλή: Μπορείτε να ανεβάσετε πολλά αρχεία ταυτόχρονα εάν το ασφαλιστήριό σας καλύπτει πολλά έγγραφα.' }, { heading: 'Βήμα 1: Μετάβαση στα ασφαλιστήριά σας', text: 'Από τον πίνακα ελέγχου, ανοίξτε τα «Ασφαλιστήρια» από το κεντρικό μενού. Εκεί βρίσκονται όλα τα ασφαλιστήριά σας.', }, { heading: 'Βήμα 2: Προσθήκη Νέου Ασφαλιστηρίου', text: 'Κάντε κλικ στο μεγάλο πετρόλ κουμπί "Προσθήκη ασφαλιστηρίου". Θα σας παρουσιαστούν δύο επιλογές: "Μεταφόρτωση εγγράφου" και "Χειροκίνητη προσθήκη". Επιλέξτε "Μεταφόρτωση εγγράφου" — είναι ο πιο γρήγορος τρόπος.', }, { heading: 'Βήμα 3: Ανάλυση & Επαλήθευση', text: 'Μόλις μεταφορτωθεί το αρχείο σας, η AI μας θα ξεκινήσει αυτόματα τη σάρωση. Θα δείτε μια κατάσταση "Επεξεργασία" — η ανάλυση ολοκληρώνεται συνήθως μέσα σε λίγα λεπτά και θα ειδοποιηθείτε μόλις είναι έτοιμη.', list: [ 'Η AI εξάγει το Όνομα της Ασφαλιστικής', 'Εντοπίζει τον Αριθμό Ασφαλιστηρίου', 'Καταγράφει ημερομηνίες κάλυψης και ασφάλιστρα', 'Σαρώνει για συγκεκριμένες λεπτομέρειες κάλυψης' ] }, { heading: 'Βήμα 4: Επιβεβαίωση Στοιχείων', text: 'Ελέγξτε τις πληροφορίες που εξαγάγαμε. Ενώ η AI μας είναι εξαιρετικά ακριβής, είναι πάντα καλή πρακτική να ελέγχετε ξανά τις κρίσιμες λεπτομέρειες όπως ημερομηνίες έναρξης/λήξης και ποσά ασφαλίστρων σε σύγκριση με το αρχικό σας έγγραφο. Κάντε κλικ στο "Αποθήκευση" για να ολοκληρώσετε.', } ] }, 'sharing-access': { id: 'sharing-access', title: 'Κοινοποίηση πρόσβασης ασφαλιστηρίου', subtitle: 'Δώστε ασφαλή, προσωρινή ή μόνιμη πρόσβαση σε μέλη της οικογένειας ή στον ασφαλιστικό σας σύμβουλο.', readTime: '2 λεπτά', category: 'Συνεργασία', sections: [ { heading: 'Γιατί να Κοινοποιήσετε Πρόσβαση;', text: 'Η κοινοποίηση πρόσβασης είναι κρίσιμη για να διασφαλίσετε ότι οι αγαπημένοι σας έχουν πρόσβαση σε κρίσιμα έγγραφα σε περίπτωση έκτακτης ανάγκης, ή για να επιτρέψετε στον σύμβουλό σας να ελέγξει την κάλυψή σας για κενά.', }, { heading: 'Κοινοποίηση με Οικογένεια', text: 'Μεταβείτε στο ασφαλιστήριο που θέλετε να μοιραστείτε. Κάντε κλικ στο εικονίδιο "Κοινοποίηση". Εισάγετε τη διεύθυνση email του μέλους της οικογένειας. Θα λάβουν έναν ασφαλή σύνδεσμο για να δουν το ασφαλιστήριο.', note: 'Δεν χρειάζονται πληρωμένο λογαριασμό για να δουν ασφαλιστήρια που μοιράζεστε μαζί τους.' }, { heading: 'Κοινοποίηση με Σύμβουλο', text: 'Εάν συνεργάζεστε με ασφαλιστικό σύμβουλο, μπορείτε να μοιραστείτε μαζί του μεμονωμένα ασφαλιστήρια, ώστε να ελέγξει τις καλύψεις σας και να σας προτείνει επιλογές. Εσείς έχετε τον έλεγχο: επιλέγετε τι κοινοποιείτε και μπορείτε να ανακαλέσετε την πρόσβαση όποτε θέλετε.', list: [ 'Ανοίξτε το ασφαλιστήριο που θέλετε να μοιραστείτε και πατήστε "Κοινοποίηση σε σύμβουλο"', 'Εισάγετε το email του συμβούλου σας', 'Εναλλακτικά, ανοίξτε τη σελίδα "Σύμβουλος" για να συνδεθείτε μία φορά — τα ασφαλιστήρια που μοιράζεστε εμφανίζονται εκεί', 'Ελέγχετε ή ανακαλείτε οποιαδήποτε πρόσβαση από το ίδιο σημείο, όποτε θέλετε' ] } ] }, 'premium-features': { id: 'premium-features', title: 'Κατανόηση των προνομίων των πληρωμένων πλάνων', subtitle: 'Δείτε τι προσθέτει κάθε πληρωμένο πλάνο: περισσότερος χώρος ασφαλιστηρίων και, με το Family, η πλήρης ανάλυση AI.', readTime: '5 λεπτά', category: 'Δυνατότητες', sections: [ { heading: 'Ανάλυση Κενών με AI', text: 'Η πλήρης ανάλυση AI είναι στο πλάνο Family. Διαβάζει κάθε ασφαλιστήριο με βάση τους ελέγχους που έχουμε γράψει για τον κλάδο του και σας δείχνει ευρήματα για να τα δείτε με τον ασφαλιστή σας.', }, { heading: 'Περισσότερος χώρος ασφαλιστηρίων', text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήρια με βασική σύνοψη. Το Plus επιτρέπει έως ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} και το Family έως ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — συμπεριλαμβανομένων παλαιών/ληγμένων ασφαλιστηρίων για ιστορικό έλεγχο.`, }, { heading: 'Υποστήριξη', text: 'Η υποστήριξη γίνεται μέσω email, σε όλα τα πλάνα. Για ερωτήσεις σχετικά με την κάλυψή σας, το Family σάς επιτρέπει να ρωτάτε απευθείας την AI στη σελίδα του ασφαλιστηρίου και να μοιραστείτε το ασφαλιστήριο με τον ασφαλιστικό σας σύμβουλο, για να το εξετάσετε μαζί του.', } ] }, 'reset-password': { id: 'reset-password', title: 'Πώς να επαναφέρετε τον κωδικό σας', subtitle: 'Ανακτήστε την πρόσβαση στον λογαριασμό σας με ασφάλεια.', readTime: '1 λεπτό', category: 'Λογαριασμός & Ασφάλεια', sections: [ { heading: 'Ξεχάσατε τον Κωδικό;', text: 'Εάν δεν μπορείτε να συνδεθείτε, κάντε κλικ στον σύνδεσμο "Ξεχάσατε τον Κωδικό;" στην οθόνη εισόδου. Εισάγετε την εγγεγραμμένη διεύθυνση email σας.', }, { heading: 'Ελέγξτε το Email σας', text: 'Θα στείλουμε έναν ασφαλή, χρονικά περιορισμένο σύνδεσμο στο email σας. Κάντε κλικ σε αυτόν τον σύνδεσμο εντός 30 λεπτών για να ορίσετε νέο κωδικό.', note: 'Εάν δεν βλέπετε το email, ελέγξτε τον φάκελο ανεπιθύμητων.' }, { heading: 'Αλλαγή Κωδικού από Ρυθμίσεις', text: 'Εάν είστε ήδη συνδεδεμένοι και θέλετε να αλλάξετε τον κωδικό σας για λόγους ασφαλείας, μεταβείτε στο "Λογαριασμός" -> "Ρυθμίσεις" -> "Ασφάλεια" και επιλέξτε "Αλλαγή Κωδικού".' } ] }, 'notifications': { id: 'notifications', title: 'Διαχείριση προτιμήσεων ειδοποιήσεων', subtitle: 'Προσαρμόστε πώς και πότε το PolicyWallet επικοινωνεί μαζί σας.', readTime: '3 λεπτά', category: 'Ρυθμίσεις', sections: [ { heading: 'Τύποι Ειδοποιήσεων', text: 'Στέλνουμε ειδοποιήσεις για κρίσιμα γεγονότα για να σας κρατάμε προστατευμένους.', list: [ `Υπενθυμίσεις ανανέωσης — ένα email ${BASIC_WHEN.el} στο δωρεάν πλάνο· ${LADDER_LIST.el} στα πληρωμένα πλάνα`, 'Αποτελέσματα Ανάλυσης AI' ] }, { heading: 'Προσαρμογή καναλιών', text: 'Οι ειδοποιήσεις έρχονται με email. Αν τις επιτρέψετε στον περιηγητή σας, μπορείτε να τις λαμβάνετε και ως push — δεν χρειάζεται εφαρμογή. Μεταβείτε στις Ρυθμίσεις -> Ειδοποιήσεις για να επιλέξετε ποιες θέλετε.', } ] }, 'install-pwa': { id: 'install-pwa', title: 'Πώς να εγκαταστήσετε την εφαρμογή', subtitle: 'Αποκτήστε το PolicyWallet στην αρχική σας οθόνη για άμεση πρόσβαση.', readTime: '2 λεπτά', category: 'Mobile App & PWA', sections: [ { heading: 'Προοδευτική Εφαρμογή Ιστού (PWA)', text: 'Το PolicyWallet είναι μια Προοδευτική Εφαρμογή Ιστού. Αυτό σημαίνει ότι μπορείτε να την εγκαταστήσετε απευθείας από τον περιηγητή σας χωρίς να επισκεφτείτε ένα κατάστημα εφαρμογών. Λειτουργεί εκτός σύνδεσης και καταλαμβάνει ελάχιστο χώρο.', }, { heading: 'Εγκατάσταση σε iOS (iPhone/iPad)', text: 'Ανοίξτε το PolicyWallet στο Safari.', list: [ 'Πατήστε το κουμπί "Κοινοποίηση" (κουτί με βέλος προς τα πάνω)', 'Κυλήστε προς τα κάτω και πατήστε "Προσθήκη στην Αρχική Οθόνη"', 'Πατήστε "Προσθήκη" στην επάνω δεξιά γωνία' ] }, { heading: 'Εγκατάσταση σε Android', text: 'Ανοίξτε το PolicyWallet στο Chrome.', list: [ 'Πατήστε το εικονίδιο μενού (τρεις τελείες) επάνω δεξιά', 'Πατήστε "Εγκατάσταση Εφαρμογής" ή "Προσθήκη στην Αρχική Οθόνη"', 'Ακολουθήστε την οδηγία στην οθόνη' ] } ] }, 'update-payment': { id: 'update-payment', title: 'Ενημέρωση μεθόδου πληρωμής', subtitle: 'Διαχειριστείτε με ασφάλεια τα στοιχεία πληρωμής της συνδρομής σας.', readTime: '2 λεπτά', category: 'Χρεώσεις & Συνδρομές', sections: [ { heading: 'Ανοίξτε τη σελίδα χρέωσης', text: 'Μεταβείτε στις Ρυθμίσεις -> Συνδρομή και χρέωση -> "Άνοιγμα σελίδας χρέωσης". Το κουμπί εμφανίζεται μόλις ξεκινήσει η συνδρομή σας. Ανοίγει την ασφαλή σελίδα χρέωσης της Stripe.', }, { heading: 'Ενημερώστε την κάρτα εκεί', text: 'Τα στοιχεία της κάρτας εισάγονται στη σελίδα της Stripe, όχι στο PolicyWallet· δεν βλέπουμε ποτέ ολόκληρο τον αριθμό της κάρτας σας. Τι μπορείτε να αλλάξετε εκεί εξαρτάται από τη ρύθμιση της σελίδας χρέωσης της Stripe για τον λογαριασμό.', } ] } }
+inline	lib/help-content.ts	{ 'upload-policy': { id: 'upload-policy', title: 'Πώς να ανεβάσετε το πρώτο σας ασφαλιστήριο', subtitle: 'Από το έγγραφο στο πορτοφόλι σας, με έλεγχο των στοιχείων.', readTime: '4 λεπτά', category: 'Ξεκινώντας', sections: [ { heading: "Επιλέξτε τρόπο προσθήκης", text: "Στο πορτοφόλι πατήστε το σύμβολο + δίπλα στην αναζήτηση. Αν δεν έχετε ακόμη ασφαλιστήρια, επιλέξτε απευθείας μεταφόρτωση εγγράφου ή χειροκίνητη προσθήκη.", }, { heading: "Ανεβάστε το έγγραφο", text: "Επιλέξτε ευανάγνωστο PDF ή φωτογραφία. Αφήστε την κατηγορία στην αυτόματη αναγνώριση αν δεν είστε σίγουροι. Η επεξεργασία με AI χρειάζεται τη συγκατάθεσή σας. Το δωρεάν πλάνο περιλαμβάνει μία προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Αν η ανάλυση αποτύχει, μπορείτε να προσθέσετε τα στοιχεία χειροκίνητα.", }, { heading: "Ελέγξτε τα στοιχεία", text: "Η ανάγνωση μπορεί να διαρκέσει λίγα λεπτά. Συγκρίνετε τον αριθμό, την ασφαλιστική εταιρεία, τις ημερομηνίες και το ασφάλιστρο με το έγγραφο. Διορθώστε τυχόν διαφορές στην επεξεργασία του ασφαλιστηρίου.", }, { heading: "Αν το αρχείο δεν διαβάζεται", text: "Ελέγξτε αν το κείμενο είναι ευανάγνωστο και αν λείπουν σελίδες. Μπορείτε να συμπληρώσετε τα στοιχεία χειροκίνητα χωρίς AI.", }, ] }, 'sharing-access': { id: 'sharing-access', title: 'Κοινοποίηση πρόσβασης ασφαλιστηρίου', subtitle: 'Επιλέξτε ποιος έχει πρόσβαση στα ασφαλιστήριά σας.', readTime: '2 λεπτά', category: 'Συνεργασία', sections: [ { heading: "Ποιος βλέπει τι", text: "Η σύνδεση με έναν σύμβουλο δεν του δίνει αυτόματα πρόσβαση σε όλα τα ασφαλιστήριά σας. Ελέγξτε ποια στοιχεία μοιράζεστε πριν συνεχίσετε.", }, { heading: "Οικογενειακό πορτοφόλι", text: "Στις Ρυθμίσεις ανοίξτε το Οικογενειακό πορτοφόλι. Πριν προσκαλέσετε μέλος, ελέγξτε τι θα βλέπει. Για να εξαιρέσετε ένα ασφαλιστήριο, ανοίξτε την επεξεργασία του και επιλέξτε «Ιδιωτικό».", }, { heading: "Κοινοποίηση σε σύμβουλο", text: "Στη σελίδα «Ο σύμβουλός μου» στείλτε πρόσκληση ή εισαγάγετε τον κωδικό που λάβατε. Επιλέξτε το ασφαλιστήριο που θέλετε να μοιραστείτε και ελέγξτε τα δικαιώματα πρόσβασης. Μπορείτε να ανακαλέσετε την πρόσβαση από την ίδια σελίδα.", }, ] }, 'premium-features': { id: 'premium-features', title: 'Κατανόηση των προνομίων των πληρωμένων πλάνων', subtitle: 'Δείτε τι προσθέτει κάθε πληρωμένο πλάνο: περισσότερος χώρος ασφαλιστηρίων και, με το Family, η πλήρης ανάλυση AI.', readTime: '5 λεπτά', category: 'Δυνατότητες', sections: [ { heading: 'Ανάλυση Κενών με AI', text: 'Η πλήρης ανάλυση AI είναι στο πλάνο Family. Διαβάζει κάθε ασφαλιστήριο με βάση τους ελέγχους που έχουμε γράψει για τον κλάδο του και σας δείχνει ευρήματα για να τα δείτε με τον ασφαλιστή σας.', }, { heading: 'Περισσότερος χώρος ασφαλιστηρίων', text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήριο και μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Το Plus επιτρέπει έως ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} και το Family έως ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — συμπεριλαμβανομένων παλαιών/ληγμένων ασφαλιστηρίων για ιστορικό έλεγχο.`, }, { heading: 'Υποστήριξη', text: 'Η υποστήριξη γίνεται μέσω email, σε όλα τα πλάνα. Για ερωτήσεις σχετικά με την κάλυψή σας, το Family σάς επιτρέπει να ρωτάτε απευθείας την AI στη σελίδα του ασφαλιστηρίου και να μοιραστείτε το ασφαλιστήριο με τον ασφαλιστικό σας σύμβουλο, για να το εξετάσετε μαζί του.', } ] }, 'reset-password': { id: 'reset-password', title: 'Πώς να επαναφέρετε τον κωδικό σας', subtitle: 'Ανακτήστε την πρόσβαση στον λογαριασμό σας με ασφάλεια.', readTime: '1 λεπτό', category: 'Λογαριασμός & Ασφάλεια', sections: [ { heading: 'Ξεχάσατε τον Κωδικό;', text: 'Εάν δεν μπορείτε να συνδεθείτε, κάντε κλικ στον σύνδεσμο "Ξεχάσατε τον Κωδικό;" στην οθόνη εισόδου. Εισάγετε την εγγεγραμμένη διεύθυνση email σας.', }, { heading: 'Ελέγξτε το Email σας', text: 'Θα στείλουμε έναν ασφαλή, χρονικά περιορισμένο σύνδεσμο στο email σας. Κάντε κλικ σε αυτόν τον σύνδεσμο εντός 30 λεπτών για να ορίσετε νέο κωδικό.', note: 'Εάν δεν βλέπετε το email, ελέγξτε τον φάκελο ανεπιθύμητων.' }, { heading: 'Αλλαγή Κωδικού από Ρυθμίσεις', text: 'Εάν είστε ήδη συνδεδεμένοι και θέλετε να αλλάξετε τον κωδικό σας για λόγους ασφαλείας, μεταβείτε στο "Λογαριασμός" -> "Ρυθμίσεις" -> "Ασφάλεια" και επιλέξτε "Αλλαγή Κωδικού".' } ] }, 'notifications': { id: 'notifications', title: 'Διαχείριση προτιμήσεων ειδοποιήσεων', subtitle: 'Προσαρμόστε πώς και πότε το PolicyWallet επικοινωνεί μαζί σας.', readTime: '3 λεπτά', category: 'Ρυθμίσεις', sections: [ { heading: 'Τύποι Ειδοποιήσεων', text: 'Στέλνουμε ειδοποιήσεις για κρίσιμα γεγονότα για να σας κρατάμε προστατευμένους.', list: [ `Υπενθυμίσεις ανανέωσης — ένα email ${BASIC_WHEN.el} στο δωρεάν πλάνο· ${LADDER_LIST.el} στα πληρωμένα πλάνα`, 'Αποτελέσματα Ανάλυσης AI' ] }, { heading: 'Προσαρμογή καναλιών', text: 'Οι ειδοποιήσεις έρχονται με email. Αν τις επιτρέψετε στον περιηγητή σας, μπορείτε να τις λαμβάνετε και ως push — δεν χρειάζεται εφαρμογή. Μεταβείτε στις Ρυθμίσεις -> Ειδοποιήσεις για να επιλέξετε ποιες θέλετε.', } ] }, 'install-pwa': { id: 'install-pwa', title: 'Πώς να εγκαταστήσετε την εφαρμογή', subtitle: 'Αποκτήστε το PolicyWallet στην αρχική σας οθόνη για άμεση πρόσβαση.', readTime: '2 λεπτά', category: 'Mobile App & PWA', sections: [ { heading: 'Προοδευτική Εφαρμογή Ιστού (PWA)', text: 'Το PolicyWallet είναι μια Προοδευτική Εφαρμογή Ιστού. Αυτό σημαίνει ότι μπορείτε να την εγκαταστήσετε απευθείας από τον περιηγητή σας χωρίς να επισκεφτείτε ένα κατάστημα εφαρμογών. Λειτουργεί εκτός σύνδεσης και καταλαμβάνει ελάχιστο χώρο.', }, { heading: 'Εγκατάσταση σε iOS (iPhone/iPad)', text: 'Ανοίξτε το PolicyWallet στο Safari.', list: [ 'Πατήστε το κουμπί "Κοινοποίηση" (κουτί με βέλος προς τα πάνω)', 'Κυλήστε προς τα κάτω και πατήστε "Προσθήκη στην Αρχική Οθόνη"', 'Πατήστε "Προσθήκη" στην επάνω δεξιά γωνία' ] }, { heading: 'Εγκατάσταση σε Android', text: 'Ανοίξτε το PolicyWallet στο Chrome.', list: [ 'Πατήστε το εικονίδιο μενού (τρεις τελείες) επάνω δεξιά', 'Πατήστε "Εγκατάσταση Εφαρμογής" ή "Προσθήκη στην Αρχική Οθόνη"', 'Ακολουθήστε την οδηγία στην οθόνη' ] } ] }, 'update-payment': { id: 'update-payment', title: 'Ενημέρωση μεθόδου πληρωμής', subtitle: 'Διαχειριστείτε με ασφάλεια τα στοιχεία πληρωμής της συνδρομής σας.', readTime: '2 λεπτά', category: 'Χρεώσεις & Συνδρομές', sections: [ { heading: 'Ανοίξτε τη σελίδα χρέωσης', text: 'Μεταβείτε στις Ρυθμίσεις -> Συνδρομή και χρέωση -> "Άνοιγμα σελίδας χρέωσης". Το κουμπί εμφανίζεται μόλις ξεκινήσει η συνδρομή σας. Ανοίγει την ασφαλή σελίδα χρέωσης της Stripe.', }, { heading: 'Ενημερώστε την κάρτα εκεί', text: 'Τα στοιχεία της κάρτας εισάγονται στη σελίδα της Stripe, όχι στο PolicyWallet· δεν βλέπουμε ποτέ ολόκληρο τον αριθμό της κάρτας σας. Τι μπορείτε να αλλάξετε εκεί εξαρτάται από τη ρύθμιση της σελίδας χρέωσης της Stripe για τον λογαριασμό.', } ] } }
 inline	lib/i18n/agent-review.ts	{ feedbackChanged: 'Αποθηκεύστε την αξιολόγηση με μία από τις επιλογές πριν αλλάξετε έκδοση.', discardFeedback: 'Αναίρεση αλλαγών αξιολόγησης', generate: 'Προετοιμασία με AI', rationale: 'Ιδιωτική αιτιολόγηση', uncertainties: 'Αβεβαιότητες', questions: 'Ερωτήσεις για τον πελάτη', actions: 'Πιθανά επόμενα βήματα', reuse: 'Χρήση ως παράδειγμα μόνο για αυτό το ασφαλιστήριο', consentError: 'Χρειάζεται ενεργή συναίνεση AI από εσάς και τον πελάτη.', quotaError: 'Δεν επαρκεί το υπόλοιπο AI. Μπορείτε να γράψετε το προσχέδιο χειροκίνητα.', verificationTitle: 'Δεύτερη ανάγνωση', verificationAgreed: 'Δύο διαφορετικοί πάροχοι συμφώνησαν στα έξι βασικά στοιχεία. Αυτό δεν αποτελεί επιβεβαίωση από άνθρωπο ή μέτρηση ακρίβειας.', verificationReview: 'Η δεύτερη ανάγνωση εντόπισε διαφορές ή δεν ήταν διαθέσιμη. Ελέγξτε τα βασικά στοιχεία στο έγγραφο.', confidenceHelp: 'Εκτίμηση του μοντέλου, όχι μετρημένη ακρίβεια.', title: 'Προετοιμασία επικοινωνίας', private: 'Ιδιωτικό προσχέδιο. Ο πελάτης βλέπει μόνο την έκδοση που εγκρίνετε και κοινοποιείτε στη συνεργασία.', body: 'Κείμενο για τον πελάτη', save: 'Αποθήκευση νέας έκδοσης', approve: 'Έγκριση αυτής της έκδοσης', deliver: 'Κοινοποίηση στη συνεργασία', channel: 'Παραλήπτης: ο κάτοχος αυτού του ασφαλιστηρίου · Κανάλι: συνεργασία εντός εφαρμογής', stale: 'Τα στοιχεία του ασφαλιστηρίου άλλαξαν. Ελέγξτε τις πηγές και αποθηκεύστε νέα έκδοση πριν την έγκριση.', changed: 'Υπάρχουν μη αποθηκευμένες αλλαγές. Αποθηκεύστε τις πριν την έγκριση ή κοινοποίηση.', error: 'Η ενέργεια δεν ολοκληρώθηκε. Ανανεώστε τις εκδόσεις και δοκιμάστε ξανά.', refresh: 'Ανανέωση εκδόσεων', draft: 'Προσχέδιο', approved: 'Εγκεκριμένο', delivered: 'Κοινοποιήθηκε', superseded: 'Προηγούμενη έκδοση', accept: 'Αποδοχή', edit: 'Χρειάζεται αλλαγές', reject: 'Απόρριψη', defer: 'Αργότερα', feedback: 'Ιδιωτική αξιολόγηση', note: 'Αιτία ή διόρθωση', feedbackHelp: 'Η αξιολόγηση αποθηκεύεται για αυτή την έκδοση. Δεν αλλάζει τα στοιχεία του πελάτη και δεν εκπαιδεύει κοινό μοντέλο.', remove: 'Διαγραφή ιδιωτικού προσχεδίου', source: 'Άνοιγμα ελέγχου στοιχείων', empty: 'Δεν υπάρχουν αποθηκευμένες εκδόσεις.', busy: 'Αποθήκευση…', }
 inline	lib/i18n/agent-workspace.ts	{ findingsAwaiting: '{count} ευρήματα χρειάζονται έλεγχο πηγής', reviewFindings: 'Έλεγχος ευρημάτων', openTask: 'Άνοιγμα εργασίας', ownTask: 'Δική σας εργασία', noDeadline: 'Χωρίς προθεσμία', portfolioFacts: 'Εικόνα ελέγχου', detectedCustomers: 'Πελάτες με ανιχνευμένα κενά', recordedPolicies: 'Πελάτες με ασφαλιστήρια', pendingFindings: 'Πελάτες με ευρήματα υπό έλεγχο', visibleScope: 'Με βάση τα ορατά ασφαλιστήρια. Μηδενικά ευρήματα δεν σημαίνουν πλήρη κάλυψη.', title: 'Πελάτες που χρειάζονται έλεγχο', scope: 'Πελάτες με ενεργή σχέση διαχείρισης, μαζί με όσους περιμένουν αποδοχή πρόσκλησης. Εμφανίζονται μόνο τα στοιχεία στα οποία έχετε πρόσβαση.', assessed: 'Ελέγχθηκαν σε αυτή τη σελίδα', total: 'Πελάτες στο χαρτοφυλάκιο', failed: 'Δεν ολοκληρώθηκε ο έλεγχος', unknown: 'Χρειάζονται περισσότερα στοιχεία', empty: 'Δεν υπάρχουν πελάτες σε αυτή τη σελίδα.', previous: 'Προηγούμενη σελίδα', next: 'Επόμενη σελίδα', order: 'Προτεραιότητα ελέγχου μέσα στην τρέχουσα σελίδα. Οι μετρήσεις αφορούν μόνο τους πελάτες που ελέγχθηκαν εδώ.', review: 'Έλεγχος πελάτη', failedHelp: 'Ορισμένοι έλεγχοι απέτυχαν. Οι πελάτες αυτοί δεν περιλαμβάνονται στις μετρήσεις. Δοκιμάστε ξανά.', batch: 'Μεταφόρτωση ασφαλιστηρίων', batchHelp: 'Επιλέξτε πολλά έγγραφα. Ελέγξτε τον πελάτη και τα στοιχεία για κάθε αρχείο πριν την αποθήκευση.', nextFile: 'Επόμενο έγγραφο', skipFile: 'Παράλειψη για τώρα', remaining: 'Έγγραφα που απομένουν', saved: 'Αποθηκεύτηκαν', queueNotice: 'Τα αρχεία που δεν έχουν αποθηκευτεί παραμένουν μόνο σε αυτή τη συνεδρία. Τα αποθηκευμένα έγγραφα διατηρούνται όταν κλείσετε το παράθυρο.', retry: 'Επανάληψη', reviewOnly: 'Η AI προτείνει· ελέγξτε την πηγή πριν επιβεβαιώσετε ή κοινοποιήσετε.', }
 inline	lib/i18n/format.ts	'el-GR'
@@ -6122,11 +6181,12 @@ inline	lib/i18n/index.ts	el
 inline	lib/i18n/policyholder-examples.ts	{ heading: "Όταν συμβεί ζημιά ή έρθει η ανανέωση", claims: "Οδηγός ζημιάς", incident: "Χτύπησαν το παρκαρισμένο σας αυτοκίνητο. Τι χρειάζεστε για να μιλήσετε με την ασφαλιστική σας;", firstStep: "Στο ασφαλιστήριο του αυτοκινήτου, ανοίγετε τη «Δήλωση ζημιάς». Εκεί βλέπετε τι να φωτογραφίσετε και ποια στοιχεία να έχετε πρόχειρα.", contact: "Αν βρέθηκαν στο έγγραφο, θα δείτε τον αριθμό του ασφαλιστηρίου και τηλέφωνο επικοινωνίας. Αν λείπει το τηλέφωνο, αναζητήστε το στο πρωτότυπο ασφαλιστήριο.", filing: "Τη ζημιά τη δηλώνετε στην ασφαλιστική σας. Το PolicyWallet δεν στέλνει δήλωση.", claimsLink: "Δείτε το παράδειγμα ζημιάς", renewal: "Σύγκριση ανανέωσης", cost: "Πόσο άλλαξε η τιμή της ασφάλειάς σας;", compare: "Όταν το PolicyWallet έχει διαβάσει το παλιό και το νέο έγγραφο του ίδιου ασφαλιστηρίου, ανοίγετε τις «Ημερομηνίες & ανανέωση» και βλέπετε τα δύο ποσά δίπλα δίπλα.", amounts: ["Παλιό ασφάλιστρο", "Νέο ασφάλιστρο", "Διαφορά"], silence: "Αν η ανανέωση δεν αναφέρει τα τζάμια, αυτό από μόνο του δεν σημαίνει ότι σταματά η κάλυψη. Ρωτήστε τον ασφαλιστή σας τι ισχύει.", renewalLink: "Δείτε τη σύγκριση ποσών", sample: "Υποθετικά παραδείγματα για ασφάλιση αυτοκινήτου.", }
 inline	lib/i18n/policyholder-flow.ts	{ draftTitle: 'Ερώτηση προς τον σύμβουλό σας', subject: 'Θέμα', message: 'Η ερώτησή σας', draftBody: 'Θα ήθελα να διευκρινίσουμε το εξής: {subject}. Τι γνωρίζουμε από τα στοιχεία μου και τι χρειάζεται επιβεβαίωση;', newSubject: 'Ερώτηση για την ασφάλισή μου', send: 'Αποστολή ερώτησης', sending: 'Αποστολή…', reviewSharing: 'Θέλω να στείλω το παραπάνω κείμενο στον/στην {name}. Δεν επισυνάπτονται ασφαλιστήρια και δεν αλλάζει η πρόσβαση στα έγγραφά μου.', snooze: 'Υπενθύμιση σε μία εβδομάδα', planRequired: 'Η αποστολή μηνυμάτων δεν περιλαμβάνεται στο τρέχον πλάνο. Μπορείτε να κρατήσετε ή να αντιγράψετε το προσχέδιο.', plan: 'Δείτε το πλάνο σας', sendFailed: 'Η αποστολή δεν επιβεβαιώθηκε. Το κείμενό σας διατηρήθηκε· δοκιμάστε ξανά.', expiredTitle: 'Έχετε ανανεωτήριο;', expiredBody: 'Σε {count} ασφαλιστήρια έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.', expiredBodyOne: 'Σε 1 ασφαλιστήριο έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.', expiredAction: 'Έλεγχος ανανέωσης', currentBenefits: 'Παροχές τρεχουσών περιόδων', history: 'Ιστορικές παροχές', noCurrentBenefits: 'Δεν έχει εντοπιστεί παροχή από τρέχον ασφαλιστήριο. Μπορείτε να ελέγξετε τα έγγραφα ή τις ιστορικές παροχές.', useBenefit: 'Πώς αξιοποιείται', beneficiary: 'Ποιον αφορά', frequency: 'Πόσο συχνά', procedure: 'Διαδικασία και δικαιολογητικά', unknown: 'Δεν αναφέρεται με σαφήνεια στην ανάλυση.', question: 'Ερώτηση για τη χρήση της παροχής', benefitQuestion: 'Ποιοι είναι οι δικαιούχοι, ποιο είναι το κόστος και ποια διαδικασία ισχύει για αυτή την παροχή;', lifeChange: 'Άλλαξε κάτι στη ζωή σας;', optionalSteps: 'Προαιρετικές μικρές ενέργειες', remindersGrouped: 'Οι επαναλήψεις της ίδιας εκκρεμότητας συγκεντρώνονται εδώ. Όλες οι προηγούμενες αποστολές παραμένουν στο ιστορικό.', openTask: 'Άνοιγμα ενέργειας', openMessages: 'Άνοιγμα συζητήσεων', }
 inline	lib/i18n/presentation.ts	{ homeSample: "Παράδειγμα από υποθετικό ασφαλιστήριο κατοικίας", professionalSample: "Ενδεικτικό παράδειγμα · Φανταστικά στοιχεία πελατών", emailLabel: "Το email σας", audiencesHeading: "Πώς θα χρησιμοποιήσετε το PolicyWallet;", individualTitle: "Για ασφαλισμένους", individualBody: "Συγκεντρώστε τα ασφαλιστήριά σας, βρείτε ημερομηνίες και έγγραφα και διαβάστε τους όρους σε απλή γλώσσα.", professionalTitle: "Για ασφαλιστές και μεσίτες", professionalBody: "Δείτε ποιες ανανεώσεις πλησιάζουν, ελέγξτε τους όρους ανά πελάτη και ετοιμάστε την επόμενη συζήτηση.", professionalLink: "Δείτε την εφαρμογή ασφαλιστών", trustLink: "Πώς διαχειριζόμαστε τα δεδομένα σας", compareLabel: "Σύγκριση με τις άλλες επιλογές", photoAlt: "Γυναίκα διαβάζει έγγραφα στο σπίτι της.", videoPosterAlt: "Οικογένεια με παιδιά απολαμβάνει μια στιγμή στο σπίτι.", pauseVideo: "Παύση βίντεο", playVideo: "Αναπαραγωγή βίντεο", demoLink: "Δείτε πώς διαβάζουμε τους όρους", demoHeading: "Τι σημαίνει αυτός ο όρος;", demoIntro: "Δείτε δίπλα δίπλα ένα ενδεικτικό απόσπασμα και την εξήγησή του. Ό,τι δεν προκύπτει από το έγγραφο μένει ανοιχτό για έλεγχο.", demoNote: "Ενδεικτικά παραδείγματα, όχι αξιολόγηση πραγματικού ασφαλιστηρίου. Για συμβουλή, απευθυνθείτε στον ασφαλιστή σας.", demoDocument: "Τι αναφέρει το έγγραφο", demoExplanation: "Τι σημαίνει για εσάς", agentClosing: "Για τα ασφαλιστήρια των πελατών σας και τη δουλειά της ομάδας σας.", agentReading: "Διαβάζουμε τα ασφαλιστήρια και συγκεντρώνουμε τα σημεία που χρειάζονται τον δικό σας έλεγχο.", independence: "Η ανάγνωση βασίζεται στα έγγραφά σας. Όπου λείπει μια πληροφορία, το επισημαίνουμε.", pricingIntro: "Οργανώστε τα ασφαλιστήριά σας και δείτε τι αναφέρουν. Συγκρίνετε τις δυνατότητες κάθε πλάνου.", }
-inline	lib/i18n/renewal-review.ts	{ title: "Έλεγχος χαρτοφυλακίου", back: "Ανανεώσεις", intro: "Ελέγξτε τα ασφάλιστρα και επιλεγμένους όρους πριν μιλήσετε με τον πελάτη. Βλέπετε μόνο ασφαλιστήρια στα οποία έχετε πρόσβαση. Δεν αποστέλλεται μήνυμα.", due: "Λήξη εντός 60 ημερών", unknown: "Χωρίς ημερομηνία λήξης", past: "Έληξαν", later: "Λήξη μετά τις 60 ημέρες", all: "Όλα", changes: "Αλλαγές", evidence: "Ελλιπή στοιχεία", page: "Σελίδα", previous: "Προηγούμενη", next: "Επόμενη", pageFilters: "Φίλτρα σελίδας", empty: "Δεν υπάρχουν ασφαλιστήρια σε αυτή την προβολή.", open: "Άνοιγμα ασφαλιστηρίου", unnamed: "Χωρίς όνομα", expiry: "Λήξη", missing: "Δεν καταγράφηκε", yes: "Ναι", no: "Όχι", before: "Προηγούμενο", after: "Νεότερο", notice: "Προσφορά ανανέωσης", source: "Πηγή", field: "Στοιχείο", premium: "Ασφάλιστρα", frequency: "Συχνότητα πληρωμής", currency: "Νόμισμα ασφαλίστρων", annual: "Ετήσια", semiannual: "Εξαμηνιαία", quarterly: "Τριμηνιαία", monthly: "Μηνιαία", one_off: "Εφάπαξ", sum: "Ασφαλισμένο κεφάλαιο", vehicle: "Ασφαλισμένη αξία οχήματος", excess: "Απαλλαγή οχήματος", property: "Ασφαλισμένη αξία ακινήτου", theft: "Όριο κλοπής", glass: "Θραύση κρυστάλλων", roadside: "Οδική βοήθεια", damage: "Ίδιες ζημιές", fire: "Πυρκαγιά", flood: "Πλημμύρα", quake: "Σεισμός", mismatch: "Οι αριθμοί ασφαλιστηρίου διαφέρουν. Ελέγξτε τα πρωτότυπα πριν από τη σύγκριση.", ambiguous: "Ελέγξτε τις ημερομηνίες στο ασφαλιστήριο. Ορισμένα έγγραφα έχουν ίδια ημερομηνία έναρξης ή δεν αναφέρουν ημερομηνία. Δεν υπολογίστηκε μεταβολή.", needPair: "Αναζητήστε ασφαλιστήριο ή ειδοποιητήριο ανανέωσης για δεύτερη περίοδο. Χρειάζονται στοιχεία από δύο έγγραφα με διαφορετικές ημερομηνίες έναρξης.", basis: "Ελέγξτε τα ποσά, τα νομίσματα και τη συχνότητα πληρωμής. Η διαφορά υπολογίζεται μόνο για το ίδιο νόμισμα και την ίδια συχνότητα.", noTerms: "Δεν καταγράφηκαν συγκρίσιμα όρια ή όροι κάλυψης. Ελέγξτε τα δύο έγγραφα.", check: "Επιβεβαιώστε τις επισημασμένες αλλαγές και στα δύο έγγραφα.", partial: "Ελέγξτε τους όρους που καταγράφηκαν μόνο σε ένα έγγραφο.", scope: "Εμφανίζονται επιλεγμένα ποσά και όροι. Η απουσία στοιχείων δεν σημαίνει διακοπή κάλυψης. Ελέγξτε τις μονάδες και τους όρους στα πρωτότυπα. Η προσφορά ανανέωσης δεν επιβεβαιώνει κάλυψη.", delta: "Μεταβολή ασφαλίστρων", terms: "Αλλαγές όρων", verify: "Έλεγχος εγγράφων", compare: "Σύγκριση", }
+inline	lib/i18n/renewal-review.ts	{ title: "Έλεγχος χαρτοφυλακίου", back: "Ανανεώσεις", intro: "Ελέγξτε τα ασφάλιστρα και επιλεγμένους όρους πριν μιλήσετε με τον πελάτη. Βλέπετε μόνο ασφαλιστήρια στα οποία έχετε πρόσβαση. Δεν αποστέλλεται μήνυμα.", due: "Λήξη εντός 60 ημερών", unknown: "Χωρίς ημερομηνία λήξης", past: "Έληξαν", later: "Λήξη μετά τις 60 ημέρες", all: "Όλα", changes: "Αλλαγές", evidence: "Ελλιπή στοιχεία", page: "Σελίδα", previous: "Προηγούμενη", next: "Επόμενη", pageFilters: "Φίλτρα σελίδας", empty: "Δεν υπάρχουν ασφαλιστήρια σε αυτή την προβολή.", open: "Άνοιγμα ασφαλιστηρίου", unnamed: "Χωρίς όνομα", expiry: "Λήξη", missing: "Δεν καταγράφηκε", yes: "Ναι", no: "Όχι", before: "Προηγούμενο", after: "Νεότερο", notice: "Προσφορά ανανέωσης", source: "Πηγή", field: "Στοιχείο", premium: "Ασφάλιστρα", frequency: "Συχνότητα πληρωμής", currency: "Νόμισμα ασφαλίστρων", annual: "Ετήσια", semiannual: "Εξαμηνιαία", quarterly: "Τριμηνιαία", monthly: "Μηνιαία", one_off: "Εφάπαξ", sum: "Ασφαλισμένο κεφάλαιο", vehicle: "Ασφαλισμένη αξία οχήματος", excess: "Απαλλαγή οχήματος", property: "Ασφαλισμένη αξία ακινήτου", marketValue: "Εκτιμώμενη αξία οχήματος", rebuildCost: "Εκτιμώμενο κόστος ανακατασκευής", legal: "Νομική προστασία", theft: "Όριο κλοπής", glass: "Θραύση κρυστάλλων", roadside: "Οδική βοήθεια", damage: "Ίδιες ζημιές", fire: "Πυρκαγιά", flood: "Πλημμύρα", quake: "Σεισμός", mismatch: "Οι αριθμοί ασφαλιστηρίου διαφέρουν. Ελέγξτε τα πρωτότυπα πριν από τη σύγκριση.", ambiguous: "Ελέγξτε τις ημερομηνίες στο ασφαλιστήριο. Ορισμένα έγγραφα έχουν ίδια ημερομηνία έναρξης ή δεν αναφέρουν ημερομηνία. Δεν υπολογίστηκε μεταβολή.", needPair: "Αναζητήστε ασφαλιστήριο ή ειδοποιητήριο ανανέωσης για δεύτερη περίοδο. Χρειάζονται στοιχεία από δύο έγγραφα με διαφορετικές ημερομηνίες έναρξης.", basis: "Ελέγξτε τα ποσά, τα νομίσματα και τη συχνότητα πληρωμής. Η διαφορά υπολογίζεται μόνο για το ίδιο νόμισμα και την ίδια συχνότητα.", noTerms: "Δεν καταγράφηκαν συγκρίσιμα όρια ή όροι κάλυψης. Ελέγξτε τα δύο έγγραφα.", check: "Επιβεβαιώστε τις επισημασμένες αλλαγές και στα δύο έγγραφα.", partial: "Ελέγξτε τους όρους που καταγράφηκαν μόνο σε ένα έγγραφο.", scope: "Εμφανίζονται επιλεγμένα ποσά και όροι. Η απουσία στοιχείων δεν σημαίνει διακοπή κάλυψης. Ελέγξτε τις μονάδες και τους όρους στα πρωτότυπα. Η προσφορά ανανέωσης δεν επιβεβαιώνει κάλυψη.", delta: "Μεταβολή ασφαλίστρων", terms: "Αλλαγές όρων", verify: "Έλεγχος εγγράφων", compare: "Σύγκριση", }
 inline	lib/i18n/review-workflow.ts	{ emailPreview: "Προεπισκόπηση εβδομαδιαίου email", off: "Το εβδομαδιαίο email είναι απενεργοποιημένο.", read: "Ανάγνωση εγγράφων με AI για σύγκριση", reading: "Ανάγνωση εγγράφων…", consent: "Ο ασφαλισμένος και ο σύμβουλος πρέπει να επιτρέψουν την επεξεργασία με AI.", readError: "Η ανάγνωση απέτυχε. Ελέγξτε την πρόσβαση, τα αρχεία και τα όρια ανάλυσης.", task: "Έλεγχος ανανέωσης ασφαλιστηρίου", open: "Έλεγχος χαρτοφυλακίου", team: "Υπεύθυνος ελέγχου", me: "Εγώ", teammate: "Μέλος ομάδας", follow: "Ημερομηνία επανελέγχου", schedule: "Αποθήκευση επανελέγχου", complete: "Ολοκλήρωση ελέγχου", reopen: "Νέος έλεγχος", reviewed: "Ελέγχθηκε", pending: "Επανέλεγχος", late: "Σε καθυστέρηση", saveError: "Η αποθήκευση απέτυχε. Ανανεώστε τη σελίδα και ελέγξτε την πρόσβασή σας.", decision: "Απόφαση ελέγχου", verified: "Τα στοιχεία ελέγχθηκαν", discuss: "Συζήτηση επιλογών με τον πελάτη", documents: "Αίτημα πρόσθετων στοιχείων", saved: "Ο έλεγχος ενημερώθηκε", private: "Εσωτερικός έλεγχος. Η ολοκλήρωση δεν καταγράφει ανανέωση και δεν ενημερώνει τον πελάτη.", empty: "Το ασφαλιστήριο δεν είναι πλέον διαθέσιμο για έλεγχο.", back: "Όλα τα ασφαλιστήρια", work: "Ανοιχτοί επανέλεγχοι", tasks: "Οι εργασίες μου", title: "Προστασία εσόδων", horizon: "Ανοιχτές ανανεώσεις εντός 60 ημερών, μαζί με τις σημερινές", premium: "Ασφάλιστρα περιόδου", commission: "Εκτιμώμενη προμήθεια", urgent: "Προμήθεια για ανανεώσεις εντός 7 ημερών", priority: "Μεγαλύτερες προμήθειες για έλεγχο", excluded: "Εξαιρέθηκαν λόγω ελλιπών ή μη έγκυρων ποσών", rates: "Ρυθμίσεις προμηθειών", calculation: "Κάθε ασφαλιστήριο υπολογίζεται μία φορά. Ισχύουν τα ποσοστά σας ή 15% όπου δεν ορίσατε ποσοστό. Τα νομίσματα εμφανίζονται χωριστά.", retention: "Ποσοστό ανανέωσης αυτόν τον μήνα", renewed: "Ανανεώθηκαν", lost: "Έληξαν χωρίς ανανέωση ή ακυρώθηκαν", noMoney: "Δεν υπάρχουν ανοιχτές ανανεώσεις με καταγεγραμμένα ποσά σε αυτή την περίοδο.", upgrade: "Οι επώνυμες αναφορές και η παρακολούθηση προμηθειών διατίθενται στα προγράμματα Pro και Agency.", plans: "Προγράμματα", digest: "Εβδομαδιαία σύνοψη χαρτοφυλακίου", due: "Ανοιχτές ανανεώσεις εντός 60 ημερών", soon: "Από αυτές, με λήξη εντός 7 ημερών", missing: "Ασφαλιστήρια χωρίς ημερομηνία λήξης", next: "Εργασίες μου σε καθυστέρηση ή εντός 7 ημερών", preferences: "Ρυθμίσεις ειδοποιήσεων", monday: "Κάθε Δευτέρα για ενεργούς ασφαλιστικούς συμβούλους με επιβεβαιωμένο email και εκκρεμότητες.", report: "Σύγκριση ανανέωσης", print: "Εκτύπωση ή αποθήκευση PDF", date: "Ημερομηνία σύνταξης", draft: "Προσχέδιο για έλεγχο", confirm: "Έλεγξα τα ποσά και τους όρους και στα δύο πρωτότυπα έγγραφα.", preview: "Προεπισκόπηση αναφοράς", noPair: "Η αναφορά χρειάζεται δύο έγγραφα με σαφείς και διαφορετικές ημερομηνίες έναρξης.", sources: "Ημερομηνίες έναρξης εγγράφων", disclaimer: "Η σύνοψη περιλαμβάνει επιλεγμένους καταγεγραμμένους όρους. Ισχύουν οι όροι του ασφαλιστηρίου και των εγγράφων ανανέωσης.", }
 inline	lib/i18n/role-copy.ts	{ shell: { agentSection: "Πρακτορείο", agentProfile: "Προφίλ Συμβούλου", closeMenu: "Κλείσιμο μενού", theme: "Θέμα εμφάνισης", roleViewingAs: (roleLabel: string) => `Προβολή ως ${roleLabel}`, roleViewingAsLabel: "Προβολή ως", }, defaults: { userName: "Χρήστης", policyholderName: "Ασφαλισμένος", agentName: "Ασφαλιστικός Σύμβουλος", agentCompany: "Ασφαλιστικό Γραφείο", vehicle: "Όχημα", property: "Ακίνητο", loadingError: "Σφάλμα φόρτωσης λογαριασμού.", }, tasks: { completed: "Η εργασία ολοκληρώθηκε.", updateFailed: "Η ενημέρωση της εργασίας απέτυχε.", updateError: "Παρουσιάστηκε σφάλμα κατά την ενημέρωση της εργασίας.", assignedBy: "Ανάθεση από", viewDetails: "Προβολή λεπτομερειών", updating: "Ενημέρωση...", }, agentSettings: { title: "Προφίλ γραφείου", subtitle: "Τα στοιχεία του πρακτορείου σας και οι προμήθειες ανά κλάδο.", agencyProfile: "Προφίλ γραφείου", status: "Κατάσταση", pending: "Σε αξιολόγηση", verifiedLabel: "Επιβεβαιωμένος", rejectedLabel: "Δεν εγκρίθηκε", verifiedDescription: "Τα επαγγελματικά σας στοιχεία έχουν επιβεβαιωθεί.", underReviewDescription: "Το προφίλ σας αξιολογείται από την ομάδα κανονιστικής συμμόρφωσης.", rejectedDescription: "Η ομάδα κανονιστικής συμμόρφωσης δεν ενέκρινε τα στοιχεία σας. Επικοινωνήστε μαζί μας για τα επόμενα βήματα.", agencyName: "Επωνυμία πρακτορείου", agencyNamePlaceholder: "π.χ. Alpha Insurance Advisors", licenseNumber: "Αριθμός άδειας", licenseNumberPlaceholder: "π.χ. LIC-12345678", saveChanges: "Αποθήκευση αλλαγών", saving: "Αποθήκευση...", commissionRatesTitle: "Ποσοστά προμήθειας", commissionRatesDesc: "Ορίστε το ποσοστό σας ανά κλάδο ασφάλισης. Χρησιμοποιείται στον υπολογισμό των προμηθειών σας.", saveCommissions: "Αποθήκευση προμηθειών", subscription: "Το πρόγραμμά σας", customers: "Πελάτες", aiAnalysesPerMonth: "Αναλύσεις AI ανά μήνα", upgradePlan: "Δείτε τα προγράμματα", personalSettingsTitle: "Ο προσωπικός σας λογαριασμός", personalSettingsDesc: "Το όνομα, το email, ο κωδικός και τα δεδομένα σας βρίσκονται στις ρυθμίσεις λογαριασμού.", personalSettingsCta: "Ρυθμίσεις λογαριασμού", dangerZone: "Διαγραφή λογαριασμού", dangerDescription: "Η διαγραφή του λογαριασμού σας γίνεται από τις ρυθμίσεις απορρήτου, όπου εξηγείται ακριβώς τι διαγράφεται και τι διατηρείται.", deactivateAccount: "Απόρρητο και δεδομένα", updatedSuccess: "Το προφίλ ενημερώθηκε επιτυχώς.", updatedError: "Δεν ήταν δυνατή η ενημέρωση του προφίλ.", }, agentDashboard: { workspace: "Χώρος Εργασίας", brandAgent: "Σύμβουλος", briefing: "Η σημερινή σας ενημέρωση. Έχετε", // The relative clause inflects with the count — «που χρειάζεται» at // one, «που χρειάζονται» beyond (count-copy-agreement.test.ts). itemsAttention: (n: number) => n === 1 ? "1 στοιχείο που χρειάζεται προσοχή." : `${n} στοιχεία που χρειάζονται προσοχή.`, totalClients: "Σύνολο Πελατών", activePolicies: "Ενεργά ασφαλιστήρια", pendingActions: "Εκκρεμείς Ενέργειες", conversionRate: "Ρυθμός Μετατροπής", clientStatus: "Κατάσταση Πελατών", liveFeed: "Ζωντανή Ροή", viewAll: "Προβολή Όλων", online: "Συνδεδεμένος", across: "σε", clients: "πελάτες", requiresAttention: "Χρειάζεται προσοχή", inviteAcceptance: "Αποδοχή πρόσκλησης", thisWeek: "αυτή την εβδομάδα", critical: "Κρίσιμο", high: "Υψηλό", medium: "Μεσαίο", noClientsYet: "Δεν υπάρχουν πελάτες ακόμη", due: "Προθεσμία", feedItems: [ { name: "Μαρία Κ.", action: "ανέβασε ασφαλιστήριο αυτοκινήτου", time: "2 λεπτά πριν", color: "blue" }, { name: "Γιάννης Δ.", action: "εντοπίστηκε νέο κενό κάλυψης", time: "1 ώρα πριν", color: "purple" }, { name: "Σταύρος Λ.", action: "αποδέχθηκε πρόσκληση συνεργασίας", time: "3 ώρες πριν", color: "emerald" }, ], dashboardTitle: "Πίνακας Συμβούλου", dashboardSubtitle: "Καλώς ήρθατε ξανά. Επισκόπηση ημέρας.", recentActivity: "Πρόσφατη Δραστηριότητα", allCaughtUpSubtext: "Δεν υπάρχουν εκκρεμότητες αυτή τη στιγμή. Συνεχίστε έτσι.", }, customerList: { searchPlaceholder: "Αναζήτηση πελατών...", all: "Όλοι", activated: "Ενεργοί", invited: "Προσκεκλημένοι", inactive: "Ανενεργοί", selectedOne: "πελάτης επιλεγμένος", selectedMany: "πελάτες επιλεγμένοι", sendEmail: "Αποστολή email", export: "Εξαγωγή", emptyTitle: "Δεν βρέθηκαν πελάτες", emptySubtitle: "Δοκιμάστε να προσαρμόσετε φίλτρα ή λέξεις αναζήτησης.", addClient: "Προσθήκη Πελάτη", tableClient: "Πελάτης", tableContact: "Επικοινωνία", tableStatus: "Κατάσταση", tablePolicies: "Ασφαλιστήρια", tableLastActivity: "Τελευταία Δραστηριότητα", never: "Ποτέ", today: "Σήμερα", yesterday: "Χθες", daysAgo: (n: number) => `${n}η πριν`, opportunitiesOne: "ευκαιρία", opportunitiesMany: "ευκαιρίες", policies: "ασφαλιστήρια", openOpportunityOne: "ανοικτή ευκαιρία", openOpportunityMany: "ανοικτές ευκαιρίες", profile: "Προφίλ", zeroHeadline: "Χτίστε το πελατολόγιό σας", zeroBenefit: "Προσθέστε τον πρώτο σας πελάτη και δείτε καλύψεις, κενά και ανανεώσεις σε ένα ταμπλό.", zeroCta: "Προσθήκη πρώτου πελάτη", zeroTrust: "Τα δεδομένα πελατών μένουν ιδιωτικά — πρόσβαση μόνο με σχέση ή άδεια", zeroPreviewLabel: "Παράδειγμα", zeroExampleName1: "Μαρία Κ.", zeroExampleMeta1: "3 ασφαλιστήρια · 1 κενό κάλυψης", zeroExampleName2: "Νίκος Δ.", zeroExampleMeta2: "2 ασφαλιστήρια · ανανέωση σε 45 ημέρες", invitedEmptyTitle: "Καμία εκκρεμής πρόσκληση", invitedEmptySubtitle: "Οι προσκλήσεις ενεργοποιούν τους πελάτες σας — και το προφίλ σας γίνεται ο σύμβουλός τους στο app.", invitedEmptyCta: "Αποστολή πρόσκλησης", tableNextRenewal: "Επόμενη Ανανέωση", tableGaps: "Κενά", underReview: "υπό αξιολόγηση", tableConsent: "Συναίνεση AI", tableAction: "Προτεινόμενη Ενέργεια", consentGranted: "Ενεργή", consentAttested: "Βεβαίωση ασφαλιστή", consentNone: "Εκκρεμεί", actionResendInvite: "Επαναποστολή πρόσκλησης", actionAddFirstPolicy: "Προσθήκη πρώτου ασφαλιστηρίου", actionRequestConsent: "Αίτημα συναίνεσης AI", actionReviewRenewal: "Έλεγχος ανανέωσης", actionDiscussGaps: "Συζήτηση κενών κάλυψης", actionRunAnalysis: "Εκκρεμεί ανάλυση", actionCheckIn: "Επικοινωνία επανασύνδεσης", actionAllGood: "Καμία εκκρεμότητα", }, agentKpis: { heading: "Δείκτες βιβλίου", totalClients: "Σύνολο πελατών", expiringClients: "Πελάτες με ανανέωση σε 30 ημέρες", gapClients: "Με κενά κάλυψης", pendingInvites: "Εκκρεμείς προσκλήσεις", policiesThisMonth: "Ασφαλιστήρια αυτόν τον μήνα", followUps: "Προτεινόμενες επανεπαφές", pipeline: "Εκτίμηση ευκαιριών", }, walletDashboard: { checkExpirations: "Ελέγξτε λήξεις και πιθανά κενά κάλυψης.", coverageUpToDate: "Η κάλυψή σας είναι ενημερωμένη.", allPoliciesActive: "Όλα τα ασφαλιστήρια είναι ενεργά", clearFilters: "Καθαρισμός φίλτρων", addDetailsManually: "Χειροκίνητη προσθήκη", uploadDocument: "Μεταφόρτωση εγγράφου", batchUpload: "Μαζική μεταφόρτωση", addPolicyAria: "Προσθήκη ασφαλιστηρίου", addFirstPolicy: "Προσθήκη ασφαλιστηρίου", policiesCount: (n: number) => `${n} ασφαλιστήρια`, viewList: "Προβολή Λίστας", viewCard: "Προβολή Κάρτας", agentChat: "Συνεργασία", upgrade: "Αναβάθμιση", missingCoverages: "Πιθανά κενά κάλυψης:", viewAllRecommendations: "Δείτε όλες τις προτάσεις →", healthTitle: "Ασφάλιση Υγείας", healthDescription: "Προστατέψτε την υγεία της οικογένειάς σας από απρόβλεπτα ιατρικά έξοδα.", homeTitle: "Ασφάλιση Κατοικίας", homeDescription: "Προστατέψτε την περιουσία σας από ζημιές, φυσικά φαινόμενα και κλοπή.", lifeTitle: "Ασφάλιση Ζωής", lifeDescription: "Εξασφαλίστε οικονομική στήριξη για τα αγαπημένα σας πρόσωπα.", petTitle: "Ασφάλιση Κατοικιδίου", petDescription: "Προστασία για κτηνιατρικά έξοδα και περίθαλψη κατοικιδίου.", yearlyFootprint: "Ετήσιο σύνολο ασφαλίστρων", emptyWalletTitle: "Δεν υπάρχουν ασφαλιστήρια ακόμη", emptyWalletDescription: "Προσθέστε το πρώτο σας ασφαλιστήριο για να ξεκινήσετε.", expires: "Λήγει", policyCountLabel: "ασφαλιστήρια", subtitle: "Τα ασφαλιστήριά σας σε μία καθαρή εικόνα.", }, auth: { createAccountTitle: "Δημιουργία λογαριασμού", createAccountSubtitle: "Λογαριασμός και πρώτο ασφαλιστήριο σε λίγα βήματα.", fullNamePlaceholder: "Όνομα Επώνυμο", emailPlaceholder: "name@example.com", passwordPlaceholder: "********", licensePlaceholder: "ΑΣ-12345", agencyPlaceholder: "Επωνυμία πρακτορείου", termsAndConditions: "Όρους Χρήσης", privacyPolicy: "Πολιτική Απορρήτου", joinAs: "Εγγραφή ως", switchAgent: "Είμαι ασφαλιστικός σύμβουλος", switchPolicyholder: "Συνέχεια ως ασφαλισμένος", alreadyHaveAccount: "Έχετε ήδη λογαριασμό;", noAccount: "Δεν έχετε λογαριασμό;", forgotPassword: "Ξέχασα τον κωδικό", signInSubtitle: "Συνδεθείτε για να διαχειριστείτε το ασφαλιστικό σας πορτοφόλι.", resendVerification: "Επανάληψη αποστολής email επιβεβαίωσης", resendSent: "Το email επιβεβαίωσης εστάλη.", checkInbox: "Ελέγξτε τα εισερχόμενα. Δεν το βρήκατε;", unverified: "Το email σας δεν έχει επιβεβαιωθεί ακόμη.", orContinueWith: "Ή συνεχίστε με", }, }
 inline	lib/i18n/team.ts	{ hiddenRevenue: "Δεν είναι ορατό με την πρόσβασή σας", ownPipeline: "Αξία της δικής σας ροής", ownWon: "Τα δικά σας κερδισμένα έσοδα", ownPipelineTitle: "Η δική σας ροή", upgradeRequired: "Το πλάνο σας δεν έχει διαθέσιμη θέση ομάδας. Δείτε τα πλάνα ομάδας ή επικοινωνήστε με τον ιδιοκτήτη του πρακτορείου.", creationRequirement: "Η δημιουργία πρακτορείου απαιτεί πλάνο με θέσεις ομάδας.", viewPlans: "Δείτε τα πλάνα ομάδας", kicker: "ΠΡΑΚΤΟΡΕΙΟ", title: "Διαχείριση ομάδας", subtitle: "Διαχειριστείτε την ομάδα σας, αναθέστε πελάτες και παρακολουθήστε την απόδοση.", noTeam: "Δεν έχει δημιουργηθεί πρακτορείο", noTeamDesc: "Δημιουργήστε ένα πρακτορείο για να προσκαλέσετε μέλη, να μοιραστείτε πελάτες και να παρακολουθείτε τη ροή εργασίας.", createAgency: "Δημιουργία πρακτορείου", agencyName: "Όνομα πρακτορείου", website: "Ιστοσελίδα", phone: "Τηλέφωνο", address: "Διεύθυνση", taxId: "ΑΦΜ", members: "Μέλη ομάδας", invite: "Πρόσκληση μέλους", email: "Διεύθυνση email", role: "Ρόλος", owner: "Ιδιοκτήτης", manager: "Διαχειριστής", member: "Μέλος", invited: "Προσκεκλημένο", active: "Ενεργό", suspended: "Αναστολή", customers: "Πελάτες", pipeline: "Ροή", won: "Κερδ.", remove: "Αφαίρεση", changeRole: "Αλλαγή ρόλου", actionFailed: "Η ενέργεια δεν ολοκληρώθηκε. Δοκιμάστε ξανά.", teamStats: "Επισκόπηση ομάδας", totalMembers: "Σύνολο μελών", totalCustomers: "Σύνολο πελατών", totalPipeline: "Αξία ροής", totalWon: "Κερδισμένα έσοδα", sharedPipeline: "Κοινή ροή", agent: "Σύμβουλος", customer: "Πελάτης", sortLabel: "Ταξινόμηση", defaultOrder: "Προεπιλεγμένη σειρά", status: "Κατάσταση", value: "Αξία", lob: "Κλάδος", noOpps: "Δεν υπάρχουν ευκαιρίες ακόμα.", noOppsDesc: "Οι ευκαιρίες εμφανίζονται εδώ καθώς η ομάδα σας καταγράφει προοπτικές πώλησης και κάλυψης για κοινούς πελάτες.", transfer: "Μεταφορά", transferCustomer: "Μεταφορά πελάτη", transferTo: "Μεταφορά σε", cancel: "Ακύρωση", confirm: "Επιβεβαίωση", }
-inline	lib/i18n/wallet-review.ts	{ heading: "Τα ενεργά ασφαλιστήριά μου", scope: "Μόνο τα δικά σας ενεργά ασφαλιστήρια με γνωστή λήξη.", cover: "Καλύψεις", cost: "Επικαλύψεις και κόστος", dates: "Παροχές και ημερομηνίες", expiry: "Λήξη κάλυψης", renewal: "Ανανέωση", included: "Περιλαμβάνεται", excluded: "Εξαιρείται ή δεν επιλέχθηκε", noDocument: "Δεν υπάρχει συνημμένο έγγραφο. Προσθέστε το ασφαλιστήριο για να ελέγξετε τις καλύψεις.", unknown: "Ελέγξτε το έγγραφο", missing: "Δεν εντοπίστηκαν στοιχεία κάλυψης. Ανοίξτε το ασφαλιστήριο για να ελέγξετε το έγγραφο.", limit: "Όριο", deductible: "Απαλλαγή", terms: "Δείτε καλύψεις και όρους", overlap: "Πιθανή επικάλυψη", match: "Και τα δύο ασφαλιστήρια αναφέρουν", same: "Ίδιο ασφαλισμένο αντικείμενο και κοινή περίοδος. Δεν βρέθηκαν καλύψεις με την ίδια ονομασία που περιλαμβάνονται και στα δύο.", none: "Δεν βρέθηκε κοινό ασφαλισμένο αντικείμενο. Χωρίς σαφή ταυτότητα αντικειμένου ή ημερομηνία έναρξης δεν γίνεται αυτόματη αντιστοίχιση.", caution: "Οι όροι μπορεί να διαφέρουν. Ρωτήστε τον ασφαλιστή σας τι θα πλήρωνε κάθε ασφαλιστήριο για την ίδια ζημιά.", compare: "Σύγκριση των δύο ασφαλιστηρίων", premium: "Ασφάλιστρα για όλη την περίοδο", unavailable: "Δεν καταγράφηκαν ασφάλιστρα", previous: "Προηγούμενα ασφάλιστρα", help: "Συγκρίνετε σύνολα ίδιας διάρκειας και νομίσματος. Το ποσό μένει στη σελίδα.", higher: "Αύξηση", lower: "Μείωση", equal: "Ίδια τιμή", invalid: "Συμπληρώστε θετικό ποσό με έως δύο δεκαδικά ψηφία.", benefits: "Παροχές για έλεγχο", checkup: "Ετήσιος προληπτικός έλεγχος", confirm: "Επιβεβαιώστε την παροχή με τον ασφαλιστή σας", confirmed: "Αναφέρεται στο έγγραφο", wellness: "Διαχείριση υπενθυμίσεων προληπτικού ελέγχου", preferences: "Ρυθμίσεις ειδοποιήσεων", noPerks: "Δεν εντοπίστηκαν παροχές. Ενδέχεται να αναφέρονται στα έγγραφά σας.", calendar: "Προσθήκη στο ημερολόγιο", reminder: "Υπενθύμιση στις 09:00", download: "Λήψη αρχείου ημερολογίου", privacy: "Εισαγάγετε το αρχείο στο ημερολόγιό σας για να αποθηκεύσετε την υπενθύμιση. Ο τίτλος είναι γενικός, χωρίς στοιχεία ασφαλιστηρίου ή υγείας.", event: "Έλεγχος ασφαλιστηρίου στο PolicyWallet", benefitEvent: "Έλεγχος παροχών στο PolicyWallet", search: "Αναζήτηση στις καλύψεις σας", noResults: "Δεν βρέθηκε αυτή η διατύπωση. Δοκιμάστε άλλη λέξη ή ελέγξτε το αρχικό έγγραφο.", } satisfies typeof en
+inline	lib/i18n/upcoming-policy.ts	'Δεν έχει ξεκινήσει'
+inline	lib/i18n/wallet-review.ts	{ heading: "Τα ενεργά ασφαλιστήριά μου", scope: "Μόνο τα δικά σας ενεργά ασφαλιστήρια με γνωστή λήξη.", cover: "Καλύψεις", cost: "Επικαλύψεις και κόστος", dates: "Παροχές και ημερομηνίες", expiry: "Λήξη κάλυψης", renewal: "Ανανέωση", included: "Περιλαμβάνεται", excluded: "Εξαιρείται ή δεν επιλέχθηκε", noDocument: "Δεν υπάρχει συνημμένο έγγραφο. Προσθέστε το ασφαλιστήριο για να ελέγξετε τις καλύψεις.", unknown: "Ελέγξτε το έγγραφο", missing: "Δεν εντοπίστηκαν στοιχεία κάλυψης. Ανοίξτε το ασφαλιστήριο για να ελέγξετε το έγγραφο.", limit: "Όριο", deductible: "Απαλλαγή", terms: "Δείτε καλύψεις και όρους", overlap: "Πιθανή επικάλυψη", match: "Και τα δύο ασφαλιστήρια αναφέρουν", same: "Ίδιο ασφαλισμένο αντικείμενο και κοινή περίοδος. Δεν βρέθηκαν καλύψεις με την ίδια ονομασία που περιλαμβάνονται και στα δύο.", none: "Δεν βρέθηκε κοινό ασφαλισμένο αντικείμενο. Χωρίς σαφή ταυτότητα αντικειμένου ή ημερομηνία έναρξης δεν γίνεται αυτόματη αντιστοίχιση.", caution: "Οι όροι μπορεί να διαφέρουν. Ρωτήστε τον ασφαλιστή σας τι θα πλήρωνε κάθε ασφαλιστήριο για την ίδια ζημιά.", compare: "Σύγκριση των δύο ασφαλιστηρίων", premium: "Ασφάλιστρα για όλη την περίοδο", unavailable: "Δεν καταγράφηκαν ασφάλιστρα", previous: "Προηγούμενα ασφάλιστρα", help: "Συγκρίνετε σύνολα ίδιας διάρκειας και νομίσματος. Το ποσό μένει στη σελίδα.", higher: "Αύξηση", lower: "Μείωση", equal: "Ίδια τιμή", invalid: "Συμπληρώστε θετικό ποσό με έως δύο δεκαδικά ψηφία.", benefits: "Παροχές για έλεγχο", checkup: "Ετήσιος προληπτικός έλεγχος", confirm: "Επιβεβαιώστε την παροχή με τον ασφαλιστή σας", confirmed: "Αναφέρεται στο έγγραφο", wellness: "Διαχείριση υπενθυμίσεων προληπτικού ελέγχου", preferences: "Ρυθμίσεις ειδοποιήσεων", noPerks: "Δεν εντοπίστηκαν παροχές. Ενδέχεται να αναφέρονται στα έγγραφά σας.", calendar: "Προσθήκη στο ημερολόγιο", reminder: "Ημερομηνία υπενθύμισης", time: "Τοπική ώρα", download: "Λήψη αρχείου ημερολογίου", privacy: "Εισαγάγετε το αρχείο στο ημερολόγιό σας για να αποθηκεύσετε την υπενθύμιση. Ο τίτλος είναι γενικός, χωρίς στοιχεία ασφαλιστηρίου ή υγείας.", combined: "Λήξη κάλυψης και ανανέωση", benefit: "Έλεγχος παροχών", expiryEvent: "Έλεγχος ημερομηνίας λήξης", renewalEvent: "Έλεγχος ανανέωσης", combinedEvent: "Έλεγχος λήξης και ανανέωσης", invalidReminder: "Επιλέξτε μελλοντική ώρα έως και την ημερομηνία που εμφανίζεται.", failedReminder: "Δεν δημιουργήθηκε το αρχείο. Δοκιμάστε ξανά ή προσθέστε την υπενθύμιση στο ημερολόγιό σας.", search: "Αναζήτηση στις καλύψεις σας", noResults: "Δεν βρέθηκε αυτή η διατύπωση. Δοκιμάστε άλλη λέξη ή ελέγξτε το αρχικό έγγραφο.", } satisfies typeof en
 inline	lib/insurance/clause-sets.ts	'Έκπλυση από το κατάστρωμα'
 inline	lib/insurance/clause-sets.ts	'Ανατροπή ή εκτροχιασμός'
 inline	lib/insurance/clause-sets.ts	'Απεργίες και ταραχές'
@@ -7690,7 +7750,7 @@ inline	lib/landing/content.ts	siteConfig.definition.el
 inline	lib/landing/content.ts	{ locale: "el", path: "/", title: "Καλύψεις και ανανεώσεις ασφαλιστηρίων | PolicyWallet", description: siteConfig.description.el, keywords: [ "έλεγχος ασφάλισης", "κενά κάλυψης", "ανάλυση ασφαλιστηρίου AI", "οργάνωση ασφαλιστηρίων", "PolicyWallet", ], ogTitle: "Καλύψεις και ανανεώσεις ασφαλιστηρίων | PolicyWallet", ogDescription: siteConfig.description.el, twitterTitle: "PolicyWallet | Τα ασφαλιστήριά σας, με απλά λόγια", twitterDescription: siteConfig.description.el, }
 inline	lib/landing/seo.ts	"/"
 inline	lib/legal/entity-placeholders.ts	{ company: "«Insurance Martech Ι.Κ.Ε.»", gemi: "188863359000", vat: "ΑΦΜ 302659440, ΔΟΥ Χίου", address: "Εντός Οικισμού Καλαμωτής, 82102, Χίος", dpoEmail: "dpo@policywallet.gr", venue: "της Ελλάδας", liabilityCap: "το συνολικό ποσό που καταβάλατε για την υπηρεσία κατά τους δώδεκα (12) μήνες που προηγούνται του γεγονότος από το οποίο πηγάζει η αξίωση", }
-inline	lib/legal/legal-content.ts	{ ui: { lastUpdatedLabel: "Τελευταία ενημέρωση", versionLabel: "Έκδοση", backToHome: "Επιστροφή στην αρχική", switchLanguage: "English", openTerms: "Όροι Χρήσης", openPrivacy: "Πολιτική Απορρήτου", openCookies: "Πολιτική Cookies", openSubprocessors: "Εταιρείες που επεξεργάζονται δεδομένα", }, terms: { title: "Όροι Χρήσης", intro: [ "Οι όροι αυτοί εξηγούν πώς χρησιμοποιείτε το PolicyWallet, τι προσφέρει η υπηρεσία και ποια δικαιώματα και υποχρεώσεις έχετε. Αφορούν επισκέπτες, ιδιώτες και ασφαλιστές. Κατά την εγγραφή σας ζητάμε να τους διαβάσετε και να τους αποδεχθείτε.", "These terms explain how to use PolicyWallet, what the service offers and your rights and responsibilities. They cover visitors, individuals and insurance professionals. We ask you to read and accept them when registering.", ], sections: [ { id: "provider", title: "1. Πάροχος της υπηρεσίας", paragraphs: [ `Την πλατφόρμα PolicyWallet (policywallet.gr) λειτουργεί η εταιρεία ${EL.company}, με αριθμό ΓΕΜΗ ${EL.gemi}, ${EL.vat}, και έδρα ${EL.address}.`, "Για κάθε θέμα σχετικό με τους παρόντες όρους μπορείτε να επικοινωνείτε στο info@policywallet.gr.", ], }, { id: "service_scope", title: "2. Τι προσφέρει το PolicyWallet", paragraphs: [ "Το PolicyWallet είναι εργαλείο οργάνωσης και πληροφόρησης: αποθηκεύετε τα ασφαλιστήριά σας σε ένα μέρος, τα αναλύετε με τεχνητή νοημοσύνη, βλέπετε καλύψεις, πιθανά κενά κάλυψης και υπενθυμίσεις ανανέωσης, και — εφόσον το επιλέξετε — μοιράζεστε στοιχεία με τον ασφαλιστικό σας διαμεσολαβητή.", "Το PolicyWallet δεν είναι ασφαλιστική εταιρεία. Δεν εκδίδει ασφαλιστήρια, δεν πουλά ασφάλιση και δεν εισπράττει ασφάλιστρα. Οργανώνει τα έγγραφα που ανεβάζετε και εξηγεί τις πληροφορίες τους. Για εξατομικευμένη ασφαλιστική συμβουλή, απευθυνθείτε σε αδειοδοτημένο ασφαλιστικό διαμεσολαβητή.", "Οι πληροφορίες που εμφανίζει η πλατφόρμα δεν υποκαθιστούν το ασφαλιστήριό σας ούτε τη συμβουλή αδειοδοτημένου διαμεσολαβητή ή της ασφαλιστικής σας εταιρείας.", ], }, { id: "data_neutrality", title: "3. Πώς χρησιμοποιούμε και κοινοποιούμε τα στοιχεία σας", paragraphs: [ "Δεν πουλάμε προσωπικά δεδομένα σε ασφαλιστικές εταιρείες, τράπεζες ή άλλους τρίτους. Χρησιμοποιούμε τεχνικούς παρόχους για να λειτουργεί η υπηρεσία, όπως εξηγείται στην Πολιτική Απορρήτου και στον κατάλογο παρόχων.", "Η κοινοποίηση σε ασφαλιστή γίνεται με τα δικαιώματα πρόσβασης που ισχύουν στην πλατφόρμα. Μπορείτε να ανακαλέσετε την πρόσβαση που παραχωρήσατε. Στοιχεία μπορεί επίσης να γνωστοποιηθούν όταν υπάρχει σχετική νόμιμη υποχρέωση.", "Δεν λαμβάνουμε προμήθεια από ασφαλιστικές εταιρείες. Το εισόδημά μας προέρχεται αποκλειστικά από τις συνδρομές των χρηστών, ώστε να μην έχουμε οικονομικό όφελος από το περιεχόμενο της ανάλυσης που σας παρουσιάζουμε.", ], }, { id: "accounts", title: "4. Λογαριασμοί και ρόλοι", paragraphs: [ "Η υπηρεσία απευθύνεται σε ενήλικες. Κατά την εγγραφή οφείλετε να δίνετε ακριβή στοιχεία και να τα διατηρείτε ενημερωμένα.", "Κρατήστε ασφαλή τον κωδικό και τα στοιχεία σύνδεσής σας. Αν υποψιάζεστε ότι κάποιος μπήκε χωρίς άδεια, ενημερώστε μας αμέσως.", "Υπάρχουν διαφορετικοί ρόλοι: ασφαλισμένος, ασφαλιστής και διαχειριστής. Η πρόσβαση εξαρτάται από τον ρόλο, τη σχέση με τον πελάτη και τα δικαιώματα για κάθε έγγραφο. Ένας ασφαλιστής μπορεί να διαχειρίζεται και έγγραφα που ανέβασε για πελάτη του, εφόσον έχει το νόμιμο δικαίωμα και η σχέση παραμένει ενεργή στην πλατφόρμα.", ], }, { id: "subscriptions", title: "5. Συνδρομές, χρεώσεις, ανανέωση και ακύρωση", paragraphs: [ "Το δωρεάν πλάνο περιλαμβάνει έως τρία (3) ασφαλιστήρια. Κάθε ανάλυση χρησιμοποιεί μέρος του μηνιαίου ορίου επεξεργασίας του πλάνου· οι ερωτήσεις προς τον βοηθό δεν περιλαμβάνονται στο δωρεάν πλάνο. Στη σελίδα τιμών εμφανίζονται οι τρέχουσες δυνατότητες, τα όρια και οι χρεώσεις. Πριν από αγορά επιβεβαιώνετε την τελική τιμή, την περίοδο χρέωσης και τον ΦΠΑ όπου εφαρμόζεται. Οι πληρωμές συνδρομών γίνονται μέσω Stripe.", "Οι συνδρομές ανανεώνονται αυτόματα στο τέλος κάθε περιόδου χρέωσης (μηνιαίας ή ετήσιας) μέχρι να τις ακυρώσετε.", "Οι συνδρομές ασφαλισμένων μπορούν να ακυρωθούν οποτεδήποτε από τις ρυθμίσεις του λογαριασμού σας. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας. Δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.", "Οι συνδρομές ασφαλιστών ακυρώνονται με email στο info@policywallet.gr. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας και δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.", "Αν αλλάξουν οι τιμές των πλάνων, θα ενημερωθείτε εκ των προτέρων και η νέα τιμή θα ισχύσει από την επόμενη περίοδο χρέωσης.", ], }, { id: "withdrawal", title: "6. Υπαναχώρηση: αν αλλάξετε γνώμη για τη συνδρομή", paragraphs: [ "Αν αγοράζετε ως καταναλωτής, μπορείτε να υπαναχωρήσετε χωρίς αιτιολογία μέσα σε 14 ημερολογιακές ημέρες από τη σύναψη της σύμβασης συνδρομής. Η υπαναχώρηση είναι διαφορετική από την απλή ακύρωση της επόμενης ανανέωσης. Ισχύουν ο ν. 2251/1994 και η Οδηγία 2011/83/ΕΕ, όπως έχουν τροποποιηθεί.", "Η αγορά συνδρομής δεν θεωρείται από μόνη της αίτημα να αρχίσει η υπηρεσία πριν λήξει η προθεσμία υπαναχώρησης. Αναλογική χρέωση για υπηρεσία που ήδη παρασχέθηκε μπορεί να ζητηθεί μόνο όταν πληρούνται οι νόμιμες προϋποθέσεις, όπως προηγούμενο ρητό αίτημά σας και η απαιτούμενη ενημέρωση. Η έναρξη χρήσης δεν καταργεί αυτόματα το δικαίωμά σας.", "Μπορείτε να δηλώσετε ξεκάθαρα ότι υπαναχωρείτε, στέλνοντας email στο info@policywallet.gr πριν λήξει η προθεσμία. Γράψτε το όνομά σας και τα στοιχεία της συνδρομής ώστε να την εντοπίσουμε. Δεν χρειάζεται να αιτιολογήσετε την απόφαση. Η επιστροφή χρημάτων γίνεται χωρίς αδικαιολόγητη καθυστέρηση και, όπου προβλέπεται, μέσα σε 14 ημέρες από την ενημέρωσή μας, με την επιφύλαξη τυχόν νόμιμης αναλογικής χρέωσης.", ], }, { id: "acceptable_use", title: "7. Αποδεκτή χρήση", paragraphs: [ "Ανεβάζετε μόνο έγγραφα που σας ανήκουν ή που έχετε νόμιμο δικαίωμα να χρησιμοποιείτε. Αν ενεργείτε για άλλον, πρέπει να έχετε την κατάλληλη εξουσιοδότηση και νομική βάση, ιδίως όταν το έγγραφο περιέχει στοιχεία υγείας.", "Απαγορεύεται: η χρήση της υπηρεσίας για παράνομο σκοπό· το ανέβασμα κακόβουλων αρχείων· η μαζική εξαγωγή δεδομένων (scraping) και η κακόβουλη αυτοματοποίηση· οι απόπειρες παράκαμψης των μηχανισμών ασφάλειας ή των ορίων χρήσης· και η καταχώριση προσωπικών δεδομένων τρίτων χωρίς νόμιμη βάση.", "Σε περίπτωση παραβίασης μπορούμε να αναστείλουμε ή να τερματίσουμε την πρόσβασή σας, με προηγούμενη ειδοποίηση όπου αυτό είναι εφικτό.", ], }, { id: "ai_disclaimer", title: "8. Ανάλυση με τεχνητή νοημοσύνη και τα όριά της", paragraphs: [ "Η τεχνητή νοημοσύνη διαβάζει και εξηγεί πληροφορίες των εγγράφων. Προκαθορισμένοι κανόνες ελέγχουν συγκεκριμένα στοιχεία και παράγουν ευρήματα για έλεγχο. Μπορεί να υπάρχουν λάθη ή παραλείψεις. Η απουσία ευρήματος δεν αποδεικνύει πλήρη κάλυψη. Τα αποτελέσματα είναι ενημερωτικά και δεν αποτελούν ασφαλιστική, νομική ή φορολογική συμβουλή.", "AI reads and explains document information. Predefined rules check specific data and produce findings for review. Errors or omissions may occur. An absence of findings does not prove complete cover. Results are informational and are not insurance, legal or tax advice.", ], }, { id: "content_ip", title: "9. Περιεχόμενο και πνευματική ιδιοκτησία", paragraphs: [ "Τα έγγραφα που ανεβάζετε παραμένουν δικά σας. Μας παραχωρείτε μόνο την άδεια που είναι απαραίτητη για την αποθήκευση, την επεξεργασία και την ανάλυσή τους με σκοπό την παροχή της υπηρεσίας.", "Η πλατφόρμα, το λογισμικό, τα σήματα και το περιεχόμενο του PolicyWallet προστατεύονται από δικαιώματα πνευματικής και βιομηχανικής ιδιοκτησίας και δεν επιτρέπεται η αναπαραγωγή τους χωρίς άδεια.", ], }, { id: "availability", title: "10. Διαθεσιμότητα και μεταβολές της υπηρεσίας", paragraphs: [ "Καταβάλλουμε εύλογες προσπάθειες για συνεχή διαθεσιμότητα, χωρίς να εγγυόμαστε αδιάλειπτη λειτουργία — προγραμματισμένες συντηρήσεις ή τεχνικά περιστατικά ενδέχεται να προκαλέσουν προσωρινές διακοπές.", "Η υπηρεσία εξελίσσεται: λειτουργίες μπορεί να προστίθενται, να τροποποιούνται ή να αποσύρονται. Για ουσιώδεις αλλαγές που επηρεάζουν πληρωμένα πλάνα θα ενημερώνεστε εκ των προτέρων.", ], }, { id: "liability", title: "11. Περιορισμός ευθύνης", paragraphs: [ "Η υπηρεσία παρέχεται «ως έχει» και «ως διατίθεται», στον βαθμό που το επιτρέπει η ισχύουσα νομοθεσία.", "Τα αποτελέσματα της ενότητας 8 είναι ενημερωτικά και χρειάζονται επιβεβαίωση πριν από απόφαση. Τυχόν περιορισμός ευθύνης ισχύει μόνο στον βαθμό που επιτρέπεται από τον νόμο και δεν καταργεί υποχρεωτικά δικαιώματα καταναλωτή ή ευθύνη που δεν μπορεί νόμιμα να αποκλειστεί.", `Η συνολική ευθύνη του παρόχου από ή σε σχέση με τους παρόντες όρους περιορίζεται σε ${EL.liabilityCap}.`, "Κανένας όρος δεν αποκλείει ούτε περιορίζει την ευθύνη μας για απάτη, δόλο, βαριά αμέλεια, θάνατο ή σωματική βλάβη, καθώς και για κάθε ευθύνη ή δικαίωμα καταναλωτή που, κατά το ελληνικό ή το ενωσιακό δίκαιο, δεν επιδέχεται συμβατικό αποκλεισμό ή περιορισμό.", ], }, { id: "termination", title: "12. Καταγγελία και διαγραφή λογαριασμού", paragraphs: [ "Μπορείτε να ζητήσετε διαγραφή λογαριασμού μέσα από την εφαρμογή. Κατά τη διαδικασία διαγραφής ακυρώνονται οι ενεργές συνδρομές για να σταματήσουν οι χρεώσεις. Η διαγραφή λογαριασμού και η ακύρωση της επόμενης ανανέωσης είναι διαφορετικές ενέργειες. Τυχόν δικαίωμα επιστροφής χρημάτων εξετάζεται σύμφωνα με τον νόμο και την ενότητα 6.", "You can request account deletion through the application. Active subscriptions are cancelled during the erasure process to stop billing. Deleting an account and cancelling the next renewal are different actions. Any refund entitlement is assessed under the law and section 6.", ], }, { id: "law_venue", title: "13. Εφαρμοστέο δίκαιο, δωσιδικία και εξωδικαστική επίλυση", paragraphs: [ `Οι παρόντες όροι διέπονται από το ελληνικό δίκαιο και το εφαρμοστέο δίκαιο της ΕΕ. Για κάθε διαφορά αρμόδια ορίζονται τα Δικαστήρια ${EL.venue}, με την επιφύλαξη των αναγκαστικού δικαίου διατάξεων περί δωσιδικίας των καταναλωτών.`, "Αν είστε καταναλωτής, μπορείτε επίσης να απευθυνθείτε στον Συνήγορο του Καταναλωτή (www.synigoroskatanaloti.gr) για εξωδικαστική επίλυση διαφορών.", ], }, { id: "contact", title: "14. Επικοινωνία", paragraphs: [ `Για κάθε ερώτημα σχετικά με τους όρους: info@policywallet.gr.`, ], }, ], }, privacy: { title: "Πολιτική Απορρήτου", intro: [ "Εδώ εξηγούμε ποια προσωπικά στοιχεία σας χρησιμοποιεί το PolicyWallet και γιατί. Η σελίδα αφορά όλους: ασφαλισμένους, ασφαλιστικούς διαμεσολαβητές και επισκέπτες του ιστοτόπου.", "Έχει συνταχθεί σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (ΕΕ) 2016/679 (GDPR) και τον ν. 4624/2019. Όταν αλλάζει ο τρόπος επεξεργασίας, ενημερώνουμε το κείμενο και την ημερομηνία στην κορυφή της σελίδας.", ], sections: [ { id: "controller", title: "1. Υπεύθυνος επεξεργασίας", paragraphs: [ `Υπεύθυνος επεξεργασίας των δεδομένων σας είναι η εταιρεία ${EL.company}, με αριθμό ΓΕΜΗ ${EL.gemi} και έδρα ${EL.address}, η οποία λειτουργεί την πλατφόρμα PolicyWallet (policywallet.gr).`, `Για κάθε θέμα προστασίας δεδομένων μπορείτε να επικοινωνείτε με τον υπεύθυνο απορρήτου στο ${EL.dpoEmail} ή στο info@policywallet.gr.`, ], }, { id: "data_categories", title: "2. Ποια δεδομένα επεξεργαζόμαστε", paragraphs: [ "Δεδομένα λογαριασμού: όνομα, διεύθυνση email, τηλέφωνο (προαιρετικά), ρόλος (ασφαλισμένος ή διαμεσολαβητής), γλώσσα και ρυθμίσεις.", "Ασφαλιστήρια έγγραφα: τα PDF που ανεβάζετε και τα στοιχεία που εξάγονται από αυτά — ασφαλιστική εταιρεία, καλύψεις, ασφάλιστρα, ημερομηνίες, στοιχεία οχήματος ή ακινήτου. Τα συμβόλαια υγείας ενδέχεται να περιέχουν δεδομένα υγείας, δηλαδή ειδική κατηγορία δεδομένων κατά το άρθρο 9 GDPR, τα οποία επεξεργαζόμαστε μόνο με τη ρητή συγκατάθεσή σας.", "Δεδομένα πληρωμών: το πλάνο συνδρομής σας και το ιστορικό χρεώσεων. Τα στοιχεία της κάρτας σας τα διαχειρίζεται αποκλειστικά η Stripe — δεν φτάνουν ποτέ στα συστήματα του PolicyWallet.", "Δεδομένα χρήσης: τεχνικά αρχεία καταγραφής (διεύθυνση IP, τύπος συσκευής, ενέργειες στην πλατφόρμα) που είναι απαραίτητα για την ασφάλεια και την αξιοπιστία της υπηρεσίας.", "Δεδομένα συνεργασίας με διαμεσολαβητή: αν συνδεθείτε με ασφαλιστικό διαμεσολαβητή, καταγράφουμε τη συγκατάθεσή σας, το εύρος πρόσβασης που παραχωρήσατε και το πλήρες ιστορικό χορήγησης και ανάκλησής της.", ], }, { id: "purposes_bases", title: "3. Σκοποί και νομικές βάσεις επεξεργασίας", paragraphs: [ "Κάθε επεξεργασία στηρίζεται σε συγκεκριμένη νομική βάση του GDPR:", ], table: { headers: ["Σκοπός", "Νομική βάση"], rows: [ [ "Παροχή της υπηρεσίας: λογαριασμός, αποθήκευση συμβολαίων, υπενθυμίσεις ανανέωσης", "Εκτέλεση σύμβασης — άρθρο 6(1)(β)", ], [ "Ανάλυση ασφαλιστηρίων με τεχνητή νοημοσύνη", "Συγκατάθεση — άρθρο 6(1)(α)· για τυχόν δεδομένα υγείας, ρητή συγκατάθεση — άρθρο 9(2)(α)", ], [ "Χρεώσεις και τιμολόγηση συνδρομών", "Εκτέλεση σύμβασης — άρθρο 6(1)(β)· τήρηση παραστατικών: νομική υποχρέωση — άρθρο 6(1)(γ)", ], [ "Ασφάλεια, πρόληψη κατάχρησης, όρια ρυθμού αιτημάτων", "Έννομο συμφέρον — άρθρο 6(1)(στ)", ], [ "Κοινοποίηση στοιχείων στον διαμεσολαβητή που επιλέγετε", "Συγκατάθεση — άρθρο 6(1)(α), ανακλητή οποτεδήποτε", ], [ "Ενημερωτικά emails (newsletter)", "Συγκατάθεση, με δυνατότητα απεγγραφής σε κάθε μήνυμα", ], [ "Τήρηση αρχείων συγκαταθέσεων και αιτημάτων GDPR", "Νομική υποχρέωση και λογοδοσία — άρθρα 6(1)(γ) και 5(2)", ], ], }, }, { id: "no_automated_decisions", title: "4. Τι δεν κάνουμε", paragraphs: [ "Δεν πουλάμε προσωπικά δεδομένα και δεν τα χρησιμοποιούμε για να δημιουργούμε διαφημιστικό προφίλ σας.", "Δεν λαμβάνουμε αποφάσεις αποκλειστικά με αυτοματοποιημένα μέσα που παράγουν έννομα αποτελέσματα για εσάς, κατά την έννοια του άρθρου 22 GDPR — οι αναλύσεις της πλατφόρμας είναι πληροφοριακές.", ], }, { id: "ai_processing", title: "5. Ανάλυση με τεχνητή νοημοσύνη", paragraphs: [ "Η ανάλυση συμβολαίων εκτελείται μόνο εφόσον δώσετε ρητή συγκατάθεση μέσα στην εφαρμογή, με ξεχωριστή, καταγεγραμμένη ενέργεια. Μπορείτε να την ανακαλέσετε οποτεδήποτε· η ανάκληση σταματά μελλοντικές αναλύσεις και δεν επηρεάζει την αποθήκευση των εγγράφων σας.", "Για την ανάλυση, το έγγραφο ή το περιεχόμενό του αποστέλλεται σε πάροχο τεχνητής νοημοσύνης. Η εφαρμογή υποστηρίζει Google Gemini, Anthropic και OpenAI· ο πάροχος εξαρτάται από τη ρύθμιση της υπηρεσίας. Οι κανόνες χρήσης, διατήρησης και επεξεργασίας περιγράφονται στους όρους των αντίστοιχων υπηρεσιών API. Δείτε και τον κατάλογο παρόχων.", "Τα αποτελέσματα της ανάλυσης είναι πληροφοριακά, ενδέχεται να περιέχουν σφάλματα και δεν αποτελούν ασφαλιστική συμβουλή — δείτε αναλυτικά τους Όρους Χρήσης.", ], }, { id: "recipients", title: "6. Αποδέκτες και εκτελούντες την επεξεργασία", paragraphs: [ "Χρησιμοποιούμε περιορισμένο αριθμό τεχνικών παρόχων (υπο-εκτελούντων) για τη φιλοξενία, τη βάση δεδομένων, τις πληρωμές, την αποστολή email και την ανάλυση AI. Το άρθρο 28 του GDPR απαιτεί κατάλληλη σύμβαση όταν ένας πάροχος επεξεργάζεται δεδομένα για λογαριασμό μας. Οι όροι της συγκεκριμένης υπηρεσίας περιγράφουν τις υποχρεώσεις του παρόχου· μπορείτε να ζητήσετε πληροφορίες στο dpo@policywallet.gr.", "Ο πλήρης κατάλογος — με τον ρόλο, τα δεδομένα και την τοποθεσία επεξεργασίας κάθε παρόχου — δημοσιεύεται και ενημερώνεται στη σελίδα των υπο-εκτελούντων.", "Ο ασφαλιστής βλέπει στοιχεία σύμφωνα με τη σχέση και τα δικαιώματα πρόσβασης στην πλατφόρμα. Μπορεί επίσης να έχει ανεβάσει ο ίδιος έγγραφα για λογαριασμό σας. Μπορείτε να ανακαλέσετε πρόσβαση που παραχωρήσατε. Αν θεωρείτε ότι μια πρόσβαση δεν δικαιολογείται, επικοινωνήστε μαζί μας.", ], link: { href: "/subprocessors", label: "Κατάλογος υπο-εκτελούντων επεξεργασίας" }, }, { id: "transfers", title: "7. Πού αποθηκεύονται τα δεδομένα — διαβιβάσεις εκτός ΕΟΧ", paragraphs: [ "Η κύρια υποδομή μας βρίσκεται στην Ευρωπαϊκή Ένωση: η βάση δεδομένων, η αυθεντικοποίηση και τα αρχεία σας φιλοξενούνται σε υποδομή Supabase στην περιφέρεια eu-west-3 (Παρίσι, Γαλλία).", "Ορισμένοι πάροχοι — ιδίως οι πάροχοι AI, η Stripe και η Vercel — ενδέχεται να επεξεργάζονται δεδομένα εκτός Ευρωπαϊκού Οικονομικού Χώρου, κυρίως στις ΗΠΑ. Για μια τέτοια διαβίβαση απαιτείται νόμιμος μηχανισμός, όπως εφαρμοστέα απόφαση επάρκειας ή οι Τυποποιημένες Συμβατικές Ρήτρες της Ευρωπαϊκής Επιτροπής. Ζητήστε στο dpo@policywallet.gr τα στοιχεία για τον συγκεκριμένο πάροχο και αντίγραφο των σχετικών εγγυήσεων.", ], }, { id: "retention", title: "8. Για πόσο διατηρούμε τα δεδομένα", paragraphs: [ "Οι χρόνοι τήρησης ανά κατηγορία:", ], table: { headers: ["Κατηγορία δεδομένων", "Χρόνος τήρησης"], rows: [ [ "Ασφαλιστήρια έγγραφα και αναλύσεις τους", "Μέχρι να τα διαγράψετε εσείς ή μέχρι τη διαγραφή του λογαριασμού σας", ], [ "Δεδομένα λογαριασμού", "Για όσο διατηρείτε λογαριασμό· διαγράφονται με την ολοκλήρωση αιτήματος διαγραφής", ], [ "Παραστατικά και στοιχεία χρεώσεων", "Τουλάχιστον 5 έτη από τη λήξη του σχετικού φορολογικού έτους, ή περισσότερο όπου το απαιτεί η φορολογική νομοθεσία. Η διαγραφή λογαριασμού δεν καταργεί την υποχρέωση τήρησης νόμιμων παραστατικών.", ], [ "Αρχεία συγκαταθέσεων και αιτημάτων GDPR", "5 έτη από την ανάκληση ή την ολοκλήρωση του αιτήματος, για λόγους λογοδοσίας", ], ["Τεχνικά αρχεία καταγραφής (logs)", "Έως 12 μήνες"], [ "Αρχεία συνεδριών (sessions)", "Διαγράφονται με τη διαγραφή του λογαριασμού σας", ], ["Εγγραφή στο newsletter", "Μέχρι την απεγγραφή σας"], [ "Καταχωρήσεις δημόσιων φορμών (επικοινωνία, newsletter)", "24 μήνες", ], ], }, }, { id: "gdpr_rights", title: "9. Τα δικαιώματά σας και πώς τα ασκείτε", paragraphs: [ "Μπορείτε να ζητήσετε πρόσβαση ή αντίγραφο των στοιχείων σας, διόρθωση, διαγραφή ή περιορισμό της χρήσης τους. Μπορείτε επίσης να εναντιωθείτε σε ορισμένες χρήσεις και, όπου ισχύει, να λάβετε τα δεδομένα σας σε μορφή που μεταφέρεται σε άλλη υπηρεσία. Τα δικαιώματα έχουν τις προϋποθέσεις και τις εξαιρέσεις του GDPR. Μπορείτε να ανακαλέσετε συγκατάθεση χωρίς να αλλάζει η νομιμότητα της επεξεργασίας που είχε ήδη γίνει.", "Μέσα από την εφαρμογή: μπορείτε να υποβάλετε αίτημα εξαγωγής των δεδομένων σας (πλήρες αντίγραφο σε μηχαναγνώσιμη μορφή) και αίτημα διαγραφής λογαριασμού. Κάθε αίτημα διεκπεραιώνεται μέσω εσωτερικής διαδικασίας GDPR με πλήρες ιστορικό ενεργειών.", `Με email: στο ${EL.dpoEmail} ή στο info@policywallet.gr. Σας απαντάμε χωρίς αδικαιολόγητη καθυστέρηση, κανονικά μέσα σε έναν μήνα. Αν χρειάζεται παράταση λόγω πολυπλοκότητας ή αριθμού αιτημάτων, σας ενημερώνουμε μέσα στον πρώτο μήνα για τον λόγο και την παράταση, έως δύο ακόμη μήνες.`, "Αν θεωρείτε ότι η επεξεργασία παραβιάζει τη νομοθεσία, έχετε δικαίωμα να υποβάλετε καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (ΑΠΔΠΧ), Κηφισίας 1-3, 115 23 Αθήνα — www.dpa.gr.", ], }, { id: "security", title: "10. Ασφάλεια", paragraphs: [ "Τα δεδομένα κρυπτογραφούνται κατά τη μεταφορά (TLS) και κατά την αποθήκευση. Η πρόσβαση στα συστήματα περιορίζεται βάσει ρόλου και καταγράφεται, ενώ εφαρμόζονται όρια ρυθμού αιτημάτων και λοιπά τεχνικά και οργανωτικά μέτρα.", "Κανένα σύστημα δεν είναι απολύτως ασφαλές. Αν παραβιαστούν προσωπικά δεδομένα, ενημερώνουμε την αρμόδια Αρχή όπου απαιτείται, χωρίς αδικαιολόγητη καθυστέρηση και, αν είναι εφικτό, μέσα σε 72 ώρες από τη γνώση του περιστατικού. Αν υπάρχει υψηλός κίνδυνος για εσάς, σας ενημερώνουμε χωρίς αδικαιολόγητη καθυστέρηση, σύμφωνα με τα άρθρα 33–34 GDPR και τις εξαιρέσεις τους.", ], }, { id: "cookies_summary", title: "11. Cookies", paragraphs: [ "Χρησιμοποιούμε cookies απολύτως απαραίτητα για τη λειτουργία της πλατφόρμας (σύνδεση, αποθήκευση των προτιμήσεων συγκατάθεσης). Cookies για στατιστικά χρήσης ενεργοποιούνται μόνο αν τα αποδεχθείτε στις ρυθμίσεις cookies.", ], link: { href: "/cookies", label: "Δείτε αναλυτικά την Πολιτική Cookies" }, }, { id: "changes", title: "12. Αλλαγές στην παρούσα πολιτική", paragraphs: [ "Όταν η πολιτική αλλάζει ουσιωδώς, ενημερώνουμε την ημερομηνία στην κορυφή και, για σημαντικές αλλαγές, σας ειδοποιούμε μέσα από την εφαρμογή ή με email πριν την έναρξη ισχύος.", ], }, ], }, cookies: { title: "Πολιτική Cookies", intro: [ "Η σελίδα αυτή εξηγεί ποια cookies και συναφείς τεχνολογίες χρησιμοποιεί το PolicyWallet (policywallet.gr), για ποιον σκοπό και πώς μπορείτε να τα διαχειριστείτε.", ], sections: [ { id: "what_are_cookies", title: "1. Τι είναι τα cookies", paragraphs: [ "Τα cookies είναι μικρά αρχεία που αποθηκεύονται στη συσκευή σας όταν επισκέπτεστε έναν ιστότοπο, ώστε να «θυμάται» πληροφορίες όπως τη σύνδεσή σας ή τις προτιμήσεις σας. Παρόμοιο ρόλο παίζει και η τοπική αποθήκευση του προγράμματος περιήγησης (localStorage).", ], }, { id: "cookies_we_use", title: "2. Ποια cookies χρησιμοποιούμε", paragraphs: [ "Σήμερα η πλατφόρμα χρησιμοποιεί τα εξής:", ], table: { headers: ["Όνομα", "Σκοπός", "Διάρκεια", "Κατηγορία"], rows: [ [ "pw_cookie_consent", "Αποθηκεύει τις προτιμήσεις συγκατάθεσης cookies που δηλώσατε στο banner", "12 μήνες", "Απολύτως απαραίτητο", ], [ "sb-*-auth-token (Supabase)", "Διατηρεί τη σύνδεσή σας στον λογαριασμό (αυθεντικοποίηση)", "Διάρκεια συνεδρίας, με ανανέωση", "Απολύτως απαραίτητο", ], [ "language (localStorage)", "Θυμάται τη γλώσσα που επιλέξατε — τοπική αποθήκευση, όχι cookie", "Μέχρι να διαγραφεί από εσάς", "Λειτουργικό", ], [ "_ga, _ga_<αναγνωριστικό container> (Google Analytics)", "Διακρίνει επισκέπτες και συνεδρίες για συγκεντρωτικά στατιστικά χρήσης — τοποθετούνται μόνο εφόσον αποδεχθείτε την κατηγορία «Ανάλυση»", "Έως 2 έτη (προεπιλογή Google Analytics 4)", "Ανάλυση — με τη συγκατάθεσή σας", ], ], }, }, { id: "analytics_marketing", title: "3. Cookies για στατιστικά χρήσης και διαφήμιση", paragraphs: [ "Για συγκεντρωτικά στατιστικά χρήσης χρησιμοποιούμε το Google Analytics 4, ώστε να κατανοούμε ποιες σελίδες αξιοποιούνται και πού δυσκολεύονται οι χρήστες. Το Google Analytics τοποθετεί τα cookies _ga και _ga_<αναγνωριστικό container>, με τυπική διάρκεια έως 2 έτη σύμφωνα με τις προεπιλογές του Google Analytics 4.", "Το Google Analytics ενεργοποιείται μόνο αν αποδεχθείτε την κατηγορία «Ανάλυση» στη φόρμα επιλογών cookies. Πριν από αυτό δεν φορτώνουμε τον κώδικα Analytics και δεν στέλνουμε συμβάντα σε αυτή την υπηρεσία.", "Σύμφωνα με την Google, το Google Analytics δεν καταγράφει ούτε αποθηκεύει διευθύνσεις IP. Αυτό δεν σημαίνει ότι όλα τα δεδομένα χρήσης είναι ανώνυμα. Στον κώδικα της εφαρμογής τα Google Signals και η εξατομίκευση διαφημίσεων είναι απενεργοποιημένα.", "Δεν χρησιμοποιούμε cookies marketing ή διαφημιστικής στόχευσης τρίτων. Αν προστεθούν στο μέλλον, θα ενημερώσουμε πρώτα αυτή τη σελίδα και θα ζητήσουμε νέα, συγκεκριμένη συγκατάθεση πριν ενεργοποιηθούν.", "Μπορείτε να αλλάξετε ή να ανακαλέσετε την επιλογή σας από τις «Ρυθμίσεις cookies». Όταν απορρίπτετε την ανάλυση, σταματά η αποστολή συμβάντων Analytics από την εφαρμογή και διαγράφονται τα σχετικά cookies που μπορεί να διαγράψει ο ιστότοπος.", "Για τον ρόλο της Google και την επεξεργασία εκτός Ευρωπαϊκού Οικονομικού Χώρου, δείτε τους όρους της υπηρεσίας και τη σελίδα των παρόχων. Μπορείτε να ζητήσετε πληροφορίες για τις σχετικές εγγυήσεις στο dpo@policywallet.gr.", ], link: { href: "/subprocessors", label: "Δείτε τον κατάλογο υπο-εκτελούντων" }, }, { id: "managing_cookies", title: "4. Πώς διαχειρίζεστε τα cookies", paragraphs: [ "Κατά την πρώτη επίσκεψη επιλέγετε από το banner αν αποδέχεστε όλα τα cookies, μόνο τα απαραίτητα, ή προσαρμοσμένες προτιμήσεις ανά κατηγορία. Η επιλογή σας καταγράφεται με την έκδοση της πολιτικής που ίσχυε τη στιγμή της συγκατάθεσης.", "Ανοίξτε τις «Ρυθμίσεις cookies» για να αλλάξετε επιλογές, χωρίς να χρειάζεται να διαγράψετε cookies μόνοι σας. Μπορείτε επίσης να τα ελέγξετε από το πρόγραμμα περιήγησης. Αν αποκλείσετε τα απαραίτητα cookies σύνδεσης, ο λογαριασμός σας μπορεί να μην λειτουργεί σωστά.", ], link: { href: "/privacy", label: "Δείτε και την Πολιτική Απορρήτου" }, }, ], }, subprocessors: { title: "Εταιρείες που επεξεργάζονται δεδομένα", intro: [ "Χρησιμοποιούμε εξωτερικές εταιρείες για αποθήκευση, πληρωμές, email και άλλες τεχνικές υπηρεσίες. Παρακάτω εξηγούμε τι κάνει κάθε πάροχος και ποια στοιχεία μπορεί να χρησιμοποιεί. Ο ακριβής ρόλος κάθε εταιρείας καθορίζεται και από την αντίστοιχη σύμβαση επεξεργασίας.", ], sections: [ { id: "subprocessor_list", title: "1. Τεχνικοί πάροχοι", paragraphs: [ "Ισχύει κατά την ημερομηνία τελευταίας ενημέρωσης που αναγράφεται στην κορυφή της σελίδας:", ], table: { headers: ["Πάροχος", "Ρόλος", "Δεδομένα", "Τοποθεσία επεξεργασίας"], rows: [ [ "Supabase", "Βάση δεδομένων, αυθεντικοποίηση, αποθήκευση αρχείων", "Δεδομένα λογαριασμού, ασφαλιστήρια έγγραφα, δεδομένα εφαρμογής", "ΕΕ — eu-west-3 (Παρίσι, Γαλλία)", ], [ "Vercel", "Φιλοξενία εφαρμογής και δίκτυο διανομής (CDN)", "Δεδομένα κίνησης, τεχνικά αρχεία καταγραφής", "ΕΕ/ΗΠΑ (παγκόσμιο δίκτυο)", ], [ "Stripe", "Επεξεργασία πληρωμών και συνδρομών", "Στοιχεία χρέωσης και συνδρομής· τα στοιχεία κάρτας τηρούνται αποκλειστικά από τη Stripe", "ΕΕ/ΗΠΑ", ], [ "Brevo", "Αποστολή email (ειδοποιήσεις, newsletter)", "Διεύθυνση email, όνομα, περιεχόμενο ειδοποιήσεων", "ΕΕ (Γαλλία)", ], [ "Upstash", "Όρια ρυθμού αιτημάτων (Redis)", "Μετρητές αιτημάτων ανά διεύθυνση IP — κανένα περιεχόμενο εγγράφων", "ΕΕ/ΗΠΑ", ], [ "Sentry", "Καταγραφή σφαλμάτων εφαρμογής", "Τεχνικά συμβάντα σφαλμάτων με αφαιρεμένα προσωπικά δεδομένα — κανένα περιεχόμενο εγγράφων", "ΕΕ/ΗΠΑ", ], [ "Google (Gemini API)", "Ανάλυση εγγράφων με AI — κύριος πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΕΕ/ΗΠΑ", ], [ "Google (Google Analytics)", "Στατιστικά χρήσης", "Συμβάντα χρήσης, στοιχεία συσκευής και αναγνωριστικά cookies — μόνο αν αποδεχθείτε την κατηγορία «Ανάλυση»", "ΕΕ/ΗΠΑ", ], [ "Anthropic", "Ανάλυση εγγράφων με AI — εναλλακτικός πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΗΠΑ", ], [ "OpenAI", "Ανάλυση εγγράφων με AI — εναλλακτικός πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΗΠΑ", ], ], }, }, { id: "safeguards", title: "2. Εγγυήσεις", paragraphs: [ "Το άρθρο 28 του GDPR απαιτεί κατάλληλη σύμβαση για κάθε πάροχο που επεξεργάζεται δεδομένα για λογαριασμό μας. Για πληροφορίες σχετικά με τη συγκεκριμένη υπηρεσία, επικοινωνήστε στο dpo@policywallet.gr.", "Η επεξεργασία εκτός Ευρωπαϊκού Οικονομικού Χώρου απαιτεί νόμιμο μηχανισμό διαβίβασης. Μπορείτε να ζητήσετε στοιχεία για τον συγκεκριμένο πάροχο και αντίγραφο των σχετικών εγγυήσεων στο dpo@policywallet.gr.", "Για τους παρόχους τεχνητής νοημοσύνης ισχύουν οι όροι της συγκεκριμένης υπηρεσίας API, οι οποίοι περιγράφουν τη χρήση και τη διατήρηση δεδομένων. Οι όροι μιας δωρεάν εφαρμογής συνομιλίας δεν ταυτίζονται απαραίτητα με τους όρους της επαγγελματικής υπηρεσίας API.", ], }, { id: "list_updates", title: "3. Ενημερώσεις του καταλόγου", paragraphs: [ "Πριν προσθέσουμε νέο υπο-εκτελούντα ή αλλάξουμε ουσιωδώς τον ρόλο υφιστάμενου, ενημερώνουμε τη σελίδα αυτή και την ημερομηνία στην κορυφή της.", ], link: { href: "/privacy", label: "Δείτε και την Πολιτική Απορρήτου" }, }, ], }, }
+inline	lib/legal/legal-content.ts	{ ui: { lastUpdatedLabel: "Τελευταία ενημέρωση", versionLabel: "Έκδοση", backToHome: "Επιστροφή στην αρχική", switchLanguage: "English", openTerms: "Όροι Χρήσης", openPrivacy: "Πολιτική Απορρήτου", openCookies: "Πολιτική Cookies", openSubprocessors: "Εταιρείες που επεξεργάζονται δεδομένα", }, terms: { title: "Όροι Χρήσης", intro: [ "Οι όροι αυτοί εξηγούν πώς χρησιμοποιείτε το PolicyWallet, τι προσφέρει η υπηρεσία και ποια δικαιώματα και υποχρεώσεις έχετε. Αφορούν επισκέπτες, ιδιώτες και ασφαλιστές. Κατά την εγγραφή σας ζητάμε να τους διαβάσετε και να τους αποδεχθείτε.", "These terms explain how to use PolicyWallet, what the service offers and your rights and responsibilities. They cover visitors, individuals and insurance professionals. We ask you to read and accept them when registering.", ], sections: [ { id: "provider", title: "1. Πάροχος της υπηρεσίας", paragraphs: [ `Την πλατφόρμα PolicyWallet (policywallet.gr) λειτουργεί η εταιρεία ${EL.company}, με αριθμό ΓΕΜΗ ${EL.gemi}, ${EL.vat}, και έδρα ${EL.address}.`, "Για κάθε θέμα σχετικό με τους παρόντες όρους μπορείτε να επικοινωνείτε στο info@policywallet.gr.", ], }, { id: "service_scope", title: "2. Τι προσφέρει το PolicyWallet", paragraphs: [ "Το PolicyWallet είναι εργαλείο οργάνωσης και πληροφόρησης: αποθηκεύετε τα ασφαλιστήριά σας σε ένα μέρος, τα αναλύετε με τεχνητή νοημοσύνη, βλέπετε καλύψεις, πιθανά κενά κάλυψης και υπενθυμίσεις ανανέωσης, και — εφόσον το επιλέξετε — μοιράζεστε στοιχεία με τον ασφαλιστικό σας διαμεσολαβητή.", "Το PolicyWallet δεν είναι ασφαλιστική εταιρεία. Δεν εκδίδει ασφαλιστήρια, δεν πουλά ασφάλιση και δεν εισπράττει ασφάλιστρα. Οργανώνει τα έγγραφα που ανεβάζετε και εξηγεί τις πληροφορίες τους. Για εξατομικευμένη ασφαλιστική συμβουλή, απευθυνθείτε σε αδειοδοτημένο ασφαλιστικό διαμεσολαβητή.", "Οι πληροφορίες που εμφανίζει η πλατφόρμα δεν υποκαθιστούν το ασφαλιστήριό σας ούτε τη συμβουλή αδειοδοτημένου διαμεσολαβητή ή της ασφαλιστικής σας εταιρείας.", ], }, { id: "data_neutrality", title: "3. Πώς χρησιμοποιούμε και κοινοποιούμε τα στοιχεία σας", paragraphs: [ "Δεν πουλάμε προσωπικά δεδομένα σε ασφαλιστικές εταιρείες, τράπεζες ή άλλους τρίτους. Χρησιμοποιούμε τεχνικούς παρόχους για να λειτουργεί η υπηρεσία, όπως εξηγείται στην Πολιτική Απορρήτου και στον κατάλογο παρόχων.", "Η κοινοποίηση σε ασφαλιστή γίνεται με τα δικαιώματα πρόσβασης που ισχύουν στην πλατφόρμα. Μπορείτε να ανακαλέσετε την πρόσβαση που παραχωρήσατε. Στοιχεία μπορεί επίσης να γνωστοποιηθούν όταν υπάρχει σχετική νόμιμη υποχρέωση.", "Δεν λαμβάνουμε προμήθεια από ασφαλιστικές εταιρείες. Το εισόδημά μας προέρχεται αποκλειστικά από τις συνδρομές των χρηστών, ώστε να μην έχουμε οικονομικό όφελος από το περιεχόμενο της ανάλυσης που σας παρουσιάζουμε.", ], }, { id: "accounts", title: "4. Λογαριασμοί και ρόλοι", paragraphs: [ "Η υπηρεσία απευθύνεται σε ενήλικες. Κατά την εγγραφή οφείλετε να δίνετε ακριβή στοιχεία και να τα διατηρείτε ενημερωμένα.", "Κρατήστε ασφαλή τον κωδικό και τα στοιχεία σύνδεσής σας. Αν υποψιάζεστε ότι κάποιος μπήκε χωρίς άδεια, ενημερώστε μας αμέσως.", "Υπάρχουν διαφορετικοί ρόλοι: ασφαλισμένος, ασφαλιστής και διαχειριστής. Η πρόσβαση εξαρτάται από τον ρόλο, τη σχέση με τον πελάτη και τα δικαιώματα για κάθε έγγραφο. Ένας ασφαλιστής μπορεί να διαχειρίζεται και έγγραφα που ανέβασε για πελάτη του, εφόσον έχει το νόμιμο δικαίωμα και η σχέση παραμένει ενεργή στην πλατφόρμα.", ], }, { id: "subscriptions", title: "5. Συνδρομές, χρεώσεις, ανανέωση και ακύρωση", paragraphs: [ "Το δωρεάν πλάνο περιλαμβάνει ένα ασφαλιστήριο και μία αρχική εξαγωγή στοιχείων με AI ανά λογαριασμό. Δεν περιλαμβάνει ερωτήσεις προς τον βοηθό. Στη σελίδα τιμών εμφανίζονται οι τρέχουσες δυνατότητες, τα όρια και οι χρεώσεις. Πριν από αγορά επιβεβαιώνετε την τελική τιμή, την περίοδο χρέωσης και τον ΦΠΑ όπου εφαρμόζεται. Οι πληρωμές συνδρομών γίνονται μέσω Stripe.", "Οι συνδρομές ανανεώνονται αυτόματα στο τέλος κάθε περιόδου χρέωσης (μηνιαίας ή ετήσιας) μέχρι να τις ακυρώσετε.", "Οι συνδρομές ασφαλισμένων μπορούν να ακυρωθούν οποτεδήποτε από τις ρυθμίσεις του λογαριασμού σας. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας. Δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.", "Οι συνδρομές ασφαλιστών ακυρώνονται με email στο info@policywallet.gr. Η ακύρωση ισχύει από το τέλος της τρέχουσας περιόδου χρέωσης — μέχρι τότε διατηρείτε πλήρη πρόσβαση στο πλάνο σας και δεν χρεώνεστε για επόμενες περιόδους μετά την ακύρωση.", "Αν αλλάξουν οι τιμές των πλάνων, θα ενημερωθείτε εκ των προτέρων και η νέα τιμή θα ισχύσει από την επόμενη περίοδο χρέωσης.", ], }, { id: "withdrawal", title: "6. Υπαναχώρηση: αν αλλάξετε γνώμη για τη συνδρομή", paragraphs: [ "Αν αγοράζετε ως καταναλωτής, μπορείτε να υπαναχωρήσετε χωρίς αιτιολογία μέσα σε 14 ημερολογιακές ημέρες από τη σύναψη της σύμβασης συνδρομής. Η υπαναχώρηση είναι διαφορετική από την απλή ακύρωση της επόμενης ανανέωσης. Ισχύουν ο ν. 2251/1994 και η Οδηγία 2011/83/ΕΕ, όπως έχουν τροποποιηθεί.", "Η αγορά συνδρομής δεν θεωρείται από μόνη της αίτημα να αρχίσει η υπηρεσία πριν λήξει η προθεσμία υπαναχώρησης. Αναλογική χρέωση για υπηρεσία που ήδη παρασχέθηκε μπορεί να ζητηθεί μόνο όταν πληρούνται οι νόμιμες προϋποθέσεις, όπως προηγούμενο ρητό αίτημά σας και η απαιτούμενη ενημέρωση. Η έναρξη χρήσης δεν καταργεί αυτόματα το δικαίωμά σας.", "Μπορείτε να δηλώσετε ξεκάθαρα ότι υπαναχωρείτε, στέλνοντας email στο info@policywallet.gr πριν λήξει η προθεσμία. Γράψτε το όνομά σας και τα στοιχεία της συνδρομής ώστε να την εντοπίσουμε. Δεν χρειάζεται να αιτιολογήσετε την απόφαση. Η επιστροφή χρημάτων γίνεται χωρίς αδικαιολόγητη καθυστέρηση και, όπου προβλέπεται, μέσα σε 14 ημέρες από την ενημέρωσή μας, με την επιφύλαξη τυχόν νόμιμης αναλογικής χρέωσης.", ], }, { id: "acceptable_use", title: "7. Αποδεκτή χρήση", paragraphs: [ "Ανεβάζετε μόνο έγγραφα που σας ανήκουν ή που έχετε νόμιμο δικαίωμα να χρησιμοποιείτε. Αν ενεργείτε για άλλον, πρέπει να έχετε την κατάλληλη εξουσιοδότηση και νομική βάση, ιδίως όταν το έγγραφο περιέχει στοιχεία υγείας.", "Απαγορεύεται: η χρήση της υπηρεσίας για παράνομο σκοπό· το ανέβασμα κακόβουλων αρχείων· η μαζική εξαγωγή δεδομένων (scraping) και η κακόβουλη αυτοματοποίηση· οι απόπειρες παράκαμψης των μηχανισμών ασφάλειας ή των ορίων χρήσης· και η καταχώριση προσωπικών δεδομένων τρίτων χωρίς νόμιμη βάση.", "Σε περίπτωση παραβίασης μπορούμε να αναστείλουμε ή να τερματίσουμε την πρόσβασή σας, με προηγούμενη ειδοποίηση όπου αυτό είναι εφικτό.", ], }, { id: "ai_disclaimer", title: "8. Ανάλυση με τεχνητή νοημοσύνη και τα όριά της", paragraphs: [ "Η τεχνητή νοημοσύνη διαβάζει και εξηγεί πληροφορίες των εγγράφων. Προκαθορισμένοι κανόνες ελέγχουν συγκεκριμένα στοιχεία και παράγουν ευρήματα για έλεγχο. Μπορεί να υπάρχουν λάθη ή παραλείψεις. Η απουσία ευρήματος δεν αποδεικνύει πλήρη κάλυψη. Τα αποτελέσματα είναι ενημερωτικά και δεν αποτελούν ασφαλιστική, νομική ή φορολογική συμβουλή.", "AI reads and explains document information. Predefined rules check specific data and produce findings for review. Errors or omissions may occur. An absence of findings does not prove complete cover. Results are informational and are not insurance, legal or tax advice.", ], }, { id: "content_ip", title: "9. Περιεχόμενο και πνευματική ιδιοκτησία", paragraphs: [ "Τα έγγραφα που ανεβάζετε παραμένουν δικά σας. Μας παραχωρείτε μόνο την άδεια που είναι απαραίτητη για την αποθήκευση, την επεξεργασία και την ανάλυσή τους με σκοπό την παροχή της υπηρεσίας.", "Η πλατφόρμα, το λογισμικό, τα σήματα και το περιεχόμενο του PolicyWallet προστατεύονται από δικαιώματα πνευματικής και βιομηχανικής ιδιοκτησίας και δεν επιτρέπεται η αναπαραγωγή τους χωρίς άδεια.", ], }, { id: "availability", title: "10. Διαθεσιμότητα και μεταβολές της υπηρεσίας", paragraphs: [ "Καταβάλλουμε εύλογες προσπάθειες για συνεχή διαθεσιμότητα, χωρίς να εγγυόμαστε αδιάλειπτη λειτουργία — προγραμματισμένες συντηρήσεις ή τεχνικά περιστατικά ενδέχεται να προκαλέσουν προσωρινές διακοπές.", "Η υπηρεσία εξελίσσεται: λειτουργίες μπορεί να προστίθενται, να τροποποιούνται ή να αποσύρονται. Για ουσιώδεις αλλαγές που επηρεάζουν πληρωμένα πλάνα θα ενημερώνεστε εκ των προτέρων.", ], }, { id: "liability", title: "11. Περιορισμός ευθύνης", paragraphs: [ "Η υπηρεσία παρέχεται «ως έχει» και «ως διατίθεται», στον βαθμό που το επιτρέπει η ισχύουσα νομοθεσία.", "Τα αποτελέσματα της ενότητας 8 είναι ενημερωτικά και χρειάζονται επιβεβαίωση πριν από απόφαση. Τυχόν περιορισμός ευθύνης ισχύει μόνο στον βαθμό που επιτρέπεται από τον νόμο και δεν καταργεί υποχρεωτικά δικαιώματα καταναλωτή ή ευθύνη που δεν μπορεί νόμιμα να αποκλειστεί.", `Η συνολική ευθύνη του παρόχου από ή σε σχέση με τους παρόντες όρους περιορίζεται σε ${EL.liabilityCap}.`, "Κανένας όρος δεν αποκλείει ούτε περιορίζει την ευθύνη μας για απάτη, δόλο, βαριά αμέλεια, θάνατο ή σωματική βλάβη, καθώς και για κάθε ευθύνη ή δικαίωμα καταναλωτή που, κατά το ελληνικό ή το ενωσιακό δίκαιο, δεν επιδέχεται συμβατικό αποκλεισμό ή περιορισμό.", ], }, { id: "termination", title: "12. Καταγγελία και διαγραφή λογαριασμού", paragraphs: [ "Μπορείτε να ζητήσετε διαγραφή λογαριασμού μέσα από την εφαρμογή. Κατά τη διαδικασία διαγραφής ακυρώνονται οι ενεργές συνδρομές για να σταματήσουν οι χρεώσεις. Η διαγραφή λογαριασμού και η ακύρωση της επόμενης ανανέωσης είναι διαφορετικές ενέργειες. Τυχόν δικαίωμα επιστροφής χρημάτων εξετάζεται σύμφωνα με τον νόμο και την ενότητα 6.", "You can request account deletion through the application. Active subscriptions are cancelled during the erasure process to stop billing. Deleting an account and cancelling the next renewal are different actions. Any refund entitlement is assessed under the law and section 6.", ], }, { id: "law_venue", title: "13. Εφαρμοστέο δίκαιο, δωσιδικία και εξωδικαστική επίλυση", paragraphs: [ `Οι παρόντες όροι διέπονται από το ελληνικό δίκαιο και το εφαρμοστέο δίκαιο της ΕΕ. Για κάθε διαφορά αρμόδια ορίζονται τα Δικαστήρια ${EL.venue}, με την επιφύλαξη των αναγκαστικού δικαίου διατάξεων περί δωσιδικίας των καταναλωτών.`, "Αν είστε καταναλωτής, μπορείτε επίσης να απευθυνθείτε στον Συνήγορο του Καταναλωτή (www.synigoroskatanaloti.gr) για εξωδικαστική επίλυση διαφορών.", ], }, { id: "contact", title: "14. Επικοινωνία", paragraphs: [ `Για κάθε ερώτημα σχετικά με τους όρους: info@policywallet.gr.`, ], }, ], }, privacy: { title: "Πολιτική Απορρήτου", intro: [ "Εδώ εξηγούμε ποια προσωπικά στοιχεία σας χρησιμοποιεί το PolicyWallet και γιατί. Η σελίδα αφορά όλους: ασφαλισμένους, ασφαλιστικούς διαμεσολαβητές και επισκέπτες του ιστοτόπου.", "Έχει συνταχθεί σύμφωνα με τον Γενικό Κανονισμό Προστασίας Δεδομένων (ΕΕ) 2016/679 (GDPR) και τον ν. 4624/2019. Όταν αλλάζει ο τρόπος επεξεργασίας, ενημερώνουμε το κείμενο και την ημερομηνία στην κορυφή της σελίδας.", ], sections: [ { id: "controller", title: "1. Υπεύθυνος επεξεργασίας", paragraphs: [ `Υπεύθυνος επεξεργασίας των δεδομένων σας είναι η εταιρεία ${EL.company}, με αριθμό ΓΕΜΗ ${EL.gemi} και έδρα ${EL.address}, η οποία λειτουργεί την πλατφόρμα PolicyWallet (policywallet.gr).`, `Για κάθε θέμα προστασίας δεδομένων μπορείτε να επικοινωνείτε με τον υπεύθυνο απορρήτου στο ${EL.dpoEmail} ή στο info@policywallet.gr.`, ], }, { id: "data_categories", title: "2. Ποια δεδομένα επεξεργαζόμαστε", paragraphs: [ "Δεδομένα λογαριασμού: όνομα, διεύθυνση email, τηλέφωνο (προαιρετικά), ρόλος (ασφαλισμένος ή διαμεσολαβητής), γλώσσα και ρυθμίσεις.", "Ασφαλιστήρια έγγραφα: τα PDF που ανεβάζετε και τα στοιχεία που εξάγονται από αυτά — ασφαλιστική εταιρεία, καλύψεις, ασφάλιστρα, ημερομηνίες, στοιχεία οχήματος ή ακινήτου. Τα συμβόλαια υγείας ενδέχεται να περιέχουν δεδομένα υγείας, δηλαδή ειδική κατηγορία δεδομένων κατά το άρθρο 9 GDPR, τα οποία επεξεργαζόμαστε μόνο με τη ρητή συγκατάθεσή σας.", "Δεδομένα πληρωμών: το πλάνο συνδρομής σας και το ιστορικό χρεώσεων. Τα στοιχεία της κάρτας σας τα διαχειρίζεται αποκλειστικά η Stripe — δεν φτάνουν ποτέ στα συστήματα του PolicyWallet.", "Δεδομένα χρήσης: τεχνικά αρχεία καταγραφής (διεύθυνση IP, τύπος συσκευής, ενέργειες στην πλατφόρμα) που είναι απαραίτητα για την ασφάλεια και την αξιοπιστία της υπηρεσίας.", "Δεδομένα συνεργασίας με διαμεσολαβητή: αν συνδεθείτε με ασφαλιστικό διαμεσολαβητή, καταγράφουμε τη συγκατάθεσή σας, το εύρος πρόσβασης που παραχωρήσατε και το πλήρες ιστορικό χορήγησης και ανάκλησής της.", ], }, { id: "purposes_bases", title: "3. Σκοποί και νομικές βάσεις επεξεργασίας", paragraphs: [ "Κάθε επεξεργασία στηρίζεται σε συγκεκριμένη νομική βάση του GDPR:", ], table: { headers: ["Σκοπός", "Νομική βάση"], rows: [ [ "Παροχή της υπηρεσίας: λογαριασμός, αποθήκευση συμβολαίων, υπενθυμίσεις ανανέωσης", "Εκτέλεση σύμβασης — άρθρο 6(1)(β)", ], [ "Ανάλυση ασφαλιστηρίων με τεχνητή νοημοσύνη", "Συγκατάθεση — άρθρο 6(1)(α)· για τυχόν δεδομένα υγείας, ρητή συγκατάθεση — άρθρο 9(2)(α)", ], [ "Χρεώσεις και τιμολόγηση συνδρομών", "Εκτέλεση σύμβασης — άρθρο 6(1)(β)· τήρηση παραστατικών: νομική υποχρέωση — άρθρο 6(1)(γ)", ], [ "Ασφάλεια, πρόληψη κατάχρησης, όρια ρυθμού αιτημάτων", "Έννομο συμφέρον — άρθρο 6(1)(στ)", ], [ "Κοινοποίηση στοιχείων στον διαμεσολαβητή που επιλέγετε", "Συγκατάθεση — άρθρο 6(1)(α), ανακλητή οποτεδήποτε", ], [ "Ενημερωτικά emails (newsletter)", "Συγκατάθεση, με δυνατότητα απεγγραφής σε κάθε μήνυμα", ], [ "Τήρηση αρχείων συγκαταθέσεων και αιτημάτων GDPR", "Νομική υποχρέωση και λογοδοσία — άρθρα 6(1)(γ) και 5(2)", ], ], }, }, { id: "no_automated_decisions", title: "4. Τι δεν κάνουμε", paragraphs: [ "Δεν πουλάμε προσωπικά δεδομένα και δεν τα χρησιμοποιούμε για να δημιουργούμε διαφημιστικό προφίλ σας.", "Δεν λαμβάνουμε αποφάσεις αποκλειστικά με αυτοματοποιημένα μέσα που παράγουν έννομα αποτελέσματα για εσάς, κατά την έννοια του άρθρου 22 GDPR — οι αναλύσεις της πλατφόρμας είναι πληροφοριακές.", ], }, { id: "ai_processing", title: "5. Ανάλυση με τεχνητή νοημοσύνη", paragraphs: [ "Η ανάλυση συμβολαίων εκτελείται μόνο εφόσον δώσετε ρητή συγκατάθεση μέσα στην εφαρμογή, με ξεχωριστή, καταγεγραμμένη ενέργεια. Μπορείτε να την ανακαλέσετε οποτεδήποτε· η ανάκληση σταματά μελλοντικές αναλύσεις και δεν επηρεάζει την αποθήκευση των εγγράφων σας.", "Για την ανάλυση, το έγγραφο ή το περιεχόμενό του αποστέλλεται σε πάροχο τεχνητής νοημοσύνης. Η εφαρμογή υποστηρίζει Google Gemini, Anthropic και OpenAI· ο πάροχος εξαρτάται από τη ρύθμιση της υπηρεσίας. Οι κανόνες χρήσης, διατήρησης και επεξεργασίας περιγράφονται στους όρους των αντίστοιχων υπηρεσιών API. Δείτε και τον κατάλογο παρόχων.", "Τα αποτελέσματα της ανάλυσης είναι πληροφοριακά, ενδέχεται να περιέχουν σφάλματα και δεν αποτελούν ασφαλιστική συμβουλή — δείτε αναλυτικά τους Όρους Χρήσης.", ], }, { id: "recipients", title: "6. Αποδέκτες και εκτελούντες την επεξεργασία", paragraphs: [ "Χρησιμοποιούμε περιορισμένο αριθμό τεχνικών παρόχων (υπο-εκτελούντων) για τη φιλοξενία, τη βάση δεδομένων, τις πληρωμές, την αποστολή email και την ανάλυση AI. Το άρθρο 28 του GDPR απαιτεί κατάλληλη σύμβαση όταν ένας πάροχος επεξεργάζεται δεδομένα για λογαριασμό μας. Οι όροι της συγκεκριμένης υπηρεσίας περιγράφουν τις υποχρεώσεις του παρόχου· μπορείτε να ζητήσετε πληροφορίες στο dpo@policywallet.gr.", "Ο πλήρης κατάλογος — με τον ρόλο, τα δεδομένα και την τοποθεσία επεξεργασίας κάθε παρόχου — δημοσιεύεται και ενημερώνεται στη σελίδα των υπο-εκτελούντων.", "Ο ασφαλιστής βλέπει στοιχεία σύμφωνα με τη σχέση και τα δικαιώματα πρόσβασης στην πλατφόρμα. Μπορεί επίσης να έχει ανεβάσει ο ίδιος έγγραφα για λογαριασμό σας. Μπορείτε να ανακαλέσετε πρόσβαση που παραχωρήσατε. Αν θεωρείτε ότι μια πρόσβαση δεν δικαιολογείται, επικοινωνήστε μαζί μας.", ], link: { href: "/subprocessors", label: "Κατάλογος υπο-εκτελούντων επεξεργασίας" }, }, { id: "transfers", title: "7. Πού αποθηκεύονται τα δεδομένα — διαβιβάσεις εκτός ΕΟΧ", paragraphs: [ "Η κύρια υποδομή μας βρίσκεται στην Ευρωπαϊκή Ένωση: η βάση δεδομένων, η αυθεντικοποίηση και τα αρχεία σας φιλοξενούνται σε υποδομή Supabase στην περιφέρεια eu-west-3 (Παρίσι, Γαλλία).", "Ορισμένοι πάροχοι — ιδίως οι πάροχοι AI, η Stripe και η Vercel — ενδέχεται να επεξεργάζονται δεδομένα εκτός Ευρωπαϊκού Οικονομικού Χώρου, κυρίως στις ΗΠΑ. Για μια τέτοια διαβίβαση απαιτείται νόμιμος μηχανισμός, όπως εφαρμοστέα απόφαση επάρκειας ή οι Τυποποιημένες Συμβατικές Ρήτρες της Ευρωπαϊκής Επιτροπής. Ζητήστε στο dpo@policywallet.gr τα στοιχεία για τον συγκεκριμένο πάροχο και αντίγραφο των σχετικών εγγυήσεων.", ], }, { id: "retention", title: "8. Για πόσο διατηρούμε τα δεδομένα", paragraphs: [ "Οι χρόνοι τήρησης ανά κατηγορία:", ], table: { headers: ["Κατηγορία δεδομένων", "Χρόνος τήρησης"], rows: [ [ "Ασφαλιστήρια έγγραφα και αναλύσεις τους", "Μέχρι να τα διαγράψετε εσείς ή μέχρι τη διαγραφή του λογαριασμού σας", ], [ "Δεδομένα λογαριασμού", "Για όσο διατηρείτε λογαριασμό· διαγράφονται με την ολοκλήρωση αιτήματος διαγραφής", ], [ "Παραστατικά και στοιχεία χρεώσεων", "Τουλάχιστον 5 έτη από τη λήξη του σχετικού φορολογικού έτους, ή περισσότερο όπου το απαιτεί η φορολογική νομοθεσία. Η διαγραφή λογαριασμού δεν καταργεί την υποχρέωση τήρησης νόμιμων παραστατικών.", ], [ "Αρχεία συγκαταθέσεων και αιτημάτων GDPR", "5 έτη από την ανάκληση ή την ολοκλήρωση του αιτήματος, για λόγους λογοδοσίας", ], ["Τεχνικά αρχεία καταγραφής (logs)", "Έως 12 μήνες"], [ "Αρχεία συνεδριών (sessions)", "Διαγράφονται με τη διαγραφή του λογαριασμού σας", ], ["Εγγραφή στο newsletter", "Μέχρι την απεγγραφή σας"], [ "Καταχωρήσεις δημόσιων φορμών (επικοινωνία, newsletter)", "24 μήνες", ], ], }, }, { id: "gdpr_rights", title: "9. Τα δικαιώματά σας και πώς τα ασκείτε", paragraphs: [ "Μπορείτε να ζητήσετε πρόσβαση ή αντίγραφο των στοιχείων σας, διόρθωση, διαγραφή ή περιορισμό της χρήσης τους. Μπορείτε επίσης να εναντιωθείτε σε ορισμένες χρήσεις και, όπου ισχύει, να λάβετε τα δεδομένα σας σε μορφή που μεταφέρεται σε άλλη υπηρεσία. Τα δικαιώματα έχουν τις προϋποθέσεις και τις εξαιρέσεις του GDPR. Μπορείτε να ανακαλέσετε συγκατάθεση χωρίς να αλλάζει η νομιμότητα της επεξεργασίας που είχε ήδη γίνει.", "Μέσα από την εφαρμογή: μπορείτε να υποβάλετε αίτημα εξαγωγής των δεδομένων σας (πλήρες αντίγραφο σε μηχαναγνώσιμη μορφή) και αίτημα διαγραφής λογαριασμού. Κάθε αίτημα διεκπεραιώνεται μέσω εσωτερικής διαδικασίας GDPR με πλήρες ιστορικό ενεργειών.", `Με email: στο ${EL.dpoEmail} ή στο info@policywallet.gr. Σας απαντάμε χωρίς αδικαιολόγητη καθυστέρηση, κανονικά μέσα σε έναν μήνα. Αν χρειάζεται παράταση λόγω πολυπλοκότητας ή αριθμού αιτημάτων, σας ενημερώνουμε μέσα στον πρώτο μήνα για τον λόγο και την παράταση, έως δύο ακόμη μήνες.`, "Αν θεωρείτε ότι η επεξεργασία παραβιάζει τη νομοθεσία, έχετε δικαίωμα να υποβάλετε καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (ΑΠΔΠΧ), Κηφισίας 1-3, 115 23 Αθήνα — www.dpa.gr.", ], }, { id: "security", title: "10. Ασφάλεια", paragraphs: [ "Τα δεδομένα κρυπτογραφούνται κατά τη μεταφορά (TLS) και κατά την αποθήκευση. Η πρόσβαση στα συστήματα περιορίζεται βάσει ρόλου και καταγράφεται, ενώ εφαρμόζονται όρια ρυθμού αιτημάτων και λοιπά τεχνικά και οργανωτικά μέτρα.", "Κανένα σύστημα δεν είναι απολύτως ασφαλές. Αν παραβιαστούν προσωπικά δεδομένα, ενημερώνουμε την αρμόδια Αρχή όπου απαιτείται, χωρίς αδικαιολόγητη καθυστέρηση και, αν είναι εφικτό, μέσα σε 72 ώρες από τη γνώση του περιστατικού. Αν υπάρχει υψηλός κίνδυνος για εσάς, σας ενημερώνουμε χωρίς αδικαιολόγητη καθυστέρηση, σύμφωνα με τα άρθρα 33–34 GDPR και τις εξαιρέσεις τους.", ], }, { id: "cookies_summary", title: "11. Cookies", paragraphs: [ "Χρησιμοποιούμε cookies απολύτως απαραίτητα για τη λειτουργία της πλατφόρμας (σύνδεση, αποθήκευση των προτιμήσεων συγκατάθεσης). Cookies για στατιστικά χρήσης ενεργοποιούνται μόνο αν τα αποδεχθείτε στις ρυθμίσεις cookies.", ], link: { href: "/cookies", label: "Δείτε αναλυτικά την Πολιτική Cookies" }, }, { id: "changes", title: "12. Αλλαγές στην παρούσα πολιτική", paragraphs: [ "Όταν η πολιτική αλλάζει ουσιωδώς, ενημερώνουμε την ημερομηνία στην κορυφή και, για σημαντικές αλλαγές, σας ειδοποιούμε μέσα από την εφαρμογή ή με email πριν την έναρξη ισχύος.", ], }, ], }, cookies: { title: "Πολιτική Cookies", intro: [ "Η σελίδα αυτή εξηγεί ποια cookies και συναφείς τεχνολογίες χρησιμοποιεί το PolicyWallet (policywallet.gr), για ποιον σκοπό και πώς μπορείτε να τα διαχειριστείτε.", ], sections: [ { id: "what_are_cookies", title: "1. Τι είναι τα cookies", paragraphs: [ "Τα cookies είναι μικρά αρχεία που αποθηκεύονται στη συσκευή σας όταν επισκέπτεστε έναν ιστότοπο, ώστε να «θυμάται» πληροφορίες όπως τη σύνδεσή σας ή τις προτιμήσεις σας. Παρόμοιο ρόλο παίζει και η τοπική αποθήκευση του προγράμματος περιήγησης (localStorage).", ], }, { id: "cookies_we_use", title: "2. Ποια cookies χρησιμοποιούμε", paragraphs: [ "Σήμερα η πλατφόρμα χρησιμοποιεί τα εξής:", ], table: { headers: ["Όνομα", "Σκοπός", "Διάρκεια", "Κατηγορία"], rows: [ [ "pw_cookie_consent", "Αποθηκεύει τις προτιμήσεις συγκατάθεσης cookies που δηλώσατε στο banner", "12 μήνες", "Απολύτως απαραίτητο", ], [ "sb-*-auth-token (Supabase)", "Διατηρεί τη σύνδεσή σας στον λογαριασμό (αυθεντικοποίηση)", "Διάρκεια συνεδρίας, με ανανέωση", "Απολύτως απαραίτητο", ], [ "language (localStorage)", "Θυμάται τη γλώσσα που επιλέξατε — τοπική αποθήκευση, όχι cookie", "Μέχρι να διαγραφεί από εσάς", "Λειτουργικό", ], [ "_ga, _ga_<αναγνωριστικό container> (Google Analytics)", "Διακρίνει επισκέπτες και συνεδρίες για συγκεντρωτικά στατιστικά χρήσης — τοποθετούνται μόνο εφόσον αποδεχθείτε την κατηγορία «Ανάλυση»", "Έως 2 έτη (προεπιλογή Google Analytics 4)", "Ανάλυση — με τη συγκατάθεσή σας", ], ], }, }, { id: "analytics_marketing", title: "3. Cookies για στατιστικά χρήσης και διαφήμιση", paragraphs: [ "Για συγκεντρωτικά στατιστικά χρήσης χρησιμοποιούμε το Google Analytics 4, ώστε να κατανοούμε ποιες σελίδες αξιοποιούνται και πού δυσκολεύονται οι χρήστες. Το Google Analytics τοποθετεί τα cookies _ga και _ga_<αναγνωριστικό container>, με τυπική διάρκεια έως 2 έτη σύμφωνα με τις προεπιλογές του Google Analytics 4.", "Το Google Analytics ενεργοποιείται μόνο αν αποδεχθείτε την κατηγορία «Ανάλυση» στη φόρμα επιλογών cookies. Πριν από αυτό δεν φορτώνουμε τον κώδικα Analytics και δεν στέλνουμε συμβάντα σε αυτή την υπηρεσία.", "Σύμφωνα με την Google, το Google Analytics δεν καταγράφει ούτε αποθηκεύει διευθύνσεις IP. Αυτό δεν σημαίνει ότι όλα τα δεδομένα χρήσης είναι ανώνυμα. Στον κώδικα της εφαρμογής τα Google Signals και η εξατομίκευση διαφημίσεων είναι απενεργοποιημένα.", "Δεν χρησιμοποιούμε cookies marketing ή διαφημιστικής στόχευσης τρίτων. Αν προστεθούν στο μέλλον, θα ενημερώσουμε πρώτα αυτή τη σελίδα και θα ζητήσουμε νέα, συγκεκριμένη συγκατάθεση πριν ενεργοποιηθούν.", "Μπορείτε να αλλάξετε ή να ανακαλέσετε την επιλογή σας από τις «Ρυθμίσεις cookies». Όταν απορρίπτετε την ανάλυση, σταματά η αποστολή συμβάντων Analytics από την εφαρμογή και διαγράφονται τα σχετικά cookies που μπορεί να διαγράψει ο ιστότοπος.", "Για τον ρόλο της Google και την επεξεργασία εκτός Ευρωπαϊκού Οικονομικού Χώρου, δείτε τους όρους της υπηρεσίας και τη σελίδα των παρόχων. Μπορείτε να ζητήσετε πληροφορίες για τις σχετικές εγγυήσεις στο dpo@policywallet.gr.", ], link: { href: "/subprocessors", label: "Δείτε τον κατάλογο υπο-εκτελούντων" }, }, { id: "managing_cookies", title: "4. Πώς διαχειρίζεστε τα cookies", paragraphs: [ "Κατά την πρώτη επίσκεψη επιλέγετε από το banner αν αποδέχεστε όλα τα cookies, μόνο τα απαραίτητα, ή προσαρμοσμένες προτιμήσεις ανά κατηγορία. Η επιλογή σας καταγράφεται με την έκδοση της πολιτικής που ίσχυε τη στιγμή της συγκατάθεσης.", "Ανοίξτε τις «Ρυθμίσεις cookies» για να αλλάξετε επιλογές, χωρίς να χρειάζεται να διαγράψετε cookies μόνοι σας. Μπορείτε επίσης να τα ελέγξετε από το πρόγραμμα περιήγησης. Αν αποκλείσετε τα απαραίτητα cookies σύνδεσης, ο λογαριασμός σας μπορεί να μην λειτουργεί σωστά.", ], link: { href: "/privacy", label: "Δείτε και την Πολιτική Απορρήτου" }, }, ], }, subprocessors: { title: "Εταιρείες που επεξεργάζονται δεδομένα", intro: [ "Χρησιμοποιούμε εξωτερικές εταιρείες για αποθήκευση, πληρωμές, email και άλλες τεχνικές υπηρεσίες. Παρακάτω εξηγούμε τι κάνει κάθε πάροχος και ποια στοιχεία μπορεί να χρησιμοποιεί. Ο ακριβής ρόλος κάθε εταιρείας καθορίζεται και από την αντίστοιχη σύμβαση επεξεργασίας.", ], sections: [ { id: "subprocessor_list", title: "1. Τεχνικοί πάροχοι", paragraphs: [ "Ισχύει κατά την ημερομηνία τελευταίας ενημέρωσης που αναγράφεται στην κορυφή της σελίδας:", ], table: { headers: ["Πάροχος", "Ρόλος", "Δεδομένα", "Τοποθεσία επεξεργασίας"], rows: [ [ "Supabase", "Βάση δεδομένων, αυθεντικοποίηση, αποθήκευση αρχείων", "Δεδομένα λογαριασμού, ασφαλιστήρια έγγραφα, δεδομένα εφαρμογής", "ΕΕ — eu-west-3 (Παρίσι, Γαλλία)", ], [ "Vercel", "Φιλοξενία εφαρμογής και δίκτυο διανομής (CDN)", "Δεδομένα κίνησης, τεχνικά αρχεία καταγραφής", "ΕΕ/ΗΠΑ (παγκόσμιο δίκτυο)", ], [ "Stripe", "Επεξεργασία πληρωμών και συνδρομών", "Στοιχεία χρέωσης και συνδρομής· τα στοιχεία κάρτας τηρούνται αποκλειστικά από τη Stripe", "ΕΕ/ΗΠΑ", ], [ "Brevo", "Αποστολή email (ειδοποιήσεις, newsletter)", "Διεύθυνση email, όνομα, περιεχόμενο ειδοποιήσεων", "ΕΕ (Γαλλία)", ], [ "Upstash", "Όρια ρυθμού αιτημάτων (Redis)", "Μετρητές αιτημάτων ανά διεύθυνση IP — κανένα περιεχόμενο εγγράφων", "ΕΕ/ΗΠΑ", ], [ "Sentry", "Καταγραφή σφαλμάτων εφαρμογής", "Τεχνικά συμβάντα σφαλμάτων με αφαιρεμένα προσωπικά δεδομένα — κανένα περιεχόμενο εγγράφων", "ΕΕ/ΗΠΑ", ], [ "Google (Gemini API)", "Ανάλυση εγγράφων με AI — κύριος πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΕΕ/ΗΠΑ", ], [ "Google (Google Analytics)", "Στατιστικά χρήσης", "Συμβάντα χρήσης, στοιχεία συσκευής και αναγνωριστικά cookies — μόνο αν αποδεχθείτε την κατηγορία «Ανάλυση»", "ΕΕ/ΗΠΑ", ], [ "Anthropic", "Ανάλυση εγγράφων με AI — εναλλακτικός πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΗΠΑ", ], [ "OpenAI", "Ανάλυση εγγράφων με AI — εναλλακτικός πάροχος", "Περιεχόμενο ασφαλιστηρίων προς ανάλυση, μόνο με τη συγκατάθεσή σας", "ΗΠΑ", ], ], }, }, { id: "safeguards", title: "2. Εγγυήσεις", paragraphs: [ "Το άρθρο 28 του GDPR απαιτεί κατάλληλη σύμβαση για κάθε πάροχο που επεξεργάζεται δεδομένα για λογαριασμό μας. Για πληροφορίες σχετικά με τη συγκεκριμένη υπηρεσία, επικοινωνήστε στο dpo@policywallet.gr.", "Η επεξεργασία εκτός Ευρωπαϊκού Οικονομικού Χώρου απαιτεί νόμιμο μηχανισμό διαβίβασης. Μπορείτε να ζητήσετε στοιχεία για τον συγκεκριμένο πάροχο και αντίγραφο των σχετικών εγγυήσεων στο dpo@policywallet.gr.", "Για τους παρόχους τεχνητής νοημοσύνης ισχύουν οι όροι της συγκεκριμένης υπηρεσίας API, οι οποίοι περιγράφουν τη χρήση και τη διατήρηση δεδομένων. Οι όροι μιας δωρεάν εφαρμογής συνομιλίας δεν ταυτίζονται απαραίτητα με τους όρους της επαγγελματικής υπηρεσίας API.", ], }, { id: "list_updates", title: "3. Ενημερώσεις του καταλόγου", paragraphs: [ "Πριν προσθέσουμε νέο υπο-εκτελούντα ή αλλάξουμε ουσιωδώς τον ρόλο υφιστάμενου, ενημερώνουμε τη σελίδα αυτή και την ημερομηνία στην κορυφή της.", ], link: { href: "/privacy", label: "Δείτε και την Πολιτική Απορρήτου" }, }, ], }, }
 inline	lib/mail-templates.ts	{ view: "Προβολή λεπτομερειών", footer: "Λαμβάνετε αυτό το μήνυμα επειδή έχετε λογαριασμό στο PolicyWallet.", }
 inline	lib/marketing/broker-band.ts	"Όλοι οι πελάτες σε μία οθόνη"
 inline	lib/marketing/broker-band.ts	"Ανάλυση κενών ανά πελάτη"
@@ -7738,8 +7798,8 @@ inline	lib/marketing/interactive-copy.ts	"Τι χρειάζεται προσοχ
 inline	lib/marketing/interactive-copy.ts	"Το έγγραφο"
 inline	lib/marketing/interactive-copy.ts	"π.χ. κατοικία, απαλλαγή, ανανέωση"
 inline	lib/marketing/limit-statement.ts	"Μπορείτε να ζητήσετε διαγραφή των στοιχείων σας. Όσα πρέπει να κρατήσουμε, όπως τα φορολογικά παραστατικά, δεν διαγράφονται πριν λήξει η σχετική υποχρέωση."
-inline	lib/marketing/limit-statement.ts	`Δωρεάν για ${FREE_POLICIES} ασφαλιστήρια`
-inline	lib/marketing/limit-statement.ts	`έως ${FREE_POLICIES} ασφαλιστήρια`
+inline	lib/marketing/limit-statement.ts	`Δωρεάν για ${FREE_POLICIES} ασφαλιστήριο`
+inline	lib/marketing/limit-statement.ts	`έως ${FREE_POLICIES} ασφαλιστήριο`
 inline	lib/marketing/market-numbers.ts	"Για τον ΕΝΦΙΑ 2026, υπό προϋποθέσεις. Το ποσοστό εξαρτάται από την αξία της κατοικίας και τη διάρκεια ασφάλισης το 2025."
 inline	lib/marketing/market-numbers.ts	"Δείκτης μακροχρόνιων ασφαλίσεων υγείας, 2024"
 inline	lib/marketing/market-numbers.ts	"ΕΛΣΤΑΤ, Δείκτης Αναπροσαρμογής Μακροχρόνιων Ασφαλίσεων Υγείας 2024"
@@ -8037,6 +8097,7 @@ inline	lib/notifications/registry.ts	"Απαντήστε το για να εντ
 inline	lib/notifications/registry.ts	"Αποκτήσατε πρόσβαση σε ένα ασφαλιστήριο πελάτη."
 inline	lib/notifications/registry.ts	"Απορρίψατε μια πρόταση"
 inline	lib/notifications/registry.ts	"Αποτέλεσμα ανανέωσης"
+inline	lib/notifications/registry.ts	"Δείτε την παροχή που θέλατε να θυμηθείτε στην ενότητα Πρόληψη και παροχές."
 inline	lib/notifications/registry.ts	"Δείτε τις απαντήσεις για να συνεχίσετε την αξιολόγηση."
 inline	lib/notifications/registry.ts	"Δεν έχετε πλέον πρόσβαση σε ένα ασφαλιστήριο πελάτη σας."
 inline	lib/notifications/registry.ts	"Δεν μπορέσαμε να διαβάσουμε το ασφαλιστήριο. Δοκιμάστε ξανά ή ανεβάστε ένα καθαρότερο αρχείο."
@@ -8054,7 +8115,6 @@ inline	lib/notifications/registry.ts	"Ευχαριστούμε — η γνώμη
 inline	lib/notifications/registry.ts	"Ζητήθηκε προσφορά ανανέωσης"
 inline	lib/notifications/registry.ts	"Ζητήθηκε προσφορά για την ανανέωση ενός ασφαλιστηρίου."
 inline	lib/notifications/registry.ts	"Ζητήσατε μια υπενθύμιση. Δείτε την επιλογή σας στην ενότητα Πρόληψη & παροχές."
-inline	lib/notifications/registry.ts	"Ζητήσατε υπενθύμιση για τον ετήσιο έλεγχο που αναφέρει το ασφαλιστήριό σας."
 inline	lib/notifications/registry.ts	"Η Πράσινη Κάρτα ενός ασφαλιστηρίου αυτοκινήτου λήγει εντός 30 ημερών. Χωρίς αυτήν δεν αποδεικνύεται η ασφάλιση εκτός Ελλάδας — ζητήστε νέα από τον ασφαλιστή σας."
 inline	lib/notifications/registry.ts	"Η Πράσινη Κάρτα σας λήγει σύντομα"
 inline	lib/notifications/registry.ts	"Η αλλαγή στη ζωή σας καταγράφηκε και θα ληφθεί υπόψη στην εικόνα της κάλυψής σας."
@@ -8116,7 +8176,6 @@ inline	lib/notifications/registry.ts	"Νέο επίτευγμα"
 inline	lib/notifications/registry.ts	"Νέο ερωτηματολόγιο από τον σύμβουλό σας"
 inline	lib/notifications/registry.ts	"Νέο μέλος στο οικογενειακό σας πορτοφόλι"
 inline	lib/notifications/registry.ts	"Νέο μήνυμα"
-inline	lib/notifications/registry.ts	"Ο ετήσιος έλεγχός σας"
 inline	lib/notifications/registry.ts	"Ο κωδικός σας άλλαξε"
 inline	lib/notifications/registry.ts	"Ο κωδικός του λογαριασμού σας άλλαξε. Αν δεν το κάνατε εσείς, επικοινωνήστε μαζί μας αμέσως."
 inline	lib/notifications/registry.ts	"Ο πελάτης σας ανέβασε το έγγραφο που ζητήσατε."
@@ -8162,6 +8221,7 @@ inline	lib/notifications/registry.ts	"Το μικρό βήμα που επιλέ
 inline	lib/notifications/registry.ts	"Το οικογενειακό πορτοφόλι άλλαξε"
 inline	lib/notifications/registry.ts	"Το πλάνο σας άλλαξε"
 inline	lib/notifications/registry.ts	"Το προφίλ σας ενημερώθηκε"
+inline	lib/notifications/registry.ts	"Υπενθύμιση παροχής"
 inline	lib/notifications/retry.ts	`${row.attempts} αποτυχημένες προσπάθειες παράδοσης της ειδοποίησης «${row.title}» για τον χρήστη ${row.userId}.`
 inline	lib/notifications/retry.ts	`Κλιμάκωση: ${row.eventType}`
 inline	lib/notifications/risk-events.ts	"Άλλαξε η κατάσταση ενός κινδύνου"
@@ -8267,12 +8327,12 @@ inline	lib/pricing/public-pricing-content.ts	"/μήνα"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
 inline	lib/pricing/public-pricing-content.ts	"/μήνα"
+inline	lib/pricing/public-pricing-content.ts	"1 ασφαλιστήριο"
 inline	lib/pricing/public-pricing-content.ts	"10 γραμμές"
 inline	lib/pricing/public-pricing-content.ts	"10 πελάτες"
 inline	lib/pricing/public-pricing-content.ts	"100 γραμμές"
 inline	lib/pricing/public-pricing-content.ts	"100 πελάτες"
 inline	lib/pricing/public-pricing-content.ts	"150 αναλύσεις τον μήνα"
-inline	lib/pricing/public-pricing-content.ts	"3 ασφαλιστήρια"
 inline	lib/pricing/public-pricing-content.ts	"400 αναλύσεις τον μήνα"
 inline	lib/pricing/public-pricing-content.ts	"5 αναλύσεις τον μήνα"
 inline	lib/pricing/public-pricing-content.ts	"50 αναλύσεις τον μήνα"
@@ -8306,7 +8366,6 @@ inline	lib/pricing/public-pricing-content.ts	"Βασική σύνοψη ασφα
 inline	lib/pricing/public-pricing-content.ts	"Βασική σύνοψη ασφαλιστηρίου"
 inline	lib/pricing/public-pricing-content.ts	"Για ανεξάρτητους συμβούλους"
 inline	lib/pricing/public-pricing-content.ts	"Για γραφεία σε ανάπτυξη"
-inline	lib/pricing/public-pricing-content.ts	"Για να ξεκινήσετε"
 inline	lib/pricing/public-pricing-content.ts	"Για να το δοκιμάσετε"
 inline	lib/pricing/public-pricing-content.ts	"Για ομάδες παραγωγής"
 inline	lib/pricing/public-pricing-content.ts	"Για τα ασφαλιστήρια όλου του σπιτιού"
@@ -8592,8 +8651,6 @@ inline	lib/services/billing/stripe-lifecycle.ts	"Η πληρωμή σας απέ
 inline	lib/services/billing/stripe-lifecycle.ts	"Η συνδρομή σας έληξε"
 inline	lib/services/billing/stripe-lifecycle.ts	"Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήριά σας και τα δεδομένα σας παραμένουν στη θέση τους."
 inline	lib/services/billing/stripe-lifecycle.ts	"Το πλάνο σας άλλαξε"
-inline	lib/services/checkup-reminder.service.ts	el.reminderBody.replace("{label}", label).replace(" ", " ")
-inline	lib/services/checkup-reminder.service.ts	el.reminderTitle
 inline	lib/services/churn-prevention.service.ts	"Σας στείλαμε ένα email για να συνεχίσετε από εκεί που μείνατε."
 inline	lib/services/churn-prevention.service.ts	subjectEl
 inline	lib/services/collaboration-reminders.service.ts	"Εκπρόθεσμη ενέργεια"
@@ -9155,6 +9212,7 @@ inline	lib/services/policy-merge.service.ts	"Τα ασφαλιστήρια συ�
 inline	lib/services/policy-merge.service.ts	"Το διπλό ασφαλιστήριο παραμένει ως ξεχωριστή εγγραφή."
 inline	lib/services/policy-merge.service.ts	`Το ασφαλιστήριο ${existing.policyNumber} (${existing.insurerName}) υπάρχει δύο φορές — ανέβηκε και από εσάς και από το άλλο μέρος. Η συγχώνευση των δύο εγγραφών χρειάζεται την έγκρισή σας.`
 inline	lib/services/policy-merge.service.ts	`Το διπλότυπο του ${result.policyNumber} συγχωνεύτηκε σε μία εγγραφή.`
+inline	lib/services/policy.service.ts	"Το έγγραφό σας αποθηκεύτηκε. Έχετε ήδη χρησιμοποιήσει τη δωρεάν εξαγωγή στοιχείων. Μπορείτε να συμπληρώσετε τα στοιχεία χειροκίνητα."
 inline	lib/services/policy.service.ts	'Η ανάλυση απέτυχε και το έγγραφο δεν αποθηκεύτηκε. Δοκιμάστε ξανά αργότερα ή προσθέστε τα στοιχεία χειροκίνητα.'
 inline	lib/services/policy.service.ts	'Η ανάλυση δεν ολοκληρώθηκε'
 inline	lib/services/policy.service.ts	'Η ανάλυση δεν ολοκληρώθηκε'
@@ -9437,11 +9495,13 @@ inline	lib/services/translation/greek-to-bilingual.ts	asGreekText(s.rationale.el
 inline	lib/services/translation/greek-to-bilingual.ts	text
 inline	lib/services/weekly-digest.service.ts	`Η εβδομαδιαία σύνοψή σας: ${renewals.length} ανανεώσεις, ${newGaps} νέα ευρήματα από ${openGaps} ανοιχτά.`
 inline	lib/services/weekly-digest.service.ts	getWeeklyDigestEmail("el", user.name || undefined, digestData).subject
+inline	lib/subscription-copy.ts	"Περίοδος χρέωσης"
 inline	lib/subscription-copy.ts	'/έτος'
 inline	lib/subscription-copy.ts	'/έτος'
 inline	lib/subscription-copy.ts	'/μήνα'
 inline	lib/subscription-copy.ts	'/μήνα'
 inline	lib/subscription-copy.ts	'/μήνα'
+inline	lib/subscription-copy.ts	'1 ασφαλιστήριο'
 inline	lib/subscription-copy.ts	'Family'
 inline	lib/subscription-copy.ts	'Plus'
 inline	lib/subscription-copy.ts	'{days} ΗΜΕΡΕΣ ΔΩΡΕΑΝ'
@@ -9466,8 +9526,8 @@ inline	lib/subscription-copy.ts	'Βασικό πλάνο'
 inline	lib/subscription-copy.ts	'Για τα ασφαλιστήρια όλου του σπιτιού'
 inline	lib/subscription-copy.ts	'Για όλα τα δικά σας ασφαλιστήρια'
 inline	lib/subscription-copy.ts	'ΔΩΡΕΑΝ ΔΟΚΙΜΗ {days} ΗΜΕΡΩΝ'
+inline	lib/subscription-copy.ts	'Δεν περιλαμβάνεται'
 inline	lib/subscription-copy.ts	'Δεχόμαστε όλες τις κύριες πιστωτικές και χρεωστικές κάρτες μέσω Stripe (Visa, Mastercard, American Express).'
-inline	lib/subscription-copy.ts	'Δημοφιλές'
 inline	lib/subscription-copy.ts	'Διαδραστικές ερωτήσεις AI'
 inline	lib/subscription-copy.ts	'Διαχείριση Συνδρομής'
 inline	lib/subscription-copy.ts	'Δωρεάν'
@@ -9475,7 +9535,7 @@ inline	lib/subscription-copy.ts	'Είναι ασφαλής η πληρωμή;'
 inline	lib/subscription-copy.ts	'Ειδοποιήσεις email'
 inline	lib/subscription-copy.ts	'Ενημέρωση Πληρωμής'
 inline	lib/subscription-copy.ts	'Επανενεργοποίηση'
-inline	lib/subscription-copy.ts	'Επιλέξτε το Πλάνο που σας Ταιριάζει'
+inline	lib/subscription-copy.ts	'Επιλέξτε συνδρομή'
 inline	lib/subscription-copy.ts	'Επόμενη χρέωση: {date}'
 inline	lib/subscription-copy.ts	'Ετήσια'
 inline	lib/subscription-copy.ts	'Η αναβάθμιση ολοκληρώθηκε!'
@@ -9488,6 +9548,7 @@ inline	lib/subscription-copy.ts	'Καλύτερη αξία'
 inline	lib/subscription-copy.ts	'Λήψη PDF'
 inline	lib/subscription-copy.ts	'Μέθοδος Πληρωμής'
 inline	lib/subscription-copy.ts	'Μέχρι {count} ασφαλιστήρια'
+inline	lib/subscription-copy.ts	'Μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό'
 inline	lib/subscription-copy.ts	'Μηνιαία'
 inline	lib/subscription-copy.ts	'Μπορώ να αναβαθμίσω αργότερα;'
 inline	lib/subscription-copy.ts	'Μπορώ να αναβαθμίσω το πλάνο μου;'
@@ -9496,17 +9557,20 @@ inline	lib/subscription-copy.ts	'Ξεκινήστε Family'
 inline	lib/subscription-copy.ts	'Ξεκινήστε Plus'
 inline	lib/subscription-copy.ts	'Ξεκινήστε Δωρεάν'
 inline	lib/subscription-copy.ts	'Ξεκινήστε δωρεάν και αναβαθμίστε όποτε είστε έτοιμοι'
+inline	lib/subscription-copy.ts	'Οι 12 μηνιαίες πληρωμές κοστίζουν λιγότερο συνολικά'
 inline	lib/subscription-copy.ts	'Οι πληρωμές γίνονται εξ ολοκλήρου μέσα στο Stripe, πιστοποιημένο κατά PCI DSS Level 1. Τα στοιχεία της κάρτας σας δεν περνούν ποτέ από τους δικούς μας διακομιστές και δεν τα αποθηκεύουμε.'
 inline	lib/subscription-copy.ts	'ΠΕΡΙΜΕΝΕΤΕ...'
+inline	lib/subscription-copy.ts	'Περιλαμβάνεται'
 inline	lib/subscription-copy.ts	'Πλήρης ανάλυση AI'
 inline	lib/subscription-copy.ts	'Ποιες μέθοδοι πληρωμής δέχεστε;'
 inline	lib/subscription-copy.ts	'Προβολή Τιμολογίων'
+inline	lib/subscription-copy.ts	'Προτεινόμενο'
 inline	lib/subscription-copy.ts	'Πρόσβαση μέχρι: {date}'
 inline	lib/subscription-copy.ts	'Πόσο κοστίζει η ετήσια συνδρομή;'
 inline	lib/subscription-copy.ts	'Συνδρομή & Χρεώσεις'
 inline	lib/subscription-copy.ts	'Συνεργασία με σύμβουλο'
 inline	lib/subscription-copy.ts	'Συχνές Ερωτήσεις'
-inline	lib/subscription-copy.ts	'Σύγκριση Χαρακτηριστικών'
+inline	lib/subscription-copy.ts	'Σύγκριση λειτουργιών'
 inline	lib/subscription-copy.ts	'Τα δεδομένα σας προστατεύονται'
 inline	lib/subscription-copy.ts	'Τι συμβαίνει αν ακυρώσω;'
 inline	lib/subscription-copy.ts	'Το Plus κοστίζει {starterAnnual}/έτος και το Family {plusAnnual}/έτος. Πληρώνετε μία φορά τον χρόνο αντί για κάθε μήνα.'
@@ -9518,13 +9582,10 @@ inline	lib/subscription-copy.ts	'Χαρακτηριστικό'
 inline	lib/subscription-copy.ts	'Χειροκίνητος εντοπισμός κενών'
 inline	lib/subscription-copy.ts	'Χωρίς κρυφές χρεώσεις'
 inline	lib/subscription-copy.ts	'€0'
-inline	lib/subscription-copy.ts	'€39'
-inline	lib/subscription-copy.ts	'€4.99'
-inline	lib/subscription-copy.ts	'€79'
-inline	lib/subscription-copy.ts	'€8.99'
 inline	lib/subscription-copy.ts	BASIC_REMINDER_LABEL.el
 inline	lib/subscription-copy.ts	CANCEL_ANYTIME.el
 inline	lib/subscription-copy.ts	LADDER_LABEL.el
+inline	lib/subscription-copy.ts	formatPlanPrice(value, "el")
 inline	lib/subscription-limits.ts	"Έχετε φτάσει το όριο ασφαλιστηρίων του πλάνου σας. Αναβαθμίστε για περισσότερα."
 inline	lib/subscription-limits.ts	"Αυτό το χαρακτηριστικό δεν περιλαμβάνεται στο πλάνο σας. Δείτε τα πλάνα για να δείτε ποιο το περιλαμβάνει."
 inline	lib/subscription-limits.ts	`Οι υπενθυμίσεις ανανέωσης ${LADDER_RANGE.el} είναι διαθέσιμες στα πλάνα Plus και Family.`
@@ -9569,6 +9630,7 @@ inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατ
 inline	lib/wallet/policy-review.ts	'Αξία αντικατάστασης κατοικίας'
 inline	lib/wallet/policy-review.ts	'Ασφαλισμένη αξία κατοικίας'
 inline	lib/wallet/policy-review.ts	'Ασφαλισμένη αξία κατοικίας'
+inline	lib/wallet/policy-review.ts	'Ασφαλισμένη αξία οχήματος'
 inline	lib/wallet/policy-review.ts	'Ασφαλισμένο κεφάλαιο'
 inline	lib/wallet/policy-review.ts	'Εκτιμώμενη αξία οχήματος'
 inline	lib/wallet/policy-review.ts	'Ετήσιο όριο κάλυψης κατοικιδίου'
@@ -9584,7 +9646,6 @@ ternary	app/(protected)/wallet/actions.ts	'ασφάλισης'
 ternary	app/(protected)/wallet/actions.ts	` στο ασφαλιστήριο ${label}`
 ternary	app/(protected)/wallet/actions.ts	` του ασφαλιστηρίου ${label}`
 ternary	app/(protected)/wallet/actions.ts	` του ασφαλιστηρίου ${label}`
-ternary	app/(protected)/wallet/actions.ts	`Εύρημα: ${gap.definition.title}.`
 ternary	app/(protected)/wallet/actions.ts	`Λήξη: ${formatDate(lifecycle.endDate, "el")}.`
 ternary	app/(protected)/wallet/actions.ts	`Φτάσατε το μηνιαίο όριο αναλύσεων (${manualGate.used}/${manualGate.limit}). Αναβαθμίστε το πλάνο σας.`
 ternary	app/api/auth/reset-password/route.ts	"Αν δεν ζητήσατε επαναφορά, αγνοήστε αυτό το email."
@@ -9954,7 +10015,7 @@ call	app/(public)/product/ProductSections.tsx	"Η τεχνητή νοημοσύ�
 call	app/(public)/product/ProductSections.tsx	"Καταλάβετε τι γράφει κάθε ασφαλιστήριό σας."
 call	app/(public)/product/ProductSections.tsx	"Ξεκινήστε από μια απλή εξήγηση του εγγράφου σας."
 call	app/(public)/product/ProductSections.tsx	"Οι ασφάλειές σας"
-call	app/(public)/product/ProductSections.tsx	"Παράδειγμα: τρία ασφαλιστήρια με τις ημερομηνίες λήξης τους, και ένα σημείο που χρειάζεται έλεγχο στο ασφαλιστήριο κατοικίας."
+call	app/(public)/product/ProductSections.tsx	"Παράδειγμα: ασφαλιστήρια με τις ημερομηνίες λήξης τους, και ένα σημείο που χρειάζεται έλεγχο στο ασφαλιστήριο κατοικίας."
 call	app/(public)/product/ProductSections.tsx	"Πιθανές κοινές καλύψεις σε κάθε πλάνο· επιπλέον έλεγχοι με το Family"
 call	app/(public)/product/ProductSections.tsx	"Πώς λειτουργεί"
 call	app/(public)/product/ProductSections.tsx	"Συγκεντρώνουμε τα βασικά στοιχεία του ασφαλιστηρίου"
@@ -10352,11 +10413,10 @@ call	app/auth/verify-email/page.tsx	"Επιστροφή στη σύνδεση"
 call	app/auth/verify-email/page.tsx	"Η επαλήθευση απέτυχε"
 call	app/auth/verify-email/page.tsx	"Η επαλήθευση απέτυχε"
 call	app/auth/verify-email/page.tsx	"Μη έγκυρος σύνδεσμος επαλήθευσης"
-call	app/auth/verify-email/page.tsx	"Ο σύνδεσμος μπορεί να μην είναι έγκυρος ή να έχει λήξει."
+call	app/auth/verify-email/page.tsx	"Μπορείτε να συνεχίσετε στο PolicyWallet."
 call	app/auth/verify-email/page.tsx	"Παρουσιάστηκε σφάλμα"
 call	app/auth/verify-email/page.tsx	"Συνέχεια στην εφαρμογή"
 call	app/auth/verify-email/page.tsx	"Το email επαληθεύτηκε!"
-call	app/auth/verify-email/page.tsx	"Το email σας επαληθεύτηκε επιτυχώς. Μπορείτε πλέον να χρησιμοποιήσετε όλες τις λειτουργίες."
 call	app/onboarding/agent/LeftColumnContent.tsx	"Ανάλυση κενών με AI"
 call	app/onboarding/agent/LeftColumnContent.tsx	"Αυτοματοποιημένη παρακολούθηση ανανεώσεων"
 call	app/onboarding/agent/LeftColumnContent.tsx	"Διαχειριστείτε πελάτες, αναλύστε ασφαλιστήρια με AI και αναπτύξτε την επιχείρησή σας με επαγγελματικά εργαλεία σχεδιασμένα για σύγχρονους ασφαλιστές."
@@ -10713,7 +10773,7 @@ call	components/landing/PartnersSections.tsx	"Οι πελάτες σας έχο�
 call	components/landing/PartnersSections.tsx	"Σε πρώιμη διάθεση, με περιορισμένους συνεργάτες. Χωρίς ονόματα στη σελίδα — και το δικό σας δεν θα εμφανιστεί χωρίς να το εγκρίνετε."
 call	components/landing/PartnersSections.tsx	"Τα αρχεία αποθηκεύονται κρυπτογραφημένα στην ΕΕ. Για την ανάλυση και τη λειτουργία της υπηρεσίας χρησιμοποιούνται και πάροχοι που μπορεί να επεξεργάζονται στοιχεία εκτός ΕΕ. "
 call	components/landing/PartnersSections.tsx	"Φτιαγμένο για τον έλεγχό σας"
-call	components/landing/PolicyWalletWidget.tsx	"3 ασφαλιστήρια, 1 κενό"
+call	components/landing/PolicyWalletWidget.tsx	"Ένα πιθανό κενό"
 call	components/landing/PolicyWalletWidget.tsx	"Αυτοκίνητο"
 call	components/landing/PolicyWalletWidget.tsx	"Για έλεγχο"
 call	components/landing/PolicyWalletWidget.tsx	"Για έλεγχο"
@@ -10727,7 +10787,7 @@ call	components/landing/PolicyWalletWidget.tsx	"Λήγει σε 14 μέρες"
 call	components/landing/PolicyWalletWidget.tsx	"Παράδειγμα αποτελέσματος με το Family."
 call	components/landing/PolicyWalletWidget.tsx	"Παράδειγμα αποτελέσματος με το Family: το αυτοκίνητο και η υγεία αναφέρουν καλύψεις, ενώ το ασφαλιστήριο του σπιτιού δεν αναφέρει πλημμύρα και λήγει σε 14 μέρες."
 call	components/landing/PolicyWalletWidget.tsx	"Σπίτι"
-call	components/landing/PolicyWalletWidget.tsx	"Τα ασφαλιστήριά σας με μια ματιά"
+call	components/landing/PolicyWalletWidget.tsx	"Τα ασφαλιστήριά σας"
 call	components/landing/PolicyWalletWidget.tsx	"Το ασφαλιστήριο δεν αναφέρει κάλυψη πλημμύρας. Ρωτήστε τον ασφαλιστή σας."
 call	components/landing/PolicyWalletWidget.tsx	"Υγεία"
 call	components/landing/PricingPreview.tsx	"Δείτε όλα τα πλάνα"

@@ -18,7 +18,8 @@ import { formatDate, formatDateTime, resolveLocale } from "@/lib/i18n/format"
 import { branchFamilyId, getBranch, normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayInsurerName, displayPolicyNumber, policyAssetIdentity } from '@/lib/wallet/policy-identity'
 import { deriveInsuredNames } from '@/lib/wallet/insured-people'
-import { provenanceOf } from '@/lib/gaps/provenance'
+import { dedupeGaps } from '@/lib/wallet/gap-report'
+import { canReportFinding } from '@/lib/gaps/gap-rows'
 import { resolveInsurerDisplay } from '@/lib/wallet/insurer-registry'
 import { OPEN_GAP_STATUSES } from '@/lib/wallet/gap-status'
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -135,8 +136,9 @@ export default async function AgentPolicyDetailPage({ params }: { params: Promis
     // υπό αξιολόγηση»), on the advisor's side too, over the same live rows (A-17).
     // The customer's report LIST is not mounted here: the advisor's confirm action
     // lives in the analysis card's own list, and swapping lists would remove it.
-    const underReviewCount = policy.gapInstances.filter((g) => provenanceOf(g.definition?.slug) === "under_review").length
-    const classifiedCount = policy.gapInstances.length - underReviewCount
+    const findings = dedupeGaps(policy.gapInstances)
+    const reportedCount = findings.filter(canReportFinding).length
+    const underReviewCount = findings.length - reportedCount
     const pd = t.agentPages.policyDetail
 
     // B0.3: the run these findings come from, and whether the latest attempt is
@@ -319,13 +321,13 @@ export default async function AgentPolicyDetailPage({ params }: { params: Promis
                     {policy.gapInstances.length > 0 && (
                         <p className="mb-3 text-sm font-bold text-foreground">
                             {/* One sentence, one door; the under-review figure is the keyed part
-                                (the customer's band keys the same span). The classified total
+                                (the customer's band keys the same span). The overall total
                                 carries no key on either side — a key coined here would be one-sided. */}
                             <a href="#gap-analysis" className="hover:underline">
-                                {t.analysis.report.summaryFoundPrefix} {classifiedCount} {classifiedCount === 1 ? t.analysis.report.summaryFoundOne : t.analysis.report.summaryFoundMany}
+                                {reportedCount > 0 && <>{t.analysis.report.summaryFoundPrefix} {reportedCount} {reportedCount === 1 ? t.analysis.report.summaryFoundOne : t.analysis.report.summaryFoundMany}</>}
                                 {underReviewCount > 0 && (
                                     <span className="font-medium text-muted-foreground" data-count="gap.underReviewCount">
-                                        {" "}
+                                        {reportedCount > 0 && " · "}
                                         {t.analysis.report.summaryUnderReview.replace("{count}", String(underReviewCount))}
                                     </span>
                                 )}
@@ -333,8 +335,10 @@ export default async function AgentPolicyDetailPage({ params }: { params: Promis
                         </p>
                     )}
                     <AnalysisCard
+                        analysisAction={access.canAnalyze ? "run" : "readOnly"}
                         policyId={policyId}
-                        gaps={policy.gapInstances as any}
+                        gaps={findings as any}
+                        canHideGaps={access.canWrite}
                         findingsProvenance={findingsProvenance}
                         composition={composition}
                         recordStatus={recordStatus}

@@ -1,28 +1,25 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef, useTransition } from "react"
 import { useRouter } from "next/navigation"
 
-/**
- * Spec v2 §21 «activating…»: while the success page could not confirm the
- * plan (the webhook may still be in flight), ask the subscription endpoint
- * every 3 s for up to 60 s and re-render the page the moment a paid plan
- * appears. Renders nothing; the page's own pending copy stays on screen.
- */
+/** Refresh this checkout, including one-off purchases. Stop after a minute,
+ * avoid overlapping requests and let the server remove us on confirmation. */
 export function ActivationPoller() {
     const router = useRouter()
+    const [busy, startTransition] = useTransition()
+    const deadline = useRef<number | null>(null)
     useEffect(() => {
-        let tries = 0
-        const id = window.setInterval(async () => {
-            tries += 1
-            try {
-                const res = await fetch("/api/v1/me/subscription", { cache: "no-store" })
-                const json = res.ok ? await res.json() : null
-                if (json?.data?.plan?.price > 0) { window.clearInterval(id); router.refresh(); return }
-            } catch { /* keep polling */ }
-            if (tries >= 20) window.clearInterval(id)
-        }, 3000)
+        deadline.current ??= Date.now() + 60000
+        if (busy || Date.now() >= deadline.current) return
+        const id = window.setInterval(() => {
+            if (Date.now() >= deadline.current!) {
+                window.clearInterval(id)
+            } else if (!document.hidden) {
+                startTransition(() => router.refresh())
+            }
+        }, 5000)
         return () => window.clearInterval(id)
-    }, [router])
+    }, [router, busy])
     return null
 }

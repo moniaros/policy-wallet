@@ -201,6 +201,7 @@ const POLICY_EVIDENCE_SELECT = {
     status: true,
     policyNumber: true,
     insurerName: true,
+    startDate: true,
     endDate: true,
     acordData: true,
     gapInstances: {

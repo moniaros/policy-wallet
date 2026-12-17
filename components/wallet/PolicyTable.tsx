@@ -1,7 +1,7 @@
 "use client"
 
-import { AlertCircle, CalendarDays, FileText, MoreVertical, Search, Share2, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AlertCircle, CalendarDays, FileText, MoreVertical, LockKeyhole, Search, Share2, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Policy } from './types'
 import { useLanguage } from '@/contexts/LanguageContext'
@@ -38,8 +38,9 @@ export function PolicyTable({
     const lang: 'el' | 'en' = language === 'el' ? 'el' : 'en'
 
     const [currentPage, setCurrentPage] = useState(1)
+    const menuRef = useRef<HTMLDivElement>(null)
     const [openMenuId, setOpenMenuId] = useState<string | null>(null)
-    const [menuPosition, setMenuPosition] = useState<{ top: number; left: number; origin: string } | null>(null)
+    const [menuPosition, setMenuPosition] = useState<{ top?: number; bottom?: number; left: number; origin: string } | null>(null)
 
     const totalPages = Math.max(1, Math.ceil(policies.length / POLICIES_PER_PAGE))
     const page = Math.min(currentPage, totalPages)
@@ -50,24 +51,37 @@ export function PolicyTable({
     }, [policies.length])
 
     const closeMenu = () => {
+        if (openMenuId) document.getElementById(`policy-actions-${openMenuId}`)?.focus()
         setOpenMenuId(null)
         setMenuPosition(null)
     }
 
-    // The row menu already had role="menu"/menuitem and aria-expanded; what it
-    // lacked was any keyboard exit — Escape did nothing, so a keyboard user who
-    // opened it was stuck inside. Focus returns to the row's trigger on close.
+    // The menu is portalled to the end of the document. Return focus to the
+    // originating row before Tab continues, or before a dialog takes focus.
     useEffect(() => {
         if (!openMenuId) return
-        const trigger = document.getElementById(`policy-actions-${openMenuId}`)
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return
-            closeMenu()
-            trigger?.focus()
-        }
-        document.addEventListener('keydown', onKeyDown)
-        return () => document.removeEventListener('keydown', onKeyDown)
+        menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
     }, [openMenuId])
+
+    const navigateMenu = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === "Escape" || event.key === "Tab") {
+            if (event.key === "Escape") event.preventDefault()
+            closeMenu()
+            return
+        }
+        const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+        const index = items.findIndex(item => item === document.activeElement)
+        if (!items.length) return
+        const destination = {
+            ArrowDown: (index + 1) % items.length,
+            ArrowUp: (index - 1 + items.length) % items.length,
+            Home: 0,
+            End: items.length - 1,
+        }[event.key]
+        if (typeof destination !== "number") return
+        event.preventDefault()
+        items[destination].focus()
+    }
 
     const columns = t.wallet.columns
 
@@ -80,8 +94,8 @@ export function PolicyTable({
                         <tr className="border-b border-border">
                             <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{columns.policy}</th>
                             <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{columns.type}</th>
-                            <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{columns.renewal}</th>
-                            <th scope="col" className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">{columns.annualPremium}</th>
+                            <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{t.wallet.review.endDate}</th>
+                            <th scope="col" className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">{t.wallet.review.termPremium}</th>
                             <th scope="col" className="px-4 py-3 text-caption font-semibold text-muted-foreground">{columns.status}</th>
                             <th scope="col" className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">{columns.actions}</th>
                         </tr>
@@ -142,7 +156,7 @@ export function PolicyTable({
                                 ? formatDate(view.endDate, lang)
                                 : '—'
                             const daysLeft =
-                                view.daysUntilExpiry !== null &&
+                                view.key !== 'upcoming' && view.daysUntilExpiry !== null &&
                                 view.daysUntilExpiry >= 0 &&
                                 view.daysUntilExpiry <= 60
                                     ? view.daysUntilExpiry
@@ -242,15 +256,12 @@ export function PolicyTable({
                                                     const MENU_WIDTH = 240
                                                     const MENU_HEIGHT = 240
                                                     const PAD = 12
-                                                    const openUpward = window.innerHeight - rect.bottom < MENU_HEIGHT
+                                                    const openUpward = window.innerHeight - rect.bottom < MENU_HEIGHT && rect.top > window.innerHeight - rect.bottom
 
                                                     setMenuPosition({
-                                                        top: openUpward
-                                                            ? Math.max(PAD, rect.top - MENU_HEIGHT - 8)
-                                                            : Math.min(
-                                                                window.innerHeight - MENU_HEIGHT - PAD,
-                                                                rect.bottom + 8
-                                                            ),
+                                                        ...(openUpward
+                                                            ? { bottom: window.innerHeight - rect.top + 8 }
+                                                            : { top: rect.bottom + 8 }),
                                                         left: Math.min(
                                                             window.innerWidth - MENU_WIDTH - PAD,
                                                             Math.max(PAD, rect.right - MENU_WIDTH)
@@ -281,37 +292,43 @@ export function PolicyTable({
                                                         <div aria-hidden="true" className="fixed inset-0 z-[9998]" onClick={closeMenu} />
                                                         <div
                                                             role="menu"
+                                                            ref={menuRef}
+                                                            aria-labelledby={`policy-actions-${policy.id}`}
+                                                            onKeyDown={navigateMenu}
                                                             className="animate-in fade-in zoom-in-95 fixed z-[9999] w-60 rounded-2xl border border-border bg-card py-1.5 shadow-2xl duration-150"
                                                             style={{
-                                                                top: `${menuPosition?.top ?? 0}px`,
+                                                                top: menuPosition?.top,
+                                                                bottom: menuPosition?.bottom,
+                                                                maxHeight: `calc(100dvh - ${(menuPosition?.bottom ?? menuPosition?.top ?? 0) + 12}px)`,
+                                                                overflowY: "auto",
                                                                 left: `${menuPosition?.left ?? 0}px`,
                                                                 transformOrigin: menuPosition?.origin ?? 'top right',
                                                             }}
                                                         >
-                                                            <MenuItem
-                                                                icon={Search}
-                                                                label={t.dashboard.runAnalysis}
+                                                            {onRunAnalysis && policy.analysisAction !== "document" && policy.analysisAction !== "readOnly" && (<MenuItem
+                                                                icon={typeof policy.analysisAction === "object" ? LockKeyhole : Search}
+                                                                label={typeof policy.analysisAction === "object" ? t.wallet.analysisPlanAction.replace("{plan}", policy.analysisAction.plan) : t.dashboard.runAnalysis}
                                                                 onClick={() => {
                                                                     onRunAnalysis?.(policy.id)
                                                                     closeMenu()
                                                                 }}
-                                                            />
-                                                            <MenuItem
+                                                            />)}
+                                                            {onViewDocuments && (<MenuItem
                                                                 icon={FileText}
                                                                 label={t.wallet.documents}
                                                                 onClick={() => {
                                                                     onViewDocuments?.(policy.id)
                                                                     closeMenu()
                                                                 }}
-                                                            />
-                                                            <MenuItem
+                                                            />)}
+                                                            {onShare && policy.ownerActions !== false && (<MenuItem
                                                                 icon={Share2}
                                                                 label={t.wallet.shareWithAgent}
                                                                 onClick={() => {
                                                                     onShare?.(policy.id)
                                                                     closeMenu()
                                                                 }}
-                                                            />
+                                                            />)}
                                                             {/* A "Renew policy" item used to appear here on expiring and
                                                                 expired policies. PolicyWallet wired it to onRunAnalysis,
                                                                 so it was a duplicate of the Run-analysis item above wearing
@@ -319,7 +336,7 @@ export function PolicyTable({
                                                                 cannot do, having no insurer integration — at the one moment
                                                                 the user most needs it to be true, and spent their analysis
                                                                 quota instead. The card view never offered it either. */}
-                                                            <MenuItem
+                                                            {onDelete && policy.ownerActions !== false && (<MenuItem
                                                                 icon={Trash2}
                                                                 label={t.dashboard.delete}
                                                                 destructive
@@ -327,7 +344,7 @@ export function PolicyTable({
                                                                     onDelete?.(policy.id)
                                                                     closeMenu()
                                                                 }}
-                                                            />
+                                                            />)}
                                                         </div>
                                                     </>,
                                                     document.body
@@ -389,16 +406,18 @@ function MenuItem({
 }) {
     return (
         <button
+            type="button"
             role="menuitem"
+            tabIndex={-1}
             onClick={onClick}
             className={cn(
-                'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-body-sm font-medium transition-colors',
+                'flex min-h-11 w-full cursor-pointer items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary px-3.5 py-2 text-left text-body-sm font-medium transition-colors',
                 destructive
                     ? 'text-status-danger hover:bg-status-danger-tint'
                     : 'text-foreground hover:bg-muted'
             )}
         >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-4 w-4 shrink-0" aria-hidden />
             {label}
         </button>
     )

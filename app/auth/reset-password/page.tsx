@@ -1,13 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { Suspense, useMemo, useState } from "react"
+import { Suspense, useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { z } from "zod"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AnimatePresence, motion } from "framer-motion"
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { PasswordField } from "@/components/auth/PasswordField"
@@ -54,6 +54,7 @@ function ResetPasswordContent() {
     const email = searchParams.get("email")?.trim().toLowerCase() || ""
 
     const [serverError, setServerError] = useState<string | null>(null)
+    const [invalidLink, setInvalidLink] = useState(false)
     const [success, setSuccess] = useState(false)
     // Completing an advisor-created row as this person's account (journeys
     // audit A1): the person choosing the password is the one who accepts the
@@ -106,51 +107,53 @@ function ResetPasswordContent() {
 
     const canSubmit = useMemo(() => Boolean(token && email), [email, token])
 
+    useEffect(() => {
+        if (!success) return
+        const redirect = window.setTimeout(() => router.replace(authHref("/auth/signin", authLocale)), 3000)
+        return () => window.clearTimeout(redirect)
+    }, [success, router, authLocale])
+
     const onSubmit = async (values: ResetValues) => {
-        if (!canSubmit) return
+        if (!canSubmit || invalidLink || submitting) return
         setSubmitting(true)
         setServerError(null)
 
-        const result = await resetPasswordWithToken({
-            email,
-            token,
-            password: values.password,
-            language,
-            ...(showTerms ? { termsAccepted } : {}),
-        })
+        try {
+            const result = await resetPasswordWithToken({
+                email,
+                token,
+                password: values.password,
+                language,
+                ...(showTerms ? { termsAccepted } : {}),
+            })
 
-        setSubmitting(false)
-        if (!result.success) {
-            if ("code" in result && result.code === "TERMS_REQUIRED") setShowTerms(true)
-            setServerError(result.error || (COPY.updateFailed[lang]))
-            return
+            if (!result.success) {
+                if ("code" in result && result.code === "RESET_LINK_INVALID") setInvalidLink(true)
+                if ("code" in result && result.code === "TERMS_REQUIRED") setShowTerms(true)
+                setServerError(result.error || (COPY.updateFailed[lang]))
+                return
+            }
+
+            if ("claimed" in result && result.claimed) setClaimed(true)
+            setSuccess(true)
+        } catch {
+            setServerError(COPY.retry[lang])
+        } finally {
+            setSubmitting(false)
         }
-
-        if ("claimed" in result && result.claimed) setClaimed(true)
-        setSuccess(true)
-        setTimeout(() => {
-            router.push(authHref("/auth/signin", authLocale))
-        }, 1200)
     }
 
     return (
         <AuthShell>
-            <div className="mb-g-5 flex items-center justify-between text-g-caption font-semibold text-fg-secondary">
-                <span className="rounded-g-pill bg-surface-sunken px-g-3 py-g-1">{COPY.secureReset[lang]}</span>
-                <span className="inline-flex items-center gap-g-1">
-                    <ShieldCheck aria-hidden className="size-3.5 text-fg-brand" />
-                    {COPY.encryptedFlow[lang]}
-                </span>
-            </div>
-            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{copy.title}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{copy.subtitle}</p>
+            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{success ? copy.successTitle : !canSubmit || invalidLink ? COPY.resetTitle[lang] : copy.title}</h1>
+            {canSubmit && !invalidLink && !success && <p className="mt-g-3 text-g-body text-fg-secondary">{copy.subtitle}</p>}
 
             <div className="mt-g-6">
-                {!canSubmit ? (
+                {!canSubmit || invalidLink ? (
                     <div className="flex flex-col gap-g-4">
                         <div role="alert" className={AUTH_NOTICE_GAP_CLASS}>
                             <AlertCircle aria-hidden className="mt-0.5 size-4 flex-shrink-0" />
-                            {copy.invalidLink}
+                            {serverError || copy.invalidLink}
                         </div>
                         <Link href={authHref("/auth/forgot-password", authLocale)} className={AUTH_SECONDARY_LINK_CLASS}>
                             <ArrowLeft aria-hidden className="size-4" />
@@ -162,11 +165,12 @@ function ResetPasswordContent() {
                         <div role="status" className={AUTH_NOTICE_COVERED_CLASS}>
                             <CheckCircle2 aria-hidden className="mt-0.5 size-4 flex-shrink-0" />
                             <div className="min-w-0">
-                                <p className="font-semibold">{copy.successTitle}</p>
                                 <p className="mt-g-1">{claimed ? dict.auth.claim.accountReady : copy.successBody}</p>
                             </div>
                         </div>
-                        <Loader2 aria-hidden className="mx-auto size-5 animate-spin text-fg-brand" />
+                        <Link href={authHref("/auth/signin", authLocale)} replace className={AUTH_SECONDARY_LINK_CLASS}>
+                            {copy.backToSignIn}
+                        </Link>
                     </div>
                 ) : (
                     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-g-5">
@@ -231,9 +235,9 @@ const COPY = {
     passwordUpdated: { el: "Ο κωδικός ενημερώθηκε", en: "Password updated" },
     goToSignIn: { el: "Μετάβαση στη σύνδεση", en: "Go to sign in" },
     updateFailed: { el: "Η ενημέρωση απέτυχε.", en: "Could not update password." },
-    secureReset: { el: "Επαναφορά ασφαλείας", en: "Secure reset" },
-    encryptedFlow: { el: "Κρυπτογραφημένη ροή", en: "Encrypted flow" },
-    requestNewLink: { el: "Ζήτα νέο σύνδεσμο", en: "Request a new link" },
+    resetTitle: { el: "Επαναφορά κωδικού", en: "Reset your password" },
+    retry: { el: "Δεν λάβαμε επιβεβαίωση. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.", en: "We didn’t receive confirmation. Check your connection and try again." },
+    requestNewLink: { el: "Νέος σύνδεσμος", en: "Request a new link" },
     passwordMinChars: { el: "Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες", en: "Use at least 8 characters" },
     passwordsDoNotMatch: { el: "Οι κωδικοί δεν ταιριάζουν", en: "Passwords do not match" },
 } as const

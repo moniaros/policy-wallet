@@ -1,3 +1,4 @@
+import { AssistancePhone } from "@/components/wallet/AssistancePhone"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 
@@ -43,7 +44,7 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
     const endDate = lifecycle.endDate ? formatDate(lifecycle.endDate, language) : null
 
     return (
-        <main className="mx-auto w-full max-w-md px-4 py-6 print:max-w-none">
+        <div className="mx-auto w-full max-w-md px-4 py-6 print:max-w-none">
             <div className="pw-card pw-pad" data-fact="policy.digitalCard">
                 <p className="pw-kicker">{copy.title}</p>
                 <h1 className="mt-1 text-title font-semibold text-foreground">{policy.nickname || policyLabel(policy, branch.label[language])}</h1>
@@ -53,10 +54,7 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
                     <ul className="mt-4 space-y-2">
                         {phones.map((p) => (
                             <li key={p.kind}>
-                                <a href={`tel:${p.number.replace(/\s+/g, "")}`} className="pw-soft-button inline-flex w-full justify-between">
-                                    <span>{t.offline.kinds[p.kind]}</span>
-                                    <span className="font-semibold">{p.number}</span>
-                                </a>
+                                <AssistancePhone label={t.offline.kinds[p.kind]} number={p.number} />
                             </li>
                         ))}
                     </ul>
@@ -72,6 +70,6 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
                     <Link href={`/wallet/${policy.id}`} className="pw-soft-button">{copy.back}</Link>
                 </div>
             </div>
-        </main>
+        </div>
     )
 }

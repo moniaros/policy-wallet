@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useState, Suspense } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useEffect, useRef, useState, Suspense } from "react"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { verifyEmailToken } from "./actions"
 import { Check, Loader2, X } from "lucide-react"
@@ -18,14 +18,18 @@ import { AUTH_LINK_CLASS, AUTH_PRIMARY_LINK_CLASS } from "@/components/auth/Form
  */
 function VerifyEmailContent() {
     const searchParams = useSearchParams()
-    const router = useRouter()
+    const token = searchParams.get("token")
+    const email = searchParams.get("email")
+    return <VerificationResult key={JSON.stringify([token, email])} token={token} email={email} />
+}
+
+function VerificationResult({ token, email }: { token: string | null; email: string | null }) {
+    const started = useRef(false)
     const { language, t: dict } = useLanguage()
     // Internal auth links must carry the pinned language; a bare href
     // dropped an English visitor onto the Greek sign-in page.
     const authLocale: "el" | "en" = language === "el" ? "el" : "en"
     const t = (el: string, en: string) => (language === "el" ? el : en)
-    const token = searchParams.get("token")
-    const email = searchParams.get("email")
     const [status, setStatus] = useState<"loading" | "success" | "error">("loading")
     const [message, setMessage] = useState("")
     // An advisor-created row being claimed: the address is now verified and
@@ -42,6 +46,9 @@ function VerifyEmailContent() {
             return
         }
 
+        // Consume a one-use link once even if React replays the effect.
+        if (started.current) return
+        started.current = true
         trackLandingEvent("email_verification_viewed", {
             source: "verify_email_page",
             email_domain: email.includes("@") ? email.split("@")[1] : "unknown",
@@ -67,7 +74,7 @@ function VerifyEmailContent() {
                 setStatus("error")
                 setMessage(t("Παρουσιάστηκε σφάλμα", "An unexpected error occurred"))
             })
-    }, [token, email, router])
+    }, [token, email, language])
 
     return (
         <AuthShell>
@@ -119,8 +126,8 @@ function VerifyEmailContent() {
                         </h1>
                         <p className="mt-g-3 text-g-body text-fg-secondary">
                             {t(
-                                "Το email σας επαληθεύτηκε επιτυχώς. Μπορείτε πλέον να χρησιμοποιήσετε όλες τις λειτουργίες.",
-                                "Your email has been successfully verified. You can now access all features."
+                                "Μπορείτε να συνεχίσετε στο PolicyWallet.",
+                                "You can continue to PolicyWallet."
                             )}
                         </p>
                         <Link href={authHref("/auth/signin", authLocale)} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
@@ -138,7 +145,7 @@ function VerifyEmailContent() {
                             {t("Η επαλήθευση απέτυχε", "Verification Failed")}
                         </h1>
                         <p className="mt-g-3 text-g-body text-fg-secondary">
-                            {message}. {t("Ο σύνδεσμος μπορεί να μην είναι έγκυρος ή να έχει λήξει.", "The link may be invalid or expired.")}
+                            {message}
                         </p>
                         <Link href={authHref("/auth/signin", authLocale)} className={`mt-g-8 ${AUTH_LINK_CLASS}`}>
                             {t("Επιστροφή στη σύνδεση", "Back to Sign In")}

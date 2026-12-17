@@ -1,11 +1,14 @@
+import { checkupDocumentState } from "@/lib/wellness/checkup-benefit"
 import type { AcordData } from "@/types/domain"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { homeSection, lifeSection, motorSection } from "@/lib/wallet/coverage-sections"
 import { classifyMotorCoverageTier } from "@/lib/wallet/motor-coverage-tier"
+import { assistancePhoneHref } from "@/lib/wallet/assistance-phone"
 import { extractedField } from "@/lib/wallet/unreadable-value"
 import { calendarDaysUntil } from "@/lib/policy-status"
 import { parsePolicyDate } from "@/lib/wallet/policy-detail"
-import { formatCurrency, formatDate } from "@/lib/i18n/format"
+import { formatCoverageAmount } from "@/lib/i18n/amount-format"
+import { formatDate } from "@/lib/i18n/format"
 
 /**
  * The glanceable facts a wallet card shows per branch (spec v2 §6): the answer
@@ -39,7 +42,7 @@ const MAX_FACTS = 4
 
 function tel(phone: string | null | undefined): string | undefined {
     const value = extractedField(phone).value
-    return value ? `tel:${value.replace(/\s+/g, "")}` : undefined
+    return assistancePhoneHref(value)
 }
 
 export function quickFacts(
@@ -50,13 +53,13 @@ export function quickFacts(
     const acord = policy.acordData
     if (!acord) return []
     const copy = t.coverageDetails
-    const money = (n: number) => formatCurrency(n, language, { decimals: 0 })
+    const money = (n: number) => formatCoverageAmount(n, language, acord.policy?.currency)
     const facts: QuickFact[] = []
     const push = (fact: QuickFact | null | undefined) => {
         if (fact && facts.length < MAX_FACTS) facts.push(fact)
     }
     const onOff = (key: string, label: string, flag: boolean | undefined, on: string, off: string): QuickFact | null =>
-        flag === undefined ? null : { key, label, value: flag ? on : off, tone: flag ? "positive" : "warning" }
+        typeof flag !== "boolean" ? null : { key, label, value: flag ? on : off, tone: flag ? "positive" : "warning" }
 
     switch (branchFamilyId(policy.lineOfBusiness)) {
         case "health": {
@@ -75,7 +78,9 @@ export function quickFacts(
                     href: tel(centrePhone),
                 })
             }
-            push(onOff("annualCheckup", copy.health.annualCheckup, h.annualCheckupIncluded, copy.included, copy.notIncluded))
+            push(checkupDocumentState(acord) === "needs_confirmation"
+                ? { key: "annualCheckup", label: copy.health.annualCheckup, value: copy.health.confirmCheckup, tone: "neutral" }
+                : onOff("annualCheckup", copy.health.annualCheckup, h.annualCheckupIncluded, copy.included, copy.notIncluded))
             push(onOff("directBilling", copy.health.directBilling, h.directBillingAvailable, copy.available, copy.notAvailable))
             break
         }

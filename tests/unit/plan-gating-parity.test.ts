@@ -53,7 +53,7 @@ describe('the pricing page states the enforced truth — gap gate, duplicate non
             expect(
                 featureText(key),
                 `${key} card must state its enforced ceiling of ${limits.policies}`
-            ).toMatch(new RegExp(`${limits.policies} ασφαλιστήρια`))
+            ).toMatch(new RegExp(`${limits.policies} ${limits.policies === 1 ? "ασφαλιστήριο" : "ασφαλιστήρια"}`))
         }
     })
 

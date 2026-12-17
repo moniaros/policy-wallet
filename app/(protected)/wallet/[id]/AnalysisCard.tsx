@@ -6,9 +6,10 @@ import { runPolicyAnalysis, ignoreGap, notifyAgentAboutGap, confirmGap } from ".
 import { requestAiConsent } from "@/app/(protected)/agent/actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import { Sparkles, AlertTriangle, Lightbulb, EyeOff, MessageSquare, Loader2, RefreshCw, HelpCircle } from "lucide-react"
+import { Sparkles, AlertTriangle, Lightbulb, EyeOff, Loader2, RefreshCw, HelpCircle } from "lucide-react"
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { UpgradeModal } from "@/components/monetization/UpgradeModal"
-import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
+import type { ManualAnalysisAction } from "@/lib/wallet/analysis-state"
 import type { FeatureKey } from "@/lib/monetization/feature-gates"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { AiConsentModal } from "@/components/ui/AiConsentModal"
@@ -77,15 +78,15 @@ interface AnalysisCardProps {
         items: GapReportItem[]
         reportUnlocked: boolean
     }
-    tier?: "free" | "plus" | "pro"
-    /** Free-tier owners: complimentary deep analysis still unused? (null = n/a) */
-    trialAnalysisAvailable?: boolean | null
+    analysisAction?: ManualAnalysisAction
     /**
      * Advisor with write access on the agent customers page: show the
      * probable → confirmed action on each gap (evidence ladder). The owner
      * never sees this — confirmation MEANS "an advisor agrees".
      */
     canConfirmGaps?: boolean
+    canHideGaps?: boolean
+    gapAdvisor?: { relationshipId: string; name: string }
     /**
      * B0.3: which run the findings below come from, and whether the latest
      * attempt is that run — resolved to a sentence by the server page. Renders
@@ -111,9 +112,10 @@ export function AnalysisCard({
     analysisPipeline,
     englishTranslation = null,
     report,
-    tier,
-    trialAnalysisAvailable = null,
+    analysisAction = "run",
     canConfirmGaps = false,
+    canHideGaps = false,
+    gapAdvisor,
 }: AnalysisCardProps) {
     const [analyzing, setAnalyzing] = useState(false)
     const [runId, setRunId] = useState<string | null>(null)
@@ -131,6 +133,7 @@ export function AnalysisCard({
     const [lastCompletedRunId, setLastCompletedRunId] = useState<string | null>(null)
     const [retryingMissing, setRetryingMissing] = useState(false)
     const [ignoring, setIgnoring] = useState<string | null>(null)
+    const [request, setRequest] = useState<{ gapId: string; relationshipId: string; name: string; finding: string } | null>(null)
     const [notifying, setNotifying] = useState<string | null>(null)
     const [gapLimitReached, setGapLimitReached] = useState(false)
     const [limitReason, setLimitReason] = useState<"gap_limit" | "token_limit" | "feature_locked">("gap_limit")
@@ -145,6 +148,8 @@ export function AnalysisCard({
     const router = useRouter()
     const { t, language } = useLanguage()
     const analysisTitle = t.analysis.title
+    const plan = typeof analysisAction === "object" ? analysisAction.plan : null
+    const canRun = analysisAction === "run"
     const stepsCopy = t.analysis.steps
     const statusCopy = t.analysis.status
     const errorCopy = t.analysis.errors
@@ -168,6 +173,7 @@ export function AnalysisCard({
         const normalizedFallback = String(fallback || "")
         // The document was read and carries no policy — not a read failure,
         // so it is named before the DOCUMENT/TIMEOUT matches below.
+        if (normalizedCode.includes("INITIAL_EXTRACTION_USED")) return t.wallet.initialExtractionUsed
         if (normalizedCode.includes("EXTRACTION_EMPTY")) {
             return errorCopy.extractionEmpty
         }
@@ -292,7 +298,7 @@ export function AnalysisCard({
         // the user tokens twice. Guarding here covers EVERY call site (the
         // header button, both retry buttons, and the consent-modal callback)
         // rather than relying on each one remembering to disable itself.
-        if (analysisInProgress) return
+        if (analysisInProgress || !canRun) return
         setAnalysisError(null)
         setAnalysisWarning(null)
         setMissingArtifacts([])
@@ -306,7 +312,15 @@ export function AnalysisCard({
         setRunStepHint(statusCopy.starting)
 
         const toastId = toast.loading(t.toast.analysisStarting)
-        const res = await runPolicyAnalysis(policyId)
+        let res
+        try {
+            res = await runPolicyAnalysis(policyId)
+        } catch {
+            setAnalyzing(false)
+            setRunStatus("idle")
+            toast.error(errorCopy.generic, { id: toastId })
+            return
+        }
 
         if ("error" in res && res.error) {
             setAnalyzing(false)
@@ -345,7 +359,7 @@ export function AnalysisCard({
                             : "gap_limit"
                 )
                 setGapLimitReached(true)
-                setAnalysisError(resolveErrorMessage(res.error, res.error))
+                setRunStatus("idle")
                 toast.dismiss(toastId)
                 return
             }
@@ -368,7 +382,7 @@ export function AnalysisCard({
     }
 
     const handleRetryMissing = async () => {
-        if (!lastCompletedRunId) return
+        if (!canRun || !lastCompletedRunId) return
         setRetryingMissing(true)
         setAnalysisError(null)
         setAnalysisWarning(null)
@@ -612,26 +626,33 @@ export function AnalysisCard({
         }
     }
 
-    const handleNotify = async (gapId: string) => {
-        setNotifying(gapId)
-        const res = await notifyAgentAboutGap(gapId, policyId)
-        setNotifying(null)
+    const requestQuestion = (gapId: string) => {
+        const item = report?.items.find(entry => entry.id === gapId)
+        if (!gapAdvisor || !item?.reportable) return
+        setRequest({ ...gapAdvisor, gapId, finding: language === "el" ? item.content.titleEl : item.content.titleEn })
+    }
 
-        if (res.error) {
-            toast.error(mapWalletErrorToMessage(res.error, t, "analysis"))
-        } else {
-            // The question opened a thread the customer can also read. Without
-            // this the only trace on their side was a toast that vanished, and
-            // the durable artifact was an Opportunity they will never see
-            // (PW-BRIDGE-01 D-03).
-            toast.success(actionCopy.agentNotified, {
-                action: res.threadId
-                    ? {
-                          label: actionCopy.openThread,
-                          onClick: () => router.push(`/collaboration/threads/${res.threadId}`),
-                      }
-                    : undefined,
+    const sendQuestion = async () => {
+        if (!request || notifying) return
+        setNotifying(request.gapId)
+        try {
+            const res = await notifyAgentAboutGap(request.gapId, policyId, request.relationshipId)
+            if (res.error) {
+                toast.error(res.error === "GAP_REQUEST_CHANGED"
+                    ? actionCopy.gapRequestChanged : actionCopy.gapRequestUnconfirmed)
+                return
+            }
+            toast.success(res.reused ? actionCopy.gapRequestExists : actionCopy.agentNotified, {
+                action: res.threadId ? {
+                    label: actionCopy.openThread,
+                    onClick: () => router.push(`/collaboration/threads/${res.threadId}`),
+                } : undefined,
             })
+        } catch {
+            toast.error(actionCopy.gapRequestUnconfirmed)
+        } finally {
+            setNotifying(null)
+            setRequest(null)
         }
     }
 
@@ -656,7 +677,7 @@ export function AnalysisCard({
                                     {analysisError}
                                 </p>
                             </div>
-                            {showConsentRequest ? (
+                            {canRun && (showConsentRequest ? (
                                 <button
                                     onClick={async () => {
                                         setRequestingConsent(true)
@@ -696,7 +717,7 @@ export function AnalysisCard({
                                     <RefreshCw className={`h-3 w-3 ${analysisInProgress ? "animate-spin" : ""}`} />
                                     {statusCopy.retry}
                                 </button>
-                            )}
+                            ))}
                         </div>
                     </div>
                 </div>
@@ -709,10 +730,25 @@ export function AnalysisCard({
                     </div>
                     <div>
                         <h2 className="text-lg font-semibold">{analysisTitle}</h2>
-                        <p className="text-sm text-white/80 mt-0.5">{t.wallet.analysisSubtitle}</p>
+                        <p className="text-sm text-white/80 mt-0.5">{analysisAction === "document"
+                            ? t.wallet.analysisDocumentNeeded
+                            : plan ? t.wallet.analysisPlanNote.replace("{plan}", plan) : t.wallet.analysisSubtitle}</p>
                     </div>
                 </div>
-                <button
+                {plan && !analysisInProgress && (
+                    <button type="button" className="pw-secondary-button-inverse min-h-11 shrink-0" onClick={() => {
+                        setLimitReason("feature_locked")
+                        setGapLimitReached(true)
+                    }}>
+                        {t.wallet.analysisPlanCta.replace("{plan}", plan)}
+                    </button>
+                )}
+                {analysisAction === "document" && !analysisInProgress && (
+                    <Link href={`/wallet/${policyId}?section=documents#documents`} className="pw-secondary-button-inverse min-h-11">
+                        {t.wallet.documents}
+                    </Link>
+                )}
+                {canRun && <button
                     onClick={handleAnalyze}
                     disabled={analysisInProgress}
                     // `-inverse`, NOT the plain class. This sits on `bg-primary`, a
@@ -726,7 +762,7 @@ export function AnalysisCard({
                     className="pw-secondary-button-inverse bg-white/35 backdrop-blur-sm"
                 >
                     {analysisInProgress ? statusCopy.inProgress : t.analysis.runAnalysis}
-                </button>
+                </button>}
             </div>
             {/* Agent on the free plan hit the paid-only manual re-analysis
                 gate — upsell the AGENT plans (not the b2c UpgradeModal). */}
@@ -751,21 +787,6 @@ export function AnalysisCard({
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
-            {/* The line that promised Free users a complimentary full analysis is gone
-                (PW-CONTENT-02 A1, H-019): nothing grants a free full analysis —
-                the orchestrator refuses Free (`free_tier_ai_locked`) and nothing
-                writes `trial_analysis_used_at`. The grant, if it is ever built,
-                is PW-ENTITLE-01 and brings its own copy with it. */}
-            {tier === "free" && trialAnalysisAvailable === false && !analysisInProgress && (
-                <div className="px-6 pt-5">
-                    <UpgradeTriggerCard
-                        headingLevel={3}
-                        featureKey="full_ai_policy_analysis"
-                        triggerSource="post_trial_analysis"
-                        variant="inline"
-                    />
                 </div>
             )}
             {analysisInProgress && (
@@ -819,7 +840,7 @@ export function AnalysisCard({
                                     </div>
                                 )}
                             </div>
-                            <div className="flex gap-2">
+                            {canRun && <div className="flex flex-wrap gap-2">
                                 {lastCompletedRunId && (
                                     <button
                                         onClick={handleRetryMissing}
@@ -840,7 +861,7 @@ export function AnalysisCard({
                                     <RefreshCw className={`h-3 w-3 ${analysisInProgress ? "animate-spin" : ""}`} />
                                     {statusCopy.retryFull || statusCopy.retry}
                                 </button>
-                            </div>
+                            </div>}
                         </div>
                     </div>
                 </div>
@@ -890,10 +911,10 @@ export function AnalysisCard({
                                 recommendation: t.analysis.recommendation,
                                 hide: actionCopy.hide,
                                 sending: actionCopy.sending,
-                                notifyAgent: actionCopy.viewMoreDetails,
+                                notifyAgent: actionCopy.askAboutGap,
                             }}
-                            onIgnore={handleIgnoreMany}
-                            onNotify={handleNotify}
+                            onIgnore={canHideGaps ? handleIgnoreMany : undefined}
+                            onNotify={gapAdvisor ? requestQuestion : undefined}
                             ignoringId={ignoring}
                             notifyingId={notifying}
                         />
@@ -1019,15 +1040,14 @@ export function AnalysisCard({
                                                                 : t.analysis.report.validationConfirmCta}
                                                         </button>
                                                     )}
-                                                    {/* Ignore Button */}
-                                                    <button
+                                                    {canHideGaps && <button
                                                         onClick={() => handleIgnore(gap.id)}
                                                         disabled={ignoring === gap.id}
                                                         className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-white/50 hover:text-slate-600 dark:hover:bg-slate-800/50 dark:hover:text-slate-300 transition-colors"
                                                         title={actionCopy.hide}
                                                     >
                                                         <EyeOff className="w-4 h-4" />
-                                                    </button>
+                                                    </button>}
                                                 </div>
                                             </div>
 
@@ -1049,19 +1069,6 @@ export function AnalysisCard({
                                                 </div>
                                             </div>
 
-                                            {/* Action Buttons */}
-                                            <div className="flex justify-end gap-3">
-                                                <button
-                                                    onClick={() => handleNotify(gap.id)}
-                                                    disabled={notifying === gap.id}
-                                                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-800 border border-black/10 dark:border-white/15 rounded-lg text-xs font-bold text-black/75 dark:text-white/80 hover:bg-black/5 dark:hover:bg-white/10 transition-colors shadow-sm"
-                                                >
-                                                    <MessageSquare className="w-3.5 h-3.5" />
-                                                    {notifying === gap.id
-                                                        ? actionCopy.sending
-                                                        : actionCopy.viewMoreDetails}
-                                                </button>
-                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -1080,6 +1087,18 @@ export function AnalysisCard({
                 featureKey={LIMIT_REASON_TO_FEATURE[limitReason]}
                 triggerSource={`analysis_${limitReason}`}
             />
+            {request && <ConfirmDialog
+                open
+                onOpenChange={open => { if (!open) setRequest(null) }}
+                title={actionCopy.confirmGapRequest}
+                description={<div className="space-y-2 [overflow-wrap:anywhere]">
+                    <p>{actionCopy.recipient} · <strong>{request.name}</strong></p>
+                    <p className="font-semibold">{request.finding}</p>
+                    <p>{actionCopy.gapRequestEffect}</p>
+                </div>}
+                confirmLabel={actionCopy.sendGapRequest}
+                onConfirm={sendQuestion}
+            />}
             <AiConsentModal
                 isOpen={consentModalOpen}
                 onClose={() => setConsentModalOpen(false)}

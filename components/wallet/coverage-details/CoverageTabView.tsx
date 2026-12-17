@@ -2,13 +2,13 @@
 
 import type { PolicyGlossaryHints } from "@/lib/glossary/hints"
 import { useState } from "react"
-import { ShieldCheck, ShieldOff, CheckCircle2, MinusCircle, AlertTriangle } from "lucide-react"
+import { ShieldCheck, ShieldOff, MinusCircle, AlertTriangle } from "lucide-react"
 import type { AcordData } from "@/types/domain"
 import type { LineOfBusiness } from "@/types/enums"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { useTabs } from "@/hooks/useTabs"
 import { getTranslations } from "@/lib/i18n"
-import { formatExtractedAmount } from "@/lib/i18n/amount-format"
+import { coverageTerms } from "@/lib/wallet/coverage-terms"
 import { HealthCoverageDetails } from "./HealthCoverageDetails"
 import { MotorCoverageDetails } from "./MotorCoverageDetails"
 import { HomeCoverageDetails } from "./HomeCoverageDetails"
@@ -66,8 +66,10 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
     }
   }
 
-  const hasCoverages = Boolean(acordData.coverages && acordData.coverages.length > 0)
-  const hasExclusions = Boolean(acordData.exclusions && acordData.exclusions.length > 0)
+  const { covered, outside, otherExclusions } = coverageTerms(acordData)
+  const hasCoverages = covered.length > 0
+  const exclusionCount = outside.length + otherExclusions.length
+  const hasExclusions = exclusionCount > 0
   const typeSpecific = renderTypeSpecificDetails()
   const hasCoveredContent = typeSpecific !== null || hasCoverages
 
@@ -103,7 +105,7 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
           {copy.whatsNotCovered}
           {hasExclusions && (
             <span className="ml-1 px-1.5 py-0.5 rounded-full text-kicker font-bold bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800">
-              {acordData.exclusions!.length}
+              {exclusionCount}
             </span>
           )}
         </button>
@@ -123,55 +125,8 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
           {/* Branch-agnostic, so a line with no typed panel above still shows
               its limits, its deductibles and the conditions attached to them —
               previously those lines rendered nothing at all here. */}
-          <StructuredCoverageTable acordData={acordData} language={language} />
+          <StructuredCoverageTable includeText acordData={{ ...acordData, coverages: covered }} language={language} />
           <PolicyConditionsCard acordData={acordData} language={language} />
-
-          {hasCoverages && (
-            <div className="space-y-3">
-              {typeSpecific && (
-                <h3 className="text-sm font-semibold text-black/60 dark:text-white/65 uppercase tracking-wider px-1">
-                  {copy.structuredCoverages}
-                </h3>
-              )}
-              {acordData.coverages!.map((coverage, i) => (
-                <div
-                  key={i}
-                  className="p-3 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/10 dark:border-white/15"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <div className="w-6 h-6 rounded-md bg-primary-soft flex items-center justify-center mt-0.5 flex-shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-status-success" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-black dark:text-white">{coverage.name}</p>
-                      {coverage.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{coverage.description}</p>
-                      )}
-                      {coverage.explanation && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {language === "el" ? coverage.explanation.el : coverage.explanation.en}
-                        </p>
-                      )}
-                      {(coverage.limit || coverage.deductible) && (
-                        <div className="flex flex-wrap gap-2 mt-1.5">
-                          {coverage.limit && (
-                            <span className="px-2 py-0.5 rounded-full text-micro font-semibold bg-status-info-tint text-status-info border border-blue-200/60 dark:border-blue-800/60">
-                              {copy.limit}: {formatExtractedAmount(coverage.limit, language)}
-                            </span>
-                          )}
-                          {coverage.deductible && (
-                            <span className="px-2 py-0.5 rounded-full text-micro font-semibold bg-status-warning-tint/60 text-status-warning border border-amber-200/60 dark:border-amber-800/60">
-                              {copy.deductible}: {formatExtractedAmount(coverage.deductible, language)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
 
           {!hasCoveredContent && (
             <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -194,12 +149,13 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
         <div className="space-y-3">
           {hasExclusions ? (
             <>
+              <StructuredCoverageTable includeText acordData={{ policy: acordData.policy, coverages: outside }} language={language} />
               {/* Exclusions are neutral facts of the contract, not alarms — every
                   policy excludes war, wear-and-tear, etc. Alarming red framed
                   standard exclusions as dangers and contradicted the dedicated
                   ExclusionsCard on this same page (whose documented principle is
                   neutral styling). MinusCircle = "excluded", not a red ✗. */}
-              {acordData.exclusions!.map((exclusion, i) => (
+              {otherExclusions.map((exclusion, i) => (
                 <div
                   key={i}
                   className="flex items-start gap-2.5 p-3 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/10 dark:border-white/15"

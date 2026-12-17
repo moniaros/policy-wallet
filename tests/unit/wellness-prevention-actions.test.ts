@@ -113,11 +113,14 @@ describe("check-up reminder scan — only what the person asked for", () => {
         expect(where.OR).toEqual([{ intent: null }, { intent: { not: "not_relevant" } }])
         expect(r.reminded).toBe(1)
         expect((vi.mocked(emit).mock.calls[0][0] as any).dedupeKey).toBe("benefit_reminder:r1:2026-09-24")
-        expect((vi.mocked(emit).mock.calls[0][0] as any).relatedObjectType).toBeUndefined() // never mirrored to family
+        const sent = vi.mocked(emit).mock.calls[0][0]
+        expect(sent).toMatchObject({ relatedObjectType: "prevention", relatedObjectId: "benefit" })
+        expect(JSON.stringify(sent)).not.toMatch(/P-9|Εθνική|check-up|ετήσιος έλεγχος/i)
         expect(vi.mocked(db.healthBenefitUsage.updateMany).mock.calls[0][0]).toMatchObject({ where: { id: "r1", remindedAt: null } })
     })
     it.each([
         ["deleted", null],
+        ["future", { status: "active", startDate: new Date("2026-10-01"), endDate: new Date("2027-10-01") }],
         ["cancelled", { insurerName: "Εθνική", policyNumber: "P-9", status: "cancelled", endDate: new Date("2027-06-30T00:00:00Z") }],
         ["expired", { insurerName: "Εθνική", policyNumber: "P-9", status: "active", endDate: new Date("2026-01-31T00:00:00Z") }],
     ])("a %s policy cancels the reminder instead of sending it", async (_label, policy) => {
@@ -126,7 +129,7 @@ describe("check-up reminder scan — only what the person asked for", () => {
         const r = await runCheckupReminderScan(new Date("2026-09-24T06:00:00Z"))
         expect(emit).not.toHaveBeenCalled()
         expect(r).toMatchObject({ reminded: 0, cancelled: 1 })
-        expect(vi.mocked(db.healthBenefitUsage.update).mock.calls[0][0]).toEqual({ where: { id: "r1" }, data: { remindAt: null } })
+        expect(db.healthBenefitUsage.updateMany).toHaveBeenCalledWith({ where: expect.objectContaining({ id: "r1", remindedAt: null, remindAt: new Date("2026-09-24") }), data: { remindAt: null } })
     })
 })
 
@@ -160,4 +163,15 @@ describe("health share — consent, own living relationship, no values in the ch
         expect(arg.data.status).toBe("revoked")
         expect(String(arg.data.snapshot)).toMatch(/DbNull/)
     })
+})
+
+it("bounds the legacy reminder by the current schedule and rejects a withdrawn benefit", async () => {
+    vi.mocked(getPolicyAccess).mockResolvedValue({ exists: true, isOwner: true } as any)
+    const { min, max } = reminderWindow()
+    const active = { status: "active", endDate: new Date(min) }
+    vi.mocked(db.policy.findFirst).mockResolvedValueOnce(active as any)
+    expect(await setCheckupIntent({ policyId: "p1", choice: "later", remindAt: max })).toEqual({ error: "INVALID_DATE" })
+    vi.mocked(db.policy.findFirst).mockResolvedValueOnce({ ...active, acordData: { health: { annualCheckupIncluded: false } } } as any)
+    expect(await setCheckupIntent({ policyId: "p1", choice: "later", remindAt: min })).toEqual({ error: "SOURCE_CHANGED" })
+    expect(db.healthBenefitUsage.upsert).not.toHaveBeenCalled()
 })

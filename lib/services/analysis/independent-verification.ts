@@ -19,7 +19,7 @@ export type IndependentVerification = {
 }
 function value(extraction: AIPolicyExtractionResponse, field: VerificationField): string | null {
     if (extraction.extractionMeta?.missingCriticalFields.includes(field)) return null
-    if (field === 'premiumAmount') return Number.isFinite(extraction.premiumAmount) && extraction.premiumAmount >= 0 ? extraction.premiumAmount.toFixed(2) : null
+    if (field === 'premiumAmount') return typeof extraction.premiumAmount === 'number' && Number.isFinite(extraction.premiumAmount) && extraction.premiumAmount >= 0 ? extraction.premiumAmount.toFixed(2) : null
     const raw = field === 'policyNumber' ? displayPolicyNumber(extraction.policyNumber) : field === 'insurerName' ? displayInsurerName(extraction.insurerName) : extraction[field]
     if (!raw || isUnreadableValue(raw)) return null
     if (field === 'startDate' || field === 'endDate') return toIsoDateString(parseDocumentDate(raw))

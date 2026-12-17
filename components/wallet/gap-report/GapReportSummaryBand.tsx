@@ -29,7 +29,7 @@ interface GapReportSummaryBandProps {
  * labels, scores, or € figures (severities are unvalidated placeholders).
  */
 export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProps) {
-    if (summary.total === 0) return null
+    if (summary.total === 0 && !summary.underReview) return null
 
     const mechanicChips = (Object.entries(summary.byMechanic) as Array<[GapMechanic, number]>)
         .filter(([, count]) => count > 0)
@@ -43,11 +43,11 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
                     <ShieldAlert className="h-4.5 w-4.5 text-primary dark:text-mint" />
                 </div>
                 <p className="text-sm font-bold text-black dark:text-white">
-                    {copy.summaryFoundPrefix} {summary.total}{" "}
-                    {summary.total === 1 ? copy.summaryFoundOne : copy.summaryFoundMany}
+                    {summary.total > 0 && <>{copy.summaryFoundPrefix} {summary.total}{" "}
+                    {summary.total === 1 ? copy.summaryFoundOne : copy.summaryFoundMany}</>}
                     {summary.underReview > 0 && copy.summaryUnderReview && (
                         <span className="font-medium text-muted-foreground" data-count="gap.underReviewCount">
-                            {" "}
+                            {summary.total > 0 && " · "}
                             {copy.summaryUnderReview.replace("{count}", String(summary.underReview))}
                         </span>
                     )}

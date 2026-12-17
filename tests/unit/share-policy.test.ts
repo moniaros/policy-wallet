@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => {
     const db: Record<string, any> = {
         policy: { findUnique: vi.fn() },
         user: { findUnique: vi.fn() },
-        accessGrant: { create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
+        accessGrant: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
         invite: { create: vi.fn() },
         customerRelationship: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
         notificationEvent: { create: vi.fn() },
@@ -69,7 +69,8 @@ vi.mock('@/lib/subscription-limits', () => ({
 vi.mock('@/lib/subscription-entitlements', () => ({ resolveUserEntitlements: vi.fn() }))
 vi.mock('@google/generative-ai', () => ({ GoogleGenerativeAI: vi.fn() }))
 
-import { sharePolicy, revokeShare } from '@/app/(protected)/wallet/actions'
+import { resolveUserEntitlements } from '@/lib/subscription-entitlements'
+import { sharePolicy, revokeShare, getPolicyShares } from '@/app/(protected)/wallet/actions'
 import { db } from '@/lib/db'
 
 const OWNER_ID = 'owner-1'
@@ -86,6 +87,36 @@ describe('sharePolicy ownership gate', () => {
                 preferredLanguage: 'en',
             },
         })
+    })
+
+    beforeEach(() => {
+        vi.mocked(resolveUserEntitlements).mockResolvedValue({ limits: { agentCollaboration: true } } as any)
+    })
+
+    it.each([
+        ['invalid', 'view', 'INVALID_EMAIL'],
+        [' OWNER@example.com ', 'view', 'SELF_SHARE'],
+        [AGENT_EMAIL, 'manage', 'INVALID_PERMISSION'],
+    ])('refuses recipient %s with permission %s before delivery', async (recipient, permission, error) => {
+        vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID } as any)
+        expect(await sharePolicy('policy-1', recipient, permission as 'view')).toEqual({ error })
+        expect(db.user.findUnique).not.toHaveBeenCalled()
+        expect(db.invite.create).not.toHaveBeenCalled()
+    })
+
+    it('checks collaboration eligibility before granting any new access', async () => {
+        vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID } as any)
+        vi.mocked(resolveUserEntitlements).mockResolvedValue({ limits: { agentCollaboration: false } } as any)
+        expect(await sharePolicy('policy-1', AGENT_EMAIL)).toEqual({ error: 'UPGRADE_REQUIRED' })
+        expect(db.accessGrant.create).not.toHaveBeenCalled()
+        expect(db.invite.create).not.toHaveBeenCalled()
+    })
+
+    it('labels legacy grants by the strongest permission enforced by the access service', async () => {
+        vi.mocked(db.accessGrant.findMany).mockResolvedValue(['view,edit', 'edit,manage', 'read'].map(permissions => ({
+            permissions, grantee: { email: AGENT_EMAIL },
+        })) as any)
+        expect((await getPolicyShares('policy-1')).map(grant => grant.permissions)).toEqual(['edit', 'manage', 'view'])
     })
 
     it('lets the owner share their own policy', async () => {

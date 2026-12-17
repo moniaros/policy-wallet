@@ -133,3 +133,47 @@ describe('PolicyConditionsCard renders what the policy demands of its holder', (
         expect(container.firstChild).toBeNull()
     })
 })
+
+describe('coverage evidence and precision', () => {
+    const policy = AcordDataSchema.parse({
+        policy: { currency: 'GBP' },
+        coverages: [
+            { name: 'Damage', status: 'included', limit: '72500.43', limits: [{ basis: 'per_claim', amount: 72500.43 }],
+                deductibles: [{ basis: 'per_claim', percent: 12.5, percentOf: 'repair cost', minimum: 301.42, maximum: 1100.77 }] },
+            { name: 'Assistance', deductible: '10%', limit: '100.56' },
+            { name: 'Personal items', status: 'optional_not_taken', limits: [{ basis: 'per_item', currency: 'USD', amount: 1200.34 }] },
+            { name: 'Flood', status: 'excluded' },
+        ],
+        exclusions: ['Flood', 'Wear'],
+    })
+    it('preserves the percentage basis, minimum, maximum, source precision and currency overrides', () => {
+        const { container } = render(<StructuredCoverageTable acordData={policy} language="en" />)
+        const text = container.textContent!
+        expect(text.match(/£72,500\.43/g)).toHaveLength(1)
+        expect(text).toContain('12.5% repair cost · minimum £301.42 · maximum £1,100.77')
+        expect(text).toContain('$1,200.34')
+        expect(text).toContain('£100.56')
+        expect(text).toContain('10%')
+        expect(text).not.toContain('€')
+    })
+    it('shows declined and excluded terms only on the negative tab, even without a separate exclusion list', async () => {
+        const { CoverageTabView } = await import('@/components/wallet/coverage-details/CoverageTabView')
+        const { fireEvent } = await import('@testing-library/react')
+        const { container } = render(<CoverageTabView acordData={{ ...policy, exclusions: [] }} lineOfBusiness="liability" language="en" />)
+        expect(container.textContent).toContain('Damage')
+        expect(container.textContent).not.toMatch(/Flood|Personal items/)
+        fireEvent.click(screen.getAllByRole('tab')[1])
+        expect(container.textContent).toContain('Personal items')
+        expect(container.textContent).toContain('Optional — not taken')
+        expect(container.textContent).toContain('Flood')
+        expect(container.textContent).not.toMatch(/No exclusions identified|Damage/)
+    })
+    it('does not silently invent currency for numbers or counts', async () => {
+        const { formatExtractedAmount, formatCoverageAmount } = await import('@/lib/i18n/amount-format')
+        expect(formatExtractedAmount('2', 'en')).toBe('2')
+        expect(formatCoverageAmount(301.42, 'el', '??')).toBe('301,42')
+        expect(formatExtractedAmount('£401.75', 'en', 'EUR')).toBe('£401.75')
+        expect(formatExtractedAmount('1.000,25 €', 'el', 'GBP')).toBe('1.000,25 €')
+        expect(formatExtractedAmount('0', 'en', 'USD')).toContain('$0')
+    })
+})

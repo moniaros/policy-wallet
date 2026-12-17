@@ -1,5 +1,7 @@
 import { citationKeyForAcordPath, type ExtractionSources } from "@/lib/services/ai/extraction-citations"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
+import { athensDate } from "./nudges"
+import { throughExpiry } from "@/lib/prevention/reminder-dates"
 import { extractedField } from "@/lib/wallet/unreadable-value"
 
 /**
@@ -49,12 +51,22 @@ export interface CheckupBenefit {
     contactName: string | null
     /** The blue Benefit Reminder card should render. */
     showCard: boolean
+    expires?: string | null
 }
 
 const PATH = "health.annualCheckupIncluded"
 
+/** The document claim is independent of whether the policy is still active. */
+export function checkupDocumentState(data: unknown) {
+    const acord = data as { health?: { annualCheckupIncluded?: unknown }; extraction?: { sources?: ExtractionSources } } | null
+    const value = acord?.health?.annualCheckupIncluded
+    if (typeof value !== "boolean") return "not_recorded"
+    if (acord?.extraction?.sources?.[citationKeyForAcordPath(PATH)]?.verified !== true) return "needs_confirmation"
+    return value ? "confirmed_by_document" : "stated_not_included"
+}
+
 export function resolveCheckupBenefit(
-    policy: { status?: string | null; policyNumber?: string | null; insurerName?: string | null; endDate?: Date | string | null; acordData?: unknown },
+    policy: { status?: string | null; policyNumber?: string | null; insurerName?: string | null; startDate?: Date | string | null; endDate?: Date | string | null; acordData?: unknown },
     usage: CheckupUsage | null,
     now: Date = new Date()
 ): CheckupBenefit {
@@ -63,16 +75,12 @@ export function resolveCheckupBenefit(
     const value: unknown = health.annualCheckupIncluded
     const sources = (acord.extraction?.sources ?? {}) as ExtractionSources
     const source = sources[citationKeyForAcordPath(PATH)]
-    const verified = source?.verified === true
+    const documentState = checkupDocumentState(acord)
 
     const lifecycle = resolvePolicyLifecycle(policy, now)
     const expired = lifecycle.status === "expired"
 
-    let state: CheckupState
-    if (typeof value !== "boolean") state = "not_recorded"
-    else if (expired) state = "expired"
-    else if (value === true) state = verified ? "confirmed_by_document" : "needs_confirmation"
-    else state = verified ? "stated_not_included" : "needs_confirmation"
+    const state: CheckupState = expired && documentState !== "not_recorded" ? "expired" : documentState
 
     const conditions = (Array.isArray(acord.perksAndBenefits) ? acord.perksAndBenefits : [])
         .filter((perk: any) => perk?.perkType === "prevention")
@@ -83,9 +91,9 @@ export function resolveCheckupBenefit(
     const has = (k: CheckupDetailKey) => details.some((d) => d.key === k)
     const coreTermsMissing = !has("frequency") || !has("limitAmount")
 
-    const today = new Date(now.toISOString().slice(0, 10))
+    const today = new Date(athensDate(now))
     const snoozed = usage?.intent === "later" && usage.remindAt !== null && usage.remindAt > today
-    const showCard =
+    const showCard = lifecycle.status !== "upcoming" && lifecycle.status !== "cancelled" &&
         (state === "confirmed_by_document" || (state === "needs_confirmation" && value === true)) &&
         usage?.status !== "completed" &&
         usage?.intent !== "not_relevant" &&
@@ -100,6 +108,7 @@ export function resolveCheckupBenefit(
         contactPhone: extractedField(health.coordinationCentre?.phone).value,
         contactName: extractedField(health.coordinationCentre?.name ?? health.coordinationCentreName).value,
         showCard,
+        expires: throughExpiry(lifecycle.endDate),
     }
 }
 

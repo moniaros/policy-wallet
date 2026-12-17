@@ -37,6 +37,8 @@ export function mapWalletErrorToMessage(
     const message = normalizeError(error)
     const lower = message.toLowerCase()
     const upper = message.toUpperCase()
+    if (context === "sharePolicy" && upper === "INVALID_EMAIL") return t.formErrors.invalidEmail
+    if (context === "sharePolicy" && upper === "SELF_SHARE") return t.wallet.errors.selfShare
 
     // The session ended mid-action (journeys audit B11) — not «you may not do
     // this», which is what UNAUTHORIZED reads as.
@@ -86,6 +88,9 @@ export function mapWalletErrorToMessage(
     // The extraction caps (lib/ai-spend/caps.ts, spend-breaker.ts): the
     // person's daily reading cap, and the platform pausing unpaid AI work.
     // Before the generic LIMIT / UNAVAILABLE matches — each has its own copy.
+    if (upper.includes("INITIAL_EXTRACTION_USED")) {
+        return t?.wallet?.initialExtractionUsed || byContext(context, t)
+    }
     if (upper.includes("AI_DAILY_LIMIT")) {
         return t?.wallet?.errors?.aiDailyLimit || byContext(context, t)
     }
