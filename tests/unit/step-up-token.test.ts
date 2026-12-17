@@ -35,7 +35,10 @@ describe("the step-up token", () => {
         expect(await verifyStepUpToken(`${user}.${Number(exp) + 3600}.${nonce}.${sig}`, "user-1", NOW)).toBe(false)
         expect(await verifyStepUpToken(`user-2.${exp}.${nonce}.${sig}`, "user-2", NOW)).toBe(false)
         expect(await verifyStepUpToken(`${user}.${exp}.${nonce}x.${sig}`, "user-1", NOW)).toBe(false)
-        expect(await verifyStepUpToken(`${user}.${exp}.${nonce}.${sig.slice(0, -2)}AA`, "user-1", NOW)).toBe(false)
+        // A random signature can already end in AA. Always change a full base64url digit.
+        const changed = (sig.startsWith("A") ? "B" : "A") + sig.slice(1)
+        expect(changed).not.toEqual(sig)
+        expect(await verifyStepUpToken(`${user}.${exp}.${nonce}.${changed}`, "user-1", NOW)).toBe(false)
         for (const bad of ["", "a.b.c", "a.b.c.d.e", token + ".x", null, undefined]) {
             expect(await verifyStepUpToken(bad as string, "user-1", NOW), String(bad)).toBe(false)
         }
