@@ -3,7 +3,7 @@ export const runtime = 'nodejs'
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { PolicyWalletClient } from "@/components/wallet/PolicyWalletClient"
-import { manualAnalysisAction } from "@/lib/wallet/analysis-state"
+import { dashboardReadingFilter, deepAnalysisAvailableFor, manualAnalysisAction } from "@/lib/wallet/analysis-state"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
@@ -37,6 +37,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
 
     const entitlements = await resolveUserEntitlements(dbUser.id)
     const tier = entitlements.tier
+    const deepAvailable = deepAnalysisAvailableFor({ tier, roles: dbUser.roles })
 
     const profile = await db.policyholderProfile.findUnique({
         where: { userId: dbUser.id }
@@ -201,6 +202,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             nickname: p.nickname ?? null,
             familyOwnerName,
             ownerActions: p.ownerUserId === dbUser.id,
+            dashboardReading: p.ownerUserId === dbUser.id ? dashboardReadingFilter(p, deepAvailable) : null,
             analysisAction: manualAnalysisAction({ tier, roles: dbUser.roles, canAnalyze: true, documents: p.documents }),
             lineOfBusiness: p.lineOfBusiness as any,
             // Pass the RAW stored status and the extracted envelope; the card

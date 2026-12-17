@@ -993,10 +993,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const nearestRenewal = renewalItems.find((item) => item.days <= 30)
     const nextStep: NextStepView | null = !hasPolicies ? null : nearestRenewal ? {
         id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
-        cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}#dates`, how: null,
+        cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}?section=dates#dates`, how: null,
     } : endedPolicies.length ? {
         id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
-        cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}#dates`, how: null,
+        cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}?section=dates#dates`, how: null,
     } : firstOpenSetup ? {
         id: firstOpenSetup.id, title: home.nextStepTitle, body: firstOpenSetup.description ?? "",
         cta: firstOpenSetup.title, href: firstOpenSetup.href, how: howItWorks,

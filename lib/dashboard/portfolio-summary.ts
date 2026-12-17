@@ -30,7 +30,7 @@
 
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { partitionByAssessment } from "@/lib/gaps/assessment-coverage"
-import { resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
+import { dashboardReadingFilter } from "@/lib/wallet/analysis-state"
 
 export interface PortfolioFactsInput {
     /** Total policies in the wallet, whatever their state. */
@@ -112,8 +112,7 @@ export function derivePortfolioCounts(
     const assessment = partitionByAssessment(held)
     const deepAnalysisAvailable = options.deepAnalysisAvailable !== false
     const analysisStates = held
-        .filter((policy) => !policy.lastAnalyzedAt)
-        .map((policy) => resolvePolicyAnalysisState(policy, { deepAnalysisAvailable }))
+        .map((policy) => dashboardReadingFilter(policy, deepAnalysisAvailable))
     return {
         unassessed: assessment.unauthored.length,
         assessed: assessment.assessed.length,
@@ -121,8 +120,8 @@ export function derivePortfolioCounts(
         expired: lifecycles.filter((status) => status === "expired").length,
         expiringSoon: lifecycles.filter((status) => status === "expiring_soon").length,
         neverAnalysed: held.filter((policy) => !policy.lastAnalyzedAt).length,
-        notInPlan: analysisStates.filter((state) => state === "basic_not_in_plan").length,
-        analysisPending: analysisStates.filter((state) => state === "pending" || state === "reading").length,
+        notInPlan: analysisStates.filter((state) => state === "basic").length,
+        analysisPending: analysisStates.filter((state) => state === "pending").length,
         analysisFailed: held.filter((policy) =>
             Boolean((policy.acordData as { processingError?: unknown } | null)?.processingError)
         ).length,

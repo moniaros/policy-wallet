@@ -224,3 +224,13 @@ describe('scoreSupport / portfolioFacts', () => {
         expect(facts[0].count).toBe(12)
     })
 })
+
+it("links each dashboard reading count to its own wallet selection", () => {
+    const { container } = renderHero({ facts: [
+        { kind: "total", count: 4, label: "4 policies" },
+        { kind: "neverAnalysed", count: 2, label: "2 not analysed" },
+        { kind: "notInPlan", count: 2, label: "2 basic readings" },
+    ] })
+    expect(container.querySelector('[data-count="portfolio.neverAnalysedCount"]')?.closest("a")?.getAttribute("href")).toBe("/wallet?status=pending")
+    expect(container.querySelector('[data-count="portfolio.notInPlanCount"]')?.closest("a")?.getAttribute("href")).toBe("/wallet?status=basic")
+})

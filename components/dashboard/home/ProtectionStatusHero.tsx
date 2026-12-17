@@ -29,10 +29,8 @@ const FACT_HREF: Record<string, string> = {
     total: "/wallet",
     expired: "/wallet?status=expired",
     expiringSoon: "#renewals",
-    neverAnalysed: "/wallet?status=unanalysed",
-    // The same wallet filter (no lastAnalyzedAt): on a plan without the deep
-    // check, these ARE the unanalysed policies.
-    notInPlan: "/wallet?status=unanalysed",
+    neverAnalysed: "/wallet?status=pending",
+    notInPlan: "/wallet?status=basic",
     analysisFailed: "/wallet?status=failed",
     unassessed: "/protection?lens=branch",
     premiumNoAmount: "/wallet",

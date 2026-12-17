@@ -159,7 +159,7 @@ export function RenewalsTimelineCard({
                             return (
                                 <Link
                                     key={item.id}
-                                    href={`/wallet/${item.id}#dates`}
+                                    href={`/wallet/${item.id}?section=dates#dates`}
                                     className="pw-subcard grid gap-2 p-3.5 transition-colors"
                                 >
                                     <span className="flex items-start gap-3">

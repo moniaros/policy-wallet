@@ -133,3 +133,12 @@ export function resolvePolicyAnalysisState(
     const basicRead = Boolean((policy.acordData as { extraction?: unknown } | null)?.extraction)
     return !options.deepAnalysisAvailable && basicRead ? "basic_not_in_plan" : "pending"
 }
+
+/** The dashboard and its wallet links must select the very same policies. */
+export function dashboardReadingFilter(policy: AnalysisStatePolicy, deepAnalysisAvailable: boolean) {
+    if (policy.lastAnalyzedAt) return null
+    const state = resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })
+    if (state === "basic_not_in_plan") return "basic" as const
+    if (state === "pending" || state === "reading") return "pending" as const
+    return null
+}

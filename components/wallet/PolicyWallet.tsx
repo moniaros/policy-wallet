@@ -126,6 +126,7 @@ export function PolicyWallet({
             const byFilter = activeFilter === 'all' || normalizeBranch(policy.lineOfBusiness).id === activeFilter
             const byInsurer = insurerFilter === 'all' || displayInsurerName(policy.insurerName) === insurerFilter
             const byStatus = statusFilter === 'expired' ? getPolicyStatusView(policy, t).key === 'expired'
+                : statusFilter === 'pending' || statusFilter === 'basic' ? policy.dashboardReading === statusFilter
                 : statusFilter === 'unanalysed' ? !policy.lastAnalyzedAt
                 : statusFilter === 'failed' ? Boolean(policy.acordData?.processingError)
                 : true

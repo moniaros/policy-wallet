@@ -317,6 +317,8 @@ describe("the done line tells the truth about what was said", () => {
         fireEvent.click(screen.getByLabelText("Διαβήτης"))
         fireEvent.click(screen.getByText(COPY.continue))
         await waitFor(() => expect(container.querySelector("[data-factor]")!.getAttribute("data-factor")).toBe("age"))
+        // The next question can render before the previous save releases the controls.
+        await waitFor(() => expect((screen.getByText(COPY.skip) as HTMLButtonElement).disabled).toBe(false))
         fireEvent.click(screen.getByText(COPY.skip))
         // Same shape: the done line and the refresh land after the skip settles,
         // and the «unanswered» line may still be on screen for one commit.

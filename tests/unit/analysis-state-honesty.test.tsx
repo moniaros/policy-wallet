@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest"
 
 import {
     POLICY_ANALYSIS_STATES,
+    dashboardReadingFilter,
     deepAnalysisAvailableFor,
     deepAnalysisPlanName,
     manualAnalysisAction,
@@ -181,4 +182,15 @@ describe("manual analysis actions", () => {
         }
         expect(manualAnalysisAction({ ...policy, roles: "agent" })).toBe("run")
     })
+})
+
+it("keeps the dashboard's two reading links disjoint and omits completed and blocked reads", () => {
+    const policies = [basicRead, { status: "active" }, { status: "analyzing" }, blocked("AI_CONSENT_REQUIRED"), { ...basicRead, lastAnalyzedAt: NOW }]
+    for (const available of [false, true]) {
+        const labels = policies.map(p => dashboardReadingFilter(p, available))
+        expect(labels).toEqual([available ? "pending" : "basic", "pending", "pending", null, null])
+        const counts = derivePortfolioCounts(policies, NOW, { deepAnalysisAvailable: available })
+        expect(counts.notInPlan).toBe(labels.filter(label => label === "basic").length)
+        expect(counts.analysisPending).toBe(labels.filter(label => label === "pending").length)
+    }
 })

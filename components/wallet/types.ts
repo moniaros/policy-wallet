@@ -11,6 +11,7 @@ export interface SharedAgent {
 }
 
 export interface Policy {
+    dashboardReading?: ReturnType<typeof import("@/lib/wallet/analysis-state").dashboardReadingFilter>
     analysisAction?: import("@/lib/wallet/analysis-state").ManualAnalysisAction
     ownerActions?: boolean
     id: string
