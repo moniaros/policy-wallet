@@ -1,7 +1,8 @@
 import type Stripe from "stripe"
 import { db } from "@/lib/db"
 import { stripe } from "@/lib/stripe"
-import { extractStripeCustomerId, extractSubscriptionPeriod, persistStripeCustomerId } from "@/lib/billing"
+import { extractSubscriptionPeriod } from "@/lib/billing/subscription-period"
+import { extractStripeCustomerId, persistStripeCustomerId } from "@/lib/billing"
 
 /**
  * Sync Stripe-side subscription lifecycle into the local DB. Before this
@@ -73,7 +74,7 @@ export async function handleStripeLifecycleEvent(event: Stripe.Event): Promise<b
             data: { status: "expired", autoRenew: false, stripeStatus: "canceled" },
         })
         if (updated.count && local.status !== "expired") {
-            await notifySubscriptionExpired(local.userId, event.id)
+            await notifySubscriptionExpired(local.userId, local.id, event.id)
         }
         return updated.count > 0
     }
@@ -92,7 +93,7 @@ export async function handleStripeLifecycleEvent(event: Stripe.Event): Promise<b
         data: {
             status: nextStatus,
             stripeStatus: stripeSub.status,
-            autoRenew: nextStatus !== "expired" && !stripeSub.cancel_at_period_end,
+            autoRenew: nextStatus !== "expired" && period.renews,
             ...(nextPriceId ? { stripePriceId: nextPriceId } : {}),
             ...(period.start ? { currentPeriodStart: period.start } : {}),
             ...(period.end ? { currentPeriodEnd: period.end } : {}),
@@ -106,27 +107,23 @@ export async function handleStripeLifecycleEvent(event: Stripe.Event): Promise<b
         await persistStripeCustomerId(local.userId, extractStripeCustomerId(stripeSub.customer))
     }
     if (nextStatus === "expired" && local.status !== "expired") {
-        await notifySubscriptionExpired(local.userId, event.id)
+        await notifySubscriptionExpired(local.userId, local.id, event.id)
     } else if (event.type === "invoice.payment_failed" && nextStatus === "past_due") {
-        await notifyPaymentFailed(local.userId, event.id)
+        await notifyPaymentFailed(local.userId, local.id, event.id)
     } else if (nextPriceId && local.stripePriceId && nextPriceId !== local.stripePriceId) {
-        await notifyPlanChanged(local.userId, event.id)
+        await notifyPlanChanged(local.userId, local.id, event.id)
     }
     return true
 }
 
 // ── Notifications ────────────────────────────────────────────────────────────
 //
-// Keyed on the Stripe event id. `processWebhookEventOnce` already guards the
-// outer call, but Stripe retries across process boundaries and the dedupe key
-// is what makes a redelivery silent rather than a second email.
-
-async function notifyPaymentFailed(userId: string, eventId: string): Promise<void> {
-    // Publish the FACT. The dunning ladder, the admin escalation and the
-    // customer notification are consequences the decision engine decides —
-    // dual-written alongside the direct notification during the migration.
+// A persisted event already owns delivery (including retries and duplicate
+// receipts). Send directly only if the event could not be recorded.
+async function notifyPaymentFailed(userId: string, subscriptionId: string, eventId: string): Promise<void> {
     const { publishPaymentFailed } = await import("@/lib/events/publishers")
-    await publishPaymentFailed({ userId, subscriptionId: eventId, stripeEventId: eventId })
+    const published = await publishPaymentFailed({ userId, subscriptionId, stripeEventId: eventId })
+    if (published?.eventId) return
 
     const { emit } = await import("@/lib/notifications/dispatch")
     await emit({
@@ -141,14 +138,15 @@ async function notifyPaymentFailed(userId: string, eventId: string): Promise<voi
             en: "We could not charge your card, so your paid features are paused for now. Update your payment method to restore them.",
         },
         relatedObjectType: "subscription",
-        relatedObjectId: eventId,
+        relatedObjectId: subscriptionId,
         dedupeKey: `stripe:${eventId}`,
     })
 }
 
-async function notifySubscriptionExpired(userId: string, eventId: string): Promise<void> {
+async function notifySubscriptionExpired(userId: string, subscriptionId: string, eventId: string): Promise<void> {
     const { publishSubscriptionExpired } = await import("@/lib/events/publishers")
-    await publishSubscriptionExpired({ userId, subscriptionId: eventId, stripeEventId: eventId })
+    const published = await publishSubscriptionExpired({ userId, subscriptionId, stripeEventId: eventId })
+    if (published?.eventId) return
 
     const { emit } = await import("@/lib/notifications/dispatch")
     await emit({
@@ -163,14 +161,15 @@ async function notifySubscriptionExpired(userId: string, eventId: string): Promi
             en: "Your account has returned to the free plan. Your policies and your data stay exactly where they are.",
         },
         relatedObjectType: "subscription",
-        relatedObjectId: eventId,
+        relatedObjectId: subscriptionId,
         dedupeKey: `stripe:${eventId}`,
     })
 }
 
-async function notifyPlanChanged(userId: string, eventId: string): Promise<void> {
+async function notifyPlanChanged(userId: string, subscriptionId: string, eventId: string): Promise<void> {
     const { publishSubscriptionChanged } = await import("@/lib/events/publishers")
-    await publishSubscriptionChanged({ userId, subscriptionId: eventId, stripeEventId: eventId })
+    const published = await publishSubscriptionChanged({ userId, subscriptionId, stripeEventId: eventId })
+    if (published?.eventId) return
 
     const { emit } = await import("@/lib/notifications/dispatch")
     await emit({
@@ -185,7 +184,7 @@ async function notifyPlanChanged(userId: string, eventId: string): Promise<void>
             en: "Your plan change is complete and applies from now.",
         },
         relatedObjectType: "subscription",
-        relatedObjectId: eventId,
+        relatedObjectId: subscriptionId,
         dedupeKey: `stripe:${eventId}`,
     })
 }

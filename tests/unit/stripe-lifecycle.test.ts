@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type Stripe from 'stripe'
+import { publishPaymentFailed, publishSubscriptionChanged, publishSubscriptionExpired } from '@/lib/events/publishers'
 
 const subFindUnique = vi.fn()
 const emit = vi.fn()
@@ -32,13 +33,6 @@ vi.mock('@/lib/billing', () => ({
         typeof customer === 'string'
             ? customer || null
             : ((customer as { id?: string } | null)?.id ?? null),
-    extractSubscriptionPeriod: (sub: unknown) => {
-        const s = sub as { current_period_start?: number; current_period_end?: number }
-        return {
-            start: typeof s.current_period_start === 'number' ? new Date(s.current_period_start * 1000) : null,
-            end: typeof s.current_period_end === 'number' ? new Date(s.current_period_end * 1000) : null,
-        }
-    },
     persistStripeCustomerId: (...a: unknown[]) => persistStripeCustomerId(...a),
 }))
 
@@ -100,6 +94,22 @@ describe('customer.subscription.updated', () => {
         expect(data.autoRenew).toBe(false) // cancel scheduled at period end
         expect(data.currentPeriodEnd).toBeInstanceOf(Date)
         expect(persistStripeCustomerId).toHaveBeenCalledWith('user-1', 'cus_1')
+    })
+
+    it.each([
+        { stop: 900, end: 900, renews: false },
+        { stop: 1000, end: 1000, renews: false },
+        { stop: 2000, end: 1000, renews: true },
+        { stop: null, end: 1000, renews: true },
+    ])('honours a scheduled cancellation at $stop against the next item boundary', async ({ stop, end, renews }) => {
+        stripeSubRetrieve.mockResolvedValueOnce({
+            status: 'active', cancel_at_period_end: false, cancel_at: stop === null ? null : nowSec + stop,
+            items: { data: [{ current_period_start: nowSec, current_period_end: nowSec + 1000 }] },
+        })
+        await handleStripeLifecycleEvent(subscriptionEvent('customer.subscription.updated'))
+        expect(subUpdateMany.mock.calls[0][0].data).toMatchObject({
+            status: 'active', autoRenew: renews, currentPeriodEnd: new Date((nowSec + end) * 1000),
+        })
     })
 
     it('maps canceled → expired and past_due → past_due', async () => {
@@ -185,6 +195,42 @@ describe('invoice.paid', () => {
     it('is a no-op for one-off (non-subscription) invoices', async () => {
         const handled = await handleStripeLifecycleEvent(invoiceEvent('invoice.paid', null))
         expect(handled).toBe(false)
+    })
+})
+
+describe('billing notification delivery', () => {
+    const saved = { eventId: 'business-event', correlationId: 'correlation', deduped: false }
+
+    it('sends one expiry notice through the persisted event and none on a replay', async () => {
+        vi.mocked(publishSubscriptionExpired).mockResolvedValueOnce(saved)
+            .mockResolvedValueOnce({ ...saved, deduped: true })
+        const event = subscriptionEvent('customer.subscription.deleted')
+        await handleStripeLifecycleEvent(event)
+        await handleStripeLifecycleEvent(event)
+        expect(publishSubscriptionExpired).toHaveBeenCalledWith(
+            expect.objectContaining({ subscriptionId: 'local-1', stripeEventId: event.id }))
+        expect(emit).not.toHaveBeenCalled()
+    })
+
+    it('uses the direct expiry message when persistence fails', async () => {
+        vi.mocked(publishSubscriptionExpired).mockResolvedValueOnce({ ...saved, eventId: null })
+        await handleStripeLifecycleEvent(subscriptionEvent('customer.subscription.deleted'))
+        expect(emit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+            event: 'subscription_expired', relatedObjectId: 'local-1',
+        }))
+    })
+
+    it('avoids a second notice for a recorded failed payment or a plan change', async () => {
+        vi.mocked(publishPaymentFailed).mockResolvedValueOnce(saved)
+        stripeSubRetrieve.mockResolvedValueOnce({ status: 'past_due' })
+        await handleStripeLifecycleEvent(invoiceEvent('invoice.payment_failed', 'sub_1'))
+        vi.mocked(publishSubscriptionChanged).mockResolvedValueOnce(saved)
+        subFindUnique.mockResolvedValueOnce({ id: 'local-1', userId: 'user-1', status: 'active', stripePriceId: 'old' })
+        stripeSubRetrieve.mockResolvedValueOnce({ status: 'active', items: { data: [{ price: { id: 'new' } }] } })
+        await handleStripeLifecycleEvent(subscriptionEvent('customer.subscription.updated'))
+        expect(publishPaymentFailed).toHaveBeenCalledTimes(1)
+        expect(publishSubscriptionChanged).toHaveBeenCalledTimes(1)
+        expect(emit).not.toHaveBeenCalled()
     })
 })
 

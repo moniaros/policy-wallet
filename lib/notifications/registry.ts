@@ -1553,7 +1553,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         businessEvent: "A subscription ended",
         copy: {
             title: { el: "Η συνδρομή σας έληξε", en: "Your subscription has ended" },
-            message: { el: "Η συνδρομή σας ολοκληρώθηκε. Μπορείτε να την ανανεώσετε όποτε θελήσετε.", en: "Your subscription ended. You can renew whenever you like." },
+            message: { el: "Η συνδρομή σας έληξε. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν στο πορτοφόλι σας.", en: "Your subscription ended. Your policies and data are still in your wallet." },
         },
         triggerCondition: "Stripe customer.subscription.deleted, or the period lapses unrenewed",
         category: "billing",

@@ -8155,7 +8155,7 @@ inline	lib/notifications/registry.ts	"Η πρόταση σημειώθηκε ω�
 inline	lib/notifications/registry.ts	"Η πρώτη σας εβδομάδα"
 inline	lib/notifications/registry.ts	"Η συγχώνευση απορρίφθηκε"
 inline	lib/notifications/registry.ts	"Η συνδρομή σας έληξε"
-inline	lib/notifications/registry.ts	"Η συνδρομή σας ολοκληρώθηκε. Μπορείτε να την ανανεώσετε όποτε θελήσετε."
+inline	lib/notifications/registry.ts	"Η συνδρομή σας έληξε. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν στο πορτοφόλι σας."
 inline	lib/notifications/registry.ts	"Η συνεργασία μεταφέρθηκε σε άλλον σύμβουλο."
 inline	lib/notifications/registry.ts	"Η συνεργασία τερματίστηκε"
 inline	lib/notifications/registry.ts	"Η σύνδεση συμβούλου και πελάτη ενεργοποιήθηκε."

@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger'
 import { createApiError } from '@/lib/api-utils'
 import { withApiGuard } from '@/lib/api-guard'
 import { withLegacyBillingDeprecationHeaders } from '@/lib/api-deprecation'
+import { handleStripeLifecycleEvent } from '@/lib/services/billing/stripe-lifecycle'
 import { processWebhookEventOnce } from '@/lib/services/billing/webhook-idempotency'
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!
@@ -66,27 +67,19 @@ export const POST = withApiGuard(
                             break
                         }
 
-                        case 'invoice.paid': {
-                            const invoice = event.data.object as Stripe.Invoice
-                            await handleInvoicePaid(invoice)
-                            break
-                        }
-
-                        case 'invoice.payment_failed': {
-                            const invoice = event.data.object as Stripe.Invoice
-                            await handlePaymentFailed(invoice)
-                            break
-                        }
-
-                        case 'customer.subscription.updated': {
-                            const subscription = event.data.object as Stripe.Subscription
-                            await handleSubscriptionUpdated(subscription)
-                            break
-                        }
-
+                        // Both endpoints share the same event claim. Whichever receives
+                        // it first must apply the same ownership and renewal checks.
+                        case 'invoice.paid':
+                        case 'invoice.payment_failed':
+                        case 'customer.subscription.updated':
                         case 'customer.subscription.deleted': {
-                            const subscription = event.data.object as Stripe.Subscription
-                            await handleSubscriptionDeleted(subscription)
+                            const handled = await handleStripeLifecycleEvent(event)
+                            if (handled && event.type === 'invoice.paid' && event.data.object.number) {
+                                await prisma.invoice.updateMany({
+                                    where: { invoiceNumber: event.data.object.number },
+                                    data: { status: 'paid', paidAt: new Date() },
+                                })
+                            }
                             break
                         }
 
@@ -119,68 +112,6 @@ export const POST = withApiGuard(
         }
     }
 )
-
-async function handleInvoicePaid(invoice: any) {
-    const stripeSubscriptionId = invoice.subscription as string
-    if (!stripeSubscriptionId) return
-
-    await (prisma.subscription.update as any)({
-        where: { stripeSubscriptionId },
-        data: {
-            status: 'active',
-            stripeStatus: 'active',
-            currentPeriodStart: new Date(invoice.period_start * 1000),
-            currentPeriodEnd: new Date(invoice.period_end * 1000),
-        }
-    })
-
-    // Also update invoice record if it exists
-    if (invoice.number) {
-        await prisma.invoice.updateMany({
-            where: { invoiceNumber: invoice.number },
-            data: {
-                status: 'paid',
-                paidAt: new Date()
-            }
-        })
-    }
-}
-
-async function handlePaymentFailed(invoice: any) {
-    const stripeSubscriptionId = invoice.subscription as string
-    if (!stripeSubscriptionId) return
-
-    await (prisma.subscription.update as any)({
-        where: { stripeSubscriptionId },
-        data: {
-            status: 'past_due',
-            stripeStatus: 'past_due'
-        }
-    })
-}
-
-async function handleSubscriptionUpdated(stripeSubscription: Stripe.Subscription) {
-    await (prisma.subscription.update as any)({
-        where: { stripeSubscriptionId: stripeSubscription.id },
-        data: {
-            stripeStatus: stripeSubscription.status,
-            currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000),
-            autoRenew: !stripeSubscription.cancel_at_period_end,
-            stripePriceId: stripeSubscription.items.data[0].price.id
-        }
-    })
-}
-
-async function handleSubscriptionDeleted(stripeSubscription: Stripe.Subscription) {
-    await (prisma.subscription.update as any)({
-        where: { stripeSubscriptionId: stripeSubscription.id },
-        data: {
-            status: 'cancelled',
-            stripeStatus: 'canceled',
-            autoRenew: false
-        }
-    })
-}
 
 async function handleTokenPurchaseCompleted(paymentIntent: Stripe.PaymentIntent) {
     const userId = paymentIntent.metadata?.userId
