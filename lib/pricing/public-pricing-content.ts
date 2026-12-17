@@ -4,7 +4,7 @@ import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
 import { FREE_UP_TO } from "@/lib/marketing/limit-statement"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
-import { DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
+import { DEFAULT_ENTITLEMENT_LIMITS, DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
 
 // Template prices come from the catalog defaults (the view model overrides them with the live rows).
 const PLUS_FACTS = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === "plus")!
@@ -42,7 +42,23 @@ export interface PublicPricingFeature {
     highlight?: boolean
 }
 
+// Comparison is ungated, but a new wallet needs room for a pair of policies.
+export function canComparePolicies(plan: PublicPricingPlan) {
+    return plan.policyLimit === null || (plan.policyLimit ?? 0) >= 2
+}
+
+export const OVERLAP_SCOPE: LocalizedText = {
+    el: "Για ενεργά ασφαλιστήρια που αφορούν το ίδιο όχημα, ακίνητο, κατοικίδιο ή σκάφος.",
+    en: "For active policies covering the same vehicle, home, pet or boat.",
+}
+export const OVERLAP_MINIMUM: LocalizedText = {
+    el: "Χρειάζονται τουλάχιστον 2 ασφαλιστήρια",
+    en: "Requires at least 2 policies",
+}
+
 export interface PublicPricingPlan {
+    /** Individual plans only. A null ceiling means unlimited. */
+    policyLimit?: number | null
     key: string
     checkoutPlanId: string | null
     name: LocalizedText
@@ -141,6 +157,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
         plans: [
             {
                 key: "free",
+                policyLimit: DEFAULT_ENTITLEMENT_LIMITS.free.policies,
                 checkoutPlanId: null,
                 name: { el: "Δωρεάν", en: "Free" },
                 description: subscriptionCopy.features.initialExtraction,
@@ -162,6 +179,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "plus",
+                policyLimit: DEFAULT_ENTITLEMENT_LIMITS.plus.policies,
                 checkoutPlanId: "ph-plus",
                 name: { el: "Plus", en: "Plus" },
                 description: { el: "Για όλα τα δικά σας ασφαλιστήρια", en: "For everything in your own name" },
@@ -185,6 +203,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "pro",
+                policyLimit: DEFAULT_ENTITLEMENT_LIMITS.pro.policies,
                 checkoutPlanId: "ph-pro",
                 name: { el: "Family", en: "Family" },
                 description: { el: "Για τα ασφαλιστήρια όλου του σπιτιού", en: "For the whole household's policies" },

@@ -51,8 +51,8 @@ export const LADDER_FROM: Bilingual = {
 
 /** Plan card / table label for the Free reminder. */
 export const BASIC_REMINDER_LABEL: Bilingual = {
-    el: `Μία υπενθύμιση ανανέωσης (email) ${BASIC_WHEN.el}`,
-    en: `One renewal reminder (email) ${BASIC_WHEN.en}`,
+    el: `Υπενθύμιση ανανέωσης (email) ${BASIC_WHEN.el}`,
+    en: `Renewal reminder (email) ${BASIC_WHEN.en}`,
 }
 
 /** Plan card / table label for the ladder (Plus and Family). */

@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4485
-# inline entries: 5139 across 254 files
+# inline entries: 5141 across 254 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -8377,6 +8377,7 @@ inline	lib/pricing/public-pricing-content.ts	"Βασική σύνοψη ασφα
 inline	lib/pricing/public-pricing-content.ts	"Βασική σύνοψη ασφαλιστηρίου"
 inline	lib/pricing/public-pricing-content.ts	"Για ανεξάρτητους συμβούλους"
 inline	lib/pricing/public-pricing-content.ts	"Για γραφεία σε ανάπτυξη"
+inline	lib/pricing/public-pricing-content.ts	"Για ενεργά ασφαλιστήρια που αφορούν το ίδιο όχημα, ακίνητο, κατοικίδιο ή σκάφος."
 inline	lib/pricing/public-pricing-content.ts	"Για να το δοκιμάσετε"
 inline	lib/pricing/public-pricing-content.ts	"Για ομάδες παραγωγής"
 inline	lib/pricing/public-pricing-content.ts	"Για τα ασφαλιστήρια όλου του σπιτιού"
@@ -8438,6 +8439,7 @@ inline	lib/pricing/public-pricing-content.ts	"Υποστήριξη μέσω emai
 inline	lib/pricing/public-pricing-content.ts	"Υποστηρίζεται ομαδική συνεργασία στο γραφείο;"
 inline	lib/pricing/public-pricing-content.ts	"Χαρακτηριστικό"
 inline	lib/pricing/public-pricing-content.ts	"Χαρτοφυλάκιο πελατών"
+inline	lib/pricing/public-pricing-content.ts	"Χρειάζονται τουλάχιστον 2 ασφαλιστήρια"
 inline	lib/pricing/public-pricing-content.ts	`Το δωρεάν πλάνο περιλαμβάνει ${FREE_UP_TO.el} και δεν ζητά κάρτα. Οι τιμές και οι λειτουργίες των πληρωμένων πλάνων εμφανίζονται στους πίνακες αυτής της σελίδας. Η τελική χρέωση επιβεβαιώνεται πριν από την αγορά.`
 inline	lib/pricing/trial-disclosure.ts	`Δωρεάν δοκιμή ${trialDays} ημερών. Μετά χρεώνεται ${el} τον μήνα, εκτός αν ακυρώσετε πριν λήξει.`
 inline	lib/pricing/trial-disclosure.ts	`Δωρεάν δοκιμή ${trialDays} ημερών. Μετά χρεώνεται ${el} τον χρόνο, εκτός αν ακυρώσετε πριν λήξει.`
@@ -8571,8 +8573,8 @@ inline	lib/questionnaires/presentation.ts	'Ασφάλιση κατοικιδίο
 inline	lib/questionnaires/presentation.ts	'Ετήσιος έλεγχος ασφαλιστικών αναγκών'
 inline	lib/questionnaires/presentation.ts	'Στοιχεία ασφάλισης οχήματος'
 inline	lib/questionnaires/presentation.ts	'Στοιχεία ταξιδιωτικής ασφάλισης'
-inline	lib/renewals/reminder-copy.ts	`Μία υπενθύμιση ανανέωσης (email) ${BASIC_WHEN.el}`
 inline	lib/renewals/reminder-copy.ts	`Υπενθυμίσεις ανανέωσης ${LADDER_RANGE.el} (email)`
+inline	lib/renewals/reminder-copy.ts	`Υπενθύμιση ανανέωσης (email) ${BASIC_WHEN.el}`
 inline	lib/renewals/reminder-copy.ts	`από ${LADDER_MAX} έως ${LADDER_MIN} ημέρες πριν`
 inline	lib/renewals/reminder-copy.ts	`από ${LADDER_MAX} ημέρες πριν`
 inline	lib/renewals/reminder-copy.ts	`στις ${joinEl(LADDER)} ημέρες πριν τη λήξη`

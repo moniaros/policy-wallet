@@ -4,6 +4,9 @@ import React from "react"
 import { Check, X } from "lucide-react"
 import {
     FEATURE_COLUMN_HEADER,
+    canComparePolicies,
+    OVERLAP_MINIMUM,
+    OVERLAP_SCOPE,
     type LocalizedText,
     type PublicPricingComparisonRow,
     type PublicPricingPlan,
@@ -110,6 +113,9 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                                         className="px-6 py-4 text-left text-body font-normal text-slate-700 dark:text-slate-300"
                                     >
                                         {row.name[language]}
+                                        {row.claim === "duplicateDetection" && (
+                                            <span className="mt-1 block max-w-xs text-sm">{pick(OVERLAP_SCOPE)}</span>
+                                        )}
                                     </th>
                                     {plans.map((plan) => (
                                         <td
@@ -120,7 +126,9 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                                                     : ""
                                             }`}
                                         >
-                                            {renderCell(row.values[plan.key], language)}
+                                            {row.claim === "duplicateDetection" && !canComparePolicies(plan)
+                                                ? pick(OVERLAP_MINIMUM)
+                                                : renderCell(row.values[plan.key], language)}
                                         </td>
                                     ))}
                                 </tr>

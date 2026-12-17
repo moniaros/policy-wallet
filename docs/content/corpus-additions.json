@@ -394,5 +394,6 @@
   "call:app/auth/signup/confirmation/page.tsx::Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.",
   "call:app/auth/signup/confirmation/page.tsx::Συνέχεια και επαλήθευση αργότερα",
   "inline:lib/subscription-copy.ts::Ρωτήστε για το {plan}",
-  "inline:components/pricing/PricingCard.tsx::Ξεκινήστε με το δωρεάν πλάνο"
+  "inline:components/pricing/PricingCard.tsx::Ξεκινήστε με το δωρεάν πλάνο",
+  "inline:lib/pricing/public-pricing-content.ts::Για ενεργά ασφαλιστήρια που αφορούν το ίδιο όχημα, ακίνητο, κατοικίδιο ή σκάφος."
 ]

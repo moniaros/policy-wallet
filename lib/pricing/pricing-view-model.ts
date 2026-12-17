@@ -14,6 +14,7 @@
  */
 
 import { planClaim, UNSTATED, type ClaimKey } from "@/lib/marketing/plan-claims"
+import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { FREE_UP_TO } from "@/lib/marketing/limit-statement"
 import type { CatalogPlan } from "@/lib/pricing/plan-catalog"
 import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
@@ -99,6 +100,13 @@ function comparisonValue(key: ClaimKey, cat: CatalogPlan) {
 function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan): PublicPricingPlan {
     const features = plan.features.flatMap(feature => {
         if (!feature.claim) return [feature]
+        // The schedule can change independently of the tier name in /admin/plans.
+        if (feature.claim === "renewalEmail30" || feature.claim === "renewalLadder") {
+            const full = planClaim("renewalLadder", cat.tierKey, cat.entitlements) === true
+            return [full
+                ? { ...feature, claim: "renewalLadder" as const, label: LADDER_LABEL, included: true }
+                : { ...feature, claim: "renewalEmail30" as const, label: BASIC_REMINDER_LABEL, included: true }]
+        }
         const value = planClaim(feature.claim, cat.tierKey, cat.entitlements)
         if (value === UNSTATED) return []
         if (typeof value === "boolean") return [{ ...feature, included: value }]
@@ -121,6 +129,7 @@ function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan): PublicPricingPlan
 
     return {
         ...plan,
+        ...("policies" in cat.entitlements ? { policyLimit: cat.entitlements.policies } : {}),
         name: name && name !== plan.name.en ? { el: name, en: name } : plan.name,
         features,
         ...(cat.trialDays > 0 ? { trialDays: cat.trialDays } : {}),
