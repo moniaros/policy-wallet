@@ -30,6 +30,7 @@ import { EmptyState, RecommendationPreviewCard } from "@/components/ui/EmptyStat
 import type { SmartCardContent } from "@/lib/services/gap-engine/portfolio-rules"
 import type { Mitigation } from "@/lib/services/gap-engine/risk-types"
 import { LockedInsightPreview } from "@/components/monetization/LockedInsightPreview"
+import { reviewBeforeWarning } from "@/lib/wallet/recommendation-review"
 import { reasonCountKey } from "@/lib/instrumentation/reason-count-keys"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 
@@ -316,10 +317,7 @@ export function RecommendationCards({
                     const isExpanded = expandedId === rec.id
                     const smart = rec.ruleId ? smartContent[rec.ruleId] : undefined
                     const reviewHref = smart?.reviewHref ?? null
-                    const motor = rec.ruleId === "risk:motor_liability" || rec.ruleId === "vehicles_no_motor"
-                    const compulsory = motor || rec.ruleId === "risk:boat_liability"
-                    const checkFirst = (profileOnly || compulsory) && rec.riskStatus === "protection_gap" &&
-                        rec.gapValidationState !== "validated" && rec.gapValidationState !== "confirmed"
+                    const { motor, compulsory, checkFirst } = reviewBeforeWarning(rec, profileOnly)
                     const isAgentCard = rec.ruleId === "no_agent_connected"
                     const reviewLabel = reviewHref ? experience.openPolicy : experience.openExplanation
                     // min-h-11: `py-1.5` on `text-micro` renders 28px tall, and this

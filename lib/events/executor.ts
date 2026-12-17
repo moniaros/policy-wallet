@@ -226,7 +226,8 @@ async function executeRiskRecalculation(
               : "profile_update"
 
     const result = await runGapEngine(ctx.subjectUserId, {
-        trigger: trigger as never,
+        trigger,
+        duringOnboarding: ctx.definition.aggregate === "life_event" && ctx.payload.duringOnboarding === true,
         lifeEventId: (ctx.payload.lifeEventId as string | undefined) ?? null,
     })
 

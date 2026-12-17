@@ -197,7 +197,7 @@ describe("completeProtectionProfile", () => {
         const out = await completeProtectionProfile()
         await flushAfter()
         expect(declareLifeEvent).toHaveBeenCalledTimes(1)
-        expect((declareLifeEvent.mock.calls as any[])[0][0]).toMatchObject({ userId: "user-1", definitionId: "birth", source: "customer_declared", confidence: "high", applyDelta: false })
+        expect((declareLifeEvent.mock.calls as any[])[0][0]).toMatchObject({ userId: "user-1", definitionId: "birth", source: "customer_declared", confidence: "high", applyDelta: false, duringOnboarding: true })
         expect((db.protectionProfile.update.mock.calls as any[])[0][0].data.completedAt).toBeInstanceOf(Date)
         // A declaration already ran the engine — no second run.
         expect(refreshProtectionScore).not.toHaveBeenCalled()
@@ -220,7 +220,7 @@ describe("completeProtectionProfile", () => {
         state.row = { recentChanges: [], unsureSteps: ["people"], completedAt: null }
         await completeProtectionProfile()
         await flushAfter()
-        expect(refreshProtectionScore).toHaveBeenCalledWith("user-1", "profile_update")
+        expect(refreshProtectionScore).toHaveBeenCalledWith("user-1", "profile_update", { duringOnboarding: true })
         expect(db.protectionProfile.update).toHaveBeenCalledTimes(1)
         vi.clearAllMocks()
         await completeProtectionProfile()

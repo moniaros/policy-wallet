@@ -78,6 +78,7 @@ export interface RecordVersionArgs {
     assessments: RiskAssessment[]
     score: ProtectionScoreResult
     trigger: RecalculationTrigger
+    duringOnboarding?: boolean
     lifeEventId?: string | null
 }
 
@@ -159,13 +160,17 @@ export async function recordRiskProfileVersion(
         // them — but no score notification exists any more: the protection
         // score was removed from the product in Aug 2026, PW-MOBILE-TRANSFORM-01
         // halt H-001.)
-        const { emitRiskEvents } = await import("@/lib/notifications/risk-events")
-        await emitRiskEvents({
-            userId,
-            current: risks,
-            previous: latest ? parseSnapshot(latest.risks) : null,
-            version,
-        })
+        // The recommendation notification already points to the initial findings.
+        // Keep the snapshot even if a policy arrived before the first profile.
+        if (!args.duringOnboarding) {
+            const { emitRiskEvents } = await import("@/lib/notifications/risk-events")
+            await emitRiskEvents({
+                userId,
+                current: risks,
+                previous: latest ? parseSnapshot(latest.risks) : null,
+                version,
+            })
+        }
 
         return {
             written: true,

@@ -55,6 +55,7 @@ import { deriveCoverageStatus, toTileState } from "@/lib/protection/coverage-sta
 import { BranchCoverageMap } from "@/components/branches/BranchCoverageMap"
 import { ProtectionStatusHero } from "@/components/dashboard/home/ProtectionStatusHero"
 import { AttentionList, type AttentionItem } from "@/components/dashboard/home/AttentionList"
+import { reviewBeforeWarning } from "@/lib/wallet/recommendation-review"
 import { reasonCountKey } from "@/lib/instrumentation/reason-count-keys"
 import { ProtectionPlanCard, type ProtectionPlanStepView } from "@/components/dashboard/home/ProtectionPlanCard"
 import { ProtectionMonitorCard, type MonitorSignalView } from "@/components/dashboard/home/ProtectionMonitorCard"
@@ -470,25 +471,29 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         medium: home.recPriorityMedium,
         low: home.recPriorityLow,
     } as const
-    const attentionItems: AttentionItem[] = activeRecommendations.slice(0, 3).map((rec) => ({
-        id: rec.id,
-        // Analytics identity (§J): the rule that decided it, else the catalogue
-        // risk the engine assessed; the area from the same vocabulary the
-        // priorities card speaks (lib/protection/domains.ts).
-        ruleId: rec.ruleId ?? rec.riskId ?? "unknown",
-        area: (rec.riskId ? areaForRisk(rec.riskId) : undefined)?.id ?? areaForLob(normalizeBranch(rec.lineOfBusiness).id)?.id,
-        title: rec.title[lang] || rec.title.en,
-        reason: rec.personalReason ? rec.personalReason[lang] || rec.personalReason.en : null,
-        // The reason is pre-composed prose; when the risk that wrote it leads
-        // with a registered quantity («2 άτομα εξαρτώνται…» ← dependants), the
-        // shared map names the key so the count metric can compare it.
-        reasonCountKey: reasonCountKey(rec),
-        // F5: the requirement's law and article travel with the recommendation.
-        citation: rec.citation ? rec.citation[lang] || rec.citation.en : null,
-        urgency: rec.urgency,
-        urgencyLabel: urgencyLabels[rec.urgency],
-        timingLabel: rec.timing && rec.timing.level !== "no_deadline" ? timingLabels[rec.timing.level] ?? null : null,
-    }))
+    const attentionItems: AttentionItem[] = activeRecommendations.slice(0, 3).map((rec) => {
+        const { motor, checkFirst } = reviewBeforeWarning(rec, !hasPolicies)
+        return {
+            id: rec.id,
+            // Analytics identity (§J): the rule that decided it, else the catalogue
+            // risk the engine assessed; the area from the same vocabulary the
+            // priorities card speaks (lib/protection/domains.ts).
+            ruleId: rec.ruleId ?? rec.riskId ?? "unknown",
+            area: (rec.riskId ? areaForRisk(rec.riskId) : undefined)?.id ?? areaForLob(normalizeBranch(rec.lineOfBusiness).id)?.id,
+            title: motor && checkFirst
+                ? t.recommendationsPage.checkMotor : rec.title[lang] || rec.title.en,
+            reason: rec.personalReason ? rec.personalReason[lang] || rec.personalReason.en : null,
+            // The reason is pre-composed prose; when the risk that wrote it leads
+            // with a registered quantity («2 άτομα εξαρτώνται…» ← dependants), the
+            // shared map names the key so the count metric can compare it.
+            reasonCountKey: reasonCountKey(rec),
+            // F5: the requirement's law and article travel with the recommendation.
+            citation: rec.citation ? rec.citation[lang] || rec.citation.en : null,
+            urgency: rec.urgency,
+            urgencyLabel: urgencyLabels[rec.urgency],
+            timingLabel: !checkFirst && rec.timing && rec.timing.level !== "no_deadline" ? timingLabels[rec.timing.level] ?? null : null,
+        }
+    })
 
     // Your protection plan: recorded facts only, derived by one pure function.
     const handledRecommendationCount = recStatusGroups
@@ -1013,7 +1018,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         gapProvenanceCounts.legislative + gapProvenanceCounts.contractual + gapProvenanceCounts.market
     const attentionLead = classifiedGapCount > 0 ? home.alertLead : null
     const attentionCta =
-        classifiedGapCount > 0 || attentionItems.length > 0 ? { label: home.alertCta, href: "/protection" } : null
+        classifiedGapCount > 0 ? { label: home.alertCta, href: "/protection" }
+        : attentionItems.length > 0 ? { label: home.quickActionRecommendations, href: "/recommendations" } : null
 
     // One destination, one door (§11 metric 7): the preventive card and the
     // quick actions stand down wherever the banner or the attention card
@@ -1189,7 +1195,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     emptyTitle: home.attentionEmptyTitle,
                                     emptyTitleOne: home.attentionEmptyTitleOne,
                                     emptyBody: home.attentionEmptyBody,
-                                    priorityNote: home.recPriorityNote,
+                                    priorityNote: classifiedGapCount ? home.recPriorityNote : t.recommendationsPage.checkCover,
                                 }}
                             />
 </div>

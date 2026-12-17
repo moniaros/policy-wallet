@@ -132,6 +132,8 @@ export interface RunGapEngineOptions {
      * changes, and recording them as such makes the one column that explains a
      * score movement say the wrong thing.
      */
+    /** Initial answers create a baseline. Later changes are compared with it. */
+    duringOnboarding?: boolean
     trigger?: "life_event" | "policy_change" | "profile_update" | "cron" | "manual"
     /**
      * The life event that caused this run, when one did.
@@ -589,6 +591,7 @@ export async function runGapEngine(userId: string, opts?: RunGapEngineOptions): 
             assessments: riskAssessments,
             score: protectionScore,
             trigger: opts?.trigger ?? "policy_change",
+            duringOnboarding: opts?.duringOnboarding,
             lifeEventId: opts?.lifeEventId ?? null,
         })
     } catch (error) {
@@ -883,9 +886,10 @@ export async function getProtectionScore(
  */
 export async function refreshProtectionScore(
     userId: string,
-    trigger: RunGapEngineOptions["trigger"] = "profile_update"
+    trigger: RunGapEngineOptions["trigger"] = "profile_update",
+    options?: Pick<RunGapEngineOptions, "duringOnboarding">
 ): Promise<GapEngineResult> {
-    return runGapEngine(userId, { trigger })
+    return runGapEngine(userId, { trigger, ...options })
 }
 
 // ── AI risk analysis ─────────────────────────────────────────────────

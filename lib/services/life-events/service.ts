@@ -222,7 +222,7 @@ export async function declareLifeEvent(
     // about their own life.
     let version: DeclareLifeEventResult["version"]
     try {
-        version = await recalculateRiskProfile(userId, "life_event", event.id)
+        version = await recalculateRiskProfile(userId, "life_event", event.id, args.duringOnboarding)
     } catch (error) {
         logger("warn", "risk recalculation after life event failed (non-blocking)", {
             userId,
@@ -269,10 +269,11 @@ export async function declareLifeEvent(
 export async function recalculateRiskProfile(
     userId: string,
     trigger: "life_event" | "policy_change" | "profile_update" | "cron" | "manual",
-    lifeEventId?: string | null
+    lifeEventId?: string | null,
+    duringOnboarding = false
 ) {
     const { runGapEngine } = await import("@/lib/services/gap-engine")
-    const result = await runGapEngine(userId, { trigger, lifeEventId: lifeEventId ?? null })
+    const result = await runGapEngine(userId, { trigger, lifeEventId: lifeEventId ?? null, duringOnboarding })
     // The engine's own version result, not a reconstruction: `written: false`
     // with a real version number means the assessment genuinely did not move,
     // which is a different statement from "we did not look".

@@ -234,7 +234,7 @@ export async function completeProtectionProfile(): Promise<ProtectionProfileComp
             }
             // Each declaration already ran the engine; otherwise run it once.
             if (declared === 0) {
-                await refreshProtectionScore(userId, "profile_update").catch((err) => {
+                await refreshProtectionScore(userId, "profile_update", { duringOnboarding: true }).catch((err) => {
                     console.error("protection profile engine run failed:", err)
                 })
             }
