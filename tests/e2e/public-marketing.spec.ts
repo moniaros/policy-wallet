@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
+import { productCategories } from "@/lib/product/catalog"
+import { localizeHref } from "@/lib/seo/locale-links"
+import { dismissCookieBanner } from "../helpers/ui"
 import { enPathFor, marketingPages } from "@/lib/seo/marketing-pages"
 
 /**
@@ -225,5 +228,48 @@ for (const viewport of SHORT_VIEWPORTS) {
         }, viewport.height)
 
         expect(offScreen.ok, `closed drawer is reachable on screen — ${offScreen.reason}`).toBe(true)
+    })
+}
+
+for (const locale of ["el", "en"] as const) {
+    test(`public header keeps all policy links reachable and restores focus and scrolling (${locale})`, async ({ page }) => {
+        test.setTimeout(60_000)
+        const en = locale === "en"
+        await page.setViewportSize({ width: 1366, height: 600 })
+        await page.goto(en ? "/en" : "/")
+        await dismissCookieBanner(page)
+        const header = page.locator("header.pw-public-header")
+        const products = { name: en ? "Products" : "Προϊόντα", exact: true }
+        const trigger = header.getByRole("button", products)
+        const expected = productCategories.map(category => localizeHref(category.href, locale))
+        const branches = 'nav a[href*="/product/"]'
+        await trigger.press("ArrowDown")
+        await expect(header.locator(branches)).toHaveCount(expected.length)
+        await expect(header.getByRole("link", { name: en ? "How it works" : "Πώς λειτουργεί" })).toBeFocused()
+        const catalog = header.locator(branches)
+        expect(await catalog.evaluateAll(links => links.map(a => a.getAttribute("href")))).toEqual(expected)
+        expect(await catalog.evaluateAll(links => links.every(a => a.scrollWidth <= a.clientWidth))).toBe(true)
+        await page.keyboard.press("Escape")
+        await expect(trigger).toBeFocused()
+        await expect(trigger).toHaveAttribute("aria-expanded", "false")
+        await page.setViewportSize({ width: 320, height: 568 })
+        const menu = header.getByRole("button", { name: en ? "Open menu" : "Άνοιγμα μενού" })
+        await expect(header.locator('a[href^="/auth/signin"]')).toBeVisible()
+        await menu.click()
+        const dialog = page.getByRole("dialog", { name: en ? "Menu" : "Μενού", exact: true })
+        await expect(dialog.getByRole("button", { name: en ? "Close menu" : "Κλείσιμο μενού" })).toBeFocused()
+        await dialog.getByRole("button", products).click()
+        expect(await dialog.locator(branches).evaluateAll(links => links.map(a => a.getAttribute("href")))).toEqual(expected)
+        await dialog.locator(branches).last().scrollIntoViewIfNeeded()
+        await expect(dialog.locator(branches).last()).toBeInViewport()
+        await expect(dialog.locator('a[href^="/auth/signup"]')).toBeInViewport()
+        await dialog.getByRole("button", { name: en ? "Close menu" : "Κλείσιμο μενού" }).click()
+        await expect(menu).toBeFocused()
+        await menu.click()
+        await expect(dialog).toBeVisible()
+        await page.setViewportSize({ width: 1440, height: 800 })
+        await expect(dialog).toBeHidden()
+        await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe("hidden")
+        await expect(trigger).toBeVisible()
     })
 }

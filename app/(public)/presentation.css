@@ -1,12 +1,5 @@
 /* Shared public presentation. Existing product tokens remain the source of colour. */
 .pw-public { --public-header-height: 80px; }
-.pw-public-header { background: var(--brand-trust-forest, #143B33); color: white; }
-.pw-public-header-inner { height: var(--public-header-height, 80px); }
-.pw-public-header .pw-public-products > button { color: inherit; }
-.pw-public-header :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.pw-public-header :is(.pw-primary-button-inverse) { background: white; color: #143B33; }
-.pw-public-header :is(.pw-primary-button-inverse):hover { background: #CFE4DC; }
-.pw-public-header [aria-label="Toggle theme"], .pw-public-header [aria-label="Εναλλαγή θέματος"] { color: white; background: transparent; }
 .pw-public main#main-content { padding-top: calc(var(--public-header-height) + 48px); }
 .pw-public .pw-home main#main-content { padding-top: var(--public-header-height); }
 .pw-public :is(a,button,input,select,textarea,summary,[tabindex]) { scroll-margin-top: calc(var(--public-header-height) + 24px); scroll-margin-bottom: 24px; }

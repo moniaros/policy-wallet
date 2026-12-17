@@ -15,11 +15,16 @@ import { PRIMARY_ACTION_SHORT } from "@/lib/marketing/positioning"
 
 export type NavLabel = { el: string; en: string }
 
+export const PRODUCT_NAV_LABELS = {
+    types: { el: "Είδη ασφάλισης", en: "Policy types" },
+    overview: { el: "Πώς λειτουργεί", en: "How it works" },
+} satisfies Record<string, NavLabel>
+
 export const PROFESSIONAL_NAV_LABEL = { el: "Ασφαλιστές & μεσίτες", en: "Agents & brokers" }
 
 export type PublicNavItem =
     | { key: string; kind: "link"; href: string; label: NavLabel }
-    /** Rendered via SolutionsDropdown (desktop) / SolutionsMobileGroup (mobile). */
+    /** Rendered via the shared policy catalogue disclosure. */
     | { key: "products"; kind: "dropdown"; label: NavLabel }
 
 export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [

@@ -1,4 +1,8 @@
 [
+  "inline:lib/nav/public-nav.ts::Είδη ασφάλισης",
+  "inline:lib/nav/public-nav.ts::Πώς λειτουργεί",
+  "call:components/public/PublicHeader.tsx::ΕΛ",
+  "call:components/public/PublicHeader.tsx::Θέμα",
   "bundle:wallet.notices.allClear::Δεν υπάρχουν ειδοποιήσεις λήξης αυτή τη στιγμή.",
   "bundle:wallet.policyDetailsPage.summaryLanguageMismatchCta::Δείτε καλύψεις και όρια",
   "inline:lib/services/gap-engine/risk-catalog.ts::Αστική ευθύνη οχήματος",

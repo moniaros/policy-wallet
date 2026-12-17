@@ -3,7 +3,6 @@ import { render, screen, cleanup } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 vi.mock("next/navigation", () => ({ usePathname: () => "/solutions/agents" }))
 vi.mock("@/components/ThemeToggle", () => ({ ThemeToggle: () => null }))
-vi.mock("@/components/landing/SolutionsDropdown", () => ({ SolutionsDropdown: () => null, SolutionsMobileGroup: () => null }))
 import { PublicHeader } from "@/components/public/PublicHeader"
 afterEach(cleanup)
 describe("public registration keeps its audience and language", () => {

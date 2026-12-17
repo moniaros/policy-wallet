@@ -20,9 +20,9 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4486
-# inline entries: 5135 across 255 files
+# inline entries: 5138 across 256 files
 # ternary entries: 300 across 51 files
-# call entries: 1071 across 81 files
+# call entries: 1064 across 80 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -5060,6 +5060,7 @@ inline	components/pricing/PricingCard.tsx	"Δεν περιλαμβάνεται: 
 inline	components/pricing/PricingCard.tsx	"Ξεκινήστε με το δωρεάν πλάνο"
 inline	components/pricing/PricingCard.tsx	"Παρακαλώ περιμένετε..."
 inline	components/providers/OfflineProvider.tsx	"Είστε εκτός σύνδεσης. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο."
+inline	components/public/PublicHeader.tsx	"Ελληνικά"
 inline	components/wallet/CollaborationPanel.tsx	"Διαχειρίζεται το ασφαλιστήριο"
 inline	components/wallet/PolicyDetailsClientView.tsx	"Αναφορά εξοικονόμησης"
 inline	components/wallet/PolicyDetailsClientView.tsx	"Εξαγωγή αναφοράς"
@@ -7933,8 +7934,10 @@ inline	lib/marketing/search-questions.ts	"Τι θέλετε να καταλάβ�
 inline	lib/marketing/search-questions.ts	"Το όνομα ενός τραπεζικού πακέτου δεν λέει τι καλύπτει. Διαβάστε τους όρους: ποια αντικείμενα περιλαμβάνει; Καλύπτει κλοπή ή και απώλεια; Μέχρι πόσο πληρώνει για κάθε αντικείμενο; Ποια έγγραφα θα ζητήσει; Αν κάτι δεν είναι σαφές, ρωτήστε τον ασφαλιστή σας."
 inline	lib/nav/public-nav.ts	"Έλεγχος αναγκών"
 inline	lib/nav/public-nav.ts	"Ασφαλιστές & μεσίτες"
+inline	lib/nav/public-nav.ts	"Είδη ασφάλισης"
 inline	lib/nav/public-nav.ts	"Οδηγοί"
 inline	lib/nav/public-nav.ts	"Προϊόντα"
+inline	lib/nav/public-nav.ts	"Πώς λειτουργεί"
 inline	lib/nav/public-nav.ts	"Σύνδεση"
 inline	lib/nav/public-nav.ts	"Τιμές"
 inline	lib/needs/outcome.ts	"Ένα ακίνητο που μένει κλειστό τον περισσότερο χρόνο έχει διαφορετικούς όρους — δείτε αν το ασφαλιστήριο αναφέρει περίοδο μη κατοίκησης."
@@ -10837,12 +10840,6 @@ call	components/landing/PublicMegaFooter.tsx	"Τιμές"
 call	components/landing/PublicMegaFooter.tsx	"Το email σας"
 call	components/landing/PublicMegaFooter.tsx	"Το στέλνουμε…"
 call	components/landing/PublicMegaFooter.tsx	"Υπο-εκτελούντες επεξεργασίας"
-call	components/landing/SolutionsDropdown.tsx	"Για ιδιώτες"
-call	components/landing/SolutionsDropdown.tsx	"Για ιδιώτες"
-call	components/landing/SolutionsDropdown.tsx	"Για ποιον"
-call	components/landing/SolutionsDropdown.tsx	"Κλάδοι"
-call	components/landing/SolutionsDropdown.tsx	"Προϊόντα"
-call	components/landing/SolutionsDropdown.tsx	"Προϊόντα"
 call	components/landing/WhyDifferent.tsx	"Δείτε τη σύγκριση με τις άλλες επιλογές"
 call	components/landing/WhyDifferent.tsx	"Δεν πουλάμε ασφάλειες. Εσείς επιλέγετε τι μοιράζεστε."
 call	components/landing/WhyDifferent.tsx	"Τι θέλετε να ξέρετε"
@@ -10939,16 +10936,15 @@ call	components/onboarding/agent/LicenseVerificationStep.tsx	"Το έγγραφ�
 call	components/onboarding/agent/LicenseVerificationStep.tsx	"Το έγγραφο δεν υποβλήθηκε. Δοκιμάστε ξανά ή επιλέξτε «Παράλειψη προς το παρόν»."
 call	components/onboarding/agent/LicenseVerificationStep.tsx	"Υποβάλετε την άδειά σας για έλεγχο."
 call	components/public/PublicHeader.tsx	"PolicyWallet — αρχική"
-call	components/public/PublicHeader.tsx	"PolicyWallet — αρχική"
 call	components/public/PublicHeader.tsx	"Άνοιγμα μενού"
 call	components/public/PublicHeader.tsx	"Γλώσσα"
-call	components/public/PublicHeader.tsx	"Γλώσσα"
+call	components/public/PublicHeader.tsx	"ΕΛ"
 call	components/public/PublicHeader.tsx	"Εναλλαγή θέματος"
+call	components/public/PublicHeader.tsx	"Θέμα"
 call	components/public/PublicHeader.tsx	"Κλείσιμο μενού"
 call	components/public/PublicHeader.tsx	"Κύρια πλοήγηση"
 call	components/public/PublicHeader.tsx	"Μενού"
 call	components/public/PublicHeader.tsx	"Μετάβαση στο περιεχόμενο"
-call	components/public/PublicHeader.tsx	"Πλοήγηση"
 call	components/risk-dna/RiskDnaPanel.tsx	"Γιατί έχει σημασία"
 call	components/risk-dna/RiskDnaPanel.tsx	"Εννέα διαστάσεις της ζωής σας. Δεν αθροίζονται σε έναν βαθμό — είναι φακοί, όχι βαθμολόγιο."
 call	components/risk-dna/RiskDnaPanel.tsx	"Μεσαία βεβαιότητα"

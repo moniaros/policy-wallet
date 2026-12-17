@@ -286,12 +286,6 @@ const REGISTER: RegisterEntry[] = [
         note: "Fictional wallet mock on the landing page — demo set-dressing.",
     },
     {
-        file: "components/landing/SolutionsDropdown.tsx",
-        clamps: { truncate: 1 },
-        kind: "reachable",
-        note: "Branch label in the nav dropdown; the link target renders the full branch title.",
-    },
-    {
         file: "components/monetization/PremiumInsightCards.tsx",
         clamps: { "line-clamp-2": 1 },
         kind: "reachable",
