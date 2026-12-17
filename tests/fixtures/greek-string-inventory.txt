@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4480
-# inline entries: 5139 across 254 files
+# bundle entries: 4485
+# inline entries: 5137 across 253 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -2921,7 +2921,12 @@ bundle	provenance.underReviewDisclosure	"Ελέγχουμε αν βασίζον�
 bundle	provenance.underReviewHeading	"Ευρήματα υπό αξιολόγηση"
 bundle	provenance.underReviewLink	"Δείτε τα ευρήματα υπό αξιολόγηση"
 bundle	provenance.underReviewSummaryOmitted	"Τα ευρήματα υπό αξιολόγηση δεν περιλαμβάνονται σε αυτή τη σύνοψη — τα βλέπετε σε κάθε ασφαλιστήριο."
+bundle	recommendationsPage.addPolicy	"Προσθήκη ασφαλιστηρίου"
 bundle	recommendationsPage.allProtection	"Δείτε όλη την προστασία σας"
+bundle	recommendationsPage.checkCover	"Αναζητήστε την κάλυψη στο ασφαλιστήριό σας και ελέγξτε τα όρια και τις εξαιρέσεις με την ασφαλιστική σας."
+bundle	recommendationsPage.checkLiability	"Συγκρίνετε τον αριθμό κυκλοφορίας ή νηολογίου με αυτόν που γράφει το ασφαλιστήριο. Δείτε ποιοι καλύπτονται και πότε λήγει η κάλυψη."
+bundle	recommendationsPage.checkMotor	"Ελέγξτε την αστική ευθύνη του οχήματός σας"
+bundle	recommendationsPage.profileOnly	"Οι προτάσεις βασίζονται στις απαντήσεις σας. Προσθέστε ένα ασφαλιστήριο για να ελέγξετε τις καλύψεις του."
 bundle	recommendationsPage.subtitle	"Τι μπορείτε να κάνετε για να ενισχύσετε την προστασία σας — με βάση τα ασφαλιστήριά σας και όσα μας έχετε πει."
 bundle	recommendationsPage.title	"Ενέργειες"
 bundle	recommendationsPage.unavailable	"Δεν μπορέσαμε να φορτώσουμε τις προτάσεις σας αυτή τη στιγμή. Δοκιμάστε ξανά σε λίγο."
@@ -8927,6 +8932,7 @@ inline	lib/services/gap-engine/risk-catalog.ts	"Απρόβλεπτα κτηνι�
 inline	lib/services/gap-engine/risk-catalog.ts	"Απώλεια του εισοδήματος από το οποίο εξαρτάται το νοικοκυριό"
 inline	lib/services/gap-engine/risk-catalog.ts	"Αστική ευθύνη και ζημιά στη θάλασσα"
 inline	lib/services/gap-engine/risk-catalog.ts	"Αστική ευθύνη κοινόχρηστων χώρων"
+inline	lib/services/gap-engine/risk-catalog.ts	"Αστική ευθύνη οχήματος"
 inline	lib/services/gap-engine/risk-catalog.ts	"Ασφάλιση αστικής ευθύνης σκάφους"
 inline	lib/services/gap-engine/risk-catalog.ts	"Ασφάλιση αστικής ευθύνης"
 inline	lib/services/gap-engine/risk-catalog.ts	"Ασφάλιση επαγγελματικής αστικής ευθύνης"
@@ -9035,7 +9041,6 @@ inline	lib/services/gap-engine/risk-catalog.ts	"Ο ΕΟΠΥΥ καλύπτει �
 inline	lib/services/gap-engine/risk-catalog.ts	"Ο ΕΟΠΥΥ καλύπτει την παρακολούθηση και τα περισσότερα φάρμακα για αναγνωρισμένες χρόνιες παθήσεις, και τα ποσοστά αποζημίωσης είναι υψηλότερα από όσο νομίζουν οι περισσότεροι. Διαπιστώστε αυτή τη βάση πριν πληρώσετε για οτιδήποτε."
 inline	lib/services/gap-engine/risk-catalog.ts	"Ο εμβολιασμός, η αντιπαρασιτική αγωγή και η οδοντιατρική φροντίδα εξαλείφουν τα περισσότερα επείγοντα περιστατικά. Η καταγραφή και η σήμανση απαιτούνται από την ελληνική νομοθεσία και έχουν σημασία αν το ζώο σας προκαλέσει τραυματισμό."
 inline	lib/services/gap-engine/risk-catalog.ts	"Ο τραυματισμός επιβάτη ή πληρώματος άλλου σκάφους είναι εκτελεστός εναντίον σας προσωπικά, και μόνο η ανέλκυση ναυαγίου κοστίζει συνήθως δεκάδες χιλιάδες ευρώ."
-inline	lib/services/gap-engine/risk-catalog.ts	"Οδήγηση χωρίς υποχρεωτική κάλυψη"
 inline	lib/services/gap-engine/risk-catalog.ts	"Οι αμφισβητούμενες αξιώσεις από ατυχήματα καταλήγουν σε δικαστικές διαδικασίες. Τα έξοδα εκπροσώπησης και δικαστηρίου σας βαρύνουν ανεξάρτητα από το αν τελικά κριθείτε υπαίτιος."
 inline	lib/services/gap-engine/risk-catalog.ts	"Οι αξιώσεις για σωματικές βλάβες τρίτων φτάνουν συχνά σε εξαψήφια ποσά, και είναι εκτελεστές εναντίον σας προσωπικά."
 inline	lib/services/gap-engine/risk-catalog.ts	"Οι απώλειες περιορίζονται μόνο από ό,τι είναι προσβάσιμο μέσω του παραβιασμένου λογαριασμού."
@@ -9194,8 +9199,6 @@ inline	lib/services/life-events/registry.ts	"Το ασφαλιστήριο το�
 inline	lib/services/life-events/registry.ts	"Τρόπος ζωής"
 inline	lib/services/life-events/registry.ts	"Υγεία"
 inline	lib/services/life-events/registry.ts	"Υιοθεσία κατοικιδίου"
-inline	lib/services/life-events/service.ts	"Καταγράψαμε την αλλαγή σας"
-inline	lib/services/life-events/service.ts	`${label?.el ?? definitionId} — ενημερώσαμε την εικόνα κινδύνου σας.`
 inline	lib/services/onboarding/quick-start.ts	"Ένα όχημα"
 inline	lib/services/onboarding/quick-start.ts	"Ένα"
 inline	lib/services/onboarding/quick-start.ts	"Έχετε παιδιά που εξαρτώνται από εσάς;"

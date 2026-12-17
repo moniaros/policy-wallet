@@ -16,6 +16,18 @@ describe('policyholder correctness and task continuity', () => {
         expect(view.getByText('No open actions')).toBeTruthy()
         expect(view.container.textContent).not.toMatch(/well covered/i)
     })
+    it('offers a policy check before drawing conclusions about vehicle cover', () => {
+        const warning = { en: 'Driving without compulsory cover', el: '' }
+        const view = render(<RecommendationCards recommendations={[{
+            id: 'motor', lineOfBusiness: 'motor', ruleId: 'risk:motor_liability',
+            title: warning, description: warning, personalReason: warning, urgency: 'critical',
+            estimatedCostEur: null, status: 'active', createdAt: '2026-12-17',
+            riskStatus: 'protection_gap', confidence: 'high', timing: { level: 'now', reason: warning },
+        }]} language="en" tier="free" hasPolicies={false} />)
+        expect(view.getByText('Check your vehicle liability cover')).toBeTruthy()
+        expect(view.container.textContent).not.toMatch(/Driving without|High confidence|Act now|Critical priority|Protection gap/i)
+        expect(view.getByRole('link', { name: 'Add a policy' }).getAttribute('href')).toBe('/wallet/add')
+    })
     it('gives the incomplete-profile state a real destination', () => {
         const view = render(<RecommendationCards recommendations={[]} language="en" tier="pro" hasPolicies profileIncomplete />)
         expect(view.getByRole('link', { name: 'Complete your risk profile' }).getAttribute('href')).toBe('/protection#risk-profile-wizard')

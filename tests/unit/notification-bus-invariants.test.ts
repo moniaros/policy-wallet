@@ -66,6 +66,14 @@ describe("one bus: nothing writes a notification behind the dispatcher's back", 
             for (const m of src.matchAll(/\b(?:emit|orchestrate)\(\{\s*event:\s*["']([A-Za-z0-9_]+)["']/g)) {
                 emitted.add(m[1])
             }
+            // Decision rules name the notification, then executor.ts passes
+            // that name to orchestrate() through action.params.
+            if (f === "lib/events/decision-engine.ts") {
+                for (const m of src.matchAll(/\bnotify\(\s*["']([A-Za-z0-9_]+)["']/g)) {
+                    expect(NOTIFICATION_EVENTS[m[1]], m[1]).toBeDefined()
+                    emitted.add(m[1])
+                }
+            }
             // The compatibility shims still route eventType through the bus.
             for (const m of src.matchAll(/eventType:\s*["']([A-Za-z0-9_]+)["']/g)) {
                 emitted.add(m[1])

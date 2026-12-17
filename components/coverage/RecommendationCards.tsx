@@ -176,6 +176,8 @@ export function RecommendationCards({
     const t = (el: string, en: string) => (lang === "el" ? el : en)
     const home = getTranslations(lang).dashboard.home
     const experience = getTranslations(lang).policyholderExperience
+    const prompts = getTranslations(lang).recommendationsPage
+    const profileOnly = !hasPolicies && !inactiveWallet
 
     // A home-screen finding must remain reachable even when outside the first three.
     useEffect(() => {
@@ -301,7 +303,7 @@ export function RecommendationCards({
                 "Κρίσιμη προτεραιότητα" read as a verdict on their risk. Same
                 sentence, same meaning, on both surfaces. */}
             <p className="mb-3 mt-4 text-caption leading-snug text-muted-foreground">
-                {home.recPriorityNote}
+                {profileOnly ? prompts.profileOnly : home.recPriorityNote}
             </p>
 
             {/* Cards */}
@@ -314,6 +316,10 @@ export function RecommendationCards({
                     const isExpanded = expandedId === rec.id
                     const smart = rec.ruleId ? smartContent[rec.ruleId] : undefined
                     const reviewHref = smart?.reviewHref ?? null
+                    const motor = rec.ruleId === "risk:motor_liability" || rec.ruleId === "vehicles_no_motor"
+                    const compulsory = motor || rec.ruleId === "risk:boat_liability"
+                    const checkFirst = (profileOnly || compulsory) && rec.riskStatus === "protection_gap" &&
+                        rec.gapValidationState !== "validated" && rec.gapValidationState !== "confirmed"
                     const isAgentCard = rec.ruleId === "no_agent_connected"
                     const reviewLabel = reviewHref ? experience.openPolicy : experience.openExplanation
                     // min-h-11: `py-1.5` on `text-micro` renders 28px tall, and this
@@ -339,8 +345,9 @@ export function RecommendationCards({
                                     {/* Risk detected + severity */}
                                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                                         <h3 className="text-sm font-semibold text-foreground">
-                                            {rec.title[lang] || rec.title.en}
+                                            {checkFirst && motor ? prompts.checkMotor : rec.title[lang] || rec.title.en}
                                         </h3>
+                                        {!checkFirst && <>
                                         <span
                                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-semibold ${styles.badgeBg} ${styles.badge}`}
                                         >
@@ -402,6 +409,7 @@ export function RecommendationCards({
                                                 {rec.gapValidationState === "validated" ? home.recAdvisorValidated : home.recAdvisorConfirmed}
                                             </span>
                                         )}
+                                        </>}
                                     </div>
 
                                     {/* Plain-language explanation. When the risk that
@@ -411,14 +419,14 @@ export function RecommendationCards({
                                         dashboard's attention list carries for this
                                         reason, so the two surfaces are comparable. */}
                                     <p
-                                        data-count={reasonCountKey(rec)}
+                                        data-count={checkFirst ? undefined : reasonCountKey(rec)}
                                         className="mt-1 text-body-sm leading-relaxed text-muted-foreground"
                                     >
-                                        {rec.personalReason[lang] || rec.personalReason.en}
+                                        {checkFirst ? (compulsory ? prompts.checkLiability : prompts.checkCover) : rec.personalReason[lang] || rec.personalReason.en}
                                     </p>
 
                                     {/* Source evidence + next step — soft-locked on the free tier (Trigger C) */}
-                                    {smart && evidenceLocked ? (
+                                    {checkFirst ? null : smart && evidenceLocked ? (
                                         <LockedInsightPreview
                                             featureKey="advanced_gap_detection"
                                             triggerSource="recommendation_evidence"
@@ -463,7 +471,7 @@ export function RecommendationCards({
                                     ) : null}
 
                                     {/* Expanded details */}
-                                    {isExpanded && (
+                                    {!checkFirst && isExpanded && (
                                         <div className="mt-3 space-y-2 border-t border-border pt-3">
                                             {/* Why this is on your screen at all — first, because
                                                 it is the question a reader has before any of the
@@ -628,7 +636,12 @@ export function RecommendationCards({
 
                                     {/* CTA row */}
                                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-                                        {reviewHref ? (
+                                        {checkFirst ? (
+                                            <Link href={inactiveWallet ? "/wallet" : "/wallet/add"} className={reviewClasses}>
+                                                {inactiveWallet?.cta ?? prompts.addPolicy}
+                                                <ArrowRight className="h-3 w-3" />
+                                            </Link>
+                                        ) : reviewHref ? (
                                             <Link href={reviewHref} className={reviewClasses}>
                                                 {reviewLabel}
                                                 <ArrowRight className="h-3 w-3" />
@@ -667,7 +680,7 @@ export function RecommendationCards({
                                             {t("Μη σχετικό για εμένα", "Mark as not relevant")}
                                         </button>
 
-                                        {reviewHref && (
+                                        {!checkFirst && reviewHref && (
                                             <button
                                                 type="button"
                                                 aria-expanded={isExpanded}

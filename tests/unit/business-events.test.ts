@@ -213,6 +213,11 @@ describe("decisions that matter, asserted directly", () => {
         expect(byAdvisor.actions.some((a) => a.type === "in_app")).toBe(true)
     })
 
+    it("records the initial profile without opening a fresh review for each answer", () => {
+        const { actions } = decide(ctxFor("life_event.declared", { duringOnboarding: true }))
+        expect(actions.map(action => action.type).sort()).toEqual(["audit_log", "risk_recalculation"])
+    })
+
     it("a life event confirms receipt but does not claim a finding", () => {
         // "We recorded this" and "this changed your exposure" are different
         // claims; the consequence is a separate derived event.

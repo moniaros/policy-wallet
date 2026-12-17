@@ -2005,6 +2005,11 @@ export const en: TranslationKeys = {
     // «Η προστασία μου» — the §4.2 consolidated protection surface (/protection).
     // Two lenses over one portfolio: by line of business, by risk.
     recommendationsPage: {
+        profileOnly: 'These suggestions come from your answers. Add a policy to check what it covers.',
+        checkMotor: 'Check your vehicle liability cover',
+        checkLiability: 'Match the registration number to the one on your policy. Check who is covered and when the cover ends.',
+        checkCover: 'Look for this cover in your policy and check the limits and exclusions with your insurer.',
+        addPolicy: 'Add a policy',
         title: 'Actions',
         subtitle: 'What you can do to strengthen your protection — based on your policies and what you have told us.',
         allProtection: 'See all of your protection',

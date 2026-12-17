@@ -1,5 +1,6 @@
 "use client"
 
+import { PlanContact } from "@/components/monetization/PlanContact"
 import React from "react"
 import { Check, Sparkles, X } from "lucide-react"
 import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
@@ -118,12 +119,13 @@ export function PricingCard({
                    it does not offer one. The price above still stands — it is
                    true — and a button that opened a sandbox checkout would be
                    the false half (lib/pricing/stripe-mode.ts). */
-                <p
+                <div
                     data-checkout-unavailable={plan.checkoutUnavailableReason}
                     className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                 >
                     {CHECKOUT_UNAVAILABLE[plan.checkoutUnavailableReason][language]}
-                </p>
+                    <PlanContact language={language} plan={plan.name[language]} billing={displayAnnual ? "annual" : "monthly"} />
+                </div>
             ) : (
                 <button
                     onClick={() => onSelectPlan(plan)}

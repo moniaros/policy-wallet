@@ -93,6 +93,7 @@ export function withRecommendationContext<
             // Authored explanations must follow today's assessment too. Keeping
             // persisted prose here would resurrect corrected catalogue claims
             // and describe a profile the customer may already have changed.
+            ...(assessment.riskId === "motor_liability" ? { title: assessment.name } : {}),
             description: assessment.riskExplanation,
             personalReason: assessment.whyItApplies,
             expectedImpact: assessment.expectedImpact,

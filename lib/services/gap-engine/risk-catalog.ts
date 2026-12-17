@@ -471,8 +471,8 @@ export const RISK_CATALOG: RiskDefinition[] = [
         requires: ["vehicles"],
         supports: [],
         name: {
-            en: "Driving without compulsory cover",
-            el: "Οδήγηση χωρίς υποχρεωτική κάλυψη",
+            en: "Vehicle liability cover",
+            el: "Αστική ευθύνη οχήματος",
         },
         applies: (ctx) => ctx.vehiclesCount > 0,
         riskExplanation: () => ({

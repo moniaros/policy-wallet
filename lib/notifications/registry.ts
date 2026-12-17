@@ -208,7 +208,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Καταγράψαμε την αλλαγή σας", en: "We recorded your update" },
             message: { el: "Η αλλαγή στη ζωή σας καταγράφηκε και θα ληφθεί υπόψη στην εικόνα της κάλυψής σας.", en: "Your life change was recorded and will be reflected in your coverage picture." },
         },
-        triggerCondition: "declareLifeEvent() commits a LifeEventInstance",
+        triggerCondition: "A customer declares a life change after onboarding",
         category: "risk",
         priority: "normal",
         channels: EMAIL_LED,
@@ -220,7 +220,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         expiresAfterHours: 30 * DAY,
         audit: "notification_event",
         status: "live",
-        emittedBy: "lib/services/life-events/service.ts",
+        emittedBy: "lib/events/decision-engine.ts",
         note: "Confirms we heard them. The RISK consequence is a separate event, because the two are different claims: one is 'recorded', the other is 'this changed your exposure'.",
     },
 

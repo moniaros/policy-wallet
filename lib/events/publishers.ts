@@ -254,6 +254,7 @@ export async function publishLifeEventDeclared(args: {
     definitionId: string
     occurredAt: Date
     label?: string | null
+    duringOnboarding?: boolean
     backfilled?: string[]
 }) {
     return publishAndDispatch({
@@ -269,6 +270,7 @@ export async function publishLifeEventDeclared(args: {
             definitionId: args.definitionId,
             label: args.label ?? args.definitionId,
             backfilled: args.backfilled ?? [],
+            duringOnboarding: args.duringOnboarding === true,
         },
         idempotencyKey: `life_event.declared:${args.lifeEventId}`,
     })

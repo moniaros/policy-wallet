@@ -1,4 +1,5 @@
 [
+  "inline:lib/services/gap-engine/risk-catalog.ts::Αστική ευθύνη οχήματος",
   "bundle:wallet.batchUpload.completed::Έτοιμα",
   "inline:lib/services/policy.service.ts::Το έγγραφό σας αποθηκεύτηκε. Έχετε ήδη χρησιμοποιήσει τη δωρεάν εξαγωγή στοιχείων. Μπορείτε να συμπληρώσετε τα στοιχεία χειροκίνητα.",
   "call:app/auth/verify-email/page.tsx::Μπορείτε να συνεχίσετε στο PolicyWallet.",

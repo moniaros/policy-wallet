@@ -368,7 +368,7 @@ export const BUSINESS_EVENTS: Record<string, EventDefinition> = {
         priority: "P1",
         description: "The customer told us their life changed",
         trigger: "declareLifeEvent commits a LifeEventInstance",
-        payloadFields: ["lifeEventId", "definitionId", "label", "backfilled"],
+        payloadFields: ["lifeEventId", "definitionId", "label", "backfilled", "duringOnboarding"],
         actions: [
             "risk_recalculation", "in_app", "email", "advisor_notification",
             "scheduled_review", "audit_log",

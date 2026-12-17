@@ -119,6 +119,9 @@ describe("(b) the card keeps the price and drops the offer", () => {
         expect(container.querySelector("button")).toBeNull()
         expect(container.querySelector('[data-checkout-unavailable="sandbox_in_production"]')).not.toBeNull()
         expect(screen.getByText("2,99 €")).toBeTruthy()
+        const contact = new URL(screen.getByRole("link").getAttribute("href")!)
+        expect(contact.protocol).toBe("mailto:")
+        expect(contact.searchParams.get("subject")).toBe(`PolicyWallet ${plus.name.el} · Μηνιαία`)
         // Our problem, not the reader's: no Stripe, no keys, no modes.
         expect(container.textContent).not.toMatch(/stripe|sandbox|test mode/i)
     })

@@ -225,6 +225,7 @@ export async function completeProtectionProfile(): Promise<ProtectionProfileComp
                         source: "customer_declared",
                         confidence: "high",
                         applyDelta: false,
+                        duringOnboarding: true,
                     })
                     if (res.ok) declared++
                 } catch (error) {

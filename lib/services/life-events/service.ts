@@ -41,6 +41,7 @@ export interface DeclareLifeEventArgs {
      * second time. Default true.
      */
     applyDelta?: boolean
+    duringOnboarding?: boolean
 }
 
 export interface DeclareLifeEventResult {
@@ -208,6 +209,7 @@ export async function declareLifeEvent(
     const { publishLifeEventDeclared } = await import("@/lib/events/publishers")
     await publishLifeEventDeclared({
         lifeEventId: event.id,
+        duringOnboarding: args.duringOnboarding,
         userId,
         definitionId,
         occurredAt,
@@ -229,28 +231,7 @@ export async function declareLifeEvent(
         })
     }
 
-    // Confirm we heard them. Deliberately separate from the risk events the
-    // recalculation above emits: "we recorded what you told us" and "this
-    // changed your exposure" are different claims, and collapsing them would
-    // make the confirmation sound like a finding.
-    const { emit } = await import("@/lib/notifications/dispatch")
-    const label = getLifeEvent(definitionId)?.label
-    await emit({
-        event: "life_event_recorded",
-        userId,
-        title: {
-            el: "Καταγράψαμε την αλλαγή σας",
-            en: "We recorded your update",
-        },
-        message: {
-            el: `${label?.el ?? definitionId} — ενημερώσαμε την εικόνα κινδύνου σας.`,
-            en: `${label?.en ?? definitionId} — we have updated your risk picture.`,
-        },
-        // One confirmation per declared event, so a retry of the action cannot
-        // tell the customer twice that we heard them once.
-        dedupeKey: `life_event:${event.id}`,
-    })
-
+    // The event subscriber owns the confirmation and its delivery preferences.
     return {
         ok: true,
         eventId: event.id,

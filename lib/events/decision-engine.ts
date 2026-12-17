@@ -396,7 +396,11 @@ export const DECISION_RULES: Record<string, DecisionRule> = {
 
     // ── Customer & household ─────────────────────────────────────────────────
 
-    "life_event.declared": (ctx) => [
+    // The first profile already covers these questions. A second review and
+    // individual receipts for answers would interrupt the first visit.
+    "life_event.declared": (ctx) => ctx.payload.duringOnboarding === true
+        ? [recalc("Initial profile facts"), audit("Life event declared during onboarding")]
+        : [
         recalc("A life change moves the whole assessment"),
         // A declared life change is also a statement that the REST of what we
         // hold may be stale. The review service decides whether to actually
