@@ -104,7 +104,7 @@ export function resolveCheckupBenefit(
     const coreTermsMissing = !has("frequency") || !has("limitAmount")
 
     const today = new Date(athensDate(now))
-    const snoozed = usage?.intent === "later" && usage.remindAt !== null && usage.remindAt > today
+    const snoozed = (usage?.intent === "later" || usage?.intent === "considering") && usage.remindAt !== null && usage.remindAt > today
     const showCard = lifecycle.status !== "upcoming" && lifecycle.status !== "cancelled" &&
         (state === "confirmed_by_document" || (state === "needs_confirmation" && value !== false)) &&
         usage?.status !== "completed" &&

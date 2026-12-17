@@ -81,6 +81,7 @@ import { withAssetArrangement } from "@/lib/assets/assets-flag"
 import { buildAssetRows } from "@/lib/assets/asset-rows"
 import { compareAssetViews } from "@/lib/assets/asset-view"
 import { QuickActions, type QuickAction } from "@/components/dashboard/home/QuickActions"
+import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import { CheckupNudgeCard } from "@/components/dashboard/home/CheckupNudgeCard"
 import { pickCheckupUsage, resolveCheckupBenefit } from "@/lib/wellness/checkup-benefit"
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
@@ -941,17 +942,14 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         ? `${home.greeting.replace('{name}', lang === 'el' ? greekVocative(firstName) : firstName)} ${home.subtitle}`
         : home.subtitle
 
-    // THE next step — exactly one, in this order: the first open setup step
-    // (the plan's own sequence, so banner and plan cannot disagree), then open
-    // recommendations, then a renewal inside 30 days, then the rest of the
-    // wallet. Null on an empty wallet, where the hero's invitation is the one
-    // primary and a second ask would be one too many.
+    // Renewals and unfinished entries come first. Once set up, lead with
+    // an available documented benefit or the current wallet review.
     const flow = policyholderFlowCopy(lang)
     // B2: a policy the owner marked «δεν ανανεώθηκε» no longer holds the page's
     // one primary action; it stays expired everywhere else.
     const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired' && !isMarkedNotRenewed(p))
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
-    const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical")
+    const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical" && !i.legacyCheckup)
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
     // PW-ASSET-01 Stage 1 — "am I covered right now?", per thing. Composed by
     // the SAME function the wallet calls (lib/assets/asset-rows.ts), from the
@@ -993,6 +991,21 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             </Link>
         </li>
     }
+    // Prevention brief: the blue Benefit Reminder, decided by the SAME resolver
+    // /wellness uses — evidence-worded, hidden by the person's own choice.
+    const checkupYear = Number(athensDate(new Date()).slice(0, 4))
+    const healthActive = activePolicies.filter((p) => branchFamilyId(p.lineOfBusiness) === "health")
+    const checkupUsages = healthActive.length
+        ? await db.healthBenefitUsage.findMany({
+            where: { userId: dbUser.id, benefit: "annual_checkup", year: { in: [checkupYear - 1, checkupYear] } },
+            select: { policyKey: true, year: true, status: true, intent: true, remindAt: true, remindedAt: true },
+        })
+        : []
+    const checkupStates = healthActive
+        .map((p) => resolveCheckupBenefit(p as any, pickCheckupUsage(checkupUsages, p.id, checkupYear)))
+        .filter((b) => b.showCard)
+    const reviewCopy = walletReviewCopy[lang]
+    const confirmedCheckup = checkupStates.some(b => b.state === "confirmed_by_document")
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
     const unfinished = policies.find(needsScheduleReview)
@@ -1006,6 +1019,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     } : endedPolicies.length ? {
         id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
         cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}?section=dates#dates`, how: null,
+    } : confirmedCheckup ? {
+        id: "checkup", title: home.checkupNudgeTitle, body: home.checkupNudgeBody,
+        cta: reviewCopy.checkupAction, href: "/wellness#benefit", how: null,
+    } : activePolicies.length && (protectionProfileRow?.completedAt || protectionProfileRow?.skippedAt || legacyOnboardingCompleted || !firstOpenSetup) ? {
+        id: "monthly", title: reviewCopy.monthly, body: reviewCopy.reviewLead,
+        cta: reviewCopy.reviewNow, href: "/wallet#monthly-review", how: null,
     } : firstOpenSetup ? {
         id: firstOpenSetup.id, title: home.nextStepTitle, body: firstOpenSetup.description ?? "",
         cta: firstOpenSetup.title, href: firstOpenSetup.href, how: howItWorks,
@@ -1038,29 +1057,16 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             : { title: home.preventiveTitle, body: home.preventiveBodyNoRecs, cta: home.preventiveCtaNoRecs, href: "/protection" }
     const preventive = preventiveCandidate && !offeredHrefs.has(preventiveCandidate.href) ? preventiveCandidate : null
 
-    // Prevention brief: the blue Benefit Reminder, decided by the SAME resolver
-    // /wellness uses — evidence-worded, hidden by the person's own choice.
-    const checkupYear = Number(athensDate(new Date()).slice(0, 4))
-    const healthActive = activePolicies.filter((p) => branchFamilyId(p.lineOfBusiness) === "health")
-    const checkupUsages = healthActive.length
-        ? await db.healthBenefitUsage.findMany({
-            where: { userId: dbUser.id, benefit: "annual_checkup", year: { in: [checkupYear - 1, checkupYear] } },
-            select: { policyKey: true, year: true, status: true, intent: true, remindAt: true, remindedAt: true },
-        })
-        : []
-    const checkupStates = healthActive
-        .map((p) => resolveCheckupBenefit(p as any, pickCheckupUsage(checkupUsages, p.id, checkupYear)))
-        .filter((b) => b.showCard)
-    const checkupNudge = checkupStates.length > 0 && !offeredHrefs.has("/wellness")
+    const checkupNudge = checkupStates.length > 0 && nextStep?.id !== "checkup" && !offeredHrefs.has("/wellness")
         ? {
             kicker: t.wellness.benefit.kicker,
             title: home.checkupNudgeTitle,
-            body: checkupStates.some((b) => b.state === "confirmed_by_document") ? home.checkupNudgeBody : home.checkupNudgeBodyUnconfirmed,
+            body: confirmedCheckup ? home.checkupNudgeBody : home.checkupNudgeBodyUnconfirmed,
             cta: t.wellness.benefit.homeCta,
             href: "/wellness#benefit",
         }
         : null
-    if (checkupNudge) offeredHrefs.add("/wellness")
+    if (checkupNudge || nextStep?.id === "checkup") offeredHrefs.add("/wellness")
     if (preventive) offeredHrefs.add(preventive.href)
 
     const quickActions: QuickAction[] = [
@@ -1199,7 +1205,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 }}
                             />
 </div>
-                            {checkupNudge ? <CheckupNudgeCard {...checkupNudge} /> : <Link href={currentBenefit ? `/wellness#${currentBenefit.id}` : "/wellness#benefit"} className="block rounded-xl bg-primary-soft p-5 text-primary dark:bg-primary/10 dark:text-mint">
+                            {nextStep?.id === "checkup" ? null : checkupNudge ? <CheckupNudgeCard {...checkupNudge} /> : <Link href={currentBenefit ? `/wellness#${currentBenefit.id}` : "/wellness#benefit"} className="block rounded-xl bg-primary-soft p-5 text-primary dark:bg-primary/10 dark:text-mint">
                                 <h3 className="text-base font-semibold">{experience.benefits}</h3>
                                 <p className="mt-2 text-sm leading-relaxed">{currentBenefit ? currentBenefit.title[lang] : experience.benefitsLead}</p>
                                 {currentBenefit && <p className="mt-2 text-caption">{t.prevention[currentBenefit.state]}</p>}

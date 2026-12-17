@@ -50,6 +50,7 @@ describe("resolveCheckupBenefit — evidence decides the words (prevention brief
         expect(resolveCheckupBenefit(p, { status: "available", intent: "not_relevant", remindAt: null }, NOW).showCard).toBe(false)
         expect(resolveCheckupBenefit(p, { status: "available", intent: "later", remindAt: new Date("2026-10-15") }, NOW).showCard).toBe(false)
         expect(resolveCheckupBenefit(p, { status: "available", intent: "later", remindAt: new Date("2026-09-01") }, NOW).showCard).toBe(true)
+        expect(resolveCheckupBenefit(p, { status: "available", intent: "considering", remindAt: new Date("2026-10-15") }, NOW).showCard).toBe(false)
         expect(resolveCheckupBenefit(p, { status: "available", intent: "considering", remindAt: null }, NOW).showCard).toBe(true)
     })
     it("conditions come only from a document-listed prevention perk; masks refused", () => {

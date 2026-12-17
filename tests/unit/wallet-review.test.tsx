@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { WalletReview } from "@/components/wallet/WalletReview"
 import type { Policy } from "@/components/wallet/types"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
-import { premiumChange, reminderFile, suggestedTime } from "@/lib/wallet/review-tools"
+import { monthlyReviewFile, premiumChange, reminderFile, suggestedTime } from "@/lib/wallet/review-tools"
 import { getTranslations } from "@/lib/i18n"
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: getTranslations("en") }) }))
@@ -71,6 +71,25 @@ describe("wallet review", () => {
         expect(suggestedTime("2026-12-17", new Date("2026-12-17T23:55:00"))).toBe("")
         expect(() => reminderFile("2026-12-17", "en", late)).toThrow()
         expect(() => reminderFile("2026-12-18", "en", late, "renewal", "2026-12-17")).toThrow()
+    })
+    it.each(["en", "el"] as const)("starts one private year of monthly reviews on the next local first (%s)", language => {
+        const file = monthlyReviewFile(language, new Date("2026-12-31T23:55:00"))
+        expect(file).toContain("DTSTART:20270101T090000")
+        expect(file).toContain("RRULE:FREQ=MONTHLY;COUNT=12;BYMONTHDAY=1")
+        expect(file).toContain("CLASS:PRIVATE")
+        expect(file).toContain("URL:https://www.policywallet.gr/wallet#monthly-review")
+        expect(file).not.toMatch(/Example|ABC 1234|check-up|€420/)
+        expect(file.split("\r\n").every(line => new TextEncoder().encode(line).length <= 75)).toBe(true)
+        if (language === "en") expect(file.replaceAll("\r\n ", "")).toContain("coming up\\, compare")
+        expect(reminderFile("2026-11-18", language, now)).not.toContain("RRULE")
+    })
+    it("links to the first actual deadline and keeps reminder creation opt-in", () => {
+        const soon = { ...policy("B"), endDate: "2026-09-01" }
+        render(<WalletReview review={buildPortfolioReview([policy("A"), soon], "en", now)} />)
+        const link = screen.getByRole("link", { name: /Cover ends/ })
+        expect(link).toHaveAttribute("href", "/wallet/B?section=dates#dates")
+        expect(link).toHaveTextContent("€420.00")
+        expect(screen.getByText("Remind me monthly").closest("details")).not.toHaveAttribute("open")
     })
     it("separates the reminder from the deadline and folds Greek text at byte boundaries", () => {
         const file = reminderFile("2026-11-18", "el", now, "combined", "2026-12-31", "14:30")

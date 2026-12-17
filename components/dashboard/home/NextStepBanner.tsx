@@ -1,17 +1,10 @@
 import Link from "next/link"
-import { ArrowRight, Bell, CalendarClock, Compass, Lightbulb, ShieldAlert, Sparkles, Upload, Users, type LucideIcon } from "lucide-react"
+import { ArrowRight, Bell, CalendarClock, CalendarDays, HeartPulse, Compass, Lightbulb, ShieldAlert, Sparkles, Upload, Users, type LucideIcon } from "lucide-react"
 
 /**
  * The page's ONE primary action, chosen for this person today.
  *
- * The brief asked for an onboarding banner that "should be contextual: if the
- * user has already completed onboarding, replace it with the most useful next
- * action". The home decides which step that is (first open setup step, then
- * open recommendations, then a renewal inside 30 days, then adding the rest of
- * the wallet); this card only renders the decision. It carries the page's
- * single `pw-primary-button` — every other card on the home offers a door, not
- * a button — which is what makes the next action obvious instead of one of
- * eight.
+ * The dashboard chooses one step using the live policy and benefit states.
  *
  * Stands down on an empty wallet: there the hero's own invitation is the
  * primary, and two asks on the first screen would be one too many.
@@ -26,6 +19,8 @@ export interface NextStepView {
 }
 
 const ICONS: Record<string, LucideIcon> = {
+    checkup: HeartPulse,
+    monthly: CalendarDays,
     profile: Compass,
     upload: Upload,
     analysis: Sparkles,

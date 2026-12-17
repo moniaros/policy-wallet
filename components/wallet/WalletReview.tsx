@@ -8,7 +8,7 @@ import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
-import { coverageNameKey, premiumChange, reminderFile, suggestedTime, type ReminderKind } from "@/lib/wallet/review-tools"
+import { coverageNameKey, monthlyReviewFile, premiumChange, reminderFile, suggestedTime, type ReminderKind } from "@/lib/wallet/review-tools"
 
 type Row = PortfolioReview["rows"][number]
 const action = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4"
@@ -37,6 +37,39 @@ function Cost({ row }: { row: Row }) {
     </div>
 }
 
+function saveCalendar(file: string, name: string) {
+    const link = document.createElement("a")
+    link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }))
+    link.download = name
+    document.body.append(link)
+    try {
+        link.click()
+    } finally {
+        link.remove()
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }
+}
+
+function MonthlyReminder() {
+    const { language } = useLanguage()
+    const c = walletReviewCopy[language]
+    const [failed, setFailed] = useState(false)
+    return <details>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary dark:text-mint">{c.calendarMonthly}</summary>
+        <p>{c.monthlySchedule}</p>
+        <p className="mt-1 text-caption text-muted-foreground">{c.privacy}</p>
+        <button type="button" className="pw-soft-button mt-3 min-h-11" onClick={() => {
+            try {
+                saveCalendar(monthlyReviewFile(language), "policywallet-monthly.ics")
+                setFailed(false)
+            } catch {
+                setFailed(true)
+            }
+        }}>{c.download}</button>
+        {failed && <p role="alert">{c.failedReminder}</p>}
+    </details>
+}
+
 export function PolicyCalendar({ today, end, kind }: { today: string; end: string; kind: ReminderKind }) {
     const benefit = kind === "benefit"
     const { language } = useLanguage()
@@ -53,17 +86,8 @@ export function PolicyCalendar({ today, end, kind }: { today: string; end: strin
         try {
             if (date < today) throw new RangeError()
             const file = reminderFile(date, language, new Date(), kind, end, time)
-            const link = document.createElement("a")
-            link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }))
-            link.download = "policywallet-" + kind + "-" + date + ".ics"
-            document.body.append(link)
-            try {
-                link.click()
-                setError(null)
-            } finally {
-                link.remove()
-                setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-            }
+            saveCalendar(file, "policywallet-" + kind + "-" + date + ".ics")
+            setError(null)
         } catch (reason) {
             setError(reason instanceof RangeError ? "invalidReminder" : "failedReminder")
         }
@@ -112,7 +136,7 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
     const options = [
         { key: "cover", icon: ShieldCheck, hint: c.search },
         { key: "cost", icon: Layers, hint: pairs.length ? c.overlap + " · " + pairs.length : c.previous },
-        { key: "dates", icon: CalendarDays, hint: rows.some(row => row.checkup) ? c.checkup : next && c[next.kind] + " · " + formatDate(next.date, language) },
+        { key: "dates", icon: CalendarDays, hint: rows.some(row => row.checkup) ? c.checkup : c.calendar },
     ] as const
     const needle = normalize(query.trim())
     const matches = (value: string) => normalize(value).includes(needle)
@@ -120,8 +144,19 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
         ...row, covers: row.covers.filter(v => matches(v.name + " " + v.explanation)),
         exclusions: row.exclusions.filter(matches),
     })).filter(r => !needle || r.covers.length || r.exclusions.length)
-    return <section className="mx-auto max-w-7xl px-4 pt-4 text-sm sm:px-6 lg:px-8" aria-label={c.heading}>
+    return <section id="monthly-review" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-4 text-sm sm:px-6 lg:px-8" aria-label={c.heading}>
         <div className="overflow-hidden rounded-2xl border border-border bg-card [overflow-wrap:anywhere]">
+            <div className="border-b border-border bg-primary-soft px-4 pb-1 pt-4 dark:bg-primary/10">
+                <h2 className="text-base font-semibold">{c.monthly}</h2>
+                {next && <Link className="mt-1 block min-h-11 rounded-lg py-1 hover:underline" href={`/wallet/${rows[next.index].id}?section=dates#dates`}>
+                    <span className="block font-medium">{c[next.kind]} · <time dateTime={next.date}>{formatDate(next.date, language)}</time></span>
+                    <span className="block text-caption">{rows[next.index].label}</span>
+                    {rows[next.index].premium != null && <span className="block text-caption">
+                        {c.premium} · {formatCurrency(rows[next.index].premium, language, { currency: rows[next.index].currency, decimals: 2 })}
+                    </span>}
+                </Link>}
+                <MonthlyReminder />
+            </div>
             <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {options.map(({ key, icon: Icon, hint }) => <button key={key} type="button" aria-expanded={open === key}
                     aria-controls={panel} onClick={() => setOpen(open === key ? null : key)}

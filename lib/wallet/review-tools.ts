@@ -50,17 +50,40 @@ export function reminderFile(day: string, language: Language, now = new Date(),
     const start = new Date(day + "T" + time)
     if (!validDay(day) || !validDay(deadline) || day > deadline || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ||
         start <= now || start.toTimeString().slice(0, 5) !== time) throw new RangeError("Invalid reminder")
-    const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
     const copy = walletReviewCopy[language]
     const title = "PolicyWallet · " + (kind === "benefit" ? copy.benefit : copy[`${kind}Event`])
     const detail = (kind === "benefit" ? copy.expiry : copy[kind]) + " · " + formatDate(deadline, language)
+    return calendarEvent({ now, day, time, title, detail })
+}
+
+// The browser's local calendar determines the first day, including December rollover.
+// Keep the recurrence finite and free of policy IDs, names, amounts or medical details.
+export function monthlyReviewFile(language: Language, now = new Date()) {
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const day = [next.getFullYear(), String(next.getMonth() + 1).padStart(2, "0"), "01"].join("-")
+    const copy = walletReviewCopy[language]
+    return calendarEvent({
+        now, day, time: "09:00", title: "PolicyWallet · " + copy.monthly,
+        detail: copy.reviewLead, monthly: true,
+    })
+}
+
+function calendarText(value: string) {
+    return value.replace(/[\\,;]/g, char => "\\" + char).replace(/\r?\n/g, "\\n")
+}
+
+function calendarEvent({ now, day, time, title, detail, monthly = false }: {
+    now: Date; day: string; time: string; title: string; detail: string; monthly?: boolean
+}) {
+    const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
     return [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PolicyWallet//Reminders//EN",
         "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@policywallet.gr", "DTSTAMP:" + stamp,
         "DTSTART:" + day.replaceAll("-", "") + "T" + time.replace(":", "") + "00",
+        ...(monthly ? ["RRULE:FREQ=MONTHLY;COUNT=12;BYMONTHDAY=1"] : []),
         "DURATION:PT15M", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-        "SUMMARY:" + title, "DESCRIPTION:" + detail, "URL:https://www.policywallet.gr/wallet",
-        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0S", "DESCRIPTION:" + title,
+        "SUMMARY:" + calendarText(title), "DESCRIPTION:" + calendarText(detail), "URL:https://www.policywallet.gr/wallet" + (monthly ? "#monthly-review" : ""),
+        "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0S", "DESCRIPTION:" + calendarText(title),
         "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
     ].map(foldLine).join("\r\n")
 }

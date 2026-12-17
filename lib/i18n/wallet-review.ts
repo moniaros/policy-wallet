@@ -1,4 +1,8 @@
 const en = {
+    monthly: "Monthly policy review", reviewNow: "Review my wallet",
+    reviewLead: "Check what is coming up, compare premiums and revisit benefits you can use.",
+    calendarMonthly: "Remind me monthly", monthlySchedule: "On the first day of each month at 09:00 local time, starting next month. Import the file once for 12 reminders. You can remove the series in your calendar.",
+    checkupAction: "Check terms or set a reminder",
     heading: "My active policies", scope: "Your active policies with known end dates only.",
     cover: "Coverage", cost: "Overlap & cost", dates: "Perks & dates",
     expiry: "Cover ends", renewal: "Renewal", included: "Included", excluded: "Excluded or not selected",
@@ -23,6 +27,10 @@ const en = {
     search: "Search coverage across policies", noResults: "No matching wording. Try another term or check the original document.",
 }
 export const walletReviewCopy = { en, el: {
+    monthly: "Μηνιαίος έλεγχος ασφαλιστηρίων", reviewNow: "Έλεγχος πορτοφολιού",
+    reviewLead: "Δείτε τις επόμενες λήξεις, συγκρίνετε ασφάλιστρα και ελέγξτε ποιες παροχές μπορείτε να χρησιμοποιήσετε.",
+    calendarMonthly: "Μηνιαία υπενθύμιση", monthlySchedule: "Την πρώτη ημέρα κάθε μήνα στις 09:00 τοπική ώρα, από τον επόμενο μήνα. Εισαγάγετε το αρχείο μία φορά για 12 υπενθυμίσεις. Μπορείτε να τις διαγράψετε από το ημερολόγιό σας.",
+    checkupAction: "Όροι και υπενθύμιση",
     heading: "Τα ενεργά ασφαλιστήριά μου", scope: "Μόνο τα δικά σας ενεργά ασφαλιστήρια με γνωστή λήξη.",
     cover: "Καλύψεις", cost: "Επικαλύψεις και κόστος", dates: "Παροχές και ημερομηνίες",
     expiry: "Λήξη κάλυψης", renewal: "Ανανέωση", included: "Περιλαμβάνεται", excluded: "Εξαιρείται ή δεν επιλέχθηκε",
