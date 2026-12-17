@@ -77,6 +77,7 @@ function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string
     if (language === "el") {
         return {
             subject: "Επιβεβαίωση Email - PolicyWallet",
+            text: `Επιβεβαιώστε το email σας στο PolicyWallet μέσα σε μία ώρα.\n\n${confirmLink}`,
             html: `
                 <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                     <h2>Καλώς ήρθατε στο PolicyWallet</h2>
@@ -89,6 +90,7 @@ function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string
 
     return {
         subject: "Confirm your Email - PolicyWallet",
+        text: `Confirm your PolicyWallet email within one hour.\n\n${confirmLink}`,
         html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                 <h2>Welcome to PolicyWallet</h2>
@@ -97,6 +99,40 @@ function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string
             </div>
         `,
     }
+}
+
+async function deliverVerificationLink(email: string, language: "el" | "en", template = getEmailVerificationTemplate) {
+    let candidate: Awaited<ReturnType<typeof generateVerificationToken>> | undefined
+    let accepted = false
+    try {
+        const url = new URL("/auth/verify-email", process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000")
+        candidate = await generateVerificationToken(email)
+        url.searchParams.set("token", candidate.token)
+        url.searchParams.set("email", email)
+        if (language === "en") url.searchParams.set("lang", language)
+        const link = url.toString()
+        const result = await sendEmail({ to: email, ...template(language, link) })
+        accepted = result.success && result.messageId !== "dev-outbound-blocked"
+        if (!accepted) {
+            console.error("[verification] delivery failed", { error: redactEmails(result.error || "delivery disabled") })
+        }
+    } catch {
+        // The account may already be created. A delivery exception must not
+        // ask the user to register again or log a URL containing a token.
+        console.error("[verification] unable to prepare or send the link")
+    }
+
+    if (candidate) {
+        // A slower request must never delete a newer request's link. Each
+        // token gets the same lifetime, so expiry orders them by creation.
+        const where = accepted
+            ? { identifier: email, expires: { lt: candidate.expires } }
+            : { identifier: email, token: candidate.token }
+        await db.verificationToken.deleteMany({ where }).catch(() => {
+            console.warn("[verification] link cleanup failed")
+        })
+    }
+    return accepted
 }
 
 /**
@@ -240,10 +276,7 @@ export async function registerUser(formData: FormData) {
                 after(async () => {
                     const limit = await rateLimit(`auth:claim-mail:${authEmail}`, 3, 15 * 60 * 1000)
                     if (!limit.success) return
-                    const verificationToken = await generateVerificationToken(authEmail)
-                    const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(authEmail)}${language === "en" ? "&lang=en" : ""}`
-                    const template = getClaimVerificationTemplate(language, confirmLink)
-                    await sendEmail({ to: authEmail, subject: template.subject, html: template.html }).catch(() => null)
+                    await deliverVerificationLink(authEmail, language, getClaimVerificationTemplate)
                 })
             }
             // ONE answer for every address that has a row, claimed or not: «an
@@ -380,16 +413,7 @@ export async function registerUser(formData: FormData) {
             await applyInviteRedemption(token, userId)
         }
 
-        {
-            const verificationToken = await generateVerificationToken(email)
-            const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(email)}${language === "en" ? "&lang=en" : ""}`
-            const template = getEmailVerificationTemplate(language, confirmLink)
-            await sendEmail({
-                to: email,
-                subject: template.subject,
-                html: template.html,
-            })
-        }
+        const delivered = await deliverVerificationLink(authEmail, language)
 
         const { error: signInError } = await supabase.auth.signInWithPassword({
             email: authEmail,
@@ -401,7 +425,7 @@ export async function registerUser(formData: FormData) {
         }
 
         const redirectTarget = `/auth/signup/confirmation?role=${role}${language === "en" ? "&lang=en" : ""}${selectedPlan ? `&plan=${encodeURIComponent(selectedPlan)}` : ""}${selectedBilling ? `&billing=${selectedBilling}` : ""}`
-        return { success: true, redirect: redirectTarget }
+        return { success: true, redirect: delivered ? redirectTarget : redirectTarget + "&delivery=failed" }
     } catch (error) {
         console.error("REGISTER_USER_FATAL:", error)
         if (error instanceof Error) {
@@ -429,11 +453,11 @@ export async function signOut() {
 }
 
 export async function resendVerificationEmail(email: string, language: "el" | "en" = "el") {
-    if (typeof email !== "string") return { success: false, error: authErr(language === "en" ? "en" : "el", "Δώστε μια έγκυρη διεύθυνση email.", "Please provide a valid email address.") }
+    if (language !== "en") language = "el"
     const normalizedEmail = normalizeEmail(email)
-
-    if (isSyntheticPhoneEmail(normalizedEmail)) {
-        return { success: true }
+    if (isSyntheticPhoneEmail(normalizedEmail)) return { success: true }
+    if (!z.string().max(320).email().safeParse(normalizedEmail).success) {
+        return { success: false, error: authErr(language, "Δώστε μια έγκυρη διεύθυνση email.", "Please provide a valid email address.") }
     }
 
     const ip = await getRequestIp()
@@ -441,28 +465,8 @@ export async function resendVerificationEmail(email: string, language: "el" | "e
     if (!resendRateLimit.success) {
         return { success: false, error: authErr(language, "Πάρα πολλά αιτήματα email επιβεβαίωσης. Δοκιμάστε ξανά αργότερα.", "Too many verification email requests. Please try again later.") }
     }
-
-    try {
-        const verificationToken = await generateVerificationToken(normalizedEmail)
-        const confirmLink = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/auth/verify-email?token=${verificationToken.token}&email=${encodeURIComponent(normalizedEmail)}${language === "en" ? "&lang=en" : ""}`
-        const template = getEmailVerificationTemplate(language, confirmLink)
-        const result = await sendEmail({
-            to: normalizedEmail,
-            subject: template.subject,
-            html: template.html,
-        })
-
-        if (!result.success) {
-            // The provider's own message is English and names its internals.
-            // The provider quotes the recipient; the log keeps the cause, not the address.
-            console.error("[resendVerificationEmail] send failed", { error: redactEmails(String(result.error ?? "")) })
-            return { success: false, error: authErr(language, "Αποτυχία επαναποστολής email επιβεβαίωσης.", "Failed to resend verification email.") }
-        }
-        return { success: true }
-    } catch (error) {
-        console.error("Resend verification exception:", error)
-        return { success: false, error: authErr(language, "Αποτυχία επαναποστολής email επιβεβαίωσης.", "Failed to resend verification email.") }
-    }
+    if (await deliverVerificationLink(normalizedEmail, language)) return { success: true }
+    return { success: false, error: authErr(language, "Δεν μπορέσαμε να στείλουμε νέο email. Χρησιμοποιήστε τον προηγούμενο σύνδεσμο αν ισχύει ακόμη ή δοκιμάστε ξανά σε λίγο.", "We couldn't send another email. Use your previous link if it hasn't expired or try again shortly.") }
 }
 
 export async function resetPasswordForEmail(email: string, language: "el" | "en" = "en") {

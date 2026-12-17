@@ -22,7 +22,7 @@
 # bundle entries: 4486
 # inline entries: 5138 across 256 files
 # ternary entries: 300 across 51 files
-# call entries: 1064 across 80 files
+# call entries: 1067 across 80 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -10388,8 +10388,10 @@ call	app/auth/signup/SignupForm.tsx	"Σύνδεση"
 call	app/auth/signup/SignupForm.tsx	"Σύνδεση"
 call	app/auth/signup/SignupForm.tsx	"ή"
 call	app/auth/signup/SignupForm.tsx	"π.χ. Μαρία Παπαδοπούλου"
+call	app/auth/signup/confirmation/page.tsx	"Άνοιγμα δοκιμαστικών εισερχομένων"
 call	app/auth/signup/confirmation/page.tsx	"Έκανα επαλήθευση, συνέχεια"
 call	app/auth/signup/confirmation/page.tsx	"Έναρξη ρύθμισης"
+call	app/auth/signup/confirmation/page.tsx	"Ανοίξτε τον σύνδεσμο στο email σας μέσα σε μία ώρα. Αν δεν βλέπετε το μήνυμα, ελέγξτε και τα ανεπιθύμητα."
 call	app/auth/signup/confirmation/page.tsx	"Αποτυχία αποστολής email επαλήθευσης."
 call	app/auth/signup/confirmation/page.tsx	"Αποτυχία μετάβασης στα πρώτα βήματα. Δοκιμάστε ξανά."
 call	app/auth/signup/confirmation/page.tsx	"Για την ενεργοποίηση χρειάζεται επιβεβαίωση αγοράς."
@@ -10401,14 +10403,15 @@ call	app/auth/signup/confirmation/page.tsx	"Η συνεδρία έληξε. Συ
 call	app/auth/signup/confirmation/page.tsx	"Μετάβαση σε σύνδεση"
 call	app/auth/signup/confirmation/page.tsx	"Μηνιαία χρέωση"
 call	app/auth/signup/confirmation/page.tsx	"Ο έλεγχος απέτυχε. Δοκιμάστε ξανά."
+call	app/auth/signup/confirmation/page.tsx	"Ο λογαριασμός δημιουργήθηκε, αλλά το email δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο."
 call	app/auth/signup/confirmation/page.tsx	"Ο λογαριασμός σας είναι έτοιμος"
 call	app/auth/signup/confirmation/page.tsx	"Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις."
 call	app/auth/signup/confirmation/page.tsx	"Στάλθηκε νέο email επαλήθευσης."
+call	app/auth/signup/confirmation/page.tsx	"Στην τοπική προεπισκόπηση τα email φτάνουν μόνο στα δοκιμαστικά εισερχόμενα."
 call	app/auth/signup/confirmation/page.tsx	"Συνέχεια και επαλήθευση αργότερα"
 call	app/auth/signup/confirmation/page.tsx	"Το email επαληθεύτηκε. Συνεχίζουμε."
 call	app/auth/signup/confirmation/page.tsx	"Το πλάνο σας"
 call	app/auth/signup/confirmation/page.tsx	"Φόρτωση..."
-call	app/auth/signup/confirmation/page.tsx	"Χρησιμοποιήστε τον σύνδεσμο που στείλαμε στα εισερχόμενά σας."
 call	app/auth/social/actions.ts	"Αυτή η μέθοδος σύνδεσης δεν είναι διαθέσιμη."
 call	app/auth/social/actions.ts	"Η σύνδεση με τον πάροχο απέτυχε. Δοκιμάστε ξανά ή χρησιμοποιήστε email."
 call	app/auth/social/actions.ts	"Πάρα πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά."

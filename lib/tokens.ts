@@ -11,21 +11,7 @@ export async function generateVerificationToken(email: string) {
     const token = uuidv4()
     const expires = new Date(new Date().getTime() + 3600 * 1000) // 1 hour
 
-    const existingToken = await db.verificationToken.findFirst({
-        where: { identifier: email }
-    })
-
-    if (existingToken) {
-        await db.verificationToken.delete({
-            where: {
-                identifier_token: {
-                    identifier: email,
-                    token: existingToken.token
-                }
-            }
-        })
-    }
-
+    // Stage a candidate. Only retire earlier links once the mail service accepts it.
     const verificationToken = await db.verificationToken.create({
         data: {
             identifier: email,

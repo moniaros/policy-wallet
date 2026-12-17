@@ -1,4 +1,8 @@
 [
+  "call:app/auth/signup/confirmation/page.tsx::Άνοιγμα δοκιμαστικών εισερχομένων",
+  "call:app/auth/signup/confirmation/page.tsx::Ανοίξτε τον σύνδεσμο στο email σας μέσα σε μία ώρα. Αν δεν βλέπετε το μήνυμα, ελέγξτε και τα ανεπιθύμητα.",
+  "call:app/auth/signup/confirmation/page.tsx::Ο λογαριασμός δημιουργήθηκε, αλλά το email δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.",
+  "call:app/auth/signup/confirmation/page.tsx::Στην τοπική προεπισκόπηση τα email φτάνουν μόνο στα δοκιμαστικά εισερχόμενα.",
   "inline:lib/nav/public-nav.ts::Είδη ασφάλισης",
   "inline:lib/nav/public-nav.ts::Πώς λειτουργεί",
   "call:components/public/PublicHeader.tsx::ΕΛ",

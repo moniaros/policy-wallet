@@ -1,6 +1,7 @@
 "use server"
 
 import { emailVerificationRequired, getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
+import { localInboxUrl } from "@/lib/email/local-inbox"
 import { isSyntheticPhoneEmail } from "@/lib/auth/phone-auth"
 
 export async function getSignupCheckpointState() {
@@ -27,6 +28,7 @@ export async function getSignupCheckpointState() {
 
     return {
         authenticated: true,
+        localInbox: localInboxUrl(),
         required: await emailVerificationRequired(authUser.dbUser),
         email,
         verified,

@@ -98,13 +98,19 @@ export function DashboardClient({
         if (!userEmail || isResending) return
         setResendError(null)
         setIsResending(true)
-        const result = await resendVerificationEmail(userEmail, language)
-        setIsResending(false)
-        if (result.success) {
-            setResendSuccess(true)
-            setTimeout(() => setResendSuccess(false), 5000)
-        } else {
+        setResendSuccess(false)
+        try {
+            const result = await resendVerificationEmail(userEmail, language)
+            if (result.success) {
+                setResendSuccess(true)
+                setTimeout(() => setResendSuccess(false), 5000)
+            } else {
+                setResendError(result.error || tb.verifyBannerError)
+            }
+        } catch {
             setResendError(tb.verifyBannerError)
+        } finally {
+            setIsResending(false)
         }
     }
 

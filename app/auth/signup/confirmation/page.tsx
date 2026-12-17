@@ -75,6 +75,8 @@ function SignupConfirmationContent() {
             ? trialDisclosure(familyFacts.trialDays, selectedBilling === "annual" ? familyFacts.annualEur : familyFacts.monthlyEur, selectedBilling === "annual" ? "annual" : "monthly")
             : null
 
+    const [localInbox, setLocalInbox] = useState<string | null>(null)
+    const [deliveryFailed, setDeliveryFailed] = useState(searchParams.get("delivery") === "failed")
     const [email, setEmail] = useState(queryEmail)
     const [required, setRequired] = useState(true)
     const [isVerified, setIsVerified] = useState(false)
@@ -94,6 +96,7 @@ function SignupConfirmationContent() {
             try {
                 const checkpoint = await getSignupCheckpointState()
                 if (!isMounted) return
+                setLocalInbox(checkpoint.localInbox ?? null)
                 setRequired(checkpoint.required)
                 setIsAuthenticated(checkpoint.authenticated)
                 if (checkpoint.email) {
@@ -143,7 +146,10 @@ function SignupConfirmationContent() {
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
         subtitle: t("Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.", "Add a policy or start with a few optional questions."),
         verifyTitle: t("Επαλήθευση email", "Verify your email"),
-        verifyDesc: t("Χρησιμοποιήστε τον σύνδεσμο που στείλαμε στα εισερχόμενά σας.", "Use the link we sent to your inbox."),
+        verifyDesc: t("Ανοίξτε τον σύνδεσμο στο email σας μέσα σε μία ώρα. Αν δεν βλέπετε το μήνυμα, ελέγξτε και τα ανεπιθύμητα.", "Open the link in your email within one hour. If you can’t find it, check your spam folder."),
+        deliveryFailed: t("Ο λογαριασμός δημιουργήθηκε, αλλά το email δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.", "Your account was created, but the email wasn’t sent. Try again shortly."),
+        localOnly: t("Στην τοπική προεπισκόπηση τα email φτάνουν μόνο στα δοκιμαστικά εισερχόμενα.", "This preview delivers email only to the local test inbox."),
+        openInbox: t("Άνοιγμα δοκιμαστικών εισερχομένων", "Open test inbox"),
         checkVerified: t("Έκανα επαλήθευση, συνέχεια", "I verified, continue"),
         resend: t("Επαναποστολή email", "Resend verification email"),
         startSetup: t("Έναρξη ρύθμισης", "Start setup"),
@@ -213,6 +219,12 @@ function SignupConfirmationContent() {
                 return
             }
 
+            setDeliveryFailed(false)
+            if (searchParams.has("delivery")) {
+                const url = new URL(window.location.href)
+                url.searchParams.delete("delivery")
+                window.history.replaceState(null, "", url)
+            }
             setNotice({ kind: "success", message: copy.resendSuccess })
         } catch {
             setNotice({ kind: "error", message: copy.resendError })
@@ -325,7 +337,14 @@ function SignupConfirmationContent() {
                                         <Mail aria-hidden className="size-4" />
                                         {email}
                                     </div>
-                                    <p className="mt-g-1 text-g-body-sm text-fg-secondary">{copy.verifyDesc}</p>
+                                    <p className="mt-g-1 text-g-body-sm text-fg-secondary" role="status">
+                                        {deliveryFailed ? copy.deliveryFailed : localInbox ? copy.localOnly : copy.verifyDesc}
+                                    </p>
+                                    {localInbox && (
+                                        <a href={localInbox} target="_blank" rel="noopener noreferrer" className="mt-g-2 inline-block text-g-body-sm font-semibold underline">
+                                            {copy.openInbox}
+                                        </a>
+                                    )}
 
                                 </div>
                             ) : null}

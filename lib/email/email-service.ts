@@ -1,3 +1,4 @@
+import { localInboxUrl } from "./local-inbox"
 import * as Sentry from "@sentry/nextjs"
 import { emailDomain, emailFingerprint, redactEmails } from "@/lib/observability/pii"
 import { isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email"
@@ -79,6 +80,31 @@ export async function sendEmail(options: EmailOptions): Promise<EmailResult> {
         console.log(`[email:dev] To: ${redactEmails(options.to)}`)
         console.log(`[email:dev] Subject: ${options.subject}`)
         return { success: true, messageId: "dev-outbound-blocked" }
+    }
+
+    // A local production build uses the same dispatch guard as live traffic.
+    // Fail closed on a broken capture setup, even when a real key is present.
+    if (process.env.LOCAL_MAILPIT_PORT && !process.env.VERCEL) {
+        const inbox = localInboxUrl()
+        if (!inbox) return { success: false, error: "Invalid local mail configuration" }
+        const sender = resolveSender(options.from)
+        try {
+            const response = await fetch(`${inbox}/api/v1/send`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                redirect: "error",
+                signal: AbortSignal.timeout(5000),
+                body: JSON.stringify({
+                    From: { Email: sender.email, Name: sender.name },
+                    To: [{ Email: options.to }],
+                    Subject: options.subject,
+                    HTML: options.html,
+                    Text: options.text || stripHtml(options.html),
+                }),
+            })
+            if (response.ok) return { success: true, messageId: "local-inbox" }
+        } catch { /* No external fallback. */ }
+        return { success: false, error: "Local inbox unavailable" }
     }
 
     const apiKey = process.env.BREVO_API_KEY

@@ -56,6 +56,7 @@ const dbMock = vi.hoisted(() => ({
     consentCreateMany: vi.fn(),
     verificationFindFirst: vi.fn(),
     verificationDelete: vi.fn(),
+    verificationDeleteMany: vi.fn(async (_query: unknown) => ({ count: 1 })),
 }))
 vi.mock("@/lib/db", () => ({
     db: {
@@ -70,13 +71,14 @@ vi.mock("@/lib/db", () => ({
         verificationToken: {
             findFirst: (...a: unknown[]) => dbMock.verificationFindFirst(...a),
             delete: (...a: unknown[]) => dbMock.verificationDelete(...a),
+            deleteMany: dbMock.verificationDeleteMany,
         },
         $queryRaw: (...a: unknown[]) => dbMock.queryRaw(...a),
     },
 }))
 
 const tokensMock = vi.hoisted(() => ({
-    generateVerificationToken: vi.fn(async (email: string) => ({ identifier: email, token: "verify-token" })),
+    generateVerificationToken: vi.fn(async (email: string) => ({ identifier: email, token: "verify-token", expires: new Date(3600000) })),
     generatePasswordResetToken: vi.fn(async () => ({ token: "reset-token" })),
     validatePasswordResetToken: vi.fn(async () => ({ success: true as const })),
     consumePasswordResetToken: vi.fn(async () => ({ success: true as const })),
@@ -102,7 +104,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
 const authHelpers = vi.hoisted(() => ({ getAuthenticatedUserOrNull: vi.fn(), emailVerificationRequired: vi.fn().mockResolvedValue(false) }))
 vi.mock("@/lib/auth-helpers", () => authHelpers)
 
-import { registerUser, resetPasswordWithToken } from "@/app/auth/actions"
+import { registerUser, resendVerificationEmail, resetPasswordWithToken } from "@/app/auth/actions"
 import { verifyEmailToken } from "@/app/auth/verify-email/actions"
 import { getSignupCheckpointState } from "@/app/auth/signup/confirmation/actions"
 
@@ -448,5 +450,39 @@ describe("the public auth actions refuse a malformed call cleanly (security revi
         expect(await verifyEmailToken({} as any, PHANTOM_EMAIL, "el")).toMatchObject({ success: false })
         expect(await verifyEmailToken("t", 7 as any, "fr" as any)).toMatchObject({ success: false, error: expect.stringMatching(/Λείπει/) })
         expect(dbMock.verificationFindFirst).not.toHaveBeenCalled()
+    })
+})
+
+describe("verification delivery", () => {
+    it("keeps the created account and offers a retry if signup email fails", async () => {
+        dbMock.userFindUnique.mockResolvedValue(null)
+        dbMock.userCreate.mockResolvedValue({ id: "new" })
+        sendEmail.mockResolvedValueOnce({ success: false })
+        const result = await registerUser(signupForm())
+        expect(result).toMatchObject({ success: true, redirect: "/auth/signup/confirmation?role=policyholder&delivery=failed" })
+        expect(supabaseMock.signInWithPassword).toHaveBeenCalledOnce()
+        expect(dbMock.verificationDeleteMany).toHaveBeenCalledWith({ where: { identifier: PHANTOM_EMAIL, token: "verify-token" } })
+    })
+
+    it("only discards the new candidate on a transport exception", async () => {
+        sendEmail.mockRejectedValueOnce(new Error("not available"))
+        expect(await resendVerificationEmail(PHANTOM_EMAIL, "en")).toMatchObject({ success: false, error: expect.stringContaining("previous link") })
+        expect(dbMock.verificationDeleteMany).toHaveBeenCalledExactlyOnceWith({ where: { identifier: PHANTOM_EMAIL, token: "verify-token" } })
+    })
+
+    it("retires older links after acceptance, preserving aliases and language", async () => {
+        expect(await resendVerificationEmail("  QA+check@EXAMPLE.gr  ", "en")).toEqual({ success: true })
+        expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+            to: "qa+check@example.gr", text: expect.stringContaining("email=qa%2Bcheck%40example.gr&lang=en"),
+        }))
+        expect(dbMock.verificationDeleteMany).toHaveBeenCalledWith({ where: {
+            identifier: "qa+check@example.gr", expires: { lt: new Date(3600000) },
+        } })
+        expect(sendEmail.mock.invocationCallOrder[0]).toBeLessThan(dbMock.verificationDeleteMany.mock.invocationCallOrder[0])
+    })
+
+    it("does not generate links for invalid addresses", async () => {
+        expect(await resendVerificationEmail("not-email")).toMatchObject({ success: false })
+        expect(tokensMock.generateVerificationToken).not.toHaveBeenCalled()
     })
 })

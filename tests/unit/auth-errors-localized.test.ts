@@ -28,7 +28,7 @@ const LOCALIZED_MESSAGES = [
     'User already exists',
     'An unexpected error occurred during registration.',
     'Too many verification email requests. Please try again later.',
-    'Failed to resend verification email.',
+    "We couldn't send another email. Use your previous link if it hasn't expired or try again shortly.",
     'Too many password reset attempts. Please try again later.',
     'Please provide a valid email address.',
     'Failed to send password reset email.',

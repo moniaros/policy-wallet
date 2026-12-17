@@ -23,6 +23,7 @@ export function getClaimVerificationTemplate(language: "el" | "en", confirmLink:
     const copy = getTranslations(language).auth.claim
     return {
         subject: copy.emailSubject,
+        text: `${copy.emailBody}\n\n${confirmLink}\n\n${copy.emailIgnore}`,
         html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                 <h2>${copy.emailHeading}</h2>
