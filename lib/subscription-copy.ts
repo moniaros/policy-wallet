@@ -17,6 +17,11 @@ const savingOf = (tier: 'plus' | 'pro') => annualSavingsLabel(factsOf(tier).mont
 const prices = (value: number) => ({ el: formatPlanPrice(value, "el"), en: formatPlanPrice(value, "en") })
 
 export const subscriptionCopy = {
+    capacity: {
+        label: { el: 'Χώρος για επιπλέον ασφαλιστήριο', en: 'Room for another policy' },
+        cheapest: { el: 'Η οικονομικότερη επιλογή για ένα ακόμη ασφαλιστήριο', en: 'Lowest price for one more policy' },
+        none: { el: 'Κανένα πλάνο αναβάθμισης δεν έχει χώρο για επιπλέον ασφαλιστήριο.', en: 'No upgrade has room for another policy.' },
+    },
     // Pricing Tiers
     tiers: {
         free: {

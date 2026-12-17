@@ -14,7 +14,9 @@ const number = 'E2E-PREV-LEGACY-BRIDGE'
 test.describe.configure({ mode: 'serial' })
 test.beforeAll(async () => {
     test.setTimeout(120000)
-    if (!new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
+    const isLocal = ["DIRECT_URL", "DATABASE_URL", "BASE_URL"].every(key =>
+        ["127.0.0.1", "localhost"].includes(new URL(process.env[key] || "about:blank").hostname))
+    if (!isLocal && !new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
     const { db } = require('../../lib/db')
     ownerId = (await db.user.findUniqueOrThrow({ where: { email: 'e2e-ph@policywallet.test' }, select: { id: true } })).id
     year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Athens', year: 'numeric' }).format(new Date()))
@@ -40,7 +42,7 @@ test('legacy reminder survives both views, completion updates its original recor
     await expect(card).toContainText('Ημερομηνία υπενθύμισης')
     await page.getByRole('button', { name: 'Ανά ασφαλιστήριο', exact: true }).click()
     await expect(card).toContainText('Αργότερα')
-    await card.locator('summary').filter({ hasText: 'Επιλογή βήματος' }).click()
+    await card.locator('summary').filter({ hasText: 'Υπενθύμιση ή δήλωση ολοκλήρωσης' }).click()
     await card.getByRole('checkbox', { name: /Συμφωνώ να αποθηκευτεί ιδιωτικά/ }).check()
     await card.getByRole('button', { name: 'Το ολοκλήρωσα', exact: true }).click()
     await expect(page.getByText('Η επιλογή αποθηκεύτηκε', { exact: true })).toBeVisible()

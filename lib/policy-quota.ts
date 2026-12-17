@@ -63,3 +63,11 @@ export async function policyPlaceAvailable(tx: Prisma.TransactionClient, owner: 
 export class PolicyCapacityError extends Error {
     constructor() { super("POLICY_LIMIT_REACHED") }
 }
+
+/** Used before showing add actions on pages that already read every owned,
+ * non-deleted policy. Only re-count when an advisor can affect the result. */
+export async function fullWalletCapacity(owner: string, limit: number | null, owned: readonly { createdByUserId: string }[]) {
+    if (limit == null || owned.length < limit) return null
+    const used = owned.some(p => p.createdByUserId !== owner) ? await storedPolicyCount(owner) : owned.length
+    return used >= limit ? { used, limit } : null
+}

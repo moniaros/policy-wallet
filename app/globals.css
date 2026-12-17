@@ -1382,6 +1382,10 @@ pre {
 [data-workspace="policyholder"] :is(:focus-visible,[id]) {
   scroll-margin-block: var(--holder-sticky) calc(7rem + env(safe-area-inset-bottom));
 }
+/* The plan badge sits above the card border, including on narrow screens. */
+[data-workspace="policyholder"] main article[id^="plan-"] {
+  scroll-margin-block-start: calc(var(--holder-sticky) + 2rem);
+}
 /* Align the requested card below the header without exposing a sliver of the previous action. */
 @media (max-width: 640px) {
   [data-workspace="policyholder"] main section.pw-card[id] {

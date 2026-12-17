@@ -38,6 +38,11 @@ describe('cross-line benefits', () => {
     it('does not use newest unrelated document/run as provenance', () => { const item=read({ perksAndBenefits: [perk] }).items[0]; expect(item.documentId).toBeNull(); expect(item.runId).toBeNull() })
     it.each([
         ['One free annual health check-up is included', true, 'free_service'],
+        ['Free annual health check-up', true, 'free_service'],
+        ['Δωρεάν ετήσιος προληπτικός έλεγχος', true, 'free_service'],
+        ['Free annual health check-up?', true, 'not_stated'],
+        ['Free annual health check-up for an extra fee', true, 'not_stated'],
+        ['Δωρεάν ετήσιος προληπτικός έλεγχος μόνο με αναβάθμιση', true, 'not_stated'],
         ['Παρέχεται δωρεάν ετήσιος προληπτικός έλεγχος', true, 'free_service'],
         ['One free annual health check-up is included', false, 'not_stated'],
         ['No free annual health check-up is included', true, 'not_stated'],

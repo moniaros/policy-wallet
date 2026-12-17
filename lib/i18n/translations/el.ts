@@ -27,9 +27,10 @@ export const el = {
         homeTitle: 'Η ασφάλισή σας',
         homeLead: 'Τι χρειάζεται προσοχή, τι αναφέρει το έγγραφο και πώς μπορείτε να προλάβετε έναν κίνδυνο.',
         policies: 'Τα ασφαλιστήριά σας',
-        policiesLead: 'Δείτε την ανάγνωση AI, τις καλύψεις, τα όρια και τους όρους μαζί με το αρχικό έγγραφο.',
+        policiesLead: 'Ελέγξτε τα στοιχεία κάθε ασφαλιστηρίου. Αν έχετε ανεβάσει το έγγραφο, συγκρίνετέ τα με τους όρους του.',
         allPolicies: 'Όλα τα ασφαλιστήρια',
-        policyDetails: 'Δείτε ανάλυση & στοιχεία',
+        policyDetails: 'Δείτε το ασφαλιστήριο',
+        manualRecord: 'Χειροκίνητη καταχώριση χωρίς έγγραφο. Μπορείτε να προσθέσετε το αρχείο αργότερα.',
         // One line per resolvePolicyAnalysisState (lib/wallet/analysis-state.ts).
         // «δεν έχει ολοκληρωθεί» stood over every Free/Plus policy for ever
         // (journeys audit A4): each state now says what was actually done.

@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4486
-# inline entries: 5138 across 256 files
+# bundle entries: 4490
+# inline entries: 5141 across 256 files
 # ternary entries: 300 across 51 files
 # call entries: 1067 across 80 files
 
@@ -2349,6 +2349,7 @@ bundle	policyholderExperience.historyFailed	"Δεν φορτώθηκαν οι ε
 bundle	policyholderExperience.homeLead	"Τι χρειάζεται προσοχή, τι αναφέρει το έγγραφο και πώς μπορείτε να προλάβετε έναν κίνδυνο."
 bundle	policyholderExperience.homeTitle	"Η ασφάλισή σας"
 bundle	policyholderExperience.inbox	"Μέσα στην εφαρμογή"
+bundle	policyholderExperience.manualRecord	"Χειροκίνητη καταχώριση χωρίς έγγραφο. Μπορείτε να προσθέσετε το αρχείο αργότερα."
 bundle	policyholderExperience.navActions	"Ενέργειες"
 bundle	policyholderExperience.navPolicies	"Πορτοφόλι"
 bundle	policyholderExperience.navPrevention	"Πρόληψη"
@@ -2365,8 +2366,8 @@ bundle	policyholderExperience.origin.extracted	"Στοιχεία από εξαγ
 bundle	policyholderExperience.origin.manual	"Χειροκίνητη καταχώριση από τον κάτοχο"
 bundle	policyholderExperience.personalize	"Προφίλ, αλλαγές ζωής & αρχικά βήματα"
 bundle	policyholderExperience.policies	"Τα ασφαλιστήριά σας"
-bundle	policyholderExperience.policiesLead	"Δείτε την ανάγνωση AI, τις καλύψεις, τα όρια και τους όρους μαζί με το αρχικό έγγραφο."
-bundle	policyholderExperience.policyDetails	"Δείτε ανάλυση & στοιχεία"
+bundle	policyholderExperience.policiesLead	"Ελέγξτε τα στοιχεία κάθε ασφαλιστηρίου. Αν έχετε ανεβάσει το έγγραφο, συγκρίνετέ τα με τους όρους του."
+bundle	policyholderExperience.policyDetails	"Δείτε το ασφαλιστήριο"
 bundle	policyholderExperience.portfolioDetails	"Συνοπτική εικόνα & χάρτης κάλυψης"
 bundle	policyholderExperience.practicalSteps	"Πρακτικά βήματα πρόληψης & προετοιμασίας"
 bundle	policyholderExperience.premiumCurrency	"Νόμισμα ασφαλίστρου"
@@ -2462,6 +2463,7 @@ bundle	prevention.lastSaved	"Τελευταία αποθήκευση: {date}"
 bundle	prevention.later	"Αργότερα"
 bundle	prevention.legacyUnknown	"Υπάρχουν παλιές καταγραφές ανά ημερολογιακό έτος. Δεν τις αντιστοιχίσαμε αυτόματα στην ασφαλιστική περίοδο."
 bundle	prevention.located	"Το απόσπασμα εντοπίστηκε στο κείμενο. Δεν επιβεβαιώνει δικαίωμα χρήσης."
+bundle	prevention.manageBenefit	"Υπενθύμιση ή δήλωση ολοκλήρωσης"
 bundle	prevention.medical	"Η διαθεσιμότητα εξετάσεων δεν σημαίνει ότι χρειάζονται. Συζητήστε την καταλληλότητά τους με γιατρό."
 bundle	prevention.missingTerms	"Όσα στοιχεία λείπουν χρειάζονται διευκρίνιση· δεν συμπληρώνονται από την εφαρμογή."
 bundle	prevention.next	"Ένα μικρό βήμα"
@@ -2489,10 +2491,12 @@ bundle	prevention.reason.planned	"Είναι το βήμα που επιλέξα
 bundle	prevention.recorded	"Η επιλογή αποθηκεύτηκε"
 bundle	prevention.reference	"Τεκμηρίωση ενέργειας"
 bundle	prevention.reminder	"Θέλω υπενθύμιση"
+bundle	prevention.reminderSaved	"Η υπενθύμιση αποθηκεύτηκε για τις {date}."
 bundle	prevention.retired	"Η παλιά βαθμολογία υγείας έχει αποσυρθεί. Οι παλιές εγγραφές παραμένουν διαθέσιμες για εξαγωγή και διαγραφή."
 bundle	prevention.revoke	"Ανάκληση κοινοποίησης"
 bundle	prevention.run	"Ανάλυση"
 bundle	prevention.save	"Αποθήκευση απαντήσεων"
+bundle	prevention.saveReminder	"Αποθήκευση υπενθύμισης"
 bundle	prevention.saveUse	"Αποθήκευση χρήσης"
 bundle	prevention.selfReport	"Η ολοκλήρωση δηλώνεται από εσάς, χωρίς επιβεβαίωση παρόχου."
 bundle	prevention.shares	"Διαχείριση παλιών κοινοποιήσεων"
@@ -4664,8 +4668,8 @@ inline	app/(protected)/renewals/actions.ts	`Το ασφαλιστήριο ${rene
 inline	app/(protected)/renewals/actions.ts	`Υπενθύμιση ανανέωσης: ${renewal.policy.insurerName}`
 inline	app/(protected)/tasks/actions.ts	"Ο πελάτης συμπλήρωσε το ερωτηματολόγιο"
 inline	app/(protected)/tasks/actions.ts	`${customerName} απάντησε στο «${instance.template.name}».`
-inline	app/(protected)/upgrade/page.tsx	'Κάτι πήγε στραβά. Δοκιμάστε ξανά.'
-inline	app/(protected)/upgrade/page.tsx	'Μετάβαση σε ασφαλή πληρωμή...'
+inline	app/(protected)/upgrade/UpgradeClient.tsx	'Κάτι πήγε στραβά. Δοκιμάστε ξανά.'
+inline	app/(protected)/upgrade/UpgradeClient.tsx	'Μετάβαση σε ασφαλή πληρωμή...'
 inline	app/(protected)/upgrade/success/page.tsx	"Έλεγχος λογαριασμού"
 inline	app/(protected)/upgrade/success/page.tsx	"Όλα τα κενά κάλυψης του ασφαλιστηρίου σας είναι πλέον ορατά, μαζί με τις πλήρεις εξηγήσεις και προτάσεις."
 inline	app/(protected)/upgrade/success/page.tsx	"Βοήθεια και υποστήριξη"
@@ -9551,12 +9555,14 @@ inline	lib/subscription-copy.ts	'Επιλέξτε συνδρομή'
 inline	lib/subscription-copy.ts	'Επόμενη χρέωση: {date}'
 inline	lib/subscription-copy.ts	'Ετήσια'
 inline	lib/subscription-copy.ts	'Η αναβάθμιση ολοκληρώθηκε!'
+inline	lib/subscription-copy.ts	'Η οικονομικότερη επιλογή για ένα ακόμη ασφαλιστήριο'
 inline	lib/subscription-copy.ts	'Η πληρωμή απέτυχε. Παρακαλώ ενημερώστε τη μέθοδο πληρωμής.'
 inline	lib/subscription-copy.ts	'Η συνδρομή ακυρώθηκε επιτυχώς'
 inline	lib/subscription-copy.ts	'Θα διατηρήσετε πρόσβαση μέχρι το τέλος της τρέχουσας περιόδου χρέωσης.'
 inline	lib/subscription-copy.ts	'Ιδανικό για να ξεκινήσετε'
 inline	lib/subscription-copy.ts	'Ιστορικό Χρεώσεων'
 inline	lib/subscription-copy.ts	'Καλύτερη αξία'
+inline	lib/subscription-copy.ts	'Κανένα πλάνο αναβάθμισης δεν έχει χώρο για επιπλέον ασφαλιστήριο.'
 inline	lib/subscription-copy.ts	'Λήψη PDF'
 inline	lib/subscription-copy.ts	'Μέθοδος Πληρωμής'
 inline	lib/subscription-copy.ts	'Μέχρι {count} ασφαλιστήρια'
@@ -9592,6 +9598,7 @@ inline	lib/subscription-copy.ts	'Υποστήριξη μέσω email'
 inline	lib/subscription-copy.ts	'Χαρακτηριστικό'
 inline	lib/subscription-copy.ts	'Χειροκίνητος εντοπισμός κενών'
 inline	lib/subscription-copy.ts	'Χωρίς κρυφές χρεώσεις'
+inline	lib/subscription-copy.ts	'Χώρος για επιπλέον ασφαλιστήριο'
 inline	lib/subscription-copy.ts	'€0'
 inline	lib/subscription-copy.ts	BASIC_REMINDER_LABEL.el
 inline	lib/subscription-copy.ts	CANCEL_ANYTIME.el

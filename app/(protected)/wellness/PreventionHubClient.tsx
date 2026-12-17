@@ -25,6 +25,10 @@ type Hub = Awaited<ReturnType<typeof loadPreventionHub>>
 type Props = Hub & { window: { min: string; max: string }; shares: Array<{ id: string }>; nudgePushOn: boolean | null }
 const inputClass = 'mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground'
 
+function isCheckup(item: PreventionItem) {
+    return item.legacyCheckup || item.rules?.code === "annual_checkup"
+}
+
 function ProgressControls({ item, progress, window, personalized }: { item: PreventionItem; progress?: ProgressView; window: Props['window']; personalized: boolean }) {
     const { t, language } = useLanguage(); const copy = t.prevention
     const uid = useId()
@@ -32,6 +36,7 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
     const dateHint = canSchedule
         ? copy.dateRange.replace('{from}', formatDate(window.min, language)).replace('{to}', formatDate(window.max, language))
         : copy.noDates
+    const [feedback, setFeedback] = useState("")
     const [knows, setKnows] = useState(progress?.knowsProcedure == null ? '' : String(progress.knowsProcedure))
     const [plannedFor, setPlannedFor] = useState(progress?.plannedFor ?? '')
     const [consent, setConsent] = useState(false)
@@ -44,6 +49,7 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
     function save(choice: ProgressChoice) {
         const scheduling = choice === 'later' || choice === 'planned'
         if (scheduling && invalid) return
+        setFeedback("")
         start(async () => {
             try {
                 const result = await savePreventionProgress({ policyId: item.policyId, itemKey: item.id, sourceVersion: item.sourceVersion,
@@ -54,17 +60,21 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
                 else {
                     if (!scheduling) { setReminder(false); setDate(window.min); setPlannedFor('') }
                     setConsent(false)
-                    toast.success(copy.recorded)
+                    const message = scheduling && reminder ? copy.reminderSaved.replace("{date}", formatDate(date, language)) : copy.recorded
+                    setFeedback(message)
                 }
             } catch { toast.error(copy.failed) }
         })
     }
-    return <details className="mt-4 border-t border-border pt-3">
-        <summary className="cursor-pointer py-2 text-sm font-semibold text-primary dark:text-mint">{copy.choose}</summary>
-        <div className="mt-3 space-y-4">
+    const benefit = item.kind === "benefit"
+    return <details className={benefit ? "mt-3 rounded-xl bg-primary-soft px-3 text-primary dark:bg-primary/10 dark:text-mint" : "mt-4 border-t border-border pt-3"}>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary dark:text-mint">
+            {benefit ? copy.manageBenefit : copy.choose}
+        </summary>
+        <div className="space-y-4 pb-3 text-foreground">
             {item.healthRelated && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4 shrink-0" checked={consent} onChange={e => setConsent(e.target.checked)} />{copy.healthConsent}</label>}
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!canSchedule && !reminder} checked={reminder} onChange={e => setReminder(e.target.checked)} />{copy.reminder}</label>
-            {reminder && <label className="block text-sm" htmlFor={`${uid}-date`}>{copy.date}<input id={`${uid}-date`} type="date" className={inputClass} aria-describedby={`${uid}-range`} aria-invalid={!validReminderDate(date, window)} value={date} min={window.min} max={window.max} onChange={e => setDate(e.target.value)} /></label>}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!canSchedule && !reminder} checked={reminder} onChange={e => { setReminder(e.target.checked); setFeedback("") }} />{copy.reminder}</label>
+            {reminder && <label className="block text-sm" htmlFor={`${uid}-date`}>{copy.date}<input id={`${uid}-date`} type="date" className={inputClass} aria-describedby={`${uid}-range`} aria-invalid={!validReminderDate(date, window)} value={date} min={window.min} max={window.max} onChange={e => { setDate(e.target.value); setFeedback("") }} /></label>}
             {personalized && !item.legacyCheckup && <div className="space-y-3">
                 {item.kind === 'benefit' && <label className="block text-sm">{copy.knowsProcedure}<select className={inputClass} value={knows} onChange={e => setKnows(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>}
                 <label className="block text-sm" htmlFor={`${uid}-plan`}>{copy.plannedFor}<input id={`${uid}-plan`} type="date" className={inputClass} min={window.min} max={window.max} aria-describedby={`${uid}-range`} disabled={!canSchedule && !plannedFor} aria-invalid={Boolean(plannedFor && !validReminderDate(plannedFor, window))} value={plannedFor} onChange={e => setPlannedFor(e.target.value)} /></label><p className="text-caption text-muted-foreground">{copy.planNotReminder}</p>
@@ -76,8 +86,19 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
                 <label className="text-sm">{copy.barrier}<select className={inputClass} value={barrier} onChange={e => setBarrier(e.target.value)}><option value="">{copy.skip}</option>{BARRIERS.map(b => <option value={b} key={b}>{copy.barriers[b]}</option>)}</select></label>
                 <label className="text-sm">{copy.helpful}<select className={inputClass} value={helpful} onChange={e => setHelpful(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>
             </div>}
-            <div className="flex flex-wrap gap-2">{(['planned','done','later','dismissed'] as const).map(choice => <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'} disabled={pending || (item.healthRelated && !consent) || (invalid && (choice === 'planned' || choice === 'later'))} onClick={() => save(choice)}>{copy[choice]}</button>)}</div>
-            {progress && <button type="button" className="pw-soft-button" disabled={pending} onClick={() => save('clear')}>{copy.clear}</button>}
+            {feedback && <p role="status" className="text-sm font-semibold">{feedback}</p>}
+            <div className="flex flex-wrap gap-2">
+                {reminder && <button type="button" className="pw-primary-button" disabled={pending || invalid || (item.healthRelated && !consent)}
+                    onClick={() => save(plannedFor || progress?.status === 'planned' ? 'planned' : 'later')}>{copy.saveReminder}</button>}
+                {(['planned','done','later','dismissed'] as const).map(choice => {
+                    const scheduling = choice === 'planned' || choice === 'later'
+                    if (reminder && scheduling) return null
+                    return <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'}
+                        disabled={pending || (item.healthRelated && !consent) || (invalid && scheduling)}
+                        onClick={() => save(choice)}>{copy[choice]}</button>
+                })}
+            </div>
+            {progress && progress.status !== 'clear' && <button type="button" className="pw-soft-button" disabled={pending} onClick={() => save('clear')}>{copy.clear}</button>}
             <p className="text-caption text-muted-foreground">{copy.noReminder} {copy.selfReport}</p>
         </div>
     </details>
@@ -91,8 +112,10 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
     const showCheckupSource = item.legacyCheckup && item.state === 'documented' && item.source?.verified && item.source.snippet
     const network = item.terms.find(term => term.key === 'network' && term.source?.verified)?.source?.snippet
     const stale = progress?.sourceVersion && progress.sourceVersion !== item.sourceVersion
+    const controls = !historical && <ProgressControls key={item.sourceVersion} item={item} progress={stale ? undefined : progress} window={benefitWindow(window, policy.expires, item.period)} personalized={personalized} />
+    const checkup = !historical && isCheckup(item) && policy.items.find(i => i.state !== 'historical' && isCheckup(i))?.id === item.id
     return <article id={item.id} className="pw-card pw-pad scroll-mt-24" data-testid="prevention-item" data-fact="prevention.item" data-fact-subject={item.id}>
-        <div className="flex items-start gap-3">
+        <div id={checkup ? `checkup-${policy.id}` : undefined} className="flex scroll-mt-24 items-start gap-3">
             <span className="pw-card-chip shrink-0" aria-hidden="true">{item.kind === 'benefit' ? <FileText className="size-4" /> : item.kind === 'preparation' ? <ShieldCheck className="size-4" /> : <Leaf className="size-4" />}</span>
             <div className="min-w-0 flex-1">
                 <h3 className="text-title font-semibold text-foreground">{label}</h3>
@@ -117,6 +140,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
                     <p className="mt-2 text-caption text-muted-foreground">{copy.ask}</p>
                 </div>
             )}
+            {controls}
             <dl className="mt-4 grid gap-3 text-sm">
                 {([['beneficiaries', flow.beneficiary], ['frequency', flow.frequency], ['procedure', flow.procedure]] as const).map(([key, title]) => <div key={key}><dt className="font-medium">{title}</dt><dd className="mt-1 text-muted-foreground">{item.terms.find(term => term.key === key)?.value || flow.unknown}</dd></div>)}
             </dl>
@@ -140,7 +164,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
             </details>
             <Link href={`/wallet/${policy.id}#documents`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}<ArrowUpRight className="ml-1 size-4" aria-hidden="true" /></Link>
         </>}
-        {!historical && <ProgressControls key={item.sourceVersion} item={item} progress={stale ? undefined : progress} window={benefitWindow(window, policy.expires, item.period)} personalized={personalized} />}
+        {item.kind !== "benefit" && controls}
         {personalized && <BenefitUseControls key={`${item.id}:${item.sourceVersion}`} item={item} uses={uses} today={today} sharedRestriction={policy.items.some(other => other.id !== item.id && other.rules && item.rules?.exclusiveWith?.includes(other.rules.code) && usageForItem(other, uses)?.status === 'used')} />}
     </article>
 }

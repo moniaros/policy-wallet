@@ -27,10 +27,10 @@ function benefitCost(perk: any, source?: ExtractionSource): PreventionItem['cost
 // A check-up flag says nothing about price. Accept only an explicit, located
 // statement about this service, never a generic "free" elsewhere on the page.
 function checkupCost(source?: ExtractionSource): PreventionItem['costType'] {
-    if (!source?.verified || !source.snippet) return 'not_stated'
+    if (!source?.verified || !source.snippet || /[?;;]/.test(source.snippet)) return 'not_stated'
     const clause = fold(source.snippet).replace(/ς/g, "σ")
-    if (/^(?:(?:one|a|an|1) )?free (?:annual |yearly )?(?:health |medical )?check ?up (?:is )?(?:included|provided)$/.test(clause) ||
-        /^(?:παρεχεται |περιλαμβανεται )(?:ενα |1 )?δωρεαν (?:ετησιοσ |ετησιο )?(?:προληπτικοσ ελεγχοσ|check ?up|τσεκ απ)$/.test(clause)) return 'free_service'
+    if (/^(?:(?:one|a|an|1) )?free (?:annual |yearly )?(?:health |medical )?check ?up(?: (?:is )?(?:included|provided))?$/.test(clause) ||
+        /^(?:παρεχεται |περιλαμβανεται )?(?:ενα |1 )?δωρεαν (?:ετησιοσ |ετησιο )?(?:προληπτικοσ ελεγχοσ|check ?up|τσεκ απ)$/.test(clause)) return 'free_service'
     return 'not_stated'
 }
 

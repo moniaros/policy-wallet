@@ -53,7 +53,7 @@ const EXEMPT: Record<string, string> = {
         "delegates to createReportUnlockCheckoutSession (lib/billing.ts), which asks first (function arm), and maps CHECKOUT_UNAVAILABLE to a 503 (asserted below)",
     "app/api/v1/tokens/purchase/route.ts":
         "delegates to createTokenCheckoutSession (lib/billing.ts), which asks first (function arm), and maps CHECKOUT_UNAVAILABLE to a 503 (asserted below)",
-    "app/(protected)/upgrade/page.tsx":
+    "app/(protected)/upgrade/UpgradeClient.tsx":
         "renders PricingComparison, which reads checkout.available before it renders a button (asserted below); maps the refusal itself",
 }
 
@@ -146,7 +146,7 @@ describe("every checkout door reads publicCheckoutAvailability (A2)", () => {
         const comparison = stripComments(read("components/account/PricingComparison.tsx"))
         expect(comparison).toMatch(READS_AVAILABILITY)
         expect(comparison).toMatch(/checkoutUnavailableSentence\(/)
-        expect(stripComments(read("app/(protected)/upgrade/page.tsx"))).toMatch(MAPS_REFUSAL)
+        expect(stripComments(read("app/(protected)/upgrade/UpgradeClient.tsx"))).toMatch(MAPS_REFUSAL)
     })
 
     it("the sign-up confirmation card reads availability and drops «Θα ενεργοποιηθεί» when it is closed", () => {

@@ -43,6 +43,11 @@ describe("opt-in local mail capture", () => {
         expect(fetchMock).not.toHaveBeenCalled()
     })
 
+    it("does not advertise a test inbox while development delivery is disabled", () => {
+        vi.stubEnv("NODE_ENV", "development")
+        expect(localInboxUrl()).toBeNull()
+    })
+
     it("does not advertise a local inbox on deployed sites", () => {
         vi.stubEnv("VERCEL", "1")
         expect(localInboxUrl()).toBeNull()

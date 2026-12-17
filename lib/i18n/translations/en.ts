@@ -29,9 +29,10 @@ export const en: TranslationKeys = {
         homeTitle: 'Your insurance overview',
         homeLead: 'What needs attention, what the document says and how to prepare for a risk.',
         policies: 'Your policies',
-        policiesLead: 'Explore the AI reading, coverage, limits and conditions alongside the original document.',
+        policiesLead: 'Review each policy and check the details against the original document if you uploaded it.',
         allPolicies: 'All policies',
-        policyDetails: 'View analysis & details',
+        policyDetails: 'View policy',
+        manualRecord: 'Entered manually without a document. You can attach one later.',
         analysisRow: {
             analysed: 'Full AI reading · compare it with the document',
             reading: 'Reading the document…',

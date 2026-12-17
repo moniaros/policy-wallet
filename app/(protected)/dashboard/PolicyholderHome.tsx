@@ -76,6 +76,8 @@ import { classifiedRecommendations, readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { greekVocative } from "@/lib/i18n/greek-vocative"
 import { NextStepBanner, type NextStepView } from "@/components/dashboard/home/NextStepBanner"
+import { fullWalletCapacity } from "@/lib/policy-quota"
+import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
 import { HomeAssetsSection } from "@/components/assets/HomeAssetsSection"
 import { withAssetArrangement } from "@/lib/assets/assets-flag"
 import { buildAssetRows } from "@/lib/assets/asset-rows"
@@ -283,6 +285,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         // made on a guess.
         countFamilySharedPolicies(dbUser.id).catch(() => null),
     ])
+    const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
+    const capacityNotice = full && <PolicyCapacityNotice capacity={full} compact className="mt-3" />
     const isFreeTier = entitlements.tier === "free"
     // Whether the deep check can run here at all (A4): the rows, the facts,
     // the tally and the map say «not in this plan» rather than «not yet».
@@ -981,12 +985,14 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const policyPreviewRow = (policy: (typeof policies)[number]) => {
         const status = getPolicyStatusView(policy, t, now)
         const identity = policyRowIdentity(policy)
+        const state = resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })
+        const manual = !policy.documents.length && state === "pending" && (policy.acordData as { entryMethod?: string } | null)?.entryMethod === "manual"
         return <li key={policy.id}>
             <Link href={`/wallet/${policy.id}`} className="group block rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary">
                 <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
                 <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
                 <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
-                <p className="mt-2 text-caption text-muted-foreground">{experience.analysisRow[resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })].replace('{plan}', deepAnalysisPlan)}</p>
+                <p className="mt-2 text-caption text-muted-foreground">{manual ? experience.manualRecord : experience.analysisRow[state].replace('{plan}', deepAnalysisPlan)}</p>
                 <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
             </Link>
         </li>
@@ -1002,10 +1008,11 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         })
         : []
     const checkupStates = healthActive
-        .map((p) => resolveCheckupBenefit(p as any, pickCheckupUsage(checkupUsages, p.id, checkupYear)))
+        .map((p) => ({ policyId: p.id, ...resolveCheckupBenefit(p as any, pickCheckupUsage(checkupUsages, p.id, checkupYear), now) }))
         .filter((b) => b.showCard)
     const reviewCopy = walletReviewCopy[lang]
-    const confirmedCheckup = checkupStates.some(b => b.state === "confirmed_by_document")
+    const confirmedCheckup = checkupStates.find(b => b.state === "confirmed_by_document")
+    const checkupHref = confirmedCheckup ? `/wellness#checkup-${confirmedCheckup.policyId}` : "/wellness#benefit"
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
     const unfinished = policies.find(needsScheduleReview)
@@ -1021,7 +1028,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}?section=dates#dates`, how: null,
     } : confirmedCheckup ? {
         id: "checkup", title: home.checkupNudgeTitle, body: home.checkupNudgeBody,
-        cta: reviewCopy.checkupAction, href: "/wellness#benefit", how: null,
+        cta: reviewCopy.checkupAction, href: checkupHref, how: null,
     } : activePolicies.length && (protectionProfileRow?.completedAt || protectionProfileRow?.skippedAt || legacyOnboardingCompleted || !firstOpenSetup) ? {
         id: "monthly", title: reviewCopy.monthly, body: reviewCopy.reviewLead,
         cta: reviewCopy.reviewNow, href: "/wallet#monthly-review", how: null,
@@ -1063,15 +1070,15 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             title: home.checkupNudgeTitle,
             body: confirmedCheckup ? home.checkupNudgeBody : home.checkupNudgeBodyUnconfirmed,
             cta: t.wellness.benefit.homeCta,
-            href: "/wellness#benefit",
+            href: checkupHref,
         }
         : null
     if (checkupNudge || nextStep?.id === "checkup") offeredHrefs.add("/wellness")
     if (preventive) offeredHrefs.add(preventive.href)
 
     const quickActions: QuickAction[] = [
-        { id: "add", href: "/wallet/add", label: home.quickActionAdd, icon: Upload },
-        { id: "gaps", href: "/protection", label: home.quickActionGaps, icon: ShieldAlert },
+        ...(!hasPolicies && !full ? [{ id: "add", href: "/wallet/add", label: home.quickActionAdd, icon: Upload }] : []),
+        ...(deepAnalysisAvailable ? [{ id: "gaps", href: "/protection", label: home.quickActionGaps, icon: ShieldAlert }] : []),
         { id: "recommendations", href: "/recommendations", label: home.quickActionRecommendations, icon: Lightbulb },
         { id: "reminders", href: "/account/notifications", label: home.quickActionReminders, icon: Bell },
     ].filter((action) => !offeredHrefs.has(action.href))
@@ -1099,6 +1106,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             copy={t.assets}
                             allPoliciesLabel={experience.allPolicies}
                             addLabel={home.quickActionAdd}
+                            capacityNotice={capacityNotice}
                         >
                             {ungroupedPreview.length > 0 && <ul className="divide-y divide-border" data-testid="home-ungrouped-policies">
                                 {ungroupedPreview.slice(0, HOME_POLICY_ROWS).map(policyPreviewRow)}
@@ -1112,7 +1120,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             <ul className="mt-4 divide-y divide-border">
                                 {previewPolicies.slice(0, HOME_POLICY_ROWS).map(policyPreviewRow)}
                             </ul>
-                            <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>
+                            {capacityNotice ?? <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>}
                         </section> : null}
                         {/* B9: what family wallets share — after the person's own
                             policies, and FIRST when they hold none, above the

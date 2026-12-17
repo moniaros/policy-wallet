@@ -17,10 +17,9 @@ const item = "min-w-0 border-t border-border py-3 first:border-0"
 const field = "min-h-11 min-w-0 max-w-full rounded-lg border border-border bg-background px-3 text-base text-foreground"
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ς", "σ")
 
-function Cost({ row }: { row: Row }) {
+function Cost({ row, input, setInput }: { row: Row; input: string; setInput: (value: string) => void }) {
     const { language } = useLanguage()
     const c = walletReviewCopy[language]
-    const [input, setInput] = useState("")
     const price = (value: number) => formatCurrency(value, language, { currency: row.currency, decimals: 2 })
     if (!row.premium) return <div>
         <p>{c.unavailable}</p>
@@ -126,6 +125,8 @@ export function WalletReview({ review, compare, onFirstReview }: {
     const { rows, pairs, dates, today } = review
     const [open, setOpen] = useState<"cover" | "cost" | "dates" | null>(null)
     const [query, setQuery] = useState("")
+    // Comparisons survive switching panels, but never leave this page.
+    const [previous, setPrevious] = useState<Record<string, string>>({})
     const [dismissed, setDismissed] = useState(false)
     const panel = useId()
     // Never block the wallet on a preference write. If it fails, only the
@@ -231,7 +232,7 @@ export function WalletReview({ review, compare, onFirstReview }: {
                     {rows.some(row => row.premium) && <p className="mb-2 text-muted-foreground">{c.help}</p>}
                     {rows.map(row => <article key={row.id} className={item}>
                         <h3 className="mb-1 font-semibold">{row.label}</h3>
-                        <Cost row={row} />
+                        <Cost row={row} input={previous[row.id] ?? ""} setInput={value => setPrevious(values => ({ ...values, [row.id]: value }))} />
                     </article>)}
                     {single && <p className="mt-2 text-caption text-muted-foreground">{c.needTwo}</p>}
                 </div>
@@ -241,7 +242,7 @@ export function WalletReview({ review, compare, onFirstReview }: {
                     {benefits.map(row => <article key={row.id} className={item}>
                         <h4 className="font-semibold">{row.label}</h4>
                         {row.checkup && <><p>{c.checkup} · {row.checkup === "confirmed_by_document" ? c.confirmed : c.confirm}</p>
-                            <Link className={action} href="/wellness">{c.wellness}</Link></>}
+                            <Link className={action} href={`/wellness#checkup-${row.id}`}>{c.wellness}</Link></>}
                         {row.perks.map((perk, i) => <div key={i} className="mt-2">
                             <strong>{perk.name}</strong>{perk.limit && <> · {perk.limit}</>}
                             <p>{perk.description}</p>

@@ -52,8 +52,8 @@ for (const width of [320,390,430,1280]) test(`personalized evidence and controls
 test('chosen plan, separate period usage, reload and view changes', async ({ page }) => {
     await page.goto('/wellness'); await dismissCookieBanner(page)
     const card = cardFor(page)
-    await card.locator('summary').filter({ hasText: 'Επιλογή βήματος' }).click()
-    const plan = card.locator('details').filter({ has: page.locator('summary').filter({ hasText: 'Επιλογή βήματος' }) })
+    await card.locator('summary').filter({ hasText: 'Υπενθύμιση ή δήλωση ολοκλήρωσης' }).click()
+    const plan = card.locator('details').filter({ has: page.locator('summary').filter({ hasText: 'Υπενθύμιση ή δήλωση ολοκλήρωσης' }) })
     await plan.getByRole('checkbox', { name: /Συμφωνώ/ }).check()
     await plan.getByLabel('Γνωρίζετε πώς χρησιμοποιείται; (προαιρετικό)').selectOption('false')
     await plan.getByLabel('Τι σας δυσκολεύει; (προαιρετικό)').selectOption('cost')

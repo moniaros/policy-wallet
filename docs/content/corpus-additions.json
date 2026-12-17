@@ -1,4 +1,13 @@
 [
+  "inline:lib/subscription-copy.ts::Η οικονομικότερη επιλογή για ένα ακόμη ασφαλιστήριο",
+  "inline:lib/subscription-copy.ts::Κανένα πλάνο αναβάθμισης δεν έχει χώρο για επιπλέον ασφαλιστήριο.",
+  "inline:lib/subscription-copy.ts::Χώρος για επιπλέον ασφαλιστήριο",
+  "bundle:policyholderExperience.manualRecord::Χειροκίνητη καταχώριση χωρίς έγγραφο. Μπορείτε να προσθέσετε το αρχείο αργότερα.",
+  "bundle:policyholderExperience.policiesLead::Ελέγξτε τα στοιχεία κάθε ασφαλιστηρίου. Αν έχετε ανεβάσει το έγγραφο, συγκρίνετέ τα με τους όρους του.",
+  "bundle:policyholderExperience.policyDetails::Δείτε το ασφαλιστήριο",
+  "bundle:prevention.manageBenefit::Υπενθύμιση ή δήλωση ολοκλήρωσης",
+  "bundle:prevention.reminderSaved::Η υπενθύμιση αποθηκεύτηκε για τις {date}.",
+  "bundle:prevention.saveReminder::Αποθήκευση υπενθύμισης",
   "call:app/auth/signup/confirmation/page.tsx::Άνοιγμα δοκιμαστικών εισερχομένων",
   "call:app/auth/signup/confirmation/page.tsx::Ανοίξτε τον σύνδεσμο στο email σας μέσα σε μία ώρα. Αν δεν βλέπετε το μήνυμα, ελέγξτε και τα ανεπιθύμητα.",
   "call:app/auth/signup/confirmation/page.tsx::Ο λογαριασμός δημιουργήθηκε, αλλά το email δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.",

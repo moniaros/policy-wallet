@@ -20,7 +20,7 @@ const EXEMPT: Record<string, string> = {
     'app/(protected)/account/actions.ts': 'server action definition, no rendering',
     'app/(public)/pricing/PricingPageClient.tsx': 'posts the checkout for the cards; PricingCard renders the sentence (asserted below)',
     'app/(protected)/agent/pricing/AgentPricingClient.tsx': 'agent plans carry no trial: DEFAULT_PLAN_FACTS has trialDays 0 for every agent row (asserted below)',
-    'app/(protected)/upgrade/page.tsx': 'renders PricingComparison, which discloses (asserted below)',
+    'app/(protected)/upgrade/UpgradeClient.tsx': 'renders PricingComparison, which discloses (asserted below)',
     'app/api/stripe/checkout/route.ts': 'no UI caller, but reachable by a direct POST: it creates a trial session WITHOUT the hosted-page sentence; it grants the trial only to a first subscription (PW-ENTITLE-01 item 1)',
     'app/api-docs/page.tsx': 'developer documentation of the endpoint path, sells nothing',
     'components/settings/sections/PlanSection.tsx': 'annual switch of an EXISTING subscriber; the re-trial it triggers is PW-ENTITLE-01 item 1',

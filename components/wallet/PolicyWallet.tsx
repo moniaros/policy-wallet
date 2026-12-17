@@ -21,6 +21,7 @@ import { AssetGroups, type AssetGroupRow } from './AssetGroups'
 const NO_BREAK_SPACE = String.fromCharCode(160)
 
 export function PolicyWallet({
+    fullNotice,
     reviewPanel,
     initialStatusFilter,
     policies,
@@ -37,6 +38,7 @@ export function PolicyWallet({
     onDeletePolicy,
     onViewHistory,
 }: PolicyWalletProps & {
+    fullNotice?: React.ReactNode
     reviewPanel?: React.ReactNode
     isLoading?: boolean
     onRunAnalysis?: (policyId: string) => void
@@ -338,7 +340,7 @@ export function PolicyWallet({
                         </svg>
                     </div>
 
-                    <div ref={addMenuRef} className="relative shrink-0"
+                    {!fullNotice && <div ref={addMenuRef} className="relative shrink-0"
                         onBlur={event => {
                             if (!event.currentTarget.contains(event.relatedTarget)) setShowAddMenu(false)
                         }}
@@ -402,7 +404,7 @@ export function PolicyWallet({
                             )}
                             </div>
                         )}
-                    </div>
+                    </div>}
                     </div>
                     <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
                         <label className="sr-only" htmlFor="wallet-sort">{t.common.sort}</label>
@@ -476,6 +478,7 @@ export function PolicyWallet({
                 </div>
             </div>
 
+            {fullNotice && <div className="mb-4">{fullNotice}</div>}
             {reviewPanel && <div className="-mx-4 mb-4 sm:-mx-6 lg:-mx-8">{reviewPanel}</div>}
             <details className="mb-4 rounded-xl border border-border px-4 py-2">
                 <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t.policyholderExperience.portfolioDetails}</summary>

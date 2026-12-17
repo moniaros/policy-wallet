@@ -30,6 +30,7 @@ export function HomeAssetsSection({
     copy,
     allPoliciesLabel,
     addLabel,
+    capacityNotice,
     children,
 }: {
     /** Already in the order to show them. */
@@ -39,6 +40,7 @@ export function HomeAssetsSection({
     copy: AssetCopy
     allPoliciesLabel: string
     addLabel: string
+    capacityNotice?: ReactNode
     /** The policy rows of the policies that belong to no asset, if any. */
     children?: ReactNode
 }) {
@@ -78,7 +80,7 @@ export function HomeAssetsSection({
             {(hasMorePolicies || views.length > shown.length) && (
                 <p className="mt-2 text-sm text-muted-foreground" data-testid="home-assets-more">{copy.home.remainderNote}</p>
             )}
-            <Link href="/wallet/add" className="pw-soft-button mt-3">{addLabel}</Link>
+            {capacityNotice ?? <Link href="/wallet/add" className="pw-soft-button mt-3">{addLabel}</Link>}
         </section>
     )
 }

@@ -6,6 +6,7 @@ import { PolicyWalletClient } from "@/components/wallet/PolicyWalletClient"
 import { dashboardReadingFilter, deepAnalysisAvailableFor, manualAnalysisAction } from "@/lib/wallet/analysis-state"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCode } from "@/lib/wallet/premium-footprint"
+import { fullWalletCapacity } from "@/lib/policy-quota"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
 import type { Policy } from "@/components/wallet/types"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
@@ -248,6 +249,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     const listedRows = [...ownRows, ...familyRows]
     const t = getTranslations(language)
     const now = new Date()
+    const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
     const review = buildPortfolioReview(mappedPolicies.slice(0, ownRows.length), language, now)
     const assetRows = (await withAssetArrangement("wallet", () =>
         buildAssetRows(
@@ -276,7 +278,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
 
     return (
         <div className="pw-page-shell">
-            <PolicyWalletClient review={review} initialStatusFilter={status} policies={mappedPolicies} assetRows={assetRows} preferPolicyList={view === "policies"} user={user} showTour={showTour} tier={tier} />
+            <PolicyWalletClient fullCapacity={full} review={review} initialStatusFilter={status} policies={mappedPolicies} assetRows={assetRows} preferPolicyList={view === "policies"} user={user} showTour={showTour} tier={tier} />
         </div>
     )
 }

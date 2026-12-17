@@ -22,11 +22,13 @@ export function PolicyCapacityNotice({
     capacity,
     onSeePlans,
     className = "",
+    compact = false,
 }: {
     capacity: PolicyCapacity | null | undefined
     /** Opens the in-place plan chooser; without it the button links to /upgrade. */
     onSeePlans?: () => void
     className?: string
+    compact?: boolean
 }) {
     const { t } = useLanguage()
     const copy = t.wallet.addPolicyForm.capacity
@@ -44,6 +46,14 @@ export function PolicyCapacityNotice({
 
     const overLimit = state.used > state.limit
     const title = overLimit ? copy.overTitle : state.limit === 1 ? copy.fullSingle : copy.fullTitle
+    if (compact) return (
+        <p data-policy-capacity="full" className={`text-sm leading-relaxed text-muted-foreground ${className}`}>
+            {fill(title, { used: state.used, limit: state.limit })}{" "}
+            <Link href="/upgrade?reason=policy_limit" className="font-semibold text-primary underline underline-offset-4 dark:text-mint">
+                {copy.seePlans}
+            </Link>
+        </p>
+    )
     return (
         <div role="status" data-policy-capacity="full" className={`pw-subcard p-4 ${className}`}>
             <p className="flex items-start gap-2 text-sm font-semibold text-foreground">

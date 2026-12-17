@@ -27,6 +27,7 @@ vi.mock("@/contexts/LanguageContext", async () => {
     return { useLanguage: () => ({ t: el, language: "el", setLanguage: () => undefined }) }
 })
 
+import { PolicyCapacityNotice } from "@/components/wallet/PolicyCapacityNotice"
 import { UploadScreen } from "@/components/onboarding/protection-profile/UploadScreen"
 import { capacityState, toPolicyCapacity } from "@/lib/wallet/policy-capacity"
 
@@ -137,4 +138,12 @@ describe("the onboarding action refuses before it reads the file (B4)", () => {
         expect(client).toMatch(/<PolicyCapacityNotice/)
         expect(client).toMatch(/!planFull && \(/)
     })
+})
+
+it("takes a full wallet to the plan comparison without asking for a file or deletion", () => {
+    const { container } = render(<PolicyCapacityNotice compact capacity={{ used: 1, limit: 1 }} />)
+    const copy = getTranslations("el").wallet.addPolicyForm.capacity
+    expect(container).toHaveTextContent(copy.fullSingle)
+    expect(container).not.toHaveTextContent(copy.fullBody)
+    expect(container.querySelector("a")).toHaveAttribute("href", "/upgrade?reason=policy_limit")
 })

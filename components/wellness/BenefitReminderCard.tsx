@@ -97,7 +97,7 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
     const settled = state.status === "completed" || state.intent === "not_relevant" || state.remindAt !== null
 
     return (
-        <article className="pw-subcard p-4" data-fact="wellness.checkupBenefit" data-fact-subject={policyId} data-fact-value={benefit.state}>
+        <article id={`checkup-${policyId}`} className="pw-subcard scroll-mt-24 p-4" data-fact="wellness.checkupBenefit" data-fact-subject={policyId} data-fact-value={benefit.state}>
             {actionable && (
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-semibold ${TONE_CHIP.info}`}>
                     <BellRing className="h-3.5 w-3.5" aria-hidden="true" />

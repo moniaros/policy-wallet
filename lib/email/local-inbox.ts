@@ -2,6 +2,7 @@
 // accept a destination from a request, or route a hosted account here.
 export function localInboxUrl() {
     const port = process.env.LOCAL_MAILPIT_PORT
+    if (process.env.NODE_ENV === "development") return null
     if (!port || process.env.VERCEL || !/^\d{4,5}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) return null
     try {
         for (const value of [process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.DATABASE_URL]) {

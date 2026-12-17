@@ -14,6 +14,33 @@ vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => locale }))
 vi.mock("@/lib/journey/funnel", () => ({ trackJourneyEvent: vi.fn() }))
 
 describe.each(["en", "el"] as const)("Individual pricing in %s", language => {
+    it("answers a full wallet with the cheapest fitting upgrade for the selected period", () => {
+        locale.language = language
+        const checkout = { available: false, reason: "sandbox_in_production" } as const
+        const catalog = structuredClone(buildSyntheticCatalog())
+        const { policyholder } = buildPublicPricingContent(catalog, checkout)
+        const facts = { policyholder, checkout, freePolicyLimit: 1, plusPolicyLimit: 10, tiers: {
+            plus: { planId: "ph-plus", monthlyEur: 4, annualEur: 48, trialDays: 0 },
+            pro: { planId: "ph-pro", monthlyEur: 5, annualEur: 45, trialDays: 0 },
+        } }
+        const comparison = (used: number) => (
+            <PlanFactsProvider facts={facts}>
+                <PricingComparison currentPlanId="ph-free" fullWalletSize={used} onSelectPlan={vi.fn()} />
+            </PlanFactsProvider>
+        )
+        const { container, rerender, getAllByRole } = render(comparison(1))
+        const target = () => container.querySelector('[role=status] a')?.getAttribute("href")
+        expect(target()).toBe("#plan-ph-plus")
+        expect(container.textContent).not.toMatch(/Recommended|Προτείνεται/)
+        fireEvent.click(getAllByRole("radio")[1])
+        expect(target()).toBe("#plan-ph-pro")
+        fireEvent.click(getAllByRole("radio")[0])
+        rerender(comparison(10))
+        expect(target()).toBe("#plan-ph-pro")
+        rerender(comparison(25))
+        expect(target()).toBeUndefined()
+    })
+
     it("keeps Free visible on annual billing and avoids promising disabled checkout", () => {
         locale.language = language
         const checkout = { available: false, reason: "sandbox_in_production" } as const

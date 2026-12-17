@@ -1,6 +1,8 @@
 "use client"
 
 import { createPortal } from "react-dom"
+import { PolicyCapacityNotice } from "./PolicyCapacityNotice"
+import type { PolicyCapacity } from "@/lib/wallet/policy-capacity"
 import { WalletReview } from "./WalletReview"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
@@ -25,6 +27,7 @@ import { getOrRegisterServiceWorker } from "@/lib/push/register"
 import { policyLabel } from '@/lib/wallet/policy-identity'
 
 interface PolicyWalletClientProps {
+    fullCapacity?: PolicyCapacity | null
     review?: PortfolioReview
     initialStatusFilter?: string
     policies: Policy[]
@@ -43,7 +46,7 @@ interface PolicyWalletClientProps {
     tier?: 'free' | 'plus' | 'pro'
 }
 
-export function PolicyWalletClient({ review, initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
+export function PolicyWalletClient({ fullCapacity, review, initialStatusFilter, policies, assetRows, preferPolicyList = false, user, showTour = false, tier = 'free' }: PolicyWalletClientProps) {
     const router = useRouter()
     const { t, language } = useLanguage()
     const previousStatusesRef = useRef<Map<string, string>>(new Map())
@@ -331,6 +334,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
             </header>
 
             <PolicyWallet
+                fullNotice={fullCapacity && <PolicyCapacityNotice capacity={fullCapacity} compact className="mt-2" />}
                 reviewPanel={review?.rows.length ? (
                 <WalletReview review={review} onFirstReview={showTour ? dismissTour : undefined} compare={hasComparablePolicies ? ids => {
                     setPair(ids)

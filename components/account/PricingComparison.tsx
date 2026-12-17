@@ -18,6 +18,7 @@ import { checkoutUnavailableSentence } from '@/lib/pricing/checkout-unavailable-
 
 interface PricingComparisonProps {
     currentPlanId?: string
+    fullWalletSize?: number
     /**
      * The door refused with CHECKOUT_UNAVAILABLE although the plan facts said
      * it could take money (no provider, or the deployment changed under an
@@ -45,7 +46,7 @@ interface PlanTier {
     icon: any
 }
 
-export function PricingComparison({ currentPlanId, checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
+export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
     const { language } = useLanguage()
     const copy = subscriptionCopy
     const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly')
@@ -108,15 +109,25 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                 ? { ...copy.tiers.pro.annual, price: prices(plusFacts.annualEur), savings: annualSavingsLabel(plusFacts.monthlyEur, plusFacts.annualEur) }
                 : undefined,
             icon: Star,
-            // The highlighted tier must be the one that actually carries the
-            // "Popular"/"Best value" badge — Family (code `pro`), the
-            // flagship AI tier every other surface recommends. This flag used to
-            // sit on Starter, which has no badge, so the emphasis ribbon rendered
-            // the generic word "Upgrade" and the cheaper organizer tier was pushed
-            // as the recommendation.
+            // The generic product comparison features Family. A capacity
+            // question uses the lowest price that actually adds room below.
             popular: true,
         }
     ]
+
+    const priceFor = (id: string) => {
+        const price = id === "ph-plus" ? starterFacts : plusFacts
+        return billingPeriod === "annual" ? price.annualEur : price.monthlyEur
+    }
+    const capacityPlans = fullWalletSize === undefined ? [] : plans.filter(plan =>
+        ((plan.checkoutPlanId === "ph-plus" && currentPlanId === "ph-free") ||
+         (plan.checkoutPlanId === "ph-pro" && currentPlanId !== "ph-pro")) &&
+        (plan.policyLimit === null || (plan.policyLimit ?? 0) > fullWalletSize)
+    )
+    const match = capacityPlans.sort((a, b) => priceFor(a.checkoutPlanId!) - priceFor(b.checkoutPlanId!))[0]
+    const comparisonPlans = fullWalletSize === undefined ? plans : plans.map(plan => ({
+        ...plan, isHighlighted: plan === match, badge: undefined,
+    }))
 
     return (
         <div className="w-full max-w-7xl mx-auto px-4">
@@ -126,12 +137,26 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                 <BillingPeriodPicker value={billingPeriod} onChange={selectBillingPeriod} />
             </div>
 
+            {fullWalletSize !== undefined && (
+                <div className="mx-auto mb-8 max-w-xl rounded-2xl bg-primary-soft p-4 text-sm text-foreground dark:bg-primary/10" role="status">
+                    {match?.checkoutPlanId ? <>
+                        <p>{copy.capacity.cheapest[language]}</p>
+                        <a href={`#plan-${match.checkoutPlanId}`} className="inline-block min-h-11 py-3 font-semibold text-primary underline underline-offset-4 dark:text-mint">
+                            {match.name[language]} · {formatPlanPrice(priceFor(match.checkoutPlanId), language)}
+                            {match.pricing[billingPeriod]?.period[language]}
+                            {" · "}{match.features.find(f => f.claim === "policies")?.label[language]}
+                        </a>
+                        {!canBuy && <p>{checkoutUnavailableSentence(checkout.reason, language)}</p>}
+                    </> : <p>{copy.capacity.none[language]}</p>}
+                </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
                 {plans.map((plan) => {
                     const tier = tiers.find(t => t.id === (plan.checkoutPlanId ?? 'ph-free'))
                     if (!tier) return null
                     const isCurrent = currentPlanId === tier.id
-                    const isPopular = tier.popular
+                    const isPopular = fullWalletSize === undefined ? tier.popular : plan === match
                     // Free is the floor, not a checkout target — offering "Upgrade"
                     // to a paid user routed to a server call that always errored
                     // ("Plan is not purchasable"). Present it as the non-actionable
@@ -140,8 +165,8 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                     const isNeutral = isCurrent || isFreeNonCurrent
 
                     return (
-                        <article key={tier.id}
-                            className={`relative rounded-2xl p-5 border group flex flex-col ${isPopular
+                        <article key={tier.id} id={`plan-${tier.id}`}
+                            className={`relative scroll-mt-24 rounded-2xl p-5 border group flex flex-col ${isPopular
                                 ? 'bg-card border-primary ring-1 ring-primary'
                                 : 'bg-muted/40 border-border hover:border-primary/40'
                                 }`}
@@ -154,7 +179,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
 
                             {isPopular && (
                                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-4 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
-                                    {tier.badge?.[language] ?? copy.cta.upgrade[language]}
+                                    {plan === match ? copy.capacity.label[language] : tier.badge?.[language] ?? copy.cta.upgrade[language]}
                                 </div>
                             )}
 
@@ -269,7 +294,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                     </h2>
                 </div>
 
-                <FeatureComparison plans={plans} rows={comparisonRows} language={language} className="rounded-2xl border border-border" />
+                <FeatureComparison plans={comparisonPlans} rows={comparisonRows} language={language} className="rounded-2xl border border-border" />
             </div>
 
             <div className="mt-16 bg-muted/50 rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
