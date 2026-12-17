@@ -31,12 +31,12 @@ export const CHECKOUT_UNAVAILABLE_CODE = "CHECKOUT_UNAVAILABLE"
 
 export const CHECKOUT_UNAVAILABLE_COPY: Record<CheckoutBlockReason, Bilingual> = {
     sandbox_in_production: {
-        el: "Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο.",
-        en: "Online purchases are paused right now. Contact us and we will set this plan up for you.",
+        el: "Οι online αγορές είναι προσωρινά κλειστές. Ρωτήστε μας πότε θα είναι διαθέσιμο το πλάνο.",
+        en: "Online purchases are paused right now. Contact us to ask about availability.",
     },
     unconfigured: {
-        el: "Οι online αγορές είναι προσωρινά κλειστές. Επικοινωνήστε μαζί μας για να ενεργοποιήσουμε αυτό το πλάνο.",
-        en: "Online purchases are paused right now. Contact us and we will set this plan up for you.",
+        el: "Οι online αγορές είναι προσωρινά κλειστές. Ρωτήστε μας πότε θα είναι διαθέσιμο το πλάνο.",
+        en: "Online purchases are paused right now. Contact us to ask about availability.",
     },
 }
 

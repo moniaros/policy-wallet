@@ -1,5 +1,6 @@
 "use client"
 
+import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
 import { PlanContact } from "@/components/monetization/PlanContact"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
@@ -19,6 +20,7 @@ import { BillingPeriod, VALID_PLAN_IDS, ValidPlanId, publicPricingContent } from
 import { getSignupCheckpointState } from "./actions"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 
 function resolvePlanDisplayName(planId: string, language: "el" | "en"): string | null {
@@ -62,6 +64,7 @@ function SignupConfirmationContent() {
     // Family carries a trial: say so, with the price that follows it (PW-C02-D10).
     const { tierPricing, checkout } = usePlanFacts()
     const familyFacts = tierPricing("pro")
+    const chosenPrice = selectedPlan === "ph-plus" ? tierPricing("plus") : selectedPlan === "ph-pro" ? familyFacts : null
     // A paid plan picked on /pricing cannot be activated on a deployment that
     // takes no payments: the card then says so in the pricing card's words
     // instead of promising activation (journeys audit 2026-11-25, A2).
@@ -295,8 +298,12 @@ function SignupConfirmationContent() {
                                     </div>
                                     <p className="mt-g-1 text-g-body-sm font-semibold text-fg-primary">
                                         {planDisplayName}
-                                        {selectedBilling ? ` — ${selectedBilling === "annual" ? copy.selectedPlanBillingAnnual : copy.selectedPlanBillingMonthly}` : ""}
+                                        {chosenPrice && ` · ${formatPlanPrice(selectedBilling === "annual" ? chosenPrice.annualEur : chosenPrice.monthlyEur, language)}`}
+                                        {selectedPlanIsPaid && (selectedBilling || chosenPrice) ? ` — ${selectedBilling === "annual" ? copy.selectedPlanBillingAnnual : copy.selectedPlanBillingMonthly}` : ""}
                                     </p>
+                                    {chosenPrice && selectedBilling === "annual" && (
+                                        <AnnualCostNotice monthly={chosenPrice.monthlyEur} annual={chosenPrice.annualEur} language={language} />
+                                    )}
                                     {selectedTrial ? (
                                         <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
                                     ) : null}
@@ -306,7 +313,7 @@ function SignupConfirmationContent() {
                                             <PlanContact language={language} plan={planDisplayName} billing={selectedBilling || "monthly"} />
                                         </p>
                                     ) : (
-                                        <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
+                                        selectedPlanIsPaid && <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
                                     )}
                                 </div>
                             ) : null}

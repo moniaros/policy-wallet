@@ -73,7 +73,8 @@ import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { selectSourceDocument } from "@/lib/wallet/renewal-chain"
 import { premiumCurrencyOf } from "@/lib/wallet/premium-footprint"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
-import { termPremium, policyOrigin } from "@/lib/wallet/policy-facts"
+import { checkupDocumentState } from "@/lib/wellness/checkup-benefit"
+import { termPremium, termPremiumDisplay, policyOrigin } from "@/lib/wallet/policy-facts"
 // Trigger J: savings-report export (Pro). Bilingual copy kept as a pair map
 // so the changed-file i18n lint stays clean.
 const EXPORT_COPY = {
@@ -397,6 +398,7 @@ export function PolicyDetailsClient({
         () => extractPolicySections(policy?.acordData),
         [policy]
     )
+    const recordedCheckup = getCoverageType() === "health" && checkupDocumentState(policy.acordData) === "confirmed_by_document"
     const claimDeadlines = deriveClaimDeadlines(notableConditions)
     const autoRenewal = hasAutoRenewal(notableConditions)
     const coverageCount = Array.isArray(policy.acordData?.coverages) ? policy.acordData.coverages.length : 0
@@ -907,7 +909,7 @@ export function PolicyDetailsClient({
                     upcomingStart={lifecycleStatus === "upcoming" ? getStartDate() : undefined}
                     statusLabel={statusLabel}
                     statusColor={statusColor}
-                    recordStatus={origin === "manual" && recordStatus?.status === "under_examination" ? null : recordStatus}
+                    recordStatus={(origin === "manual" || (origin === "edited" && !policy.acordData?.extraction)) && recordStatus?.status === "under_examination" ? null : recordStatus}
                     recordStatusCopy={t.recordStatus}
                     daysLeft={computedDaysLeft}
                     isAnalyzing={isAnalyzing}
@@ -943,7 +945,7 @@ export function PolicyDetailsClient({
 
                 {!isAnalyzing && origin !== "unknown" && (
                     <p className="mt-3 px-1 text-sm leading-relaxed text-muted-foreground" data-policy-origin={origin}>
-                        {t.policyholderExperience.origin[origin]}
+                        {origin === "edited" && !policy.acordData?.extraction ? t.policyholderExperience.origin.manual : t.policyholderExperience.origin[origin]}
                     </p>
                 )}
 
@@ -967,12 +969,20 @@ export function PolicyDetailsClient({
                             storedSummary.state === "ok"
                                 ? storedSummary.text
                                 : storedSummary.state === "absent"
-                                    ? t.wallet.summaryFallback
+                                    ? (isAnalyzing ? t.wallet.review.analyzing : t.wallet.summaryFallback)
                                     : null
                         }
                         summaryState={storedSummary.state}
+                        premium={termPremiumDisplay(policy, lang)}
+                        onShowCoverage={() => {
+                            const button = document.querySelector<HTMLButtonElement>("#coverage h2 button")
+                            if (button?.getAttribute("aria-expanded") === "false") button.click()
+                            button?.focus({ preventScroll: true })
+                            button?.closest("section")?.scrollIntoView({ block: "start" })
+                        }}
                         isAnalyzing={isAnalyzing}
                         copy={{
+                            premiumLabel: t.wallet.review.termPremium,
                             summaryTitle: detailsCopy.summaryTitle,
                             summaryAiChip: detailsCopy.summaryAiChip,
                             summaryLanguageMismatch: detailsCopy.summaryLanguageMismatch,
@@ -1026,6 +1036,10 @@ export function PolicyDetailsClient({
                             {!isAnalyzing && (
                                 <PerksCard
                                     perks={perks}
+                                    checkup={recordedCheckup ? {
+                                        label: t.wellness.checkupStated,
+                                        action: isOwner && !isExpiredPolicy ? t.wellness.title : null,
+                                    } : undefined}
                                     lang={lang}
                                     // P-08: a perk is a claim the product makes about your
                                     // contract; this is how the reader checks it.

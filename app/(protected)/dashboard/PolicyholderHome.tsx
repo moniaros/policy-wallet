@@ -1081,7 +1081,6 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
-                        {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                         {assetViews.length > 0 ? <HomeAssetsSection
                             views={assetViews}
                             hasMorePolicies={ungroupedPreview.length > HOME_POLICY_ROWS}
@@ -1134,6 +1133,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             />
 
 </div>}
+                        {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                         <section id="prevention" aria-labelledby="prevention-heading" className="space-y-4 scroll-mt-20">
                             <div>
                                 <h2 id="prevention-heading" className="text-title font-semibold">{experience.prevention}</h2>
@@ -1184,7 +1184,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     />
                                 }
                                 labels={{
-                                    kicker: home.attentionKicker,
+                                    kicker: attentionItems.length || classifiedGapCount ? home.attentionKicker : home.gapsKicker,
                                     viewAll: home.viewAllActions,
                                     emptyTitle: home.attentionEmptyTitle,
                                     emptyTitleOne: home.attentionEmptyTitleOne,

@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, RefreshCw, Sparkles } from "lucide-react"
+import { FileText, ArrowDown, Sparkles } from "lucide-react"
 
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { containsUnreadableMarker } from "@/lib/wallet/unreadable-value"
@@ -17,7 +17,10 @@ interface SummaryCardProps {
     /** Why `summary` is null, when it is. */
     summaryState: "ok" | "absent" | "language_mismatch"
     isAnalyzing: boolean
+    premium: string | null
+    onShowCoverage: () => void
     copy: {
+        premiumLabel: string
         summaryTitle: string
         summaryAiChip: string
         /** Neutral scale note that replaced the verdict label, e.g. «στα 100». */
@@ -43,13 +46,6 @@ interface SummaryCardProps {
      */
     unverified?: boolean
     unverifiedNote?: string
-    /**
-     * Where "re-run the analysis" leads. A PROP, not a literal: this card
-     * hardcoded `#analysis`, and when Goal 2 renamed that section to `#review`
-     * the link silently pointed at nothing. Section ids belong to the page that
-     * defines them.
-     */
-    analysisHref?: string
 }
 
 /** A pill that stays visible on a sunken sub-card: white, not grey. */
@@ -72,7 +68,8 @@ export function SummaryCard({
     isAnalyzing,
     copy,
     documentHref = null,
-    analysisHref = "#review",
+    premium,
+    onShowCoverage,
     unverified = false,
     unverifiedNote,
 }: SummaryCardProps) {
@@ -88,12 +85,12 @@ export function SummaryCard({
             <CardHead
                 icon={FileText}
                 title={copy.summaryTitle}
-                meta={
+                meta={summaryState === "ok" && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-caption font-semibold text-primary dark:text-mint">
                         <Sparkles className="h-3 w-3" aria-hidden />
                         {copy.summaryAiChip}
                     </span>
-                }
+                )}
             />
 
             {/* B1.7 (PW-TRANSPARENCY-02): the per-policy health number is gone.
@@ -106,17 +103,18 @@ export function SummaryCard({
             )}
 
             <div className="mt-4">
-                {summaryState === "language_mismatch" ? (
-                    /* A summary the analysis produced in the wrong language is a
-                       pipeline defect, not content. It is withheld rather than
-                       shown, and the reader is told why and where the fix is —
-                       re-analysis is metered, so it is offered, never silently run. */
+                {summaryState !== "ok" ? (
                     <div className="pw-subcard flex flex-col items-start gap-3 px-4 py-3">
-                        <p className="text-sm leading-relaxed text-muted-foreground">{copy.summaryLanguageMismatch}</p>
-                        <a href={analysisHref} className={PILL_ON_SUNKEN}>
-                            <RefreshCw className="h-3.5 w-3.5 text-primary dark:text-mint" aria-hidden />
-                            {copy.summaryLanguageMismatchCta}
-                        </a>
+                        {premium && <p className="text-sm">{copy.premiumLabel} · <strong>{premium}</strong></p>}
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                            {summaryState === "language_mismatch" ? copy.summaryLanguageMismatch : summary}
+                        </p>
+                        {!isAnalyzing && (
+                            <button type="button" onClick={onShowCoverage} className={PILL_ON_SUNKEN}>
+                                <ArrowDown className="h-3.5 w-3.5 text-primary dark:text-mint" aria-hidden />
+                                {copy.summaryLanguageMismatchCta}
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <>

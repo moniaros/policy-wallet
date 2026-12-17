@@ -18,6 +18,7 @@
  * never «try again» (A2).
  */
 
+import { AnnualCostNotice } from "./AnnualCostNotice"
 import { PlanContact } from "@/components/monetization/PlanContact"
 import { useEffect, useRef, useState } from "react"
 import { Check, Crown } from "lucide-react"
@@ -25,7 +26,8 @@ import { toast } from "sonner"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
 import { getUpgradeCopy } from "@/lib/monetization"
-import { planTierName } from "@/lib/subscription-copy"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
+import { planTierName, subscriptionCopy } from "@/lib/subscription-copy"
 import { publicPricingContent } from "@/lib/pricing/public-pricing-content"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 import { BillingTrustBox } from "./BillingTrustBox"
@@ -175,6 +177,15 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                         <p className="mt-1 text-xs leading-relaxed text-black/60 dark:text-white/65">
                             {copy.body.replace("{plan}", planLabel)}
                         </p>
+                        {facts && (
+                            <p className="mt-1 text-sm font-semibold text-foreground">
+                                {formatPlanPrice(billingPeriod === "annual" ? facts.annualEur : facts.monthlyEur, lang)}
+                                {" · "}{subscriptionCopy.billing[billingPeriod][lang]}
+                            </p>
+                        )}
+                        {facts && billingPeriod === "annual" && (
+                            <AnnualCostNotice monthly={facts.monthlyEur} annual={facts.annualEur} language={lang} />
+                        )}
                         {additions.length > 0 && (
                             <>
                                 <p className="mt-2 text-xs font-semibold text-black/70 dark:text-white/75">{copy.addsTitle}</p>
@@ -209,7 +220,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                             type="button"
                             onClick={startCheckout}
                             disabled={starting}
-                            className="pw-primary-button min-h-9"
+                            className="pw-primary-button min-h-11"
                         >
                             <Crown className="h-3.5 w-3.5" />
                             {copy.cta.replace("{plan}", planLabel)}
@@ -218,7 +229,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                     <button
                         type="button"
                         onClick={dismiss}
-                        className="inline-flex min-h-[24px] items-center text-xs font-semibold text-black/60 hover:text-black/70 dark:text-white/55 dark:hover:text-white/75"
+                        className="inline-flex min-h-11 items-center text-xs font-semibold text-black/60 hover:text-black/70 dark:text-white/55 dark:hover:text-white/75"
                     >
                         {copy.dismiss}
                     </button>

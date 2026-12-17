@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { getTranslations } from '@/lib/i18n'
+import { SummaryCard } from '@/components/wallet/policy-detail/SummaryCard'
 import { RecommendationCards } from '@/components/coverage/RecommendationCards'
 import { deriveClaimDeadlines } from '@/lib/wallet/policy-detail'
 import { provenanceOf } from '@/lib/gaps/provenance'
@@ -11,6 +12,17 @@ vi.mock('@/contexts/LanguageContext', () => ({ useLanguage: () => ({ language: '
 afterEach(() => { cleanup(); window.location.hash = ''; vi.restoreAllMocks() })
 
 describe('policyholder correctness and task continuity', () => {
+    it.each(['absent', 'language_mismatch'] as const)('opens saved coverage without another AI request for %s summaries', state => {
+        const { wallet } = getTranslations('en')
+        const show = vi.fn()
+        const view = render(<SummaryCard summaryState={state} isAnalyzing={false} onShowCoverage={show}
+            summary={state === 'absent' ? wallet.summaryFallback : null} premium="€632.50"
+            copy={{ ...wallet.policyDetailsPage, premiumLabel: wallet.review.termPremium }} />)
+        expect(view.container.textContent).toContain('€632.50')
+        expect(view.queryByText('AI summary')).toBeNull()
+        fireEvent.click(view.getByRole('button', { name: 'Review cover and limits' }))
+        expect(show).toHaveBeenCalledOnce()
+    })
     it('does not infer protection from an empty list', () => {
         const view = render(<RecommendationCards recommendations={[]} language="en" tier="pro" hasPolicies profileIncomplete={false} />)
         expect(view.getByText('No open actions')).toBeTruthy()

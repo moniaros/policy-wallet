@@ -94,12 +94,20 @@ async function fixturePolicyId(): Promise<string> {
  * clicking the wrong control in the checkout test. Requiring the € is what
  * makes it the modal's button.
  */
+// Opt in explicitly for deployments that intentionally refuse checkout.
+// A missing purchase button must still fail the normal conversion suite.
+const paused = process.env.E2E_CHECKOUT_PAUSED === 'true'
+const pausedContacts = (page: Page) => page.getByRole('dialog').locator('[data-checkout-unavailable] a[href^="mailto:"]')
 const MODAL_PRIMARY_CTA = /(Συνέχεια με|Continue with).*€/
 
 async function expectUpgradeModalOpen(page: Page) {
-    await expect(
-        page.getByRole('button', { name: MODAL_PRIMARY_CTA }).first()
-    ).toBeVisible({ timeout: 15000 })
+    const buy = page.getByRole('button', { name: MODAL_PRIMARY_CTA })
+    if (paused) {
+        await expect(pausedContacts(page).first()).toBeVisible({ timeout: 15000 })
+        await expect(buy).toHaveCount(0)
+    } else {
+        await expect(buy.first()).toBeVisible({ timeout: 15000 })
+    }
     await expect(page.getByRole('radio', { name: /Μηνιαία|Monthly/i })).toBeVisible()
 }
 
@@ -333,6 +341,13 @@ test.describe('Feature gates on the policy page (free tier)', () => {
         await expectUpgradeModalOpen(page)
 
         await page.getByRole('radio', { name: /Ετήσια|Annual|Yearly/i }).click()
+        if (paused) {
+            const href = await pausedContacts(page).first().getAttribute('href')
+            expect(new URL(href!).searchParams.get('subject')).toMatch(/Family · (Ετήσια|Yearly)$/)
+            expect(checkoutBody).toBeNull()
+            await closeUpgradeModal(page)
+            return
+        }
         // The modal's primary CTA is "Συνέχεια με <plan> — €x,xx/μήνα": the verb
         // is fixed copy, the plan name comes from `planTierName()`. Matching the
         // verb keeps this test about what CHECKOUT CHARGES, which is its subject,
@@ -377,7 +392,12 @@ test.describe('Paid Aha Loop — locked cards + matching plan (free tier)', () =
 
         // A cheaper plan that cannot unlock full analysis must never be sold here.
         await expectUpgradeModalOpen(page)
-        await expect(page.getByRole('button', { name: /Family.*€/i })).toBeVisible()
+        if (paused) {
+            await expect(pausedContacts(page)).toHaveCount(1)
+            await expect(pausedContacts(page)).toHaveAccessibleName(/Family/i)
+        } else {
+            await expect(page.getByRole('button', { name: /Family.*€/i })).toBeVisible()
+        }
         await expect(page.getByRole('button', { name: /Plus.*€/i })).toHaveCount(0)
         await expect(page.getByRole('button', { name: /Όχι τώρα|Not now/i })).toBeVisible()
         await expect(page.getByText(/Starter/)).toHaveCount(0)

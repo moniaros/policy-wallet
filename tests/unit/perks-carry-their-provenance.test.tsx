@@ -38,6 +38,15 @@ const PERK = {
 } as never
 
 describe("a perk points at the document it was read from", () => {
+    it("shows a verified check-up even without a separate perks list", () => {
+        const { container } = render(<PerksCard perks={[]} checkup={{ label: "Annual check-up", action: "View benefits" }}
+            lang="en" copy={COPY} sourceDocumentHref="/doc" />)
+        expect(container.textContent).toContain("Annual check-up")
+        expect(container.textContent).not.toContain(COPY.noPerksDetected)
+        expect(container.querySelector('a[href="/doc"]')).toBeTruthy()
+        expect(container.querySelector('a[href="/wellness#benefit"]')).toBeTruthy()
+    })
+
     it("links to the source document when there is one", () => {
         const href = "/api/v1/policies/p1/documents/d1"
         const { container } = render(<PerksCard perks={[PERK]} lang="en" copy={COPY} sourceDocumentHref={href} />)

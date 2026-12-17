@@ -13,10 +13,12 @@ import {
     SquareArrowOutUpRight,
 } from "lucide-react"
 
+import Link from "next/link"
 import { pickLang, type PolicyPerk } from "@/lib/wallet/policy-detail"
 
 interface PerksCardProps {
     perks: PolicyPerk[]
+    checkup?: { label: string; action: string | null }
     lang: "el" | "en"
     /**
      * P-08: where these perks came from.
@@ -62,7 +64,7 @@ const PERK_ICON: Record<string, typeof Gift> = {
  * Perks & benefits bundled with the policy — free services, assistance
  * hotlines, prevention programs — that policyholders routinely forget exist.
  */
-export function PerksCard({ perks, lang, copy, sourceDocumentHref }: PerksCardProps) {
+export function PerksCard({ perks, checkup, lang, copy, sourceDocumentHref }: PerksCardProps) {
     return (
         <div>
             <div className="mb-1 flex items-center gap-2">
@@ -71,11 +73,18 @@ export function PerksCard({ perks, lang, copy, sourceDocumentHref }: PerksCardPr
             </div>
             <p className="mb-5 text-xs text-muted-foreground">{copy.perksSubtitle}</p>
 
-            {perks.length === 0 ? (
+            {checkup && (
+                <div className="pw-subcard mb-3 p-4 text-sm">
+                    <p>{checkup.label}</p>
+                    {checkup.action && <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href="/wellness#benefit">{checkup.action}</Link>}
+                </div>
+            )}
+            {!checkup && perks.length === 0 && (
                 <div className="pw-subcard px-4 py-4">
                     <p className="text-sm text-black/65 dark:text-white/70">{copy.noPerksDetected}</p>
                 </div>
-            ) : (
+            )}
+            {perks.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {perks.map((perk, i) => {
                         const PerkIcon = PERK_ICON[perk.perkType] || Gift
@@ -147,7 +156,7 @@ export function PerksCard({ perks, lang, copy, sourceDocumentHref }: PerksCardPr
                 against the contract. Document-level is the honest granularity —
                 PolicyPerk carries no clause reference — and when there is no
                 document the line says that rather than linking nowhere. */}
-            {perks.length > 0 && (
+            {(perks.length > 0 || checkup) && (
                 <p className="mt-4 border-t border-black/10 pt-3 text-caption text-black/60 dark:border-white/10 dark:text-white/60">
                     {sourceDocumentHref ? (
                         <a
