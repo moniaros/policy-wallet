@@ -518,6 +518,8 @@ test.describe('Billing management (cancel honesty)', () => {
     test.use({ storageState: 'playwright/.auth/user.json' })
     test.describe.configure({ mode: 'serial' })
 
+    let professionalId: string | undefined
+
     async function ownerId(db: Awaited<ReturnType<typeof prismaClient>>) {
         const owner = await db.user.findUnique({
             where: { email: E2E_POLICYHOLDER.email },
@@ -532,6 +534,16 @@ test.describe('Billing management (cancel honesty)', () => {
         try {
             const userId = await ownerId(db)
             await db.subscription.deleteMany({ where: { userId, planId: 'ph-plus' } })
+            // One person can have both roles. Cancelling their personal plan
+            // must leave the professional contract untouched.
+            const professional = await db.subscription.create({
+                data: {
+                    userId, planId: 'agent-starter', status: 'active', autoRenew: true,
+                    currentPeriodStart: new Date(),
+                    currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                },
+            })
+            professionalId = professional.id
             await db.subscription.create({
                 data: {
                     userId,
@@ -552,6 +564,7 @@ test.describe('Billing management (cancel honesty)', () => {
         try {
             const userId = await ownerId(db)
             await db.subscription.deleteMany({ where: { userId, planId: 'ph-plus' } })
+            if (professionalId) await db.subscription.deleteMany({ where: { userId, id: professionalId } })
         } finally {
             await db.$disconnect()
         }
@@ -573,8 +586,8 @@ test.describe('Billing management (cancel honesty)', () => {
 
         // Two different strings by design: the row's control states what it
         // does ("Διακοπή αυτόματης ανανέωσης"), and the dialog that follows
-        // discloses the consequences — access until period end, no partial
-        // refund — before its confirm ("Ακύρωση ανανέωσης") commits it.
+        // discloses the consequences — access until period end and the
+        // separate withdrawal option — before its confirm ("Ακύρωση ανανέωσης") commits it.
         await page
             .getByRole('button', { name: /Διακοπή αυτόματης ανανέωσης|Stop auto-renewal/i })
             .first()
@@ -595,13 +608,16 @@ test.describe('Billing management (cancel honesty)', () => {
                             where: { userId, planId: 'ph-plus', status: 'active' },
                             select: { autoRenew: true },
                         })
-                        return sub?.autoRenew
+                        const professional = await db.subscription.findUniqueOrThrow({
+                            where: { id: professionalId }, select: { autoRenew: true },
+                        })
+                        return [sub?.autoRenew, professional.autoRenew]
                     } finally {
                         await db.$disconnect()
                     }
                 },
                 { timeout: 15000 }
             )
-            .toBe(false)
+            .toEqual([false, true])
     })
 })

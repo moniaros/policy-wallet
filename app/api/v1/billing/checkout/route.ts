@@ -57,6 +57,10 @@ export const POST = withApiGuard(
         } catch (error: any) {
             const message = error instanceof Error ? error.message : String(error)
 
+            if (message === "SUBSCRIPTION_EXISTS") {
+                return createApiError("SUBSCRIPTION_EXISTS", "Manage the existing subscription in your account", 409, null, language)
+            }
+
             // Not a failure: this deployment cannot take money at all
             // (lib/pricing/stripe-mode.ts), so every caller would fail the same
             // way. A 503 with its own code lets the surfaces that never pass

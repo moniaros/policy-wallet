@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4485
-# inline entries: 5138 across 253 files
+# inline entries: 5139 across 254 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -3050,7 +3050,7 @@ bundle	settings.plan.analysesUsed	"χρησιμοποιήθηκαν αυτόν �
 bundle	settings.plan.billingDesc	"Τα τιμολόγια και η κάρτα σας φυλάσσονται στη σελίδα χρέωσης του παρόχου πληρωμών, όχι εδώ."
 bundle	settings.plan.billingTitle	"Χρέωση και τιμολόγια"
 bundle	settings.plan.cancelCta	"Διακοπή αυτόματης ανανέωσης"
-bundle	settings.plan.cancelDesc	"Διατηρείτε την πρόσβαση μέχρι το τέλος της περιόδου που έχετε ήδη πληρώσει. Δεν γίνεται μερική επιστροφή."
+bundle	settings.plan.cancelDesc	"Διατηρείτε την πρόσβαση μέχρι το τέλος της περιόδου που έχετε ήδη πληρώσει."
 bundle	settings.plan.currentDesc	"Τι πληρώνετε και τι σας δίνει."
 bundle	settings.plan.currentDescEnded	"Το πρόγραμμα που είχατε και τι περιλάμβανε."
 bundle	settings.plan.currentTitle	"Το πρόγραμμά σας"
@@ -3082,8 +3082,8 @@ bundle	settings.plan.storeManaged	"Η συνδρομή σας χρεώνεται
 bundle	settings.plan.storedPolicies	"Ασφαλιστήρια στο πορτοφόλι σας"
 bundle	settings.plan.storedPoliciesHint	"Όταν γεμίσει, μπορείτε να αφαιρέσετε ένα ασφαλιστήριο ή να αναβαθμίσετε το πρόγραμμά σας."
 bundle	settings.plan.storedPoliciesOver	"Έχετε ξεπεράσει το όριο του προγράμματος. Αφαιρέστε ασφαλιστήρια ή αναβαθμίστε για να προσθέσετε νέα."
-bundle	settings.plan.switchToAnnual	"Αλλαγή σε ετήσια χρέωση"
-bundle	settings.plan.switchToAnnualDesc	"Πληρώνετε μία φορά τον χρόνο αντί για κάθε μήνα."
+bundle	settings.plan.switchToAnnual	"Ετήσια χρέωση"
+bundle	settings.plan.switchToAnnualDesc	"Ρωτήστε μας για αλλαγή στην επόμενη ανανέωση."
 bundle	settings.plan.upgradeAddsTitle	"Τι προσθέτει το"
 bundle	settings.plan.upgradeCta	"Δείτε τα προγράμματα"
 bundle	settings.plan.upgradeHint	"Συγκρίνετε τι προσθέτει κάθε πρόγραμμα πριν αποφασίσετε."
@@ -5070,6 +5070,7 @@ inline	components/wallet/PolicyDetailsClientView.tsx	"Κατεβάστε μια 
 inline	components/wallet/PolicyDetailsClientView.tsx	"Ξεκλείδωμα εξαγωγής αναφοράς"
 inline	lib/billing/token-packages.ts	"1 επιπλέον ανάλυση"
 inline	lib/billing/token-packages.ts	"50 επιπλέον αναλύσεις"
+inline	lib/billing/withdrawal-copy.ts	{ open: "Πατήστε εδώ για υπαναχώρηση", note: "Αφορά τη συνδρομή στο PolicyWallet. Τα ασφαλιστήριά σας δεν επηρεάζονται. Η διακοπή της αυτόματης ανανέωσης είναι ξεχωριστή επιλογή.", noContract: "Δεν βρήκαμε συνδρομή που αγοράστηκε από τον ιστότοπο με αυτόν τον λογαριασμό. Για υπαναχώρηση επικοινωνήστε στο", name: "Ονοματεπώνυμο", contract: "Συνδρομή", email: "Email για τη βεβαίωση", review: "Έλεγχος δήλωσης", statement: "Δηλώνω ότι υπαναχωρώ από την παρακάτω σύμβαση συνδρομής στο PolicyWallet.", confirm: "Επιβεβαίωση υπαναχώρησης", edit: "Διόρθωση στοιχείων", notice: "Η δήλωση θα σταλεί στην υποστήριξη του PolicyWallet. Θα λάβετε βεβαίωση παραλαβής. Τυχόν επιστροφή χρημάτων εξετάζεται χωριστά.", receipt: "Βεβαίωση παραλαβής υπαναχώρησης", time: "Χρόνος υποβολής", save: "Αποθήκευση βεβαίωσης", sent: "Η δήλωση καταχωρίστηκε και η βεβαίωση στάλθηκε στο email σας.", recorded: "Η δήλωση καταχωρίστηκε. Αποθηκεύστε τη βεβαίωση εδώ. Δεν επιβεβαιώθηκε η αποστολή email.", pending: "Η δήλωση καταχωρίστηκε. Για την παρακολούθησή της, στείλτε τη βεβαίωση στην υποστήριξη.", failed: "Δεν μπορέσαμε να επιβεβαιώσουμε την υποβολή. Δοκιμάστε ξανά ή στείλτε τη δήλωσή σας στο", }
 inline	lib/changelog/entries.ts	"Διαφάνεια: τι ελέγχθηκε, από ποια ανάλυση, με ποια βάση"
 inline	lib/changelog/entries.ts	"Η γλώσσα κάθε σελίδας αποφασίζεται μία φορά, από την προτίμηση του λογαριασμού, και ισχύει για κείμενο, ημερομηνίες και ποσά μαζί. Οι έλεγχοι για τα στοιχεία ΕΝΦΙΑ, το τηλέφωνο δήλωσης ατυχήματος, τη θέση νοσηλείας και την απευθείας εξόφληση έχουν πλέον παραπομπή σε νόμο ή σε πρακτική της αγοράς. Ο «δείκτης σχέσης» του συμβούλου αφαιρέθηκε. Όταν έχουν προστεθεί έλεγχοι μετά από μια ανάλυση, η σύνθεση το λέει αντί να σιωπά. Προστέθηκαν οι σελίδες μεθοδολογίας, αλλαγών και κατάστασης."
 inline	lib/changelog/entries.ts	"Η εγγραφή ρωτά λίγα, η αξιολόγηση εμβαθύνει, και κάθε γεγονός καταγράφει από πού προήλθε. Η εισαγωγή πελατών από συμβούλους πέρασε από έλεγχο συναίνεσης και ενημέρωσης. Μια μεταφόρτωση δεν δημιουργεί πλέον ασφαλιστήριο χωρίς έγγραφο."

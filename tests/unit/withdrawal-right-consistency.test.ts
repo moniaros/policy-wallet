@@ -28,6 +28,8 @@ describe('the cancellation dialog does not deny the withdrawal right', () => {
     it('no longer states categorically that no partial refund exists', () => {
         expect(elBody).not.toMatch(/δεν γίνεται μερική επιστροφή χρημάτων για το υπόλοιπο διάστημα/)
         expect(enBody).not.toMatch(/there is no partial refund for the remaining time/i)
+        expect(en.settings.plan.cancelDesc).not.toMatch(/there is no partial refund/i)
+        expect(el.settings.plan.cancelDesc).not.toMatch(/δεν γίνεται μερική επιστροφή/i)
     })
 
     it('names the consumer 14-day right and conditions for a proportional charge', () => {

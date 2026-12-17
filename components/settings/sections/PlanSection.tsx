@@ -1,5 +1,8 @@
 "use client"
 
+import { siteConfig } from "@/lib/seo/site"
+import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
+import { WithdrawalForm } from "./WithdrawalForm"
 import { PlanContact } from "@/components/monetization/PlanContact"
 import { useState } from "react"
 import Link from "next/link"
@@ -51,7 +54,7 @@ export function PlanSection({ data }: { data: PlanData }) {
     const copy = t.settings.plan
 
     const [cancelOpen, setCancelOpen] = useState(false)
-    const [busy, setBusy] = useState<null | "portal" | "annual" | "upgrade">(null)
+    const [busy, setBusy] = useState<null | "portal" | "upgrade">(null)
     // Can this deployment take money? The server's answer through the plan
     // facts, or the door's refusal if it came back anyway. Either way the buy
     // buttons give way to the pricing card's sentence (journeys audit A2).
@@ -70,7 +73,7 @@ export function PlanSection({ data }: { data: PlanData }) {
     // The store owns a RevenueCat subscription — we can neither change nor
     // cancel it, and saying otherwise would send the customer in a circle.
     const storeManaged = data.subscription?.provider === "revenue_cat"
-    const isAnnual = data.subscription?.billingPeriod === "annual"
+    const rate = data.subscription?.rate
     const willRenew = Boolean(data.subscription?.autoRenew)
     const periodEnded = Boolean(
         data.subscription && new Date(data.subscription.currentPeriodEnd).getTime() < Date.now()
@@ -114,27 +117,6 @@ export function PlanSection({ data }: { data: PlanData }) {
         toast.error(("error" in result && result.error) || t.errors.somethingWentWrong)
     }
 
-    const handleAnnual = async () => {
-        if (!data.plan) return
-        setBusy("annual")
-        trackJourneyEvent("billing_period_selected", {
-            plan: data.plan.id,
-            billing_period: "annual",
-            screen: "settings_plan",
-        })
-        const result = await upgradeSubscription(data.plan.id, "annual", "/account/plan")
-        if ("url" in result && result.url) {
-            window.location.href = result.url
-            return
-        }
-        setBusy(null)
-        if (isCheckoutUnavailable(result)) {
-            setCheckoutRefused(true)
-            return
-        }
-        toast.error(("error" in result && result.error) || t.errors.somethingWentWrong)
-    }
-
     const handlePortal = async () => {
         setBusy("portal")
         const result = await createBillingPortalSession()
@@ -148,7 +130,8 @@ export function PlanSection({ data }: { data: PlanData }) {
 
     const handleCancel = async () => {
         setCancelOpen(false)
-        const result = await cancelSubscription()
+        if (!data.subscription) return
+        const result = await cancelSubscription(data.subscription.id)
         if ("error" in result && result.error) {
             // Stripe refused — never report a cancellation that did not happen.
             toast.error(result.error)
@@ -172,12 +155,10 @@ export function PlanSection({ data }: { data: PlanData }) {
                     </p>
                     {/* No price on a plan that has ended — a price beside an
                         ended period reads as a charge that is still running. */}
-                    {!(periodEnded && !willRenew) && (
+                    {!(periodEnded && !willRenew) && (!data.isPaid || rate) && (
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {data.isPaid && data.plan
-                                ? `${formatPrice(isAnnual ? data.plan.annualEur : data.plan.monthlyEur)} ${
-                                      isAnnual ? copy.perYear : copy.perMonth
-                                  }`
+                            {rate
+                                ? `${formatPrice(rate.amountEur)} ${rate.period === "annual" ? copy.perYear : copy.perMonth}`
                                 : copy.freeForever}
                         </p>
                     )}
@@ -329,24 +310,12 @@ export function PlanSection({ data }: { data: PlanData }) {
                             }
                         />
 
-                        {data.isPaid && !isAnnual && willRenew && data.plan && (
+                        {rate?.period === "monthly" && willRenew && data.plan && (
                             <SettingRow
                                 label={copy.switchToAnnual}
                                 value={`${formatPrice(data.plan.annualEur)} ${copy.perYear}`}
                                 hint={canBuy ? copy.switchToAnnualDesc : unavailableSentence}
-                                action={canBuy ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleAnnual}
-                                        disabled={busy !== null}
-                                        className="pw-soft-button disabled:opacity-60"
-                                    >
-                                        {busy === "annual" && (
-                                            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-                                        )}
-                                        {copy.switchToAnnual}
-                                    </button>
-                                ) : undefined}
+                                action={<PlanContact language={language} plan={data.plan.displayName} billing="annual" />}
                             />
                         )}
 
@@ -366,6 +335,12 @@ export function PlanSection({ data }: { data: PlanData }) {
                             />
                         )}
                     </SettingsRowList>
+                )}
+                {data.withdrawal ? <WithdrawalForm details={data.withdrawal} language={language} /> : (
+                    <p id="withdrawal" className="mt-4 hidden scroll-mt-24 text-sm target:block">
+                        {withdrawalCopy[language].noContract}{" "}
+                        <a className="underline" href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
+                    </p>
                 )}
             </SettingsSection>
 

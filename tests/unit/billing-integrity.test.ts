@@ -346,14 +346,17 @@ describe('cancelSubscription', () => {
 
     it('cancels at Stripe (cancel_at_period_end) before flipping autoRenew', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindMany.mockResolvedValue([{ id: 's1', stripeSubscriptionId: 'sub_live' }])
-        stripeSubUpdate.mockResolvedValue({})
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live' })
+        stripeSubUpdate.mockResolvedValue({ cancel_at_period_end: true })
 
-        const result = await cancelSubscription()
+        const result = await cancelSubscription('s1')
 
         expect(stripeSubUpdate).toHaveBeenCalledWith('sub_live', { cancel_at_period_end: true })
         expect(subUpdateMany).toHaveBeenCalledWith({
-            where: { userId: 'user-1', status: 'active' },
+            where: {
+                userId: 'user-1', id: 's1', status: 'active', provider: 'stripe',
+                stripeSubscriptionId: 'sub_live', plan: { planType: { not: 'agent' } },
+            },
             data: { autoRenew: false },
         })
         expect(result).toEqual({ success: true })
@@ -361,31 +364,42 @@ describe('cancelSubscription', () => {
 
     it('does NOT pretend to cancel when Stripe refuses', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindMany.mockResolvedValue([{ id: 's1', stripeSubscriptionId: 'sub_live' }])
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live' })
         stripeSubUpdate.mockRejectedValue(Object.assign(new Error('boom'), { code: 'api_error' }))
 
-        const result = await cancelSubscription()
+        const result = await cancelSubscription('s1')
 
         expect(result).toHaveProperty('error')
         expect(subUpdateMany).not.toHaveBeenCalled()
     })
 
-    it('treats a Stripe-side missing subscription as already cancelled', async () => {
+    it('does not confirm a cancellation that Stripe cannot verify', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindMany.mockResolvedValue([{ id: 's1', stripeSubscriptionId: 'sub_gone' }])
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_gone' })
         stripeSubUpdate.mockRejectedValue(Object.assign(new Error('gone'), { code: 'resource_missing' }))
 
-        const result = await cancelSubscription()
+        const result = await cancelSubscription('s1')
 
-        expect(result).toEqual({ success: true })
-        expect(subUpdateMany).toHaveBeenCalled()
+        expect(result).toHaveProperty('error')
+        expect(subUpdateMany).not.toHaveBeenCalled()
+    })
+
+    it('refuses a stale, unrelated, store or agent contract without touching billing', async () => {
+        getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
+        subFindFirst.mockResolvedValueOnce(null)
+        expect(await cancelSubscription('s1')).toHaveProperty('error')
+        expect(subFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+            where: { userId: 'user-1', id: 's1', status: 'active', provider: 'stripe', plan: { planType: { not: 'agent' } } },
+        }))
+        expect(stripeSubUpdate).not.toHaveBeenCalled()
+        expect(subUpdateMany).not.toHaveBeenCalled()
     })
 
     it('handles grandfathered rows (no Stripe id) locally without calling Stripe', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindMany.mockResolvedValue([{ id: 's1', stripeSubscriptionId: null }])
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: null })
 
-        const result = await cancelSubscription()
+        const result = await cancelSubscription('s1')
 
         expect(stripeSubUpdate).not.toHaveBeenCalled()
         expect(subUpdateMany).toHaveBeenCalled()

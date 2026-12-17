@@ -233,6 +233,10 @@ export default function PricingPage({
             // checkoutUnavailableReason), so this is the race where the
             // deployment changed under an open tab: say what the card says,
             // never «try again» (journeys audit 2026-11-25, A2).
+            if (payload?.error?.code === "SUBSCRIPTION_EXISTS") {
+                router.push(audience === "agent" ? "/agent/pricing" : "/account/plan")
+                return
+            }
             if (isCheckoutUnavailable(payload)) {
                 toast.error(checkoutUnavailableSentence(plan.checkoutUnavailableReason, language))
                 return

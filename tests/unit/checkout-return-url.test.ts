@@ -4,12 +4,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+const existingSubscription = vi.fn()
 const userFindUnique = vi.fn()
 const planFindUnique = vi.fn()
 const sessionsCreate = vi.fn()
 
 vi.mock('@/lib/db', () => ({
     db: {
+        subscription: { findFirst: (...args: unknown[]) => existingSubscription(...args) },
         user: { findUnique: (...a: unknown[]) => userFindUnique(...a) },
         plan: { findUnique: (...a: unknown[]) => planFindUnique(...a) },
     },

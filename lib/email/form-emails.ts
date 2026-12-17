@@ -1,3 +1,4 @@
+import { siteConfig } from "@/lib/seo/site"
 import { sendEmail, type EmailResult } from "@/lib/email/email-service"
 import { resolveAdminNotificationEmail } from "@/lib/email/admin-emails"
 import { getBaseTemplate, type Language } from "@/lib/mail-templates"
@@ -143,4 +144,25 @@ export async function sendNewsletterWelcome(params: {
         subject: copy.subject,
         html: getBaseTemplate({ title: copy.title, description: copy.description }),
     })
+}
+
+
+/** The support inbox receives the declaration. Only a verified account
+ * mailbox may receive the customer's copy of this transactional receipt. */
+export async function sendWithdrawalReceipts(receipt: string, title: string, verifiedEmail: string | null) {
+    const message = {
+        subject: `PolicyWallet · ${title}`,
+        text: receipt,
+        html: `<p>${escapeHtml(receipt).replaceAll("\n", "<br>")}</p>`,
+    }
+    const delivered = async (to: string) => {
+        const response = await sendEmail({ to, ...message }).catch(() => null)
+        return response?.success && response.messageId !== "dev-outbound-blocked"
+    }
+    const [support, customer] = await Promise.all([
+        delivered(siteConfig.contactEmail),
+        verifiedEmail ? delivered(verifiedEmail) : false,
+    ])
+    if (!support) return "pending" as const
+    return customer ? "sent" as const : "recorded" as const
 }

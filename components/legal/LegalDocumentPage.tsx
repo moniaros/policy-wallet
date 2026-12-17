@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
 import { CookieSettingsButton } from "@/components/compliance/CookieSettingsButton"
 import {
     LEGAL_CONTENT_VERSION,
@@ -99,6 +100,11 @@ export function LegalDocumentPage({ language, documentKind }: LegalDocumentPageP
                                 {section.paragraphs.map((paragraph, index) => (
                                     <p key={`${section.id}-${index}`}>{paragraph}</p>
                                 ))}
+                                {documentKind === "terms" && section.id === "withdrawal" && (
+                                    <Link href="/account/plan#withdrawal" prefetch={false} className="pw-soft-button">
+                                        {withdrawalCopy[language].open}
+                                    </Link>
+                                )}
                                 {section.table ? (
                                     /* Focusable + labelled: a plain
                                        overflow-x-auto scroller cannot be

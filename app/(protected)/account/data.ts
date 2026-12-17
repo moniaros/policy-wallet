@@ -1,5 +1,7 @@
 import "server-only"
 
+import type { WithdrawalDetails } from "@/lib/billing/withdrawal-copy"
+import { subscriptionRate, type SubscriptionRate } from "@/lib/billing/subscription-rate"
 import { db } from "@/lib/db"
 import { listPasskeys, passkeysEnabled, type PasskeySummary } from "@/lib/auth/passkeys"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -60,15 +62,17 @@ export interface PlanData {
         annualEur: number
     } | null
     subscription: {
+        id: string
         status: string
         currentPeriodEnd: string
         autoRenew: boolean
         /** "revenue_cat" means the store owns the subscription, not us. */
         provider: string | null
-        billingPeriod: "monthly" | "annual"
+        rate: SubscriptionRate | null
     } | null
     /** Whether the payment provider has a customer record — no record, no portal. */
     hasBillingAccount: boolean
+    withdrawal: WithdrawalDetails | null
     usage: {
         /** The binding limit on the organiser tiers. */
         policiesStored: number
@@ -93,7 +97,7 @@ export async function getPlanData(): Promise<PlanData> {
     // settings page load.
     await syncRevenueCatSubscription(dbUser.id)
 
-    const [entitlements, subscription, policiesStored, analysesThisMonth] = await Promise.all([
+    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts] = await Promise.all([
             resolveUserEntitlements(dbUser.id),
             db.subscription.findFirst({
                 where: { userId: dbUser.id, status: "active", plan: { planType: { not: "agent" } } },
@@ -110,6 +114,13 @@ export async function getPlanData(): Promise<PlanData> {
                     timestamp: { gte: startOfAthensMonth(new Date()) },
                 },
             }),
+        // A customer can still submit a declaration after stopping renewal.
+        // Show their web contracts even if a newer subscription replaced one.
+        db.subscription.findMany({
+            where: { userId: dbUser.id, provider: "stripe", stripeSubscriptionId: { not: null }, plan: { planType: "policyholder" } },
+            orderBy: { createdAt: "desc" },
+            select: { id: true, createdAt: true, plan: { select: { displayName: true } } },
+        }),
     ])
 
     const catalogPlan = subscription?.planId
@@ -133,14 +144,22 @@ export async function getPlanData(): Promise<PlanData> {
             : null,
         subscription: subscription
             ? {
+                  id: subscription.id,
                   status: subscription.status,
                   currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
                   autoRenew: subscription.autoRenew,
                   provider: subscription.provider,
-                  billingPeriod: subscription.plan?.billingPeriod === "annual" ? "annual" : "monthly",
+                  rate: entitlements.isPaid && subscription.provider === "stripe"
+                      ? await subscriptionRate(subscription.stripeSubscriptionId, dbUser.stripeCustomerId)
+                      : null,
               }
             : null,
         hasBillingAccount: Boolean(dbUser.stripeCustomerId),
+        withdrawal: contracts.length && dbUser.email ? {
+            email: dbUser.email,
+            name: dbUser.name ?? "",
+            contracts: contracts.map(row => ({ id: row.id, plan: row.plan.displayName, started: row.createdAt.toISOString() })),
+        } : null,
         usage: {
             policiesStored,
             policiesLimit: entitlements.limits.policies,

@@ -7,9 +7,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
  */
 
 const planFindUnique = vi.fn()
+const existingSubscription = vi.fn()
 const userFindUnique = vi.fn()
 vi.mock('@/lib/db', () => ({
     db: {
+        subscription: { findFirst: (...args: unknown[]) => existingSubscription(...args) },
         plan: { findUnique: (...args: unknown[]) => planFindUnique(...args) },
         user: { findUnique: (...args: unknown[]) => userFindUnique(...args) },
     },
@@ -120,4 +122,14 @@ describe('createCheckoutSession × admin-managed plan row', () => {
         await createCheckoutSession('user-1', 'ph-pro', 'monthly')
         expect(sessionCreate).toHaveBeenCalled()
     })
+})
+
+it('refuses another checkout for a subscribed customer even if they select a new billing period', async () => {
+    planFindUnique.mockResolvedValue(plan())
+    existingSubscription.mockResolvedValueOnce({ id: 'existing' })
+    await expect(createCheckoutSession('user-1', 'ph-pro', 'annual')).rejects.toThrow('SUBSCRIPTION_EXISTS')
+    expect(existingSubscription).toHaveBeenCalledWith(expect.objectContaining({
+        where: { userId: 'user-1', planId: 'ph-pro', status: { in: ['active', 'past_due'] }, stripeSubscriptionId: { not: null } },
+    }))
+    expect(sessionCreate).not.toHaveBeenCalled()
 })

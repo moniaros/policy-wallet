@@ -63,6 +63,14 @@ export async function createCheckoutSession(
     const checkout = publicCheckoutAvailability()
     if (!checkout.available) throw new Error("CHECKOUT_UNAVAILABLE")
 
+    // The public API and the account action share this guard. A change of
+    // billing period must not create another subscription or restart a trial.
+    const existing = await db.subscription.findFirst({
+        where: { userId, planId, status: { in: ["active", "past_due"] }, stripeSubscriptionId: { not: null } },
+        select: { id: true },
+    })
+    if (existing) throw new Error("SUBSCRIPTION_EXISTS")
+
     const monthlyPrice = Number(plan.price)
     const isAnnual = billingPeriod === "annual"
     // Advertised prices are VAT-inclusive, so periodPrice IS the amount charged.
