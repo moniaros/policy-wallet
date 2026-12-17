@@ -101,7 +101,7 @@ export function LegalDocumentPage({ language, documentKind }: LegalDocumentPageP
                                     <p key={`${section.id}-${index}`}>{paragraph}</p>
                                 ))}
                                 {documentKind === "terms" && section.id === "withdrawal" && (
-                                    <Link href="/account/plan#withdrawal" prefetch={false} className="pw-soft-button">
+                                    <Link href={language === "en" ? "/account/plan?withdrawal=1&lang=en" : "/account/plan?withdrawal=1"} prefetch={false} className="pw-soft-button">
                                         {withdrawalCopy[language].open}
                                     </Link>
                                 )}

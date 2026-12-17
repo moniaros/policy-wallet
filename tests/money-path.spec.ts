@@ -135,6 +135,15 @@ test.describe('Checkout return (revenue integrity)', () => {
         expect(body?.data?.tier).toBe('free')
     })
 
+    test('the terms link takes a Free member directly to the withdrawal guidance', async ({ page }) => {
+        await page.goto('/en/terms')
+        await dismissCookieBanner(page)
+        await page.getByRole('link', { name: 'Withdraw from contract here' }).click()
+        await expect(page).toHaveURL(/account\/plan\?withdrawal=1/)
+        await expect(page.locator('#withdrawal a[href="mailto:info@policywallet.gr"]')).toBeVisible()
+        await expect(page.locator('#withdrawal form')).toHaveCount(0)
+    })
+
     test('a direct visit without a checkout returns to plan settings', async ({ page }) => {
         await page.goto('/upgrade/success')
         await dismissCookieBanner(page)

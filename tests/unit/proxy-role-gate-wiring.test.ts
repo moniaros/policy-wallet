@@ -92,6 +92,16 @@ describe('proxy() role gate wiring', () => {
         expect((await run('/dashboard/agent')).status).toBe(200)
     })
 
+    it('retains the withdrawal destination and language through sign-in', async () => {
+        sessionFor(null)
+        const target = '/account/plan?withdrawal=1&lang=en'
+        const res = await run(target)
+        const location = new URL(res.headers.get('location')!)
+        expect(location.pathname).toBe('/auth/signin')
+        expect(location.searchParams.get('lang')).toBe('en')
+        expect(location.searchParams.get('callbackUrl')).toBe(target)
+    })
+
     it('keeps the anonymous wall in front of the whole tree', async () => {
         sessionFor(null)
         const res = await run('/protection')

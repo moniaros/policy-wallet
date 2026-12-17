@@ -449,7 +449,9 @@ export async function proxy(request: NextRequest) {
         }
 
         const encodedCallbackUrl = encodeURIComponent(callbackUrl)
-        return NextResponse.redirect(new URL(`/auth/signin?callbackUrl=${encodedCallbackUrl}`, nextUrl))
+        const signin = new URL(`/auth/signin?callbackUrl=${encodedCallbackUrl}`, nextUrl)
+        if (nextUrl.searchParams.get("lang") === "en") signin.searchParams.set("lang", "en")
+        return NextResponse.redirect(signin)
     }
 
     // PW-PROVENANCE-01 R-01 — the second factor. A signed-in person whose

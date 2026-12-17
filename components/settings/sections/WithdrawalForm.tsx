@@ -5,7 +5,11 @@ import { submitWithdrawal } from "@/app/(protected)/account/withdrawal"
 import { describeContract, withdrawalCopy, type WithdrawalDetails } from "@/lib/billing/withdrawal-copy"
 import { siteConfig } from "@/lib/seo/site"
 
-export function WithdrawalForm({ details, language }: { details: WithdrawalDetails; language: "el" | "en" }) {
+export function WithdrawalForm({ details, language, initiallyOpen }: {
+    details: WithdrawalDetails
+    language: "el" | "en"
+    initiallyOpen: boolean
+}) {
     const copy = withdrawalCopy[language]
     const [name, setName] = useState(details.name)
     const [id, setId] = useState(details.contracts[0]?.id)
@@ -16,7 +20,7 @@ export function WithdrawalForm({ details, language }: { details: WithdrawalDetai
     if (!contract) return null
     const support = <a className="font-semibold underline" href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
     return (
-        <details id="withdrawal" className="scroll-mt-24 mt-4 rounded-xl border border-border p-4 text-sm [overflow-wrap:anywhere]">
+        <details open={initiallyOpen} id="withdrawal" className="scroll-mt-24 mt-4 rounded-xl border border-border p-4 text-sm [overflow-wrap:anywhere]">
             <summary className="cursor-pointer py-2 font-semibold">{copy.open}</summary>
             {result && result.status !== "failed" ? (
                 <div className="grid gap-3" role="status">

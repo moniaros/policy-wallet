@@ -48,7 +48,7 @@ const FEATURE_ORDER = {
     savingsReportExport: 6,
 } as const
 
-export function PlanSection({ data }: { data: PlanData }) {
+export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; showWithdrawal?: boolean }) {
     const { t, language } = useLanguage()
     const router = useRouter()
     const copy = t.settings.plan
@@ -141,8 +141,18 @@ export function PlanSection({ data }: { data: PlanData }) {
         router.refresh()
     }
 
+    const withdrawal = data.withdrawal ? (
+        <WithdrawalForm details={data.withdrawal} language={language} initiallyOpen={showWithdrawal} />
+    ) : showWithdrawal ? (
+        <p id="withdrawal" className="pw-subcard p-4 text-sm">
+            {withdrawalCopy[language].noContract}{" "}
+            <a className="underline" href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
+        </p>
+    ) : null
+
     return (
         <>
+            {showWithdrawal && withdrawal}
             <SettingsSection icon={CreditCard} title={copy.currentTitle} description={periodEnded && !willRenew ? copy.currentDescEnded : copy.currentDesc}>
                 <div className="pw-subcard p-4">
                     <p className="flex flex-wrap items-center gap-2 text-h3 font-semibold tracking-tight text-foreground">
@@ -336,12 +346,7 @@ export function PlanSection({ data }: { data: PlanData }) {
                         )}
                     </SettingsRowList>
                 )}
-                {data.withdrawal ? <WithdrawalForm details={data.withdrawal} language={language} /> : (
-                    <p id="withdrawal" className="mt-4 hidden scroll-mt-24 text-sm target:block">
-                        {withdrawalCopy[language].noContract}{" "}
-                        <a className="underline" href={`mailto:${siteConfig.contactEmail}`}>{siteConfig.contactEmail}</a>
-                    </p>
-                )}
+                {!showWithdrawal && withdrawal}
             </SettingsSection>
 
             <ConfirmDialog

@@ -4,6 +4,7 @@
 Production and development databases were restored on the Free plan. Agent portfolio workflows are live on NEW-UI at 7c1664ff. Policyholder auth, extraction and manual entry shipped on NEW-UI at 12535178. Production signup works. Checkout is paused and live subscription notifications remain unverified.
 
 ## Done
+- Dec 17 (Stripe live settings) — Read back the seven events on the PolicyWallet endpoint and the first active portal configuration. Card updates, invoices and end-of-period cancellation are on. Plan switching and hosted login are off. Stripe marked this first configuration as the account default. Keep other products on separate portal configurations.
 - Dec 17 (subscription settings) — Use verified recurring prices and prevent repeat checkout for an existing Stripe plan. Renewal cancellation now targets the selected personal contract only. The local browser test kept a parallel professional plan renewing. Web subscribers can review a withdrawal, confirm it and download a timestamped receipt. Receipt and support emails were simulated. Operations must review withdrawals and handle refunds separately.
 - Dec 17 (billing review) — Production signup and the verification link worked. Fixed first-time billing profiles, support both invoice formats and check current subscription state before changing access. Both portal entry points accept STRIPE_PORTAL_CONFIGURATION_ID. Verified on local PostgreSQL with synthetic Stripe responses and 14 browser checks. The production test key now raises a warning in the launch check.
 - Dec 17 (public signup) — Keep homepage email out of signup URLs and prefetch requests. Show paused purchases before signup, hide unavailable trial offers and let visitors start on Free while retaining their preferred plan. Checked English and Greek in Chrome, including blocked browser storage. Live billing remains paused.
@@ -48,12 +49,12 @@ Production and development databases were restored on the Free plan. Agent portf
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- The live Stripe endpoint receives checkout events only. Subscription updates, deletion and invoice paid/failed events are missing. No live portal configuration was returned. Verify the four billing checks in docs/series/PW-CONTENT-02/GO-CHECKLIST.md before activation.
+- Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
 
 ## Top risks ranked
-1. Production still uses Stripe test credentials. Confirm withdrawal, portal settings, signed event delivery and trial reminders before accepting payment.
+1. Production still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, verified on unit tests and an in-memory harness only — never against a real Supabase Auth. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
