@@ -108,7 +108,7 @@ export function RenewalsTimelineCard({
                            count — inside the instrumented element it is measured
                            context (the collector extracts the FIRST number, the
                            count), outside it it reads as an anonymous numeral. */
-                        <Link href="#renewals" data-count="portfolio.renewalsNext180Count" className="-my-2.5 inline-flex min-h-11 items-center text-caption font-medium text-muted-foreground hover:underline">
+                        <Link href="#renewal-list" data-count="portfolio.renewalsNext180Count" className="-my-2.5 inline-flex min-h-11 items-center text-caption font-medium text-muted-foreground hover:underline">
                             {count} {count === 1 ? labels.policiesSuffixOne : labels.policiesSuffix}
                         </Link>
                     ) : undefined
@@ -143,7 +143,7 @@ export function RenewalsTimelineCard({
                         </div>
                     </div>
                 ) : (
-                    <div className="space-y-2">
+                    <div id="renewal-list" tabIndex={-1} className="scroll-mt-20 space-y-2">
                         {items.map((item) => {
                             // Inside the 30-day window the bar fills amber — the same
                             // amber-500 the severity dots use, because "expiring soon"

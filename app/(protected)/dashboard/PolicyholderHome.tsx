@@ -656,7 +656,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             }
         })
 
-    const renewalItems = upcomingRenewals.slice(0, 4).map(({ policy, endDate, days }) => {
+    const renewalItems = upcomingRenewals.map(({ policy, endDate, days }) => {
         const branch = normalizeBranch(policy.lineOfBusiness)
         // The term bar: both ends are dates the document states. A start on
         // or after the end is a placeholder, not a term — no bar then, rather
@@ -1198,9 +1198,6 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         <div id="renewals" className="scroll-mt-20">
                             <RenewalsTimelineCard
                                 items={renewalItems}
-                                // The TRUE count, not the rendered rows: items is capped
-                                // at four, and the header used to count the capped list —
-                                // eight upcoming renewals read as «6 ασφαλιστήρια».
                                 totalCount={upcomingRenewals.length}
                                 hasPolicies={policies.length > 0}
                                 showUpgradeTeaser={isFreeTier && upcomingRenewals.length > 0}
