@@ -403,7 +403,8 @@ export async function persistStripeCustomerId(
     if (!userId || !stripeCustomerId) return
     try {
         await db.user.updateMany({
-            where: { id: userId, NOT: { stripeCustomerId } },
+            // SQL inequality excludes NULL, the initial state for new customers.
+            where: { id: userId, OR: [{ stripeCustomerId: null }, { stripeCustomerId: { not: stripeCustomerId } }] },
             data: { stripeCustomerId },
         })
     } catch (error) {
@@ -506,8 +507,6 @@ export async function handleSubscriptionSuccess(
         }
     }
 
-    await persistStripeCustomerId(userId, stripeCustomerId)
-
     // Replace, don't stack: a new plan of the same type supersedes any prior
     // active subscription of that type. Without this, a monthly→annual switch
     // (or any re-purchase) left BOTH Stripe subscriptions billing.
@@ -556,6 +555,10 @@ export async function handleSubscriptionSuccess(
         throw error
     }
 
+    // Link the portal only after granting this subscription. An unpaid,
+    // unrelated or superseded checkout must never redirect a current payer.
+    await persistStripeCustomerId(userId, stripeCustomerId)
+
     // Cancel superseded Stripe subscriptions AFTER the local grant is durable —
     // best-effort; a failure here never affects the new entitlement, and any
     // later call for this stripeSubscriptionId re-attempts via the
@@ -595,9 +598,6 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session) {
         return
     }
 
-    const customerId = extractStripeCustomerId(session.customer)
-    await persistStripeCustomerId(userId, customerId)
-
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
         logger("warn", "Checkout session not paid yet; deferring fulfillment to async payment event", {
             sessionId: session.id,
@@ -633,5 +633,5 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session) {
         })
     }
 
-    await handleSubscriptionSuccess(userId, planId, stripeSubscriptionId, customerId)
+    await handleSubscriptionSuccess(userId, planId, stripeSubscriptionId, extractStripeCustomerId(session.customer))
 }

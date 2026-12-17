@@ -8,7 +8,7 @@ import { logger } from "@/lib/logger"
 import { stripe } from "@/lib/stripe"
 import { createCheckoutSession } from "@/lib/billing"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
-import { getSiteOrigin } from "@/lib/seo/site"
+import { openCustomerPortal } from "@/lib/billing/customer-portal"
 import { NOTIFICATION_PREFERENCE_GROUPS } from "@/lib/notifications/preference-registry"
 import { preferenceRowsForStream } from "@/lib/notifications/preference-channels"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -99,10 +99,7 @@ export async function createBillingPortalSession() {
     }
 
     try {
-        const session = await stripe.billingPortal.sessions.create({
-            customer: authResult.dbUser.stripeCustomerId,
-            return_url: `${getSiteOrigin()}/account`,
-        })
+        const session = await openCustomerPortal(authResult.dbUser.stripeCustomerId)
 
         return { url: session.url }
     } catch (error) {

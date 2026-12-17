@@ -1,5 +1,6 @@
 import { db } from "@/lib/db"
 import { env } from "@/lib/env"
+import { configuredStripeMode, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
 
 type CheckStatus = "pass" | "warn" | "fail"
 
@@ -68,14 +69,18 @@ export async function runSyntheticLaunchChecks(): Promise<SyntheticLaunchSnapsho
         },
     })
 
-    const billingCoreReady = Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET)
+    const checkout = publicCheckoutAvailability(configuredStripeMode(env.STRIPE_SECRET_KEY))
+    const billingCoreReady = checkout.available && Boolean(env.STRIPE_WEBHOOK_SECRET)
     checks.push({
         id: "billing_configuration",
         status: billingCoreReady ? "pass" : "warn",
         message: billingCoreReady
-            ? "Stripe billing configuration is present."
-            : "Stripe billing configuration is partially missing.",
+            ? "Stripe checkout mode and webhook secret are configured."
+            : checkout.reason === "sandbox_in_production"
+                ? "Paid checkout is paused because production uses Stripe test credentials."
+                : "Stripe billing configuration is incomplete.",
         details: {
+            checkoutBlockReason: checkout.reason,
             hasStripeSecret: Boolean(env.STRIPE_SECRET_KEY),
             hasStripeWebhookSecret: Boolean(env.STRIPE_WEBHOOK_SECRET),
             hasRevenueCatWebhookAuth: Boolean(env.REVENUECAT_WEBHOOK_AUTH_VALUE),

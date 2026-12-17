@@ -100,7 +100,7 @@ describe('persistStripeCustomerId', () => {
     it('writes the id, scoped to rows where it differs', async () => {
         await persistStripeCustomerId('user-1', 'cus_123')
         expect(userUpdateMany).toHaveBeenCalledWith({
-            where: { id: 'user-1', NOT: { stripeCustomerId: 'cus_123' } },
+            where: { id: 'user-1', OR: [{ stripeCustomerId: null }, { stripeCustomerId: { not: 'cus_123' } }] },
             data: { stripeCustomerId: 'cus_123' },
         })
     })
@@ -293,10 +293,17 @@ describe('fulfillCheckoutSession (shared webhook fulfillment)', () => {
     it('defers unpaid sessions without granting (async payment confirms later)', async () => {
         await fulfillCheckoutSession(paidSession({ payment_status: 'unpaid' }) as any)
 
-        // Customer id is still persisted, but no plan lookup / no grant.
-        expect(userUpdateMany).toHaveBeenCalled()
+        // Leave the active payer's billing portal untouched.
+        expect(userUpdateMany).not.toHaveBeenCalled()
         expect(planFindUnique).not.toHaveBeenCalled()
         expect(subCreate).not.toHaveBeenCalled()
+    })
+
+    it('does not replace the portal when an old checkout is replayed', async () => {
+        planFindUnique.mockResolvedValue({ id: 'ph-plus', planType: 'policyholder' })
+        subFindUnique.mockResolvedValue({ userId: 'user-1', planId: 'ph-plus', status: 'expired' })
+        await fulfillCheckoutSession(paidSession({ customer: 'cus_retired' }) as any)
+        expect(userUpdateMany).not.toHaveBeenCalled()
     })
 
     it('grants the subscription for a paid session via the canonical path', async () => {

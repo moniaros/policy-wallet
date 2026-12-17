@@ -1,7 +1,6 @@
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { withApiGuard } from "@/lib/api-guard"
-import { stripe } from "@/lib/stripe"
-import { getSiteOrigin } from "@/lib/seo/site"
+import { openCustomerPortal } from "@/lib/billing/customer-portal"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 export const POST = withApiGuard(
@@ -21,10 +20,7 @@ export const POST = withApiGuard(
             return createApiError("NOT_FOUND", "No billing profile found", 404, null, language)
         }
 
-        const session = await stripe.billingPortal.sessions.create({
-            customer: dbUser.stripeCustomerId,
-            return_url: `${getSiteOrigin()}/account`,
-        })
+        const session = await openCustomerPortal(dbUser.stripeCustomerId)
 
         return createApiResponse(
             {

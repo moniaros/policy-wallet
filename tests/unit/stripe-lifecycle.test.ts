@@ -7,7 +7,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type Stripe from 'stripe'
 
 const subFindUnique = vi.fn()
-const subUpdate = vi.fn()
+const emit = vi.fn()
+vi.mock('@/lib/events/publishers', () => ({
+    publishPaymentFailed: vi.fn(), publishSubscriptionExpired: vi.fn(), publishSubscriptionChanged: vi.fn(),
+}))
+vi.mock('@/lib/notifications/dispatch', () => ({ emit: (...args: unknown[]) => emit(...args) }))
 const subUpdateMany = vi.fn()
 const stripeSubRetrieve = vi.fn()
 const persistStripeCustomerId = vi.fn()
@@ -16,7 +20,6 @@ vi.mock('@/lib/db', () => ({
     db: {
         subscription: {
             findUnique: (...a: unknown[]) => subFindUnique(...a),
-            update: (...a: unknown[]) => subUpdate(...a),
             updateMany: (...a: unknown[]) => subUpdateMany(...a),
         },
     },
@@ -69,8 +72,8 @@ function invoiceEvent(type: string, subscription: unknown): Stripe.Event {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    subFindUnique.mockResolvedValue({ id: 'local-1', userId: 'user-1' })
-    subUpdate.mockResolvedValue({})
+    subFindUnique.mockResolvedValue({ id: 'local-1', userId: 'user-1', status: 'active', updatedAt: new Date(0) })
+    stripeSubRetrieve.mockResolvedValue(subscriptionEvent('customer.subscription.updated').data.object)
     subUpdateMany.mockResolvedValue({ count: 1 })
 })
 
@@ -86,15 +89,13 @@ describe('isStripeLifecycleEvent', () => {
 
 describe('customer.subscription.updated', () => {
     it('syncs status, period, autoRenew and the customer id', async () => {
-        const handled = await handleStripeLifecycleEvent(
-            subscriptionEvent('customer.subscription.updated', {
-                status: 'trialing',
-                cancel_at_period_end: true,
-            })
-        )
+        stripeSubRetrieve.mockResolvedValueOnce(subscriptionEvent('customer.subscription.updated', {
+            status: 'trialing', cancel_at_period_end: true,
+        }).data.object)
+        const handled = await handleStripeLifecycleEvent(subscriptionEvent('customer.subscription.updated'))
 
         expect(handled).toBe(true)
-        const data = subUpdate.mock.calls[0][0].data
+        const data = subUpdateMany.mock.calls[0][0].data
         expect(data.status).toBe('active') // trialing keeps access
         expect(data.autoRenew).toBe(false) // cancel scheduled at period end
         expect(data.currentPeriodEnd).toBeInstanceOf(Date)
@@ -102,15 +103,16 @@ describe('customer.subscription.updated', () => {
     })
 
     it('maps canceled → expired and past_due → past_due', async () => {
+        stripeSubRetrieve.mockResolvedValueOnce({ status: 'canceled' }).mockResolvedValueOnce({ status: 'past_due' })
         await handleStripeLifecycleEvent(
             subscriptionEvent('customer.subscription.updated', { status: 'canceled' })
         )
-        expect(subUpdate.mock.calls[0][0].data.status).toBe('expired')
+        expect(subUpdateMany.mock.calls[0][0].data.status).toBe('expired')
 
         await handleStripeLifecycleEvent(
             subscriptionEvent('customer.subscription.updated', { status: 'past_due' })
         )
-        expect(subUpdate.mock.calls[1][0].data.status).toBe('past_due')
+        expect(subUpdateMany.mock.calls[1][0].data.status).toBe('past_due')
     })
 
     it('ignores subscriptions we do not know', async () => {
@@ -119,7 +121,7 @@ describe('customer.subscription.updated', () => {
             subscriptionEvent('customer.subscription.updated')
         )
         expect(handled).toBe(false)
-        expect(subUpdate).not.toHaveBeenCalled()
+        expect(stripeSubRetrieve).not.toHaveBeenCalled()
     })
 })
 
@@ -131,7 +133,7 @@ describe('customer.subscription.deleted', () => {
         expect(handled).toBe(true)
         expect(subUpdateMany).toHaveBeenCalledWith({
             where: { stripeSubscriptionId: 'sub_1' },
-            data: { status: 'expired', autoRenew: false },
+            data: { status: 'expired', autoRenew: false, stripeStatus: 'canceled' },
         })
     })
 })
@@ -151,19 +153,33 @@ describe('invoice.paid', () => {
 
         expect(handled).toBe(true)
         expect(stripeSubRetrieve).toHaveBeenCalledWith('sub_1')
-        expect(subUpdate.mock.calls[0][0].data.status).toBe('active')
+        expect(subUpdateMany.mock.calls[0][0].data.status).toBe('active')
     })
 
-    it('restores access even when the retrieve fails (degraded path)', async () => {
-        stripeSubRetrieve.mockRejectedValue(new Error('network'))
+    it('retries a transient lookup failure without granting unverified access', async () => {
+        stripeSubRetrieve.mockRejectedValueOnce(new Error('network'))
+        await expect(handleStripeLifecycleEvent(invoiceEvent('invoice.paid', 'sub_1'))).rejects.toThrow('network')
+        expect(subUpdateMany).not.toHaveBeenCalled()
+    })
 
-        const handled = await handleStripeLifecycleEvent(invoiceEvent('invoice.paid', 'sub_1'))
+    it('ignores a delayed invoice after a terminal deletion', async () => {
+        subFindUnique.mockResolvedValueOnce({ status: 'expired', stripeStatus: 'canceled' })
+        expect(await handleStripeLifecycleEvent(invoiceEvent('invoice.paid', 'sub_1'))).toBe(false)
+        expect(stripeSubRetrieve).not.toHaveBeenCalled()
+        expect(subUpdateMany).not.toHaveBeenCalled()
+    })
 
-        expect(handled).toBe(true)
-        expect(subUpdateMany).toHaveBeenCalledWith({
-            where: { stripeSubscriptionId: 'sub_1' },
-            data: { status: 'active' },
-        })
+    it('does not request another product’s subscriptions on a shared account', async () => {
+        subFindUnique.mockResolvedValueOnce(null)
+        expect(await handleStripeLifecycleEvent(invoiceEvent('invoice.paid', 'sub_other'))).toBe(false)
+        expect(stripeSubRetrieve).not.toHaveBeenCalled()
+    })
+
+    it('retries when a concurrent cancellation wins', async () => {
+        subUpdateMany.mockResolvedValueOnce({ count: 0 })
+        await expect(handleStripeLifecycleEvent(invoiceEvent('invoice.paid', 'sub_1'))).rejects.toThrow('changed')
+        expect(subUpdateMany.mock.calls[0][0].where).toEqual({ id: 'local-1', updatedAt: new Date(0) })
+        expect(persistStripeCustomerId).not.toHaveBeenCalled()
     })
 
     it('is a no-op for one-off (non-subscription) invoices', async () => {
@@ -173,15 +189,35 @@ describe('invoice.paid', () => {
 })
 
 describe('invoice.payment_failed', () => {
-    it('pauses access via past_due (dunning) until invoice.paid restores it', async () => {
-        const handled = await handleStripeLifecycleEvent(
-            invoiceEvent('invoice.payment_failed', 'sub_1')
-        )
-        expect(handled).toBe(true)
-        expect(subUpdateMany).toHaveBeenCalledWith({
-            where: { stripeSubscriptionId: 'sub_1' },
-            data: { status: 'past_due' },
-        })
+    it('pauses access and notifies the customer for a current failure', async () => {
+        stripeSubRetrieve.mockResolvedValueOnce({ status: 'past_due', customer: 'cus_1' })
+        expect(await handleStripeLifecycleEvent(invoiceEvent('invoice.payment_failed', 'sub_1'))).toBe(true)
+        expect(subUpdateMany.mock.calls[0][0].data.status).toBe('past_due')
+        expect(emit).toHaveBeenCalledWith(expect.objectContaining({ event: 'payment_failed' }))
+    })
+
+    it('does not lock out a customer who has already recovered', async () => {
+        await handleStripeLifecycleEvent(invoiceEvent('invoice.payment_failed', 'sub_1'))
+        expect(subUpdateMany.mock.calls[0][0].data.status).toBe('active')
+        expect(emit).not.toHaveBeenCalled()
+    })
+})
+
+describe('current Stripe invoice format', () => {
+    it.each(['invoice.paid', 'invoice.payment_failed'])('handles nested references on %s', async type => {
+        for (const subscription of ['sub_1', { id: 'sub_1' }]) {
+            const parent = { type: 'subscription_details', subscription_details: { subscription } }
+            const event = { type, data: { object: { parent } } } as unknown as Stripe.Event
+            expect(await handleStripeLifecycleEvent(event)).toBe(true)
+            expect(stripeSubRetrieve).toHaveBeenCalledWith('sub_1')
+        }
+    })
+
+    it('ignores an unrelated invoice parent', async () => {
+        const parent = { type: 'quote_details', subscription_details: { subscription: 'sub_1' } }
+        const event = { type: 'invoice.paid', data: { object: { parent } } } as unknown as Stripe.Event
+        expect(await handleStripeLifecycleEvent(event)).toBe(false)
+        expect(subFindUnique).not.toHaveBeenCalled()
     })
 })
 
@@ -191,7 +227,7 @@ describe('unhandled events', () => {
             subscriptionEvent('customer.subscription.created')
         )
         expect(handled).toBe(false)
-        expect(subUpdate).not.toHaveBeenCalled()
+        expect(stripeSubRetrieve).not.toHaveBeenCalled()
         expect(subUpdateMany).not.toHaveBeenCalled()
     })
 })
