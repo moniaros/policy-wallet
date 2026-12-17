@@ -429,10 +429,10 @@ export function RecommendationCards({
                                                     <FileSearch className="h-3 w-3" />
                                                     {t("Από τα στοιχεία σας", "From your policy data")}
                                                 </p>
-                                                <p className="mt-1 text-xs leading-relaxed text-foreground/80">
+                                                <p className="mt-1 text-xs leading-relaxed text-foreground">
                                                     {smart.evidence[lang] || smart.evidence.en}
                                                 </p>
-                                                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-foreground/80">
+                                                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-foreground">
                                                     <ArrowRight className="mt-0.5 h-3 w-3 flex-shrink-0 text-primary dark:text-mint" />
                                                     <span>
                                                         <span className="font-semibold">{t("Επόμενο βήμα:", "Next step:")}</span>{" "}

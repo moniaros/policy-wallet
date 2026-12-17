@@ -102,6 +102,13 @@ describe('container opacity does not dim informational text', () => {
         expect(src).not.toMatch(/select-none space-y-2 opacity-80/)
     })
 
+    it('lets both the preview and the unlock controls determine card height', () => {
+        const src = readFileSync('components/monetization/LockedInsightPreview.tsx', 'utf-8')
+        expect(src).toContain('grid grid-cols-1')
+        expect(src.match(/col-start-1 row-start-1/g)).toHaveLength(2)
+        expect(src).not.toContain('absolute inset-0')
+    })
+
     it('leaves the deliberately blurred paywall teaser alone', () => {
         // Blurred and aria-hidden: unreadable by design, so WCAG-exempt.
         // Un-dimming it would break the locked-content affordance.
