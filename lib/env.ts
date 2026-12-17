@@ -57,6 +57,7 @@ const envSchema = z.object({
     GOOGLE_APPLICATION_CREDENTIALS: z.string().optional(),
 
     // Payments (Stripe)
+    STRIPE_POLICYHOLDER_TAX_CODE: z.string().optional(),
     STRIPE_PORTAL_CONFIGURATION_ID: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),

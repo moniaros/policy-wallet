@@ -1,3 +1,4 @@
+import { verifiedSubscriptionRate, type TrialRate } from "./subscription-rate"
 import { fulfillCheckoutSession } from "@/lib/billing"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
@@ -6,7 +7,7 @@ import { stripe } from "@/lib/stripe"
 
 type CheckoutResult =
     | { state: "pending" | "unverified" | "tokens" | "report" }
-    | { state: "subscription"; planId: string; feature?: string }
+    | { state: "subscription"; planId: string; feature?: string; trialRate?: TrialRate }
 
 // Fulfillment can be a no-op (duplicate delivery, cancelled plan, missing
 // purchase). Show success only for a matching, persisted entitlement.
@@ -15,7 +16,7 @@ export async function checkoutResult(userId: string, id: string): Promise<Checko
     if (typeof id !== "string" || !/^cs_(live|test)_[a-zA-Z0-9_]{1,240}$/.test(id) ||
         configuredStripeMode() === "unconfigured") return unverified
     try {
-        const session = await stripe.checkout.sessions.retrieve(id)
+        const session = await stripe.checkout.sessions.retrieve(id, { expand: ["subscription"] })
         const meta = session.metadata
         if (session.id !== id || !meta || meta.userId !== userId || session.status !== "complete") return unverified
         if (session.payment_status === "unpaid") return { state: "pending" }
@@ -52,7 +53,15 @@ export async function checkoutResult(userId: string, id: string): Promise<Checko
             },
             select: { id: true },
         })
-        return active ? { state: "subscription", planId: meta.planId, feature: meta.feature } : unverified
+        if (!active) return unverified
+        const customer = typeof session.customer === "string" ? session.customer : session.customer?.id
+        const rate = customer && session.subscription && typeof session.subscription !== "string"
+            ? verifiedSubscriptionRate(session.subscription, subscriptionId, customer)
+            : null
+        return {
+            state: "subscription", planId: meta.planId, feature: meta.feature,
+            ...(rate?.trial ? { trialRate: { ...rate, trial: rate.trial } } : {}),
+        }
     } catch {
         logger("warn", "Checkout return could not be verified")
         return unverified

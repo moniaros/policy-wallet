@@ -9,6 +9,7 @@ import { sanitizeReturnPath } from "@/lib/billing"
 import { redirect } from "next/navigation"
 import { FEATURE_GATES, getUpgradeCopy, tierUnlocks, type FeatureKey } from "@/lib/monetization"
 import { UpgradeSuccessTracker } from "@/components/monetization/UpgradeSuccessTracker"
+import { TrialNotice } from "@/components/monetization/TrialNotice"
 import { ActivationPoller } from "@/components/monetization/ActivationPoller"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
@@ -23,12 +24,12 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 const COPY = {
     title: { el: "Η αναβάθμιση ολοκληρώθηκε", en: "Upgrade complete" },
     body: {
-        el: "Το πλάνο σας είναι ενεργό. Έχετε πλέον περισσότερα ασφαλιστήρια και, με το Family, πλήρη ανάλυση και ερωτήσεις AI.",
-        en: "Your plan is active. You now have more policies and, with Family, full analysis and AI questions.",
+        el: "Το πλάνο σας είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια.",
+        en: "Your plan is active. You can now add more policies.",
     },
     agentBody: {
-        el: "Το πλάνο συμβούλου είναι ενεργό. Έχετε πλέον περισσότερους πελάτες και περισσότερες αναλύσεις AI τον μήνα.",
-        en: "Your agent plan is active. You now have more customers and more AI analyses each month.",
+        el: "Το πλάνο συμβούλου είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες.",
+        en: "Your agent plan is active. You can now add more customers.",
     },
     pendingTitle: { el: "Η πληρωμή επεξεργάζεται", en: "Payment processing" },
     pendingBody: {
@@ -119,6 +120,9 @@ export default async function UpgradeSuccessPage({
                                         : pick(COPY.body, language)))
                                 : pick(pending ? COPY.pendingBody : COPY.unknownBody, language)}
                 </p>
+                {result.state === "subscription" && result.trialRate && tier && (
+                    <TrialNotice rate={result.trialRate} language={language} showManage />
+                )}
                 <Link
                     href={activated ? returnPath : "/account"}
                     className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-primary py-3.5 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"

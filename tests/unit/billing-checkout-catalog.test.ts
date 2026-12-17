@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 /**
  * createCheckoutSession must charge the DB plan row's admin-managed values:
@@ -39,7 +39,10 @@ function plan(overrides: Record<string, unknown> = {}) {
     }
 }
 
+afterEach(() => vi.unstubAllEnvs())
+
 beforeEach(() => {
+    vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", undefined)
     // These cases exercise checkout itself, so they state a deployment that can
     // take money. Without it `publicCheckoutAvailability()` reads an absent
     // STRIPE_SECRET_KEY as `unconfigured` and createCheckoutSession refuses —
@@ -132,4 +135,38 @@ it('refuses another checkout for a subscribed customer even if they select a new
         where: { userId: 'user-1', planId: 'ph-pro', status: { in: ['active', 'past_due'] }, stripeSubscriptionId: { not: null } },
     }))
     expect(sessionCreate).not.toHaveBeenCalled()
+})
+
+describe("inclusive tax for individual subscriptions", () => {
+    it("keeps the annual price and trial while leaving the tax split for the invoice", async () => {
+        vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", "txcd_10103000")
+        planFindUnique.mockResolvedValue(plan())
+        const result = await createCheckoutSession("user-1", "ph-pro", "annual")
+        expect(result).toMatchObject({ amount: null, vatAmount: null, total: 79 })
+        expect(createdSessionArg()).toMatchObject({
+            automatic_tax: { enabled: true },
+            billing_address_collection: "required",
+            subscription_data: { trial_period_days: 14 },
+            line_items: [{ price_data: {
+                unit_amount: 7900, tax_behavior: "inclusive", product_data: { tax_code: "txcd_10103000" },
+                recurring: { interval: "year" },
+            } }],
+        })
+        expect(createdSessionArg()).not.toHaveProperty("payment_method_types")
+    })
+
+    it.each(["unset", "agent"])("leaves %s checkout unchanged", async mode => {
+        if (mode === "agent") vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", "txcd_10103000")
+        planFindUnique.mockResolvedValue(plan({ planType: mode === "agent" ? mode : "policyholder" }))
+        await createCheckoutSession("user-1", mode === "agent" ? "agent-pro" : "ph-pro")
+        expect(createdSessionArg()).not.toHaveProperty("automatic_tax")
+        expect(createdSessionArg().line_items[0].price_data).not.toHaveProperty("tax_behavior")
+    })
+
+    it("refuses a malformed product code before contacting Stripe", async () => {
+        vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", "invalid")
+        planFindUnique.mockResolvedValue(plan())
+        await expect(createCheckoutSession("user-1", "ph-pro")).rejects.toThrow("Invalid policyholder tax code")
+        expect(sessionCreate).not.toHaveBeenCalled()
+    })
 })

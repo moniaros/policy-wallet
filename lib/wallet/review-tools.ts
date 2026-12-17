@@ -53,7 +53,7 @@ export function reminderFile(day: string, language: Language, now = new Date(),
     const copy = walletReviewCopy[language]
     const title = "PolicyWallet · " + (kind === "benefit" ? copy.benefit : copy[`${kind}Event`])
     const detail = (kind === "benefit" ? copy.expiry : copy[kind]) + " · " + formatDate(deadline, language)
-    return calendarEvent({ now, day, time, title, detail })
+    return calendarEvent({ now, start: localStart(day, time), title, detail })
 }
 
 // The browser's local calendar determines the first day, including December rollover.
@@ -63,7 +63,7 @@ export function monthlyReviewFile(language: Language, now = new Date()) {
     const day = [next.getFullYear(), String(next.getMonth() + 1).padStart(2, "0"), "01"].join("-")
     const copy = walletReviewCopy[language]
     return calendarEvent({
-        now, day, time: "09:00", title: "PolicyWallet · " + copy.monthly,
+        now, start: localStart(day, "09:00"), title: "PolicyWallet · " + copy.monthly,
         detail: copy.reviewLead, monthly: true,
     })
 }
@@ -72,17 +72,36 @@ function calendarText(value: string) {
     return value.replace(/[\\,;]/g, char => "\\" + char).replace(/\r?\n/g, "\\n")
 }
 
-function calendarEvent({ now, day, time, title, detail, monthly = false }: {
-    now: Date; day: string; time: string; title: string; detail: string; monthly?: boolean
+function localStart(day: string, time: string) {
+    return day.replaceAll("-", "") + "T" + time.replace(":", "") + "00"
+}
+
+function utcStamp(value: Date) {
+    return value.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
+}
+
+// Billing deadlines are instants. Preserve the full 48 hours across DST and travel.
+export function trialReviewTime(endsAt: string) {
+    return Date.parse(endsAt) - 48 * 3600000
+}
+
+export function trialReviewFile(endsAt: string, title: string, detail: string, now = new Date()) {
+    const start = new Date(trialReviewTime(endsAt))
+    if (!(start > now)) throw new RangeError("Invalid trial reminder")
+    return calendarEvent({ now, title, detail, start: utcStamp(start), path: "/account/plan" })
+}
+
+function calendarEvent({ now, start, title, detail, monthly = false, path = "/wallet" }: {
+    now: Date; start: string; title: string; detail: string; monthly?: boolean; path?: "/wallet" | "/account/plan"
 }) {
-    const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z"
+    const stamp = utcStamp(now)
     return [
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PolicyWallet//Reminders//EN",
         "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@policywallet.gr", "DTSTAMP:" + stamp,
-        "DTSTART:" + day.replaceAll("-", "") + "T" + time.replace(":", "") + "00",
+        "DTSTART:" + start,
         ...(monthly ? ["RRULE:FREQ=MONTHLY;COUNT=12;BYMONTHDAY=1"] : []),
         "DURATION:PT15M", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-        "SUMMARY:" + calendarText(title), "DESCRIPTION:" + calendarText(detail), "URL:https://www.policywallet.gr/wallet" + (monthly ? "#monthly-review" : ""),
+        "SUMMARY:" + calendarText(title), "DESCRIPTION:" + calendarText(detail), "URL:https://www.policywallet.gr" + path + (monthly ? "#monthly-review" : ""),
         "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:PT0S", "DESCRIPTION:" + calendarText(title),
         "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
     ].map(foldLine).join("\r\n")

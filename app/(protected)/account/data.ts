@@ -134,6 +134,10 @@ export async function getPlanData(): Promise<PlanData> {
         ? await getCanonicalPlanForTier("pro")
         : preferred
 
+    const rate = entitlements.isPaid && subscription?.provider === "stripe"
+        ? await subscriptionRate(subscription.stripeSubscriptionId, dbUser.stripeCustomerId)
+        : null
+
     return {
         tier: entitlements.tier,
         isPaid: entitlements.isPaid,
@@ -150,12 +154,10 @@ export async function getPlanData(): Promise<PlanData> {
             ? {
                   id: subscription.id,
                   status: subscription.status,
-                  currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
-                  autoRenew: subscription.autoRenew,
+                  currentPeriodEnd: rate?.trial?.endsAt ?? subscription.currentPeriodEnd.toISOString(),
+                  autoRenew: rate?.trial?.renewing ?? subscription.autoRenew,
                   provider: subscription.provider,
-                  rate: entitlements.isPaid && subscription.provider === "stripe"
-                      ? await subscriptionRate(subscription.stripeSubscriptionId, dbUser.stripeCustomerId)
-                      : null,
+                  rate,
               }
             : null,
         hasBillingAccount: Boolean(dbUser.stripeCustomerId),

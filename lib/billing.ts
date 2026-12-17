@@ -99,13 +99,22 @@ export async function createCheckoutSession(
     // An admin setting 0 genuinely removes the trial.
     const trialDays = plan.trialDays ?? TRIAL_DAYS_BY_PLAN[planId]
 
+    // Configured per Stripe account. No code means the existing checkout
+    // stays in place. Never use a personal-use code for professional plans.
+    const taxCode = plan.planType === "policyholder" ? process.env.STRIPE_POLICYHOLDER_TAX_CODE?.trim() : undefined
+    if (taxCode && !/^txcd_\d{8}$/.test(taxCode)) throw new Error("Invalid policyholder tax code")
     const session = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
+        ...(taxCode ? {
+            automatic_tax: { enabled: true },
+            billing_address_collection: "required" as const,
+        } : { payment_method_types: ["card"] }),
         line_items: [
             {
                 price_data: {
                     currency: "eur",
+                    ...(taxCode ? { tax_behavior: "inclusive" as const } : {}),
                     product_data: {
+                        ...(taxCode ? { tax_code: taxCode } : {}),
                         // Human-facing plan name (e.g. "Agent Starter"), never the
                         // machine `name` ("agent_starter") which leaked onto the
                         // Stripe checkout page.
@@ -150,8 +159,10 @@ export async function createCheckoutSession(
     return {
         id: session.id,
         url: session.url!,
-        amount: vat.net,        // ex-VAT portion
-        vatAmount: vat.vat,     // VAT contained in the price
+        // The invoice determines the split after Checkout collects the
+        // customer's address. Don't guess their jurisdiction in advance.
+        amount: taxCode ? null : vat.net,
+        vatAmount: taxCode ? null : vat.vat,
         total: periodPrice,     // VAT-inclusive total = what's charged
     }
 }

@@ -8,6 +8,7 @@ import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
+import { saveCalendar } from "@/lib/wallet/save-calendar"
 import { coverageNameKey, monthlyReviewFile, premiumChange, reminderFile, suggestedTime, type ReminderKind } from "@/lib/wallet/review-tools"
 
 type Row = PortfolioReview["rows"][number]
@@ -35,19 +36,6 @@ function Cost({ row }: { row: Row }) {
                 <>{change.difference > 0 ? c.higher : c.lower} · {price(Math.abs(change.difference))} ({formatNumber(change.percent, language, { style: "percent", maximumFractionDigits: 1 })})</>)}
         </output>
     </div>
-}
-
-function saveCalendar(file: string, name: string) {
-    const link = document.createElement("a")
-    link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }))
-    link.download = name
-    document.body.append(link)
-    try {
-        link.click()
-    } finally {
-        link.remove()
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-    }
 }
 
 function MonthlyReminder() {

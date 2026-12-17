@@ -30,3 +30,22 @@ describe("settings use the subscriber's price", () => {
         expect(await read()).toBeNull()
     })
 })
+
+describe("trial conversion", () => {
+    const trial_end = Math.floor(Date.now() / 1000) + 3600
+    it.each([
+        [false, null, true, trial_end],
+        [true, null, false, trial_end],
+        [false, trial_end - 600, false, trial_end - 600],
+        [false, trial_end + 600, true, trial_end],
+    ] as const)("checks cancellation flag %s and scheduled end %s", async (cancel_at_period_end, cancel_at, renewing, end) => {
+        retrieve.mockResolvedValueOnce({ ...contract("year", 7900), cancel_at_period_end, cancel_at, trial_end })
+        expect(await read()).toEqual({
+            amountEur: 79, period: "annual", trial: { renewing, endsAt: new Date(end * 1000).toISOString() },
+        })
+    })
+    it("never revives a trial after conversion", async () => {
+        retrieve.mockResolvedValueOnce({ ...contract("month", 499), status: "active", trial_end, cancel_at_period_end: false })
+        expect(await read()).not.toHaveProperty("trial")
+    })
+})

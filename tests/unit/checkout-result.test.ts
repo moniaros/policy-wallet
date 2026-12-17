@@ -78,3 +78,21 @@ describe("checkout confirmation for the current purchase", () => {
         expect(await result()).toEqual({ state: "unverified" })
     })
 })
+
+it("only shows a verified trial for the customer on the completed session", async () => {
+    const trial_end = Math.floor(Date.now() / 1000) + 2400
+    const subscription = {
+        id: "sub_1", status: "trialing", customer: "cus_owner", trial_end, cancel_at_period_end: false,
+        items: { data: [{ quantity: 1, price: { currency: "eur", unit_amount: 7900, recurring: { interval: "year", interval_count: 1 } } }] },
+    }
+    mocks.subscription.mockResolvedValue({ id: "confirmed" })
+    mocks.retrieve.mockResolvedValueOnce({ ...session, subscription, customer: "cus_owner" })
+        .mockResolvedValueOnce({ ...session, subscription, customer: "cus_other" })
+    expect(await result()).toMatchObject({
+        state: "subscription", trialRate: {
+            amountEur: 79, period: "annual", trial: { renewing: true, endsAt: new Date(trial_end * 1000).toISOString() },
+        },
+    })
+    expect(mocks.retrieve).toHaveBeenCalledWith(id, { expand: ["subscription"] })
+    expect(await result()).not.toHaveProperty("trialRate")
+})

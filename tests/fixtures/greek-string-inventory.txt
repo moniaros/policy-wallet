@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4485
-# inline entries: 5139 across 254 files
+# inline entries: 5141 across 256 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -4678,8 +4678,8 @@ inline	app/(protected)/upgrade/success/page.tsx	"Η πληρωμή επεξερ�
 inline	app/(protected)/upgrade/success/page.tsx	"Μετάβαση στο πορτοφόλι"
 inline	app/(protected)/upgrade/success/page.tsx	"Μην πληρώσετε ξανά. Αν η αγορά δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Συνέχεια"
-inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο σας είναι ενεργό. Έχετε πλέον περισσότερα ασφαλιστήρια και, με το Family, πλήρη ανάλυση και ερωτήσεις AI."
-inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο συμβούλου είναι ενεργό. Έχετε πλέον περισσότερους πελάτες και περισσότερες αναλύσεις AI τον μήνα."
+inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο σας είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια."
+inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο συμβούλου είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες."
 inline	app/(protected)/upgrade/success/page.tsx	`Ασφαλής πληρωμή με Stripe · ${CANCEL_ANYTIME.el}`
 inline	app/(protected)/wallet/actions.ts	"Ένα ασφαλιστήριο διαγράφηκε"
 inline	app/(protected)/wallet/actions.ts	"Ένα ασφαλιστήριό σας ενημερώθηκε"
@@ -5035,6 +5035,8 @@ inline	components/monetization/PremiumInsightCards.tsx	"Διαθέσιμα με 
 inline	components/monetization/PremiumInsightCards.tsx	"Ερωτήσεις στο AI"
 inline	components/monetization/PremiumInsightCards.tsx	"Πιθανά κενά κάλυψης"
 inline	components/monetization/PremiumInsightCards.tsx	"Πλήρης AI ανάλυση"
+inline	components/monetization/TrialNotice.tsx	{ until: "Η δωρεάν δοκιμή λήγει στις", annual: "τον χρόνο", monthly: "τον μήνα", then: "Μετά", avoid: "Για να μη χρεωθείτε, διακόψτε την ανανέωση πριν λήξει η δοκιμή.", stopped: "Η αυτόματη ανανέωση είναι ανενεργή. Η δοκιμή θα λήξει χωρίς χρέωση συνδρομής.", manage: "Διαχείριση δοκιμής και ανανέωσης", cancel: "Διατηρείτε την πρόσβαση μέχρι να λήξει η δοκιμή. Η συνδρομή με χρέωση δεν θα ξεκινήσει.", }
+inline	components/monetization/TrialReminder.tsx	{ download: "Λήψη υπενθύμισης ημερολογίου για 48 ώρες πριν λήξει η δοκιμή", title: "Έλεγχος δοκιμής PolicyWallet", detail: "Ελέγξτε τη λήξη της δοκιμής και τις ρυθμίσεις ανανέωσης στον λογαριασμό σας.", }
 inline	components/monetization/UpgradeModal.tsx	"/έτος"
 inline	components/monetization/UpgradeModal.tsx	"/μήνα"
 inline	components/monetization/UpgradeModal.tsx	"Όχι τώρα"

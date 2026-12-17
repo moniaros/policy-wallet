@@ -1,5 +1,6 @@
 "use client"
 
+import { TrialNotice, trialCopy } from "@/components/monetization/TrialNotice"
 import { carriedPlanAdditions } from "@/lib/pricing/public-pricing-content"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { siteConfig } from "@/lib/seo/site"
@@ -76,6 +77,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     // cancel it, and saying otherwise would send the customer in a circle.
     const storeManaged = data.subscription?.provider === "revenue_cat"
     const rate = data.subscription?.rate
+    const trial = rate?.trial
     const willRenew = Boolean(data.subscription?.autoRenew)
     const periodEnded = Boolean(
         data.subscription && new Date(data.subscription.currentPeriodEnd).getTime() < Date.now()
@@ -170,7 +172,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                     </p>
                     {/* No price on a plan that has ended — a price beside an
                         ended period reads as a charge that is still running. */}
-                    {!(periodEnded && !willRenew) && (!data.isPaid || rate) && (
+                    {rate && trial && <TrialNotice rate={{ ...rate, trial }} language={language} />}
+                    {!trial && !(periodEnded && !willRenew) && (!data.isPaid || rate) && (
                         <p className="mt-1 text-sm text-muted-foreground">
                             {rate
                                 ? `${formatPrice(rate.amountEur)} ${rate.period === "annual" ? copy.perYear : copy.perMonth}`
@@ -182,7 +185,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                         date is the same, the promise is the opposite. Gated on
                         isPaid because a free account carries a placeholder
                         subscription row with a period end. */}
-                    {data.subscription && data.isPaid && (
+                    {!trial && data.subscription && data.isPaid && (
                         <p className="mt-3 text-caption text-muted-foreground">
                             {willRenew ? (
                                 <>
@@ -333,7 +336,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                             }
                         />
 
-                        {rate?.period === "monthly" && willRenew && data.plan && (
+                        {!trial && rate?.period === "monthly" && willRenew && data.plan && (
                             <SettingRow
                                 label={copy.switchToAnnual}
                                 value={`${formatPrice(data.plan.annualEur)} ${copy.perYear}`}
@@ -345,10 +348,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                         {data.isPaid && willRenew && (
                             <SettingRow
                                 label={copy.cancelCta}
-                                hint={copy.cancelDesc}
+                                hint={trial ? trialCopy[language].cancel : copy.cancelDesc}
                                 action={
                                     <button
                                         type="button"
+                                        id="renewal"
                                         onClick={() => setCancelOpen(true)}
                                         className="pw-soft-button text-status-danger"
                                     >
@@ -367,8 +371,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                 onOpenChange={setCancelOpen}
                 destructive
                 title={t.billing.cancelConfirmTitle}
-                description={t.billing.cancelConfirmBody}
-                consequences={[copy.cancelDesc]}
+                description={trial ? trialCopy[language].cancel : t.billing.cancelConfirmBody}
+                consequences={[trial ? trialCopy[language].avoid : copy.cancelDesc]}
                 confirmLabel={t.billing.cancelConfirmCta}
                 onConfirm={handleCancel}
             />
