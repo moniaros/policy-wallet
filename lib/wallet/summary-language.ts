@@ -79,7 +79,7 @@ export interface StoredSummaryResolution {
 /**
  * Decide whether a stored summary may be rendered to a reader in `viewLanguage`.
  *
- * The tag wins when present; otherwise the script is inspected. Only a
+ * A matching bilingual analysis supersedes the earlier extraction tag. Only a
  * CONFIDENT disagreement blocks rendering — an unreadable or untaggable
  * summary is shown, because refusing to render a summary we merely cannot
  * classify would hide good content.
@@ -92,7 +92,20 @@ export function resolveStoredSummary(input: {
     const text = String(input.summary ?? "").trim()
     if (!text) return { text: null, state: "absent", storedLanguage: null }
 
-    const stored = storedSummaryLanguage(input.acordData) ?? detectSummaryLanguage(text)
+    // Deep analysis replaces the extracted text. Older records still carry
+    // the extraction language, even when both translated summaries exist.
+    // Bind to the current text to avoid reviving a stale analysis after edits.
+    const pair = (input.acordData as {
+        analysis?: { clarity?: { plainLanguageSummary?: Partial<Record<SummaryLanguage, unknown>> } }
+    } | null)?.analysis?.clarity?.plainLanguageSummary
+    const fromAnalysis = pair && [pair.en, pair.el].some(value => typeof value === "string" && value.trim() === text)
+    if (fromAnalysis) {
+        const candidate = pair[input.viewLanguage]
+        if (typeof candidate === "string" && detectSummaryLanguage(candidate) === input.viewLanguage) {
+            return { text: candidate.trim(), state: "ok", storedLanguage: input.viewLanguage }
+        }
+    }
+    const stored = fromAnalysis ? detectSummaryLanguage(text) : storedSummaryLanguage(input.acordData) ?? detectSummaryLanguage(text)
     if (stored && stored !== input.viewLanguage) {
         assertSummaryLanguageInDev(stored, input.viewLanguage, text)
         return { text: null, state: "language_mismatch", storedLanguage: stored }

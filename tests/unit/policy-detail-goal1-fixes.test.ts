@@ -48,6 +48,19 @@ describe("B2 — a stored summary in the wrong language never renders", () => {
         expect(resolved.storedLanguage).toBe("en")
     })
 
+    it("uses the current analysis in both languages despite a stale extraction tag", () => {
+        const pair = { en: ENGLISH_SUMMARY, el: GREEK_SUMMARY }
+        const acordData = { extraction: { summaryLanguage: "el" }, analysis: { clarity: { plainLanguageSummary: pair } } }
+        for (const viewLanguage of ["en", "el"] as const) {
+            expect(resolveStoredSummary({ summary: ENGLISH_SUMMARY, acordData, viewLanguage }))
+                .toEqual({ text: pair[viewLanguage], state: "ok", storedLanguage: viewLanguage })
+        }
+        const edit = GREEK_SUMMARY + " (2027)"
+        expect(resolveStoredSummary({ summary: edit, acordData, viewLanguage: "el" }).text).toBe(edit)
+        pair.en = GREEK_SUMMARY
+        expect(resolveStoredSummary({ summary: GREEK_SUMMARY, acordData, viewLanguage: "en" }).state).toBe("language_mismatch")
+    })
+
     it("renders a Greek summary untouched — the gate is not a blanket suppression", () => {
         const resolved = resolveStoredSummary({ summary: GREEK_SUMMARY, acordData: {}, viewLanguage: "el" })
         expect(resolved.state).toBe("ok")

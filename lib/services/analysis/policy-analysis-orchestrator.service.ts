@@ -92,6 +92,7 @@ import {
     emitAnalysisStepTelemetry,
 } from "./step-telemetry"
 import { documentMimeType } from "@/lib/security/file-upload"
+import { detectSummaryLanguage } from "@/lib/wallet/summary-language"
 import { validateDocumentForIngestion, readLocalText } from "@/lib/ingestion/document-gate"
 import { EXTRACTION_PROBE, resolveExtractionInput } from "@/lib/services/ai/extraction-input"
 import { toValidatedAIDocument, type ValidatedAIDocument } from "@/lib/ingestion/validated-document"
@@ -3572,6 +3573,11 @@ export class PolicyAnalysisOrchestratorService {
             provider: pipeline.provider,
         })
 
+        const coverageSummary =
+            language === "el"
+                ? clarity.plainLanguageSummary.el
+                : clarity.plainLanguageSummary.en
+
         const compactClarity = {
             generatedAt: new Date().toISOString(),
             plainLanguageSummary: clarity.plainLanguageSummary,
@@ -3602,6 +3608,7 @@ export class PolicyAnalysisOrchestratorService {
             extraction: {
                 ...((enriched.acordData as any)?.extraction || {}),
                 documentId: extraction.acordData?.extraction?.documentId ?? null,
+                summaryLanguage: detectSummaryLanguage(coverageSummary),
                 analysisRunId: runId,
                 sources: extraction.acordData?.extraction?.sources ?? {},
                 reviewState: "unconfirmed",
@@ -3635,11 +3642,6 @@ export class PolicyAnalysisOrchestratorService {
                 },
             },
         }
-
-        const coverageSummary =
-            language === "el"
-                ? clarity.plainLanguageSummary.el
-                : clarity.plainLanguageSummary.en
 
         // ── The rules decide. The model only describes. ──────────────────────
         //

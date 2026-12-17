@@ -333,6 +333,12 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
     /** Step 5 «Analyse coverage»: the deep run, then the policy page. */
     const analyseCoverage = async () => {
         if (!createdPolicyId || analysing) return
+        // Upload can already have completed the deep run by the time the
+        // review appears. Opening the results must not spend another run.
+        if (reviewData?.analysisComplete) {
+            router.push(`/wallet/${createdPolicyId}?section=coverage#coverage`)
+            return
+        }
         setAnalysing(true)
         try {
             const result = await runPolicyAnalysis(createdPolicyId)

@@ -345,6 +345,7 @@ export async function getPolicyReviewData(policyId: string) {
         where: { id: policyId, ownerUserId: dbUser.id },
         select: {
             id: true,
+            lastAnalyzedAt: true,
             status: true,
             insurerName: true,
             lineOfBusiness: true,

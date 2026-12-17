@@ -159,3 +159,8 @@ it('separates excluded and declined terms from included terms and uses the origi
     expect(data.premiumCurrency).toBe('EUR')
     expect(data.documentCurrency).toBe('GBP')
 })
+
+it('reports a completed deep run independently of a basic reading', () => {
+    expect(buildPolicyReviewData(baseRow({ lastAnalyzedAt: new Date() })).analysisComplete).toBe(true)
+    expect(buildPolicyReviewData(baseRow({ acordData: { extraction: {} } })).analysisComplete).toBe(false)
+})

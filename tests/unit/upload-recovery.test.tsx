@@ -7,10 +7,12 @@ const api = vi.hoisted(() => ({
     createPolicy: vi.fn(async () => ({ success: true, policyId: "test-policy" })),
     getPolicyAnalysisStatus: vi.fn(),
     getPolicyReviewData: vi.fn(),
+    runPolicyAnalysis: vi.fn(async () => ({ success: true })),
+    push: vi.fn(),
 }))
 const polling = vi.hoisted(() => vi.fn())
 vi.mock("@/hooks/usePolling", () => ({ usePolling: polling, ANALYSIS_POLL_TIMEOUT_MS: 300000 }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: api.push }) }))
 vi.mock("@/app/(protected)/wallet/actions", () => api)
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ t: en, language: "en" }) }))
 vi.mock("@/components/ui/AiConsentModal", () => ({ AiConsentModal: () => null }))
@@ -64,4 +66,16 @@ it("pauses after five minutes and handles an expired session on recheck", async 
     await screen.findByText(copy.checkSession)
     expect(latest()[1].enabled).toBe(false)
     expect(api.createPolicy).toHaveBeenCalledTimes(1)
+})
+
+it.each([true, false])("opens a completed analysis without starting another run (completed %s)", async analysisComplete => {
+    await upload(true)
+    api.getPolicyAnalysisStatus.mockResolvedValueOnce({ status: "active" })
+    api.getPolicyReviewData.mockResolvedValueOnce({ status: "active", analysisComplete, policyNumber: "EXAMPLE-123", lineOfBusiness: "motor" })
+    await act(latest()[0])
+    fireEvent.click(screen.getByText(en.dashboard.runAnalysis))
+    await waitFor(() => expect(api.push).toHaveBeenCalledWith(
+        analysisComplete ? "/wallet/test-policy?section=coverage#coverage" : "/wallet/test-policy"
+    ))
+    expect(api.runPolicyAnalysis).toHaveBeenCalledTimes(analysisComplete ? 0 : 1)
 })

@@ -120,14 +120,12 @@ export const AnalysisPipelineSchema = z.strictObject({
 })
 
 /**
- * The compact clarity summary the orchestrator stores. Its members are the
- * clarity model's own output shapes (plainLanguageSummary, coverageSnapshot,
- * …); they are declared as present, not modelled here — no read site reaches
- * inside them (2026-09-11), and the model contract owns their shape.
+ * The wallet reads both language variants of a completed analysis. Other
+ * members remain opaque until there is a consumer for their inner fields.
  */
 export const AnalysisClaritySchema = z.strictObject({
     generatedAt: isoString.optional(),
-    plainLanguageSummary: z.unknown().optional(),
+    plainLanguageSummary: z.object({ el: z.string().optional(), en: z.string().optional() }).optional(),
     coverageSnapshot: z.unknown().optional(),
     savingsOpportunities: z.unknown().optional(),
     checklistScores: z.unknown().optional(),

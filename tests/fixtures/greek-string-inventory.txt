@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4477
-# inline entries: 5138 across 253 files
+# inline entries: 5139 across 254 files
 # ternary entries: 300 across 51 files
 # call entries: 1078 across 81 files
 
@@ -8574,6 +8574,7 @@ inline	lib/schemas/acord-data.ts	z.string()
 inline	lib/schemas/acord-data.ts	z.string()
 inline	lib/schemas/acord-data.ts	z.string()
 inline	lib/schemas/acord-data.ts	z.string()
+inline	lib/schemas/acord-envelope.ts	z.string().optional()
 inline	lib/seo/og-card.tsx	{ headline: "Τα ασφαλιστήριά σας, με απλά λόγια.", sub: `${CATEGORY_NAME.el}. Διαβάζουμε τα ασφαλιστήρια που ήδη έχετε — δεν πουλάμε ασφάλειες.`, chips: ["Ανεξάρτητοι", "Χωρίς προμήθεια", "EL / EN"], }
 inline	lib/seo/site.ts	"Δείτε καλύψεις, εξαιρέσεις και πιθανές επικαλύψεις στα ασφαλιστήριά σας. Οι ασφαλιστές και οι μεσίτες οργανώνουν τις ανανεώσεις των πελατών τους."
 inline	lib/seo/site.ts	"Το PolicyWallet είναι πλατφόρμα οργάνωσης και κατανόησης ασφαλιστηρίων για την ελληνική αγορά. Οι ασφαλισμένοι βλέπουν καλύψεις, εξαιρέσεις και λήξεις. Οι ασφαλιστές και οι μεσίτες οργανώνουν τις ανανεώσεις των πελατών τους. Δεν πουλάμε ασφάλειες και δεν παίρνουμε προμήθεια."

@@ -56,6 +56,7 @@ export interface ReviewFinePrint {
 }
 
 export interface PolicyReviewData {
+    analysisComplete?: boolean
     id: string
     status: string
     insurerName: string | null
@@ -97,6 +98,7 @@ export interface PolicyReviewData {
 }
 
 interface PolicyRowForReview {
+    lastAnalyzedAt?: Date | null
     id: string
     status: string
     insurerName: string | null
@@ -270,6 +272,7 @@ export function buildPolicyReviewData(policy: PolicyRowForReview): PolicyReviewD
     return {
         id: policy.id,
         status: policy.status,
+        analysisComplete: Boolean(policy.lastAnalyzedAt),
         insurerName: rawInsurer ? resolveInsurerDisplay(rawInsurer).displayName : null,
         lineOfBusiness: policy.lineOfBusiness,
         policyNumber: isPlaceholderPolicyNumber(policy.policyNumber)
