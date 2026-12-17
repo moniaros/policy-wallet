@@ -505,7 +505,7 @@ test.describe('Mobile trigger surfaces', () => {
         // Post un-fork the wallet renders one responsive tree at all widths, so
         // the upgrade CTA is reachable at 390px too — this asserts that.
         const upgradeCta = page
-            .getByRole('button', { name: /Πλήρης ανάλυση|Unlock full/i })
+            .getByRole('button', { name: /Δείτε τι περιλαμβάνει το Family|See what Family includes/i })
             .first()
         await expect(upgradeCta).toBeVisible({ timeout: 20000 })
         await upgradeCta.click()

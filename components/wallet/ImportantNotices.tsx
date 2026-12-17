@@ -36,9 +36,7 @@ export function ImportantNotices({
     const [expanded, setExpanded] = useState(false)
 
     if (notices.length === 0) {
-        // A quiet line, not a green banner: the check ran over every policy
-        // in the wallet, so the statement is honest — but reassurance is not
-        // the wallet's headline, and a tinted box made it one.
+        // A lifecycle check says nothing about unused benefits or coverage gaps.
         return (
             <p className="mb-4 flex items-center gap-2 px-1 text-caption text-muted-foreground">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />

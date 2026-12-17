@@ -65,7 +65,7 @@ export interface PolicyWalletProps {
     policies: Policy[]
     /** Present only when the `wallet.assets` flag is on. */
     assetRows?: WalletAssetRow[]
-    /** Start on the flat policy list (the first-run tour points at a policy card). */
+    /** Start on the flat policy list when explicitly requested. */
     preferPolicyList?: boolean
     onViewPolicy?: (policyId: string) => void
     onAddManually?: () => void

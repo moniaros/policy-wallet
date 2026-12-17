@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 import Link from "next/link"
-import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck } from "lucide-react"
+import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck, X } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
@@ -22,7 +22,12 @@ function Cost({ row }: { row: Row }) {
     const c = walletReviewCopy[language]
     const [input, setInput] = useState("")
     const price = (value: number) => formatCurrency(value, language, { currency: row.currency, decimals: 2 })
-    if (!row.premium) return <p>{c.unavailable}</p>
+    if (!row.premium) return <div>
+        <p>{c.unavailable}</p>
+        <Link prefetch={false} className={action} href={`/wallet/${row.id}/edit?returnTo=%2Fwallet%23monthly-review#premiumAmount`}>
+            {c.editPremium}<ArrowUpRight aria-hidden className="size-4" />
+        </Link>
+    </div>
     const change = premiumChange(row.premium, input)
     return <div>
         <p>{c.premium} · <strong className="tabular-nums">{price(row.premium)}</strong></p>
@@ -105,7 +110,11 @@ export function PolicyCalendar({ today, end, kind }: { today: string; end: strin
     </details>
 }
 
-export function WalletReview({ review, compare }: { review: PortfolioReview; compare?: (ids: string[]) => void }) {
+export function WalletReview({ review, compare, onFirstReview }: {
+    review: PortfolioReview
+    compare?: (ids: string[]) => void
+    onFirstReview?: () => Promise<void>
+}) {
     const { language, t } = useLanguage()
     const c = walletReviewCopy[language]
     const statusLabels = {
@@ -117,13 +126,23 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
     const { rows, pairs, dates, today } = review
     const [open, setOpen] = useState<"cover" | "cost" | "dates" | null>(null)
     const [query, setQuery] = useState("")
+    const [dismissed, setDismissed] = useState(false)
     const panel = useId()
+    // Never block the wallet on a preference write. If it fails, only the
+    // short hint can return on a later visit.
+    function dismissHint() {
+        if (!onFirstReview || dismissed) return
+        setDismissed(true)
+        void onFirstReview().catch(() => {})
+    }
     if (!rows.length) return null
+    const single = rows.length === 1
+    const hasTerms = rows.some(row => row.covers.length || row.exclusions.length)
     const next = dates[0]
     const benefits = rows.filter(r => r.checkup || r.perks.length)
     const options = [
         { key: "cover", icon: ShieldCheck, hint: c.search },
-        { key: "cost", icon: Layers, hint: pairs.length ? c.overlap + " · " + pairs.length : c.previous },
+        { key: "cost", icon: Layers, hint: single ? (rows[0].premium ? c.singleHint : c.unavailable) : pairs.length ? c.overlap + " · " + pairs.length : c.previous },
         { key: "dates", icon: CalendarDays, hint: rows.some(row => row.checkup) ? c.checkup : c.calendar },
     ] as const
     const needle = normalize(query.trim())
@@ -143,14 +162,25 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                         {c.premium} · {formatCurrency(rows[next.index].premium, language, { currency: rows[next.index].currency, decimals: 2 })}
                     </span>}
                 </Link>}
+                {onFirstReview && !dismissed && (
+                    <div className="mt-1 flex items-start gap-1">
+                        <p className="flex-1 py-1">{hasTerms ? c.firstCover : c.firstDates}</p>
+                        <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-muted" aria-label={t.common.close} onClick={dismissHint}>
+                            <X aria-hidden className="size-4" />
+                        </button>
+                    </div>
+                )}
                 <MonthlyReminder />
             </div>
             <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {options.map(({ key, icon: Icon, hint }) => <button key={key} type="button" aria-expanded={open === key}
-                    aria-controls={panel} onClick={() => setOpen(open === key ? null : key)}
+                    aria-controls={panel} onClick={() => {
+                        setOpen(open === key ? null : key)
+                        dismissHint()
+                    }}
                     className="flex min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-muted/50 aria-expanded:bg-primary/10">
                     <Icon aria-hidden className="size-5 shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1"><span className="block font-semibold">{c[key]}</span>
+                    <span className="min-w-0 flex-1"><span className="block font-semibold">{key === "cost" && single ? c.singleCost : c[key]}</span>
                         {hint && <span className="block text-caption text-muted-foreground">{hint}</span>}
                     </span>
                     <ChevronDown aria-hidden className={open === key ? "size-4 rotate-180" : "size-4"} />
@@ -176,7 +206,7 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                     </article>)}
                 </>}
                 <div hidden={open !== "cost"}>
-                    {!pairs.length && <p>{c.none}</p>}
+                    {!single && !pairs.length && <p>{c.none}</p>}
                     {pairs.map(({ left, right, shared }) => <div key={left + "-" + right} className="mb-3 rounded-xl bg-muted/50 p-3">
                         {!shared.length && <h3 className="font-semibold">{rows[left].label} + {rows[right].label}</h3>}
                         {!shared.length && <p className="mt-1">{c.same}</p>}
@@ -198,11 +228,12 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                         {compare && <button type="button" className={action} onClick={() => compare([rows[left].id, rows[right].id])}>{c.compare}</button>}
                     </div>)}
                     {!!pairs.length && <p className="mb-3">{c.caution}</p>}
-                    <p className="mb-2 text-muted-foreground">{c.help}</p>
+                    {rows.some(row => row.premium) && <p className="mb-2 text-muted-foreground">{c.help}</p>}
                     {rows.map(row => <article key={row.id} className={item}>
                         <h3 className="mb-1 font-semibold">{row.label}</h3>
                         <Cost row={row} />
                     </article>)}
+                    {single && <p className="mt-2 text-caption text-muted-foreground">{c.needTwo}</p>}
                 </div>
                 {open === "dates" && <>
                     <h3 className="font-semibold">{c.benefits}</h3>

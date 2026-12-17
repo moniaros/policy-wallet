@@ -1,4 +1,5 @@
 [
+  "bundle:wallet.notices.allClear::Δεν υπάρχουν ειδοποιήσεις λήξης αυτή τη στιγμή.",
   "bundle:wallet.policyDetailsPage.summaryLanguageMismatchCta::Δείτε καλύψεις και όρια",
   "inline:lib/services/gap-engine/risk-catalog.ts::Αστική ευθύνη οχήματος",
   "bundle:wallet.batchUpload.completed::Έτοιμα",

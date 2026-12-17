@@ -38,9 +38,9 @@ export const UPGRADE_COPY_EL: Record<FeatureKey, UpgradeTriggerCopy> = {
         successCta: "Συνέχεια στην προσθήκη",
     },
     full_ai_policy_analysis: {
-        headline: "Δείτε την πλήρη ανάλυση",
+        headline: "Πλήρης ανάλυση AI με το Family",
         body: "Ελέγξτε πιθανά κενά, εξαιρέσεις και όρια στο ασφαλιστήριό σας και δείτε προτεινόμενα επόμενα βήματα.",
-        primaryCta: "Πλήρης ανάλυση",
+        primaryCta: "Δείτε τι περιλαμβάνει το Family",
         secondaryCta: "Όχι τώρα",
         benefits: [
             "Αναλυτική εικόνα καλύψεων και ορίων",

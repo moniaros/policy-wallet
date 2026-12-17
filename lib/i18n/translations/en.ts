@@ -1511,7 +1511,7 @@ export const en: TranslationKeys = {
         },
         notices: {
             title: 'Important notices',
-            allClear: 'All clear — no policy needs action.',
+            allClear: 'No expiry alerts right now.',
             showMore: '+{count} more',
             showLess: 'Show less',
             expired: '{policy}: expired on {date}.',
@@ -3619,6 +3619,7 @@ export const en: TranslationKeys = {
             usageTitle: 'Your usage',
             usageResets: 'Starts again on the 1st of each month.',
             storedPolicies: 'Policies in your wallet',
+            storedPoliciesFull: 'You’ve reached your policy limit. You can still review the policies already saved.',
             storedPoliciesHint: 'When it is full, you can remove a policy or move to a larger plan.',
             storedPoliciesOver: 'You are over the plan limit. Remove policies or upgrade to add new ones.',
             analyses: 'Policy analyses',

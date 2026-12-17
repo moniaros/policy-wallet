@@ -86,3 +86,16 @@ describe("a claim waits for the inbox (A1)", () => {
         await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/auth/signup/confirmation?role=policyholder"))
     })
 })
+
+describe("selected plan before registration", () => {
+    it("identifies a paused plan and the Free starting tier before either signup method", () => {
+        query = "plan=ph-pro&billing=annual"
+        render(<SignUpFormPage fixedRole="policyholder" registrationsOpen checkoutBlock="sandbox_in_production" />)
+        expect(screen.getByText(/Επιλέξατε το Family/)).toHaveTextContent(/Free.*online αγορές/)
+    })
+    it("does not display arbitrary plan names or an unavailable message on ordinary signup", () => {
+        query = "plan=CustomTest"
+        render(<SignUpFormPage fixedRole="policyholder" registrationsOpen checkoutBlock="unconfigured" />)
+        expect(screen.queryByText(/CustomTest|online αγορές/)).toBeNull()
+    })
+})

@@ -1,4 +1,9 @@
 const en = {
+    firstCover: "Open Coverage to review what’s included and excluded. Check the details against your policy.",
+    firstDates: "Start with Perks & dates to save a reminder before your cover ends.",
+    editPremium: "Add the premium for this term",
+    singleCost: "Premium comparison", singleHint: "Compare with your previous premium",
+    needTwo: "Checking for duplicate cover requires two active policies for the same insured item with overlapping dates.",
     monthly: "Monthly policy review", reviewNow: "Review my wallet",
     reviewLead: "Check what is coming up, compare premiums and revisit benefits you can use.",
     calendarMonthly: "Remind me monthly", monthlySchedule: "On the first day of each month at 09:00 local time, starting next month. Import the file once for 12 reminders. You can remove the series in your calendar.",
@@ -27,6 +32,11 @@ const en = {
     search: "Search coverage across policies", noResults: "No matching wording. Try another term or check the original document.",
 }
 export const walletReviewCopy = { en, el: {
+    firstCover: "Ξεκινήστε από τις καλύψεις. Ελέγξτε τι περιλαμβάνεται και τι εξαιρείται με βάση το ασφαλιστήριό σας.",
+    firstDates: "Ανοίξτε τις παροχές και ημερομηνίες για να ορίσετε υπενθύμιση πριν λήξει η κάλυψή σας.",
+    editPremium: "Προσθέστε τα ασφάλιστρα της περιόδου",
+    singleCost: "Σύγκριση ασφαλίστρων", singleHint: "Συγκρίνετε με τα προηγούμενα ασφάλιστρα",
+    needTwo: "Για τον έλεγχο διπλής κάλυψης χρειάζονται δύο ενεργά ασφαλιστήρια για το ίδιο αντικείμενο με κοινή περίοδο κάλυψης.",
     monthly: "Μηνιαίος έλεγχος ασφαλιστηρίων", reviewNow: "Έλεγχος πορτοφολιού",
     reviewLead: "Δείτε τις επόμενες λήξεις, συγκρίνετε ασφάλιστρα και ελέγξτε ποιες παροχές μπορείτε να χρησιμοποιήσετε.",
     calendarMonthly: "Μηνιαία υπενθύμιση", monthlySchedule: "Την πρώτη ημέρα κάθε μήνα στις 09:00 τοπική ώρα, από τον επόμενο μήνα. Εισαγάγετε το αρχείο μία φορά για 12 υπενθυμίσεις. Μπορείτε να τις διαγράψετε από το ημερολόγιό σας.",

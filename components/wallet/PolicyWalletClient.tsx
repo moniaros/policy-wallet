@@ -12,7 +12,6 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { isInForceKey, resolvePolicyStatusKey } from "@/lib/wallet/policy-status-view"
 import { toast } from "sonner"
 import { runPolicyAnalysis } from "@/app/(protected)/wallet/actions"
-import DashboardTour from '@/components/onboarding/DashboardTour'
 import { dismissTour } from '@/app/onboarding/actions'
 import { BatchUploadModal } from "@/components/wallet/BatchUploadModal"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
@@ -333,7 +332,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
 
             <PolicyWallet
                 reviewPanel={review?.rows.length ? (
-                <WalletReview review={review} compare={hasComparablePolicies ? ids => {
+                <WalletReview review={review} onFirstReview={showTour ? dismissTour : undefined} compare={hasComparablePolicies ? ids => {
                     setPair(ids)
                     setIsCompareOpen(true)
                 } : undefined} />
@@ -347,9 +346,7 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 initialStatusFilter={initialStatusFilter}
                 policies={policies}
                 assetRows={assetRows}
-                // The first-run tour points at a policy card, which the grouped
-                // view may not render at all.
-                preferPolicyList={preferPolicyList || showTour}
+                preferPolicyList={preferPolicyList}
                 user={user}
                 onViewPolicy={(policyId) => router.push(`/wallet/${policyId}`)}
                 onAddManually={() => router.push('/wallet/add?method=manual')}
@@ -428,8 +425,6 @@ export function PolicyWalletClient({ review, initialStatusFilter, policies, asse
                 />,
                 document.body
             )}
-
-            {showTour && <DashboardTour onComplete={() => dismissTour()} />}
 
             <UpgradeModal
                 isOpen={analysisUpgradeOpen}

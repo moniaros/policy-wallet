@@ -22,6 +22,8 @@ import { TermsCheckbox } from "@/components/auth/TermsCheckbox"
 import { FormError } from "@/components/auth/FormError"
 import { RoleSwitchLink } from "@/components/auth/RoleSwitchLink"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
+import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
+import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 import { DELETION_ON_REQUEST, FREE_PLAN_LIMIT } from "@/lib/marketing/limit-statement"
 
 /**
@@ -72,6 +74,7 @@ interface SignUpProps {
     fixedRole: "policyholder" | "agent"
     /** Resolved server-side from the ALLOW_REGISTRATIONS flag; see lib/auth/registration-gate.ts. */
     registrationsOpen: boolean
+    checkoutBlock?: CheckoutBlockReason | null
 }
 
 /**
@@ -114,7 +117,7 @@ function RegistrationsClosed({ locale }: { locale: "el" | "en" }) {
     )
 }
 
-function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
+function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { language, t: dict } = useLanguage()
@@ -201,8 +204,8 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
             ? {
                   h1: t("Δείτε τι πραγματικά σας καλύπτει.", "See what actually covers you."),
                   sub: t(
-                      "Ανεβάζετε τα ασφαλιστήριά σας και σας λέω τι καλύπτουν, τι δεν καλύπτουν και πότε λήγουν.",
-                      "You upload your policies and I tell you what they cover, what they do not, and when they run out.",
+                      "Προσθέστε ένα ασφαλιστήριο, ελέγξτε τις καλύψεις και ορίστε υπενθύμιση λήξης.",
+                      "Upload a policy or enter its details. Review recorded cover and set a reminder before it expires.",
                   ),
                   underCta: t(
                       `${FREE_PLAN_LIMIT.el}. Χωρίς κάρτα. ${DELETION_ON_REQUEST.el}`,
@@ -218,6 +221,9 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
                   underCta: t("Δωρεάν δοκιμή με έναν πελάτη. Χωρίς κάρτα.", "Free trial with one client. No card."),
               }
 
+    const policyholderPlan = role === "policyholder" && !token
+        ? selectedPlan === "ph-plus" ? "Plus" : selectedPlan === "ph-pro" ? "Family" : null
+        : null
     const oauthNext = role === "agent" ? "/onboarding/agent" : "/onboarding"
     const hasSocial = liveProvidersFor(role).length > 0
     const crossQuery = searchParams.toString()
@@ -298,7 +304,13 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     return (
         <AuthShell panel={<TrustPanel variant={role} />}>
             <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{copy.h1}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{copy.sub}</p>
+            {policyholderPlan ? (
+                <p className="mt-g-3 text-g-body text-fg-secondary">
+                    {t(`Επιλέξατε το ${policyholderPlan}. Με την εγγραφή ξεκινάτε στο Free χωρίς χρέωση.`,
+                        `You selected ${policyholderPlan}. Signing up starts you on Free with no charge.`)}
+                    {checkoutBlock && <> {checkoutUnavailableSentence(checkoutBlock, language)}</>}
+                </p>
+            ) : <p className="mt-g-3 text-g-body text-fg-secondary">{copy.sub}</p>}
 
             {hasSocial && (
                 <div className="mt-g-6">
@@ -403,7 +415,7 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     )
 }
 
-export function SignUpFormPage({ fixedRole, registrationsOpen }: SignUpProps) {
+export function SignUpFormPage({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps) {
     return (
         <Suspense
             fallback={
@@ -412,7 +424,7 @@ export function SignUpFormPage({ fixedRole, registrationsOpen }: SignUpProps) {
                 </div>
             }
         >
-            <SignUpForm fixedRole={fixedRole} registrationsOpen={registrationsOpen} />
+            <SignUpForm fixedRole={fixedRole} registrationsOpen={registrationsOpen} checkoutBlock={checkoutBlock} />
         </Suspense>
     )
 }

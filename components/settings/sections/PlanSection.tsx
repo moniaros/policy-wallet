@@ -278,9 +278,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                         hint={
                             data.usage.policiesLimit === null
                                 ? undefined
-                                : data.usage.policiesStored > data.usage.policiesLimit
-                                    ? copy.storedPoliciesOver
-                                    : copy.storedPoliciesHint
+                                : !canBuy || !data.upgradeTarget
+                                    ? data.usage.policiesStored >= data.usage.policiesLimit ? copy.storedPoliciesFull : undefined
+                                    : data.usage.policiesStored > data.usage.policiesLimit
+                                        ? copy.storedPoliciesOver
+                                        : copy.storedPoliciesHint
                         }
                     />
 

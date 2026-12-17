@@ -26,9 +26,9 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
         successCta: "Continue adding",
     },
     full_ai_policy_analysis: {
-        headline: "Unlock the full analysis",
+        headline: "Full AI analysis with Family",
         body: "Review possible gaps, exclusions and limits in your policy document and see suggested next steps.",
-        primaryCta: "Unlock full analysis",
+        primaryCta: "See what Family includes",
         secondaryCta: "Not now",
         benefits: [
             "Detailed view of coverages and limits",
