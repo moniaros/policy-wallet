@@ -81,6 +81,16 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
 
     return (
         <section aria-labelledby={`${groupId}-heading`}>
+            {aside ? (
+                <div className="rounded-2xl bg-primary-soft p-4 mb-5" data-testid="onboarding-upload-first">
+                    <p className="text-body-sm font-semibold text-foreground">{aside.title}</p>
+                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{aside.body}</p>
+                    <button type="button" disabled={saving} onClick={aside.onAction} className="pw-primary-button mt-3 min-h-11 w-full">
+                        {aside.actionLabel}
+                    </button>
+                </div>
+            ) : null}
+
             {kicker ? <p className="mb-2 text-caption font-semibold text-muted-foreground">{kicker}</p> : null}
             <h1 id={`${groupId}-heading`} ref={headingRef} tabIndex={-1} className="text-h3 font-semibold tracking-tight text-foreground outline-none">
                 {prompt}
@@ -169,16 +179,6 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
             )}
 
             {hint ? <p className="mt-3 text-caption leading-relaxed text-muted-foreground">{hint}</p> : null}
-
-            {aside ? (
-                <div className="pw-subcard mt-5 p-3.5" data-testid="onboarding-upload-first">
-                    <p className="text-body-sm font-semibold text-foreground">{aside.title}</p>
-                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{aside.body}</p>
-                    <button type="button" disabled={saving} onClick={aside.onAction} className="pw-soft-button mt-3 min-h-11">
-                        {aside.actionLabel}
-                    </button>
-                </div>
-            ) : null}
 
             {unsure ? (
                 <div className="mt-3">

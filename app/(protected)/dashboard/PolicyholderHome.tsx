@@ -18,7 +18,7 @@ import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
 import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
 import Link from "next/link"
 import { getPolicyStatusView } from "@/lib/wallet/policy-status-view"
-import { displayInsurerName, policyLabel, policyRowIdentity } from "@/lib/wallet/policy-identity"
+import { needsScheduleReview, displayInsurerName, policyLabel, policyRowIdentity } from "@/lib/wallet/policy-identity"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -990,10 +990,14 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     }
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
+    const unfinished = policies.find(needsScheduleReview)
     const nearestRenewal = renewalItems.find((item) => item.days <= 30)
     const nextStep: NextStepView | null = !hasPolicies ? null : nearestRenewal ? {
         id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
         cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}?section=dates#dates`, how: null,
+    } : unfinished ? {
+        id: "upload", title: t.wallet.reviewTitle, body: t.wallet.reviewSchedule,
+        cta: t.wallet.editPolicyForm.title, href: `/wallet/${unfinished.id}/edit`, how: null,
     } : endedPolicies.length ? {
         id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
         cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}?section=dates#dates`, how: null,
@@ -1077,6 +1081,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
+                        {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                         {assetViews.length > 0 ? <HomeAssetsSection
                             views={assetViews}
                             hasMorePolicies={ungroupedPreview.length > HOME_POLICY_ROWS}
@@ -1207,8 +1212,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     policiesSuffix: home.policiesSuffix,
                                     trackExpirationsTitle: home.trackExpirationsTitle,
                                     trackExpirationsBody: home.trackExpirationsBody,
-                                    noExpirationsTitle: home.noExpirationsTitle,
-                                    noExpirationsBody: home.noExpirationsBody,
+                                    noExpirationsTitle: unfinished ? t.wallet.reviewTitle : home.noExpirationsTitle,
+                                    noExpirationsBody: unfinished ? t.wallet.reviewSchedule : home.noExpirationsBody,
                                 }}
                             />
                         </div>
@@ -1247,7 +1252,6 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 <LifeEventPromptCard chips={lifeEventChips} labels={{ kicker: home.lifeEventKicker, body: home.lifeEventBody, cta: home.lifeEventCta }} />
                             </div>
                         </details>
-                        {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                     </div>
                     <aside className="min-w-0 space-y-5">
                         <div id="support">

@@ -821,3 +821,13 @@ export function warnOnHomoglyphNearMisses(
         )
     }
 }
+
+export function needsScheduleReview(policy: {
+    status?: string | null
+    insurerName?: string | null
+    policyNumber?: string | null
+    acordData?: unknown
+}) {
+    const error = (policy.acordData as { processingError?: { code?: string } } | null)?.processingError
+    return policy.status === "action_needed" && error?.code === "EXTRACTION_EMPTY" && hasPlaceholderIdentity(policy)
+}

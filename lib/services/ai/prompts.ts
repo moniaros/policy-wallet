@@ -146,6 +146,7 @@ TASK: Read the ENTIRE document — policy schedule, General Terms (Γενικο�
 ${DOCUMENT_KIND_PROMPT_SECTION}
 
 ACCURACY RULES:
+- Put documentKind, insurerName, policyNumber, startDate, endDate, premiumAmount and premiumCurrency directly on the root object whenever present. A nested acordData section alone is incomplete. Read fields independently even if some are missing.
 - Extract only what the document states. Do NOT infer, assume, or invent values.
 - If a value is not explicitly in the document, leave the field out.
 - Dates: always YYYY-MM-DD.

@@ -1,5 +1,6 @@
 "use client"
 
+import { PlanContact } from "@/components/monetization/PlanContact"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -253,6 +254,7 @@ export function PlanSection({ data }: { data: PlanData }) {
                                 className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-caption leading-snug text-muted-foreground"
                             >
                                 {unavailableSentence}
+                                <PlanContact language={language} plan={data.upgradeTarget.displayName} billing="monthly" />
                             </p>
                         )}
                     </div>

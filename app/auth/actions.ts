@@ -285,6 +285,12 @@ export async function registerUser(formData: FormData) {
                     name: displayName,
                     email: authEmail,
                     roles: role,
+                    // Verification often opens a new tab that bypasses the confirmation screen.
+                    ...(role === "policyholder" && (selectedPlan === "ph-plus" || selectedPlan === "ph-pro") ? {
+                        policyholderProfile: {
+                            create: { preferences: { selectedPlan, selectedBilling: selectedBilling ?? "monthly" } },
+                        },
+                    } : {}),
                     preferredLanguage: language,
                     // Never pre-verified: every account now has a real,
                     // deliverable address and goes through the token flow.
@@ -394,7 +400,7 @@ export async function registerUser(formData: FormData) {
             return { success: true, warning: authErr(language, "Ο λογαριασμός δημιουργήθηκε, αλλά η αυτόματη σύνδεση απέτυχε. Συνδεθείτε με το email και τον κωδικό σας.", "Account created, but signing you in failed. Please sign in with your email and password.") }
         }
 
-        const redirectTarget = `/auth/signup/confirmation?role=${role}${email ? `&email=${encodeURIComponent(email)}` : ""}${selectedPlan ? `&plan=${encodeURIComponent(selectedPlan)}` : ""}${selectedBilling ? `&billing=${selectedBilling}` : ""}`
+        const redirectTarget = `/auth/signup/confirmation?role=${role}${language === "en" ? "&lang=en" : ""}${selectedPlan ? `&plan=${encodeURIComponent(selectedPlan)}` : ""}${selectedBilling ? `&billing=${selectedBilling}` : ""}`
         return { success: true, redirect: redirectTarget }
     } catch (error) {
         console.error("REGISTER_USER_FATAL:", error)

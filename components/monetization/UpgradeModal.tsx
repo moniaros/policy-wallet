@@ -1,4 +1,5 @@
 "use client"
+import { PlanContact } from "@/components/monetization/PlanContact"
 import { planTierName } from "@/lib/subscription-copy"
 
 /**
@@ -314,6 +315,8 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                         className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                     >
                         {unavailableSentence}
+                        <PlanContact language={language} plan={planTierName("pro", language)} billing={billingPeriod} />
+                        {offerStarter && <PlanContact language={language} plan={planTierName("plus", language)} billing={billingPeriod} />}
                     </p>
                 )}
 

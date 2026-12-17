@@ -1,10 +1,11 @@
 "use client"
 
+import { PlanContact } from "@/components/monetization/PlanContact"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { AnimatePresence, motion } from "framer-motion"
-import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Loader2, Mail, RefreshCw, ShieldCheck, Sparkles } from "lucide-react"
+import { AlertCircle, ArrowRight, CheckCircle2, CreditCard, Loader2, Mail, RefreshCw } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { AUTH_NOTICE_COVERED_CLASS, AUTH_NOTICE_GAP_CLASS, AUTH_PRIMARY_LINK_CLASS } from "@/components/auth/FormField"
@@ -46,7 +47,7 @@ function planTakesPayment(planId: string): boolean {
 function SignupConfirmationContent() {
     const router = useRouter()
     const searchParams = useSearchParams()
-    const { language, setLanguage } = useLanguage()
+    const { language } = useLanguage()
     // Internal auth links must carry the pinned language; a bare href
     // dropped an English visitor onto the Greek sign-in page.
     const authLocale: "el" | "en" = language === "el" ? "el" : "en"
@@ -72,6 +73,7 @@ function SignupConfirmationContent() {
             : null
 
     const [email, setEmail] = useState(queryEmail)
+    const [required, setRequired] = useState(true)
     const [isVerified, setIsVerified] = useState(false)
     const [needsEmailVerification, setNeedsEmailVerification] = useState(Boolean(queryEmail && !isSyntheticPhoneEmail(queryEmail)))
     const [isAuthenticated, setIsAuthenticated] = useState(true)
@@ -89,12 +91,15 @@ function SignupConfirmationContent() {
             try {
                 const checkpoint = await getSignupCheckpointState()
                 if (!isMounted) return
+                setRequired(checkpoint.required)
                 setIsAuthenticated(checkpoint.authenticated)
                 if (checkpoint.email) {
                     setEmail(checkpoint.email)
                 }
                 setIsVerified(checkpoint.verified)
                 setNeedsEmailVerification(checkpoint.needsEmailVerification)
+            } catch {
+                if (isMounted) setIsAuthenticated(false)
             } finally {
                 if (isMounted) {
                     setLoadingState(false)
@@ -133,34 +138,24 @@ function SignupConfirmationContent() {
 
     const copy = useMemo(() => ({
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
-        subtitle: t("Ένας γρήγορος έλεγχος και συνεχίζετε στα πρώτα βήματα.", "One quick checkpoint, then continue to onboarding."),
-        shellTitle: t("Ρύθμιση πρώτης εμπειρίας", "First-login setup shell"),
-        shellDesc: t("Περίπου 2 λεπτά. Μετά θα βλέπετε τα ασφαλιστήριά σας και πότε λήγουν.", "This takes about 2 minutes. Then you will see your policies and when they expire."),
+        subtitle: t("Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.", "Add a policy or start with a few optional questions."),
         verifyTitle: t("Επαλήθευση email", "Verify your email"),
         verifyDesc: t("Χρησιμοποιήστε τον σύνδεσμο που στείλαμε στα εισερχόμενά σας.", "Use the link we sent to your inbox."),
         checkVerified: t("Έκανα επαλήθευση, συνέχεια", "I verified, continue"),
         resend: t("Επαναποστολή email", "Resend verification email"),
         startSetup: t("Έναρξη ρύθμισης", "Start setup"),
-        skip: t("Παράλειψη προς το παρόν", "Skip for now"),
+        skip: t("Συνέχεια και επαλήθευση αργότερα", "Continue and verify later"),
         verifyPending: t("Δεν έχει ολοκληρωθεί ακόμα η επαλήθευση. Ελέγξτε ξανά το email σας.", "Verification is not complete yet. Please check your email again."),
         verificationSuccess: t("Το email επαληθεύτηκε. Συνεχίζουμε.", "Email verified. Continuing."),
         resendSuccess: t("Στάλθηκε νέο email επαλήθευσης.", "Verification email sent again."),
         resendError: t("Αποτυχία αποστολής email επαλήθευσης.", "Failed to resend verification email."),
         authMissing: t("Η συνεδρία έληξε. Συνδεθείτε ξανά για να συνεχίσετε.", "Your session expired. Sign in again to continue."),
         signin: t("Μετάβαση σε σύνδεση", "Go to sign in"),
-        stepLabel: t("Βήμα 2 από 6", "Step 2 of 6"),
-        secureSetup: t("Ασφαλής ρύθμιση", "Secure setup"),
         loading: t("Φόρτωση...", "Loading..."),
-        trustedPoints: [
-            t("Ασφαλής αποθήκευση εγγράφων σε ένα σημείο", "Secure document storage in one place"),
-            t("AI εξήγηση καλύψεων σε απλή γλώσσα", "AI explanation of coverage in plain language"),
-            t("Υπενθυμίσεις ανανέωσης", "Smart renewal reminders"),
-        ],
         selectedPlanTitle: t("Το πλάνο σας", "Your selected plan"),
         selectedPlanBillingMonthly: t("Μηνιαία χρέωση", "Monthly billing"),
         selectedPlanBillingAnnual: t("Ετήσια χρέωση", "Annual billing"),
-        selectedPlanNote: t("Θα ενεργοποιηθεί μετά τα πρώτα βήματα.", "Will be activated after onboarding."),
-        backHome: t("← Αρχική", "← Home"),
+        selectedPlanNote: t("Για την ενεργοποίηση χρειάζεται επιβεβαίωση αγοράς.", "You can review your selection before you pay."),
     }), [language])
 
     const handleCheckVerification = async () => {
@@ -177,6 +172,7 @@ function SignupConfirmationContent() {
                 setEmail(checkpoint.email)
             }
             setIsAuthenticated(checkpoint.authenticated)
+            setRequired(checkpoint.required)
             setIsVerified(checkpoint.verified)
             setNeedsEmailVerification(checkpoint.needsEmailVerification)
 
@@ -191,6 +187,8 @@ function SignupConfirmationContent() {
             })
             setNotice({ kind: "success", message: copy.verificationSuccess })
             await continueToOnboarding()
+        } catch {
+            setNotice({ kind: "error", message: t("Ο έλεγχος απέτυχε. Δοκιμάστε ξανά.", "Could not check verification. Try again.") })
         } finally {
             setIsCheckingVerification(false)
         }
@@ -254,27 +252,11 @@ function SignupConfirmationContent() {
         }
     }
 
-    const handleSkip = () => {
-        trackLandingEvent("onboarding_skipped", {
-            locale: language,
-            step: 1,
-            location: "signup_checkpoint",
-        })
-        router.push("/dashboard")
-    }
-
     const showVerificationCard = Boolean(email) && needsEmailVerification && !isVerified
     const busy = isContinuing || isCheckingVerification || isResending
 
     return (
         <AuthShell>
-            <div className="mb-g-5 flex items-center justify-between text-g-caption font-semibold text-fg-secondary">
-                <span className="rounded-g-pill bg-surface-sunken px-g-3 py-g-1">{copy.stepLabel}</span>
-                <span className="inline-flex items-center gap-g-1">
-                    <ShieldCheck aria-hidden className="size-3.5 text-fg-brand" />
-                    {copy.secureSetup}
-                </span>
-            </div>
             <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">
                 {loadingState ? copy.loading : !isAuthenticated ? copy.signin : showVerificationCard ? copy.verifyTitle : copy.heading}
             </h1>
@@ -304,24 +286,10 @@ function SignupConfirmationContent() {
 
                     {!loadingState && isAuthenticated ? (
                         <div className="flex flex-col gap-g-4">
-                            {/* Onboarding shell card */}
-                            <div className="rounded-g-lg bg-surface-sunken p-g-4">
-                                <p className="text-g-body-sm font-semibold text-fg-primary">{copy.shellTitle}</p>
-                                <p className="mt-g-1 text-g-body-sm text-fg-secondary">{copy.shellDesc}</p>
-                                <ul className="mt-g-3 flex flex-col gap-g-2 text-g-body-sm text-fg-primary">
-                                    {copy.trustedPoints.map((point) => (
-                                        <li key={point} className="flex items-center gap-g-2">
-                                            <CheckCircle2 aria-hidden className="size-4 flex-shrink-0 text-state-covered" />
-                                            <span>{point}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
                             {/* Selected plan */}
                             {planDisplayName ? (
                                 <div className="rounded-g-lg bg-state-covered-fill p-g-4">
-                                    <div className="inline-flex items-center gap-g-2 text-g-body-sm font-semibold text-state-covered">
+                                    <div className="flex items-center gap-g-2 break-all text-g-body-sm font-semibold text-state-covered">
                                         <CreditCard aria-hidden className="size-4" />
                                         {copy.selectedPlanTitle}
                                     </div>
@@ -335,6 +303,7 @@ function SignupConfirmationContent() {
                                     {selectedPlanBlocked ? (
                                         <p data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
                                             {checkoutUnavailableSentence(checkout.reason, language)}
+                                            <PlanContact language={language} plan={planDisplayName} billing={selectedBilling || "monthly"} />
                                         </p>
                                     ) : (
                                         <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
@@ -345,12 +314,12 @@ function SignupConfirmationContent() {
                             {/* Email verification card */}
                             {showVerificationCard ? (
                                 <div className="rounded-g-lg bg-state-covered-fill p-g-4">
-                                    <div className="inline-flex items-center gap-g-2 text-g-body-sm font-semibold text-state-covered">
+                                    <div className="flex items-center gap-g-2 break-all text-g-body-sm font-semibold text-state-covered">
                                         <Mail aria-hidden className="size-4" />
-                                        {copy.verifyTitle}
+                                        {email}
                                     </div>
                                     <p className="mt-g-1 text-g-body-sm text-fg-secondary">{copy.verifyDesc}</p>
-                                    <p className="mt-g-2 break-all rounded-g-md bg-surface-raised px-g-3 py-g-2 text-g-caption font-semibold text-fg-primary">{email}</p>
+
                                 </div>
                             ) : null}
 
@@ -386,7 +355,7 @@ function SignupConfirmationContent() {
                                             loading={isCheckingVerification}
                                             className="w-full"
                                         >
-                                            {!isCheckingVerification && <Sparkles aria-hidden className="size-4" />}
+                                            {!isCheckingVerification && <CheckCircle2 aria-hidden className="size-4" />}
                                             {copy.checkVerified}
                                         </Button>
 
@@ -416,9 +385,11 @@ function SignupConfirmationContent() {
                                     </Button>
                                 )}
 
-                                <Button type="button" variant="ghost" onClick={handleSkip} disabled={busy} className="w-full">
-                                    {copy.skip}
-                                </Button>
+                                {showVerificationCard && !required && (
+                                    <Button type="button" variant="ghost" onClick={() => void continueToOnboarding()} disabled={busy} className="w-full">
+                                        {copy.skip}
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     ) : null}

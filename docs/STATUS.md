@@ -4,6 +4,7 @@
 Production and development databases were restored on the Free plan. Agent portfolio workflows are live on NEW-UI at 7c1664ff. Policyholder auth, extraction and manual entry shipped on NEW-UI at 12535178. Paid checkout and notification delivery still need end-to-end verification.
 
 ## Done
+- Dec 17 (signup review) — Production accepted a new policyholder and delivered an English verification email. Fixed language and paid plan continuity, simplified the confirmation screen, moved policy entry above optional questions and added plan-specific contact links when checkout is paused. Empty readings can recover labelled fields for review without another provider call. Saved corrections restore renewal tracking. Added calendar export in policy dates.
 - Dec 17 (local connectivity fix) — Verify sustained offline signals against the network before warning and dismiss on recovery. Chrome showed no warning for a brief interruption or false offline flag, one during a sustained outage and none after recovery. All 8,838 unit tests passed.
 - Dec 17 (renewals) — A portfolio with five upcoming renewals exposed a four-row cap. Show every renewal in the six-month window and link the count directly to the list.
 - Dec 17 (upload review) — A completed upload now opens the coverage section without starting another analysis. Use the saved English or Greek summary when it matches the current analysis, even on older records with a stale language label. Verified future-dated manual entry, date validation, edits and active premium totals on the production QA account.

@@ -1,5 +1,6 @@
 "use client"
 
+import { PlanContact } from "@/components/monetization/PlanContact"
 import { useState } from 'react'
 import { BillingPeriodPicker } from "@/components/monetization/BillingPeriodPicker"
 import { Check, X, Star, Shield, Zap } from 'lucide-react'
@@ -253,6 +254,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                     className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                                 >
                                     {checkoutUnavailableSentence(checkout.reason, language)}
+                                    <PlanContact language={language} plan={tier.name[language]} billing={billingPeriod} />
                                 </p>
                             ) : (
                             <button

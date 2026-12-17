@@ -99,7 +99,7 @@ async function flushAfter() {
     while (afterTasks.length) await afterTasks.shift()!()
 }
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }))
-const authHelpers = vi.hoisted(() => ({ getAuthenticatedUserOrNull: vi.fn() }))
+const authHelpers = vi.hoisted(() => ({ getAuthenticatedUserOrNull: vi.fn(), emailVerificationRequired: vi.fn().mockResolvedValue(false) }))
 vi.mock("@/lib/auth-helpers", () => authHelpers)
 
 import { registerUser, resetPasswordWithToken } from "@/app/auth/actions"
@@ -216,6 +216,20 @@ describe("guard: signup over a phantom without token or verification creates no 
         // The claim link still goes to the inbox — the real person finishes there.
         await flushAfter()
         expect((sendEmail.mock.calls as unknown as Array<[{ to: string }]>)[0][0].to).toBe(PHANTOM_EMAIL)
+    })
+
+    it("keeps English and a paid plan choice when the verification link opens a separate tab", async () => {
+        dbMock.userFindUnique.mockResolvedValue(null)
+        dbMock.userCreate.mockResolvedValue({ id: "new-plan" })
+        const result = await registerUser(signupForm({
+            email: "new@example.gr", language: "en", selectedPlan: "ph-plus", selectedBilling: "annual",
+        }))
+        expect(result).toMatchObject({ redirect: "/auth/signup/confirmation?role=policyholder&lang=en&plan=ph-plus&billing=annual" })
+        expect(dbMock.userCreate).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({
+                policyholderProfile: { create: { preferences: { selectedPlan: "ph-plus", selectedBilling: "annual" } } },
+            }),
+        }))
     })
 
     it("a brand-new address is unaffected: signs up and in as before", async () => {

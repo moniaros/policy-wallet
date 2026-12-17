@@ -383,5 +383,13 @@
   "bundle:analysis.report.summaryFoundPrefix::Ανάλυση",
   "bundle:analysis.actions.agentNotified::Η ερώτησή σας προστέθηκε στη συζήτηση.",
   "bundle:wallet.addPolicyForm.capacity.overTitle::Έχετε {used} ασφαλιστήρια και το όριο του πλάνου σας είναι {limit}.",
-  "bundle:wallet.addPolicyForm.capacity.overBody::Μπορείτε να δείτε τα ασφαλιστήριά σας. Για να προσθέσετε άλλο, πρέπει να έχετε λιγότερα από το όριο του πλάνου σας."
+  "bundle:wallet.addPolicyForm.capacity.overBody::Μπορείτε να δείτε τα ασφαλιστήριά σας. Για να προσθέσετε άλλο, πρέπει να έχετε λιγότερα από το όριο του πλάνου σας.",
+  "bundle:dashboard.home.heroEmptyBody::Προσθέστε ένα ασφαλιστήριο με PDF ή χειροκίνητα. Ελέγξτε το κόστος και αποθηκεύστε μια υπενθύμιση για τη λήξη.",
+  "bundle:onboarding.protectionProfile.q.intent.why::Οι ερωτήσεις είναι προαιρετικές. Οι απαντήσεις σας βοηθούν να διαλέξουμε τι να ελέγξετε πρώτα.",
+  "bundle:wallet.review.blockedExtractionEmpty::Χρειαζόμαστε περισσότερα στοιχεία για την υπενθύμιση λήξης",
+  "call:app/auth/signup/confirmation/page.tsx::Για την ενεργοποίηση χρειάζεται επιβεβαίωση αγοράς.",
+  "call:app/auth/signup/confirmation/page.tsx::Ο έλεγχος απέτυχε. Δοκιμάστε ξανά.",
+  "call:app/auth/signup/confirmation/page.tsx::Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.",
+  "call:app/auth/signup/confirmation/page.tsx::Συνέχεια και επαλήθευση αργότερα",
+  "inline:lib/subscription-copy.ts::Ρωτήστε για το {plan}"
 ]

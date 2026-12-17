@@ -1,6 +1,6 @@
 "use server"
 
-import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
+import { emailVerificationRequired, getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { isSyntheticPhoneEmail } from "@/lib/auth/phone-auth"
 
 export async function getSignupCheckpointState() {
@@ -9,6 +9,7 @@ export async function getSignupCheckpointState() {
     if (!authUser) {
         return {
             authenticated: false,
+            required: true,
             email: "",
             verified: false,
             needsEmailVerification: false,
@@ -26,6 +27,7 @@ export async function getSignupCheckpointState() {
 
     return {
         authenticated: true,
+        required: await emailVerificationRequired(authUser.dbUser),
         email,
         verified,
         needsEmailVerification: Boolean(email) && !isSynthetic && !verified,

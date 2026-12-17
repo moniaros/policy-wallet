@@ -37,7 +37,7 @@ function Cost({ row }: { row: Row }) {
     </div>
 }
 
-function Calendar({ today, end, kind }: { today: string; end: string; kind: ReminderKind }) {
+export function PolicyCalendar({ today, end, kind }: { today: string; end: string; kind: ReminderKind }) {
     const benefit = kind === "benefit"
     const { language } = useLanguage()
     const c = walletReviewCopy[language]
@@ -192,12 +192,12 @@ export function WalletReview({ review, compare }: { review: PortfolioReview; com
                             <strong>{perk.name}</strong>{perk.limit && <> · {perk.limit}</>}
                             <p>{perk.description}</p>
                         </div>)}
-                        <Calendar today={today} end={row.end} kind="benefit" />
+                        <PolicyCalendar today={today} end={row.end} kind="benefit" />
                     </article>)}
                     {dates.map(({ index, kind, date }) => <article key={rows[index].id + kind + date} className={item}>
                         <h4 className="font-semibold"><time dateTime={date}>{formatDate(date, language)}</time> · {c[kind]}</h4>
                         <Link className={action} href={`/wallet/${rows[index].id}?section=dates#dates`}>{rows[index].label}</Link>
-                        <Calendar today={today} end={date} kind={kind} />
+                        <PolicyCalendar today={today} end={date} kind={kind} />
                     </article>)}
                     <Link className={action} href="/account/notifications">{c.preferences}</Link>
                 </>}

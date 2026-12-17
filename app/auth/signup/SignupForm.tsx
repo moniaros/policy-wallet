@@ -245,6 +245,13 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
                 return
             }
 
+            if ("warning" in result && result.warning) {
+                setServerError(result.warning)
+                setAccountExists(true)
+                setIsSubmitting(false)
+                return
+            }
+
             if ("verificationPending" in result && result.verificationPending) {
                 setPendingEmail(sanitizedEmail)
                 setIsSubmitting(false)

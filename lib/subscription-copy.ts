@@ -136,6 +136,7 @@ export const subscriptionCopy = {
 
     // Billing period toggle
     billing: {
+        askAbout: { el: 'Ρωτήστε για το {plan}', en: 'Ask about {plan}' },
         periodLabel: { el: "Περίοδος χρέωσης", en: "Billing period" },
         monthly: { el: 'Μηνιαία', en: 'Monthly' },
         annual: { el: 'Ετήσια', en: 'Yearly' },

@@ -1,7 +1,7 @@
 import { upcomingPolicyLabel } from "@/lib/i18n/upcoming-policy"
 import type { Policy } from '@prisma/client'
 import { parseDocumentDate } from '@/lib/dates/document-date'
-import { isPlaceholderInsurerName, isPlaceholderPolicyNumber } from '@/lib/wallet/policy-identity'
+import { needsScheduleReview, isPlaceholderInsurerName, isPlaceholderPolicyNumber } from '@/lib/wallet/policy-identity'
 
 /**
  * Policy.status values that are NOT a live policy the owner actually holds:
@@ -170,6 +170,7 @@ export function resolvePolicyLifecycle(policy: {
     endDate?: Date | string | null
     acordData?: unknown
 }, now: Date = new Date()): PolicyLifecycle {
+    if (needsScheduleReview(policy)) return { status: 'action_needed', endDate: null, daysUntilExpiry: null }
     const envelope = ((policy.acordData as Record<string, unknown>)?.policy ?? {}) as Record<string, unknown>
     const envelopeRaw = String(envelope.expirationDate ?? '').trim()
 

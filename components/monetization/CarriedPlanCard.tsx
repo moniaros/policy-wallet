@@ -18,6 +18,7 @@
  * never «try again» (A2).
  */
 
+import { PlanContact } from "@/components/monetization/PlanContact"
 import { useEffect, useRef, useState } from "react"
 import { Check, Crown } from "lucide-react"
 import { toast } from "sonner"
@@ -199,6 +200,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                         className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
                     >
                         {checkoutUnavailableSentence(checkout.reason, language)}
+                        <PlanContact language={language} plan={planLabel} billing={billingPeriod} />
                     </p>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-3">

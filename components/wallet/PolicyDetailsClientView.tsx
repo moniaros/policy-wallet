@@ -1,5 +1,7 @@
 "use client"
 
+import { PolicyCalendar } from "./WalletReview"
+import { athensDate } from "@/lib/wellness/nudges"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -332,6 +334,7 @@ export function PolicyDetailsClient({
      * Status, expiry and countdown now all derive from one call.
      */
     const computedDaysLeft: number | null = daysLeft ?? null
+    const expiry = getEndDate()?.slice(0, 10)
     const isExpiredPolicy = computedDaysLeft !== null && computedDaysLeft < 0
 
     // The stored summary, gated on language. `resolveStoredSummary` reads the
@@ -1213,6 +1216,9 @@ export function PolicyDetailsClient({
                                         policyId={policy.id}
                                         title={detailsCopy.compareTitle}
                                     />
+                                )}
+                                {expiry && computedDaysLeft !== null && computedDaysLeft >= 0 && policy.status !== "cancelled" && (
+                                    <PolicyCalendar key={expiry} today={athensDate()} end={expiry} kind="expiry" />
                                 )}
                                 <KeyDatesCard
                                     startDate={getStartDate()}

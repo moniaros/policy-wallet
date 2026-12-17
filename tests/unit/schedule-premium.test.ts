@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
+import { scheduleDraft } from "@/lib/wallet/schedule-draft"
+import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { reconcileSchedulePremium } from "@/lib/services/ai/schedule-premium"
 import { enrichExtractionPayload } from "@/lib/services/ai/extraction-enrichment"
 
@@ -67,5 +69,23 @@ describe("health schedule net installment", () => {
     it("leaves a separately extracted gross amount intact", () => {
         const input = { ...policy, premiumAmount: 109.48 }
         expect(reconcileSchedulePremium(input, local)).toBe(input)
+    })
+})
+
+describe("draft after an empty reading", () => {
+    const schedule = "Αριθμός ασφαλιστηρίου: 12345678 Περίοδος ασφάλισης: 01.05.2026 - 30.04.2027 " + amount
+    const text = { pages: [schedule], pageCount: 1, sampledPages: 1 }
+    it("recovers labelled values for the edit form only", () => {
+        expect(scheduleDraft(text)).toEqual({
+            policyNumber: "12345678", startDate: new Date("2026-05-01"), endDate: new Date("2027-04-30"),
+            premiumAmount: 1234.56, premiumCurrency: "EUR",
+        })
+        expect(scheduleDraft({ ...text, pages: [schedule + " " + schedule] })).toBeNull()
+        expect(scheduleDraft({ ...text, pages: [schedule.replace("30.04", "31.04")] })).toBeNull()
+        expect(scheduleDraft({ ...text, requiresVision: true })).toBeNull()
+    })
+    it("does not turn upload placeholder dates into a renewal", () => {
+        const failed = { status: "action_needed", endDate: "2027-12-17", acordData: { processingError: { code: "EXTRACTION_EMPTY" } } }
+        expect(resolvePolicyLifecycle(failed)).toEqual({ status: "action_needed", daysUntilExpiry: null, endDate: null })
     })
 })

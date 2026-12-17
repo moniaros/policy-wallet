@@ -17,8 +17,8 @@ interface EditPolicyFormProps {
         insurerName: string
         policyNumber: string
         lineOfBusiness: string
-        startDate: Date
-        endDate: Date
+        startDate: Date | null
+        endDate: Date | null
         premiumCurrency?: string | null
         premiumAmount?: number | null
         coverageSummary?: string | null
@@ -90,7 +90,7 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId, currencies = ["E
             data.append("startDate", formData.startDate)
             data.append("endDate", formData.endDate)
             data.append("premiumAmount", formData.premiumAmount)
-            if (formData.premiumAmount && formData.premiumCurrency !== policy.premiumCurrency) data.append("premiumCurrency", formData.premiumCurrency)
+            if (formData.premiumAmount && formData.premiumCurrency) data.append("premiumCurrency", formData.premiumCurrency)
             data.append("coverageSummary", formData.coverageSummary)
             data.append("nickname", formData.nickname)
             if (isOwner) data.append("privateToOwner", formData.privateToOwner ? "true" : "false")

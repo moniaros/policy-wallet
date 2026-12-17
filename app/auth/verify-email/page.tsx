@@ -130,7 +130,7 @@ function VerificationResult({ token, email }: { token: string | null; email: str
                                 "You can continue to PolicyWallet."
                             )}
                         </p>
-                        <Link href={authHref("/auth/signin", authLocale)} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                        <Link href="/dashboard" className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
                             {t("Συνέχεια στην εφαρμογή", "Continue to App")}
                         </Link>
                     </div>

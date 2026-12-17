@@ -23,7 +23,7 @@ import { policyLabel } from '@/lib/wallet/policy-identity'
 import { classifyAnalysisFailure, discardFailedPolicy, discardOrphanedUploads } from '@/lib/services/policy-discard'
 import { ingestPolicyDocument, DocumentGateError, type IngestFailure } from '@/lib/ingestion/ingest-policy-document'
 import type { GateSurface } from '@/lib/ingestion/types'
-import { hasPlaceholderIdentity } from '@/lib/wallet/policy-identity'
+import { needsScheduleReview, hasPlaceholderIdentity, isPlaceholderInsurerName, isPlaceholderPolicyNumber } from '@/lib/wallet/policy-identity'
 import { recordConversionEvent } from '@/lib/journey/conversion-events'
 import type { Policy, PolicyDocument } from '@prisma/client'
 import type {
@@ -222,6 +222,7 @@ export class PolicyService extends BaseService {
             select: {
                 id: true,
                 ownerUserId: true,
+                status: true,
                 policyNumber: true,
                 insurerName: true,
                 lineOfBusiness: true,
@@ -284,11 +285,18 @@ export class PolicyService extends BaseService {
                 key in updateData && String(updateData[key]) !== String(policy[key as keyof typeof policy]))
         if (changed) {
             const previous = (policy.acordData ?? {}) as Record<string, any>
-            const next = { ...previous, editedBy: access.isOwner ? "owner" : "advisor",
+            const next: Record<string, unknown> = { ...previous, editedBy: access.isOwner ? "owner" : "advisor",
                 ...(previous.extraction ? { extraction: { ...previous.extraction, reviewState: "unconfirmed", confirmedAt: null } } : {}),
                 ...(endChanged ? { dateCorrection: {
                     end: end.toISOString(), renewalCount: Array.isArray(previous.renewalHistory) ? previous.renewalHistory.length : 0,
                 } } : {}),
+            }
+            // The edit form supplies both dates explicitly. Never promote
+            // placeholder dates, a partial edit or a document-gate refusal.
+            if (needsScheduleReview(policy) && updateData.startDate && updateData.endDate &&
+                !isPlaceholderInsurerName(updateData.insurerName) && !isPlaceholderPolicyNumber(updateData.policyNumber)) {
+                delete next.processingError
+                updateData.status = "active"
             }
             updateData.acordData = next
             updateData.coverageEndDate = resolveCoverageEndDate({ ...policy, ...updateData })
