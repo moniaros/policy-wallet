@@ -170,3 +170,17 @@ it("preserves the euro check-up cap in both languages", async () => {
     expect(formatCheckupCap(235.46, "en")).toBe("€235.46")
     expect(formatCheckupCap("235.46", "el").replace(/\s/g, "")).toBe("235,46€")
 })
+
+it("surfaces an annual check-up listed only as a perk without certifying it or borrowing other limits", () => {
+    for (const name of [{ en: "Annual Health Check-Up" }, { el: "Ετήσιος Προληπτικός Έλεγχος" }]) {
+        const perksAndBenefits = [
+            { perkType: "prevention", name, usageLimit: "once per year" },
+            { perkType: "prevention", name: { en: "Dental cleaning" }, usageLimit: "twice per year" },
+        ]
+        const result = resolveCheckupBenefit(policy({}, { perksAndBenefits }), null, NOW)
+        expect(result).toMatchObject({ state: "needs_confirmation", showCard: true, conditions: ["once per year"] })
+        expect(resolveCheckupBenefit(policy({ annualCheckupIncluded: false }, { perksAndBenefits }), null, NOW).showCard).toBe(false)
+        expect(resolveCheckupBenefit(policy({}, { perksAndBenefits: [{ perkType: "discount", name }] }), null, NOW).state).toBe("not_recorded")
+        expect(resolveCheckupBenefit(policy({}, { perksAndBenefits }), null, new Date("2028-01-01"))).toMatchObject({ state: "expired", showCard: false })
+    }
+})

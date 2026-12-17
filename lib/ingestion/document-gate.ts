@@ -239,7 +239,10 @@ export async function validateDocumentForIngestion(
 export function localTextFrom(probe: PdfProbeResult): LocalDocumentText | null {
     if (!probe.ok) return null
     if (preventionPersonalizationEnabled()) return { pages: probe.pages, sampledPages: probe.sampledPages, pageCount: probe.pageCount, requiresVision: probe.pages.some(p => p.replace(/\s/g, "").length < 80) }
-    if (probe.imageOnly || probe.needsVision) return null
+    if (probe.imageOnly) return null
+    // A scanned cover can precede a text-native schedule. Keep the file
+    // route for vision while retaining readable pages for source checks.
+    if (probe.needsVision) return { pages: probe.pages, sampledPages: probe.sampledPages, pageCount: probe.pageCount, requiresVision: true }
     return { pages: probe.pages, sampledPages: probe.sampledPages, pageCount: probe.pageCount }
 }
 

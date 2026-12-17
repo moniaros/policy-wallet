@@ -83,6 +83,11 @@ export function detectBranch(normalizedText: string): BranchDetection {
     const heading = normalizedText.slice(0, 1200)
     const headingFamily = BRANCH_FAMILIES.find(family => (BRANCH_HEADINGS[family] ?? []).some(term => heading.includes(term)))
     if (headingFamily) return { family: headingFamily, confidence: 0.95, scores }
+    // A privacy notice can push the actual schedule onto a later page.
+    // Require an explicit coverage grant and schedule, not a cyber exclusion.
+    if (/(?<!δεν )(?<!μη )παρεχεται ασφαλιση διαδικτυακων και ηλεκτρονικων κινδυνων.{0,400}πινακασ ασφαλισησ/.test(normalizedText.slice(0, 10000))) {
+        return { family: "business", confidence: 0.95, scores }
+    }
     const ranked = [...BRANCH_FAMILIES].sort((a, b) => scores[b] - scores[a])
     const top = ranked[0]
     const topScore = scores[top]

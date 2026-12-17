@@ -30,6 +30,7 @@ import type {
     AIDocumentClassification,
 } from "./ai-service.interface"
 import { ClarityAcordDataSchema } from "./acord-sections"
+import { reconcileSchedulePremium } from './schedule-premium'
 import { enrichExtractionPayload } from "./extraction-enrichment"
 import { buildExtractionSchema } from "./extraction-schema"
 import { matchesAnyPattern, withTimeoutAndRetry, parseUsage as parseUsageShared } from "./shared-utils"
@@ -215,7 +216,8 @@ export class OpenAIAIService implements IAIService {
             "OpenAI extraction generateObject", options?.singleAttempt
         )
 
-        const extracted = await validateMetered(meter, result.usage, () => result.object)
+        const rawExtraction = await validateMetered(meter, result.usage, () => result.object)
+        const extracted = reconcileSchedulePremium(rawExtraction, (document as DocumentWithLocalText).localText)
         const enriched = enrichExtractionPayload(extracted, undefined, 'openai', (document as DocumentWithLocalText).localText)
         const parsedUsage = parseUsage(result.usage, modelName)
 

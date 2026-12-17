@@ -282,3 +282,16 @@ describe("detectBranch — families, margins and packages", () => {
         expect(containsTerm("we discovered it", "cover")).toBe(false)
     })
 })
+
+describe("cyber schedules after front matter", () => {
+    const preface = "Privacy notice. ".repeat(110) + " Home address, property, contents, buildings. "
+    const grant = "Παρέχεται ασφάλιση διαδικτυακών και ηλεκτρονικών κινδύνων"
+    it("uses the covered risk even after a long privacy notice", () => {
+        expect(classify(preface + grant + " σύμφωνα με τον πίνακα. ΠΙΝΑΚΑΣ ΑΣΦΑΛΙΣΗΣ").branch.family).toBe("business")
+    })
+    it("does not promote exclusions or a negated grant to coverage", () => {
+        for (const prefix of ["Δεν ", "ΔΕΝ "]) {
+            expect(classify(preface + prefix + grant + ". Πίνακας ασφάλισης").branch.family).toBe("home")
+        }
+    })
+})

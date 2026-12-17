@@ -26,7 +26,7 @@ import { extractionCoversItsScope } from "../ai/acord-sections"
 export const SCOPE_MISMATCH_VERSION_SUFFIX = ":acord-scope-mismatch"
 
 // Bump when extraction schema, prompt, enrichment or citation semantics change.
-export const EXTRACTION_ARTIFACT_VERSION = "benefit-contract-v4"
+export const EXTRACTION_ARTIFACT_VERSION = "schedule-premium-v5"
 export async function getExtractionCacheVersion(): Promise<string | null> {
     try {
     const [{ getPromptOverrides }, { getAiRuntimeOverrides }] = await Promise.all([import("../ai/prompt-overrides"), import("../ai/runtime-config")])

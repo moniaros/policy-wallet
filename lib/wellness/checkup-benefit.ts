@@ -56,11 +56,23 @@ export interface CheckupBenefit {
 
 const PATH = "health.annualCheckupIncluded"
 
+// Some readings list an annual check-up only in the perks array. A named
+// prevention benefit can prompt a question, never establish verified cover.
+function annualCheckupPerk(perk: unknown): boolean {
+    const item = perk as { perkType?: unknown; name?: { en?: unknown; el?: unknown } } | null
+    if (item?.perkType !== "prevention") return false
+    return [item.name?.en, item.name?.el].some(name => typeof name === "string" &&
+        /^(?:annual (?:health |medical )?check[ -]?up|ετήσιος προληπτικός έλεγχος(?: υγείας)?(?: \(check[ -]?up\))?)$/iu.test(name.trim()))
+}
+
 /** The document claim is independent of whether the policy is still active. */
 export function checkupDocumentState(data: unknown) {
-    const acord = data as { health?: { annualCheckupIncluded?: unknown }; extraction?: { sources?: ExtractionSources } } | null
+    const acord = data as { perksAndBenefits?: unknown; health?: { annualCheckupIncluded?: unknown }; extraction?: { sources?: ExtractionSources } } | null
     const value = acord?.health?.annualCheckupIncluded
-    if (typeof value !== "boolean") return "not_recorded"
+    if (typeof value !== "boolean") {
+        return value == null && Array.isArray(acord?.perksAndBenefits) && acord.perksAndBenefits.some(annualCheckupPerk)
+            ? "needs_confirmation" : "not_recorded"
+    }
     if (acord?.extraction?.sources?.[citationKeyForAcordPath(PATH)]?.verified !== true) return "needs_confirmation"
     return value ? "confirmed_by_document" : "stated_not_included"
 }
@@ -83,7 +95,7 @@ export function resolveCheckupBenefit(
     const state: CheckupState = expired && documentState !== "not_recorded" ? "expired" : documentState
 
     const conditions = (Array.isArray(acord.perksAndBenefits) ? acord.perksAndBenefits : [])
-        .filter((perk: any) => perk?.perkType === "prevention")
+        .filter((perk: any) => perk?.perkType === "prevention" && (!perk.name || annualCheckupPerk(perk)))
         .map((perk: any) => extractedField(typeof perk.usageLimit === "string" ? perk.usageLimit : null).value)
         .filter((limit: string | null): limit is string => Boolean(limit))
 
@@ -94,7 +106,7 @@ export function resolveCheckupBenefit(
     const today = new Date(athensDate(now))
     const snoozed = usage?.intent === "later" && usage.remindAt !== null && usage.remindAt > today
     const showCard = lifecycle.status !== "upcoming" && lifecycle.status !== "cancelled" &&
-        (state === "confirmed_by_document" || (state === "needs_confirmation" && value === true)) &&
+        (state === "confirmed_by_document" || (state === "needs_confirmation" && value !== false)) &&
         usage?.status !== "completed" &&
         usage?.intent !== "not_relevant" &&
         !snoozed

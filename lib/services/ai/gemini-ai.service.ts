@@ -31,6 +31,7 @@ import type {
     AIDocumentClassification,
 } from './ai-service.interface'
 import { trackTokenUsage } from '@/lib/token-tracking'
+import { reconcileSchedulePremium } from './schedule-premium'
 import { enrichExtractionPayload } from './extraction-enrichment'
 import { buildExtractionSchema } from './extraction-schema'
 import { acordFamilyOf, ClarityAcordDataSchema } from './acord-sections'
@@ -285,7 +286,8 @@ ${schemaPromptBlock(PromptSchema)}`
         'Gemini extraction generateObject', options?.singleAttempt
       )
 
-      const extracted = await validateMetered(meter, result.usage, () => validateJsonModeObject(ExtractionSchema, result.object, 'gemini extraction'))
+      const rawExtraction = await validateMetered(meter, result.usage, () => validateJsonModeObject(ExtractionSchema, result.object, 'gemini extraction'))
+      const extracted = reconcileSchedulePremium(rawExtraction, (document as DocumentWithLocalText).localText)
       const enriched = enrichExtractionPayload(extracted, undefined, 'gemini', (document as DocumentWithLocalText).localText)
       const parsedUsage = parseUsage(result.usage, modelName)
 

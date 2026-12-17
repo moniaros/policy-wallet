@@ -151,6 +151,9 @@ ACCURACY RULES:
 - Dates: always YYYY-MM-DD.
 - Amounts: numbers only — no currency symbols, no thousands separators.
 - premiumAmount is the premium the customer PAYS for the policy term (Ολικά Ασφάλιστρα / Πληρωτέο Ποσό, including taxes and fees). It is NEVER the sum insured or a coverage limit (ασφαλιζόμενο κεφάλαιο, όριο κάλυψης). If the document shows an installment plan, report the total premium for the term and capture the plan in premiumFrequency.
+- On Greek renewals, use the contract number for policyNumber, not the Ανανέωση / Ανανεωτήριο reference. Use Έναρξη and Λήξη for this term, never the application date or a payment deadline.
+- Read Greek amounts such as 1.234,56 as 1234.56. Preserve the printed currency, including USD. If only a net amount subject to additional tax is shown, omit premiumAmount and require review. Never add an assumed tax or report a single installment as a term total.
+- Classify the insured risk from the schedule. A residence address in a cyber policy does not imply home cover. Advertising, benefits guides and blank forms do not establish active coverage.
 - lineOfBusiness MUST be exactly one of: ${WRITE_BRANCH_IDS.join(", ")}.
 - In acordData, populate ONLY the section matching the detected lineOfBusiness — never fill sections for coverage the policy does not have.
 - renters (a tenant's contents / liability policy) is a PROPERTY line: fill the property section (contentsVsStructure, insuredValue, theftCoverageLimit, fireCoverageIncluded, earthquakeCoverageIncluded, floodCoverageIncluded, technicalAssistancePhone) and insuredItems where valuables are listed — never vehicle or health.

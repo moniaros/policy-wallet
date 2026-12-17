@@ -25,6 +25,7 @@ vi.mock("@/lib/logger", () => ({ logger: vi.fn() }))
 import {
     validateDocumentForIngestion,
     validateDocumentWithLocalText,
+    localTextFrom,
     readLocalText,
     GATE_ACTIVITY,
     REJECTION_BUDGET_PER_HOUR,
@@ -396,4 +397,11 @@ describe("document gate — the local text travels BESIDE the verdict, never on 
         expect(verdict.status).toBe("validated")
         expect(JSON.stringify(verdict)).not.toContain("Papadopoulou")
     })
+})
+
+it("keeps schedule text behind a scanned cover without enabling text-only extraction", () => {
+    const pages = ["", "Policy schedule with a printed premium and a period of insurance. ".repeat(4)]
+    const local = localTextFrom({ ok: true, pages, pageCount: 2, sampledPages: 2, text: pages[1],
+        textChars: pages[1].length, imageOnly: false, needsVision: true })
+    expect(local).toEqual({ pages, pageCount: 2, sampledPages: 2, requiresVision: true })
 })
