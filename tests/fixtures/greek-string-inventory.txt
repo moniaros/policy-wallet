@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4475
+# bundle entries: 4477
 # inline entries: 5138 across 253 files
 # ternary entries: 300 across 51 files
 # call entries: 1078 across 81 files
@@ -3323,6 +3323,8 @@ bundle	wallet.addPolicyForm.capacity.fullBody	"Για να προσθέσετε 
 bundle	wallet.addPolicyForm.capacity.fullSingle	"Το πλάνο σας χωρά ένα ασφαλιστήριο. Η θέση έχει καλυφθεί."
 bundle	wallet.addPolicyForm.capacity.fullTitle	"Το πλάνο σας είναι γεμάτο: {used} από {limit} ασφαλιστήρια."
 bundle	wallet.addPolicyForm.capacity.openWallet	"Μετάβαση στο πορτοφόλι"
+bundle	wallet.addPolicyForm.capacity.overBody	"Μπορείτε να δείτε τα ασφαλιστήριά σας. Για να προσθέσετε άλλο, πρέπει να έχετε λιγότερα από το όριο του πλάνου σας."
+bundle	wallet.addPolicyForm.capacity.overTitle	"Έχετε {used} ασφαλιστήρια και το όριο του πλάνου σας είναι {limit}."
 bundle	wallet.addPolicyForm.capacity.remainingMany	"Χωρούν ακόμη {remaining} ασφαλιστήρια στο πλάνο σας ({used} από {limit})."
 bundle	wallet.addPolicyForm.capacity.remainingOne	"Χωράει ακόμη 1 ασφαλιστήριο στο πλάνο σας ({used} από {limit})."
 bundle	wallet.addPolicyForm.capacity.seePlans	"Δείτε τα πλάνα"

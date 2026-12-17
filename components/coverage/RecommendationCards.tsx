@@ -425,7 +425,7 @@ export function RecommendationCards({
                                             className="mt-2.5"
                                         >
                                             <div className="rounded-[10px] bg-card p-3">
-                                                <p className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
+                                                <p className="flex items-center gap-1.5 text-caption font-semibold text-foreground">
                                                     <FileSearch className="h-3 w-3" />
                                                     {t("Από τα στοιχεία σας", "From your policy data")}
                                                 </p>
@@ -444,7 +444,7 @@ export function RecommendationCards({
                                     ) : smart ? (
                                         <>
                                             <div className="mt-2.5 rounded-[10px] bg-card p-3">
-                                                <p className="flex items-center gap-1.5 text-caption font-semibold text-muted-foreground">
+                                                <p className="flex items-center gap-1.5 text-caption font-semibold text-foreground">
                                                     <FileSearch className="h-3 w-3" />
                                                     {t("Από τα στοιχεία σας", "From your policy data")}
                                                 </p>

@@ -1219,6 +1219,8 @@ export const en: TranslationKeys = {
                 remainingOne: 'Your plan has room for 1 more policy ({used} of {limit}).',
                 remainingMany: 'Your plan has room for {remaining} more policies ({used} of {limit}).',
                 fullSingle: 'Your plan covers one policy. Your wallet is full.',
+                overTitle: 'Your wallet has {used} policies and your plan allows {limit}.',
+                overBody: 'You can still view your policies. To add another, the number in your wallet must be below your plan limit.',
                 fullTitle: 'Your plan is full: {used} of {limit} policies.',
                 fullBody: 'To add another, delete one from your wallet or see the plans with more room.',
                 seePlans: 'See the plans',

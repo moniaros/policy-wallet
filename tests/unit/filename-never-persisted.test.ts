@@ -190,6 +190,12 @@ describe("the generated label says something true and nothing private", () => {
         expect(documentDisplayLabel({}, "en")).toBe("Document being processed")
     })
 
+    it("renders a localized schedule identity once extraction supplies a policy number", () => {
+        const input = { documentKind: "policy_schedule", lineOfBusiness: "motor", policyNumber: "QA-123" }
+        expect(documentDisplayLabel(input, "en")).toMatch(/^Policy .+ · QA-123$/)
+        expect(documentDisplayLabel(input, "el")).toContain("QA-123")
+    })
+
     it("names the branch and the policy number once extraction has run", () => {
         expect(documentDisplayLabel({ lineOfBusiness: "motor", policyNumber: "64504715" }, "el"))
             .toBe("Ασφαλιστήριο Αυτοκίνητο · 64504715")

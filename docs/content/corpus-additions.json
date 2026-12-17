@@ -381,5 +381,7 @@
   "bundle:analysis.report.summaryFoundMany::ευρήματα",
   "bundle:analysis.report.summaryFoundOne::εύρημα",
   "bundle:analysis.report.summaryFoundPrefix::Ανάλυση",
-  "bundle:analysis.actions.agentNotified::Η ερώτησή σας προστέθηκε στη συζήτηση."
+  "bundle:analysis.actions.agentNotified::Η ερώτησή σας προστέθηκε στη συζήτηση.",
+  "bundle:wallet.addPolicyForm.capacity.overTitle::Έχετε {used} ασφαλιστήρια και το όριο του πλάνου σας είναι {limit}.",
+  "bundle:wallet.addPolicyForm.capacity.overBody::Μπορείτε να δείτε τα ασφαλιστήριά σας. Για να προσθέσετε άλλο, πρέπει να έχετε λιγότερα από το όριο του πλάνου σας."
 ]

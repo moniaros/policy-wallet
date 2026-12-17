@@ -1,5 +1,6 @@
 export const runtime = 'nodejs'
 
+import { documentDisplayLabel } from "@/lib/wallet/document-label"
 import { recommendationsForPolicy } from "@/lib/wallet/policy-recommendations"
 import { scrubRenderableText } from '@/lib/wallet/policy-identity'
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -69,7 +70,6 @@ export default async function PolicyDetailPage({
                     // "never expose raw storage URLs" is about.
                     select: {
                         id: true,
-                        fileName: true,
                         fileSize: true,
                         uploadedAt: true,
                         documentKind: true,
@@ -436,6 +436,14 @@ export default async function PolicyDetailPage({
         premiumCurrency: policy.premiumCurrency,
         documents: policy.documents.map(({ source: _source, ...d }) => ({
             ...d,
+            // The stored upload label predates extraction and the viewer's locale.
+            fileName: documentDisplayLabel({
+                documentKind: d.documentKind,
+                lineOfBusiness: policy.lineOfBusiness,
+                policyNumber: policy.policyNumber,
+                effectiveFrom: d.effectiveFrom,
+                effectiveTo: d.effectiveTo,
+            }, language),
             uploadedAt: d.uploadedAt.toISOString(),
             effectiveFrom: d.effectiveFrom?.toISOString() ?? null,
             effectiveTo: d.effectiveTo?.toISOString() ?? null

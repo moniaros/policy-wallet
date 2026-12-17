@@ -66,6 +66,16 @@ describe("onboarding says it before the file (B4)", () => {
         expect(container.textContent).toMatch(/Το πλάνο σας είναι γεμάτο: 3 από 3 ασφαλιστήρια/)
     })
 
+    it("keeps existing policies accessible without suggesting one deletion resolves an overage", () => {
+        const { container } = screenWith({ used: 3, limit: 1 })
+        const copy = getTranslations("el").wallet.addPolicyForm.capacity
+        expect(container.textContent).toContain(copy.overTitle.replace("{used}", "3").replace("{limit}", "1"))
+        expect(container.textContent).toContain(copy.overBody)
+        expect(container.textContent).not.toContain(copy.fullBody)
+        expect(container.querySelector("#protection-upload-file")).toBeNull()
+        expect(container.querySelector('a[href="/wallet"]')).not.toBeNull()
+    })
+
     it("with room it states the remainder and keeps the dropzone", () => {
         const { container } = screenWith({ used: 1, limit: 3 })
         expect(container.querySelector("#protection-upload-file")).not.toBeNull()

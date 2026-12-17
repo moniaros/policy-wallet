@@ -42,13 +42,15 @@ export function PolicyCapacityNotice({
         )
     }
 
+    const overLimit = state.used > state.limit
+    const title = overLimit ? copy.overTitle : state.limit === 1 ? copy.fullSingle : copy.fullTitle
     return (
         <div role="status" data-policy-capacity="full" className={`pw-subcard p-4 ${className}`}>
             <p className="flex items-start gap-2 text-sm font-semibold text-foreground">
                 <Layers className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-mint" aria-hidden="true" />
-                <span>{fill(state.limit === 1 && state.used === 1 ? copy.fullSingle : copy.fullTitle, { used: state.used, limit: state.limit })}</span>
+                <span>{fill(title, { used: state.used, limit: state.limit })}</span>
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.fullBody}</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{overLimit ? copy.overBody : copy.fullBody}</p>
             <div className="mt-3 flex flex-wrap gap-2">
                 {onSeePlans ? (
                     <button type="button" onClick={onSeePlans} className="pw-primary-button">
