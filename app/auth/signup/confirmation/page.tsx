@@ -304,7 +304,7 @@ function SignupConfirmationContent() {
                                     {chosenPrice && selectedBilling === "annual" && (
                                         <AnnualCostNotice monthly={chosenPrice.monthlyEur} annual={chosenPrice.annualEur} language={language} />
                                     )}
-                                    {selectedTrial ? (
+                                    {!selectedPlanBlocked && selectedTrial ? (
                                         <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
                                     ) : null}
                                     {selectedPlanBlocked ? (

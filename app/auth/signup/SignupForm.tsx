@@ -7,6 +7,7 @@ import { z } from "zod"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, Lock } from "lucide-react"
+import { takeLandingEmail } from "@/lib/auth/landing-email"
 import { registerUser } from "../actions"
 import { trackLandingEvent } from "@/lib/landing/analytics"
 import { authHref } from "@/lib/seo/locale-links"
@@ -145,6 +146,8 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     const schema = useMemo(() => buildSchema(role), [role])
     const {
         register,
+        getValues,
+        setValue,
         handleSubmit,
         control,
         formState: { errors },
@@ -158,6 +161,17 @@ function SignUpForm({ fixedRole, registrationsOpen }: SignUpProps) {
     const passwordValue = useWatch({ control, name: "password" }) || ""
 
     const showingForm = registrationsOpen || Boolean(token)
+
+    useEffect(() => {
+        if (role !== "policyholder" || source !== "landing_hero") return
+        // The auth language boundary can replace its initial fallback form.
+        // Consume the handoff only once the mounted form reaches the screen.
+        const frame = requestAnimationFrame(() => {
+            const email = takeLandingEmail()
+            if (showingForm && email && !getValues("email")) setValue("email", email)
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [role, source, showingForm, getValues, setValue])
 
     useEffect(() => {
         // A closed page is not a signup page view. Counting it as one would

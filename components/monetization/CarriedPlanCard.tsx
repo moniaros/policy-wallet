@@ -201,7 +201,7 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                         )}
                     </div>
                 </div>
-                {trial && (
+                {canBuy && trial && (
                     <p className="mt-2 text-xs font-semibold text-primary dark:text-mint">{trial[language === "en" ? "en" : "el"]}</p>
                 )}
                 {!canBuy && (

@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberLandingEmail } from "@/lib/auth/landing-email"
 import { HeroVideo } from "./HeroVideo"
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -62,7 +63,10 @@ export function GrafiHero({ locale, professional = false, onSelectRole }: {
                                 label={copy.emailLabel}
                                 cta={pick(HERO_EMAIL_CTA, locale)}
                                 formAriaLabel={pick(PRIMARY_ACTION, locale)}
-                                onSubmit={(email) => router.push(authHref(`/auth/signup?role=policyholder&source=landing_hero&email=${encodeURIComponent(email)}`, locale))}
+                                onSubmit={(email) => {
+                                    rememberLandingEmail(email)
+                                    router.push(authHref("/auth/signup/policyholder?source=landing_hero", locale))
+                                }}
                             />
                             <p className="mt-3 text-sm">{pick(CTA_REASSURANCE, locale)}</p>
                             <Link href="#reading-demo" className="pw-demo-link">{copy.demoLink}<ArrowDown aria-hidden className="size-4" /></Link>

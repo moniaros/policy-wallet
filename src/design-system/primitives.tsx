@@ -159,12 +159,13 @@ export function EmailCapture({
             className={cn("flex w-full max-w-md flex-col gap-g-2 sm:flex-row", className)}
             onSubmit={(e) => {
                 e.preventDefault()
-                const email = new FormData(e.currentTarget).get("email")
-                if (typeof email === "string") onSubmit?.(email)
+                // An unnamed field also stays out of native GETs before hydration.
+                const input = e.currentTarget.querySelector<HTMLInputElement>('input[type="email"]')
+                if (input) onSubmit?.(input.value)
             }}
         >
             <label className="sr-only" htmlFor="grafi-email">{label}</label>
-            <Input id="grafi-email" name="email" type="email" required inputMode="email" autoComplete="email" placeholder={label} />
+            <Input id="grafi-email" type="email" required inputMode="email" autoComplete="email" placeholder={label} />
             <Button type="submit" className="shrink-0">{cta}</Button>
         </form>
     )

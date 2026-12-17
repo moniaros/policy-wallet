@@ -275,7 +275,7 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                         {planTierName("pro", language)} — {formatPlanPrice(plusPrice, language)}{suffix}
                     </p>
                 )}
-                {plusTrial && (
+                {canBuy && plusTrial && (
                     <p className="mt-1.5 text-center text-xs font-semibold text-primary dark:text-mint">
                         {pick(plusTrial, language)}
                     </p>

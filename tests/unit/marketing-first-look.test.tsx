@@ -1,6 +1,7 @@
 import React from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { takeLandingEmail } from "@/lib/auth/landing-email"
 import { GrafiHero } from "@/components/landing/GrafiHero"
 import { HomeFaq } from "@/components/landing/HomeFaq"
 import { firstLook } from "@/lib/marketing/first-look"
@@ -48,7 +49,10 @@ describe.each(["en", "el"] as const)("Marketing first look in %s", locale => {
         select(copy.personal)
         expect(screen.queryByRole("dialog")).toBeNull()
         fireEvent.submit(screen.getByRole("form"))
-        expect(push).toHaveBeenLastCalledWith("/auth/signup?role=policyholder&source=landing_hero&email=test%2Bhome%40example.org" + (path ? "&lang=en" : ""))
+        expect(push).toHaveBeenLastCalledWith("/auth/signup/policyholder?source=landing_hero" + (path ? "&lang=en" : ""))
+        expect(screen.getByRole("textbox").hasAttribute("name")).toBe(false)
+        expect(takeLandingEmail()).toBe("test+home@example.org")
+        expect(takeLandingEmail()).toBe("")
     })
 
     it("publishes the visible answers and locale-specific links for discovery", async () => {

@@ -4,6 +4,7 @@
 Production and development databases were restored on the Free plan. Agent portfolio workflows are live on NEW-UI at 7c1664ff. Policyholder auth, extraction and manual entry shipped on NEW-UI at 12535178. Paid checkout and notification delivery still need end-to-end verification.
 
 ## Done
+- Dec 17 (public signup) — Keep homepage email out of signup URLs and prefetch requests. Show paused purchases before signup, hide unavailable trial offers and let visitors start on Free while retaining their preferred plan. Checked English and Greek in Chrome, including blocked browser storage. Live billing remains paused.
 - Dec 17 (return visit) — Prioritize documented annual check-ups after urgent deadlines and missing details, respect future reminders and link returning holders to a monthly wallet review. Show the next deadline and recorded term price together. Verified the calendar download and link to renewal details in 320px Chrome. The optional private calendar series runs for twelve months without sending messages.
 - Dec 17 (profile retest) — A policy added before the questionnaire exposed extra change alerts. Save the initial risk snapshot without sending a change notice. Keep recommendations and normal later updates. Use the same evidence check on Home and Actions.
 - Dec 17 (check-up terms) — Show the original check-up quotation and verified network restriction together. Only label a check-up as stated free when the verified text explicitly says so. Tested saving a reminder, signing back in, then clearing it on the synthetic account.

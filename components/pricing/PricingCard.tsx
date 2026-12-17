@@ -15,6 +15,7 @@ import type {
     PublicPricingPlan,
 } from "@/lib/pricing/public-pricing-content"
 
+const START_FREE: LocalizedText = { el: "Ξεκινήστε με το δωρεάν πλάνο", en: "Start on the free plan" }
 const WAIT_LABEL: LocalizedText = { el: "Παρακαλώ περιμένετε...", en: "Please wait..." }
 
 const NOT_INCLUDED_LABEL: LocalizedText = { el: "Δεν περιλαμβάνεται: ", en: "Not included: " }
@@ -24,6 +25,7 @@ export interface PricingCardProps {
     language: "el" | "en"
     billingPeriod: BillingPeriod
     actionLabel: LocalizedText
+    allowFreeSignup?: boolean
     isLoading?: boolean
     onSelectPlan: (plan: PublicPricingPlan) => void
     className?: string
@@ -34,6 +36,7 @@ export function PricingCard({
     language,
     billingPeriod,
     actionLabel,
+    allowFreeSignup = false,
     isLoading = false,
     onSelectPlan,
     className = "",
@@ -75,7 +78,7 @@ export function PricingCard({
                     </p>
                 )}
                 {displayAnnual && <AnnualCostNotice monthly={plan.pricing.monthly.value} annual={pricing.value} language={language} />}
-                {trial && (
+                {!plan.checkoutUnavailableReason && trial && (
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{trial[language]}</p>
                 )}
             </div>
@@ -121,12 +124,13 @@ export function PricingCard({
                    the false half (lib/pricing/stripe-mode.ts). */
                 <div
                     data-checkout-unavailable={plan.checkoutUnavailableReason}
-                    className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
+                    className="mb-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                 >
                     {CHECKOUT_UNAVAILABLE[plan.checkoutUnavailableReason][language]}
                     <PlanContact language={language} plan={plan.name[language]} billing={displayAnnual ? "annual" : "monthly"} />
                 </div>
-            ) : (
+            ) : null}
+            {(!plan.checkoutUnavailableReason || allowFreeSignup) && (
                 <button
                     onClick={() => onSelectPlan(plan)}
                     disabled={isLoading}
@@ -134,7 +138,7 @@ export function PricingCard({
                         plan.isHighlighted ? "pw-primary-button" : "pw-secondary-button"
                     } pw-btn-lg ${isLoading ? "cursor-not-allowed opacity-60" : ""}`}
                 >
-                    {isLoading ? WAIT_LABEL[language] : actionLabel[language]}
+                    {isLoading ? WAIT_LABEL[language] : plan.checkoutUnavailableReason ? START_FREE[language] : actionLabel[language]}
                 </button>
             )}
         </div>

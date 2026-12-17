@@ -126,6 +126,17 @@ describe("(b) the card keeps the price and drops the offer", () => {
         expect(container.textContent).not.toMatch(/stripe|sandbox|test mode/i)
     })
 
+    it("lets visitors start free without offering an unavailable trial", () => {
+        const plan = { ...blocked().find((p) => p.key === "plus")!, trialDays: 14 }
+        const { container } = render(
+            <PricingCard plan={plan} language="en" billingPeriod="annual" allowFreeSignup
+                actionLabel={{ el: "OK", en: "Get started" }} onSelectPlan={() => {}} />
+        )
+        expect(screen.getByRole("button", { name: "Start on the free plan" })).toBeTruthy()
+        expect(container.textContent).toContain("Online purchases are paused")
+        expect(container.textContent).not.toMatch(/14-day trial|charged/i)
+    })
+
     it("renders the button when the plan is buyable", () => {
         const plans = buildPublicPricingContent(buildSyntheticCatalog(), {
             available: true,

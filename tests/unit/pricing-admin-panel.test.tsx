@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest"
 import { loadPlanManagement } from "@/app/(public)/pricing/admin-panel"
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import { buildSyntheticCatalog } from "@/lib/pricing/plan-catalog"
+import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import PricingPage from "@/app/(public)/pricing/PricingPageClient"
 
 const auth = vi.hoisted(() => vi.fn())
@@ -58,4 +60,18 @@ it("routes each audience to the protected editor and removes controls on sign-ou
     expect(screen.queryByText("Staff only")).toBeNull()
     expect(screen.queryByText("Manage plans")).toBeNull()
     expect(screen.queryByText("Edit · Agent Pro")).toBeNull()
+})
+
+it("keeps the checkout pause visible on sign-out while allowing Free signup", async () => {
+    auth.mockResolvedValue({ dbUser: { roles: "admin" }, supabaseUser: { id: "staff" } })
+    const pricingContent = buildPublicPricingContent(buildSyntheticCatalog(), {
+        available: false, reason: "sandbox_in_production",
+    })
+    render(<PricingPage pricingContent={pricingContent} />)
+    await screen.findByText("Manage plans")
+    expect(screen.queryByRole("button", { name: "Start on the free plan" })).toBeNull()
+    act(() => signOut())
+    expect(screen.getAllByRole("button", { name: "Start on the free plan" })).toHaveLength(2)
+    expect(screen.queryByText(/Secure payment through Stripe/)).toBeNull()
+    expect(screen.queryByText(/14-day trial/)).toBeNull()
 })

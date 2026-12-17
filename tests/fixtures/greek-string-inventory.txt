@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4485
-# inline entries: 5137 across 253 files
+# inline entries: 5138 across 253 files
 # ternary entries: 300 across 51 files
 # call entries: 1071 across 81 files
 
@@ -5060,6 +5060,7 @@ inline	components/pricing/FeatureComparison.tsx	"Ναι"
 inline	components/pricing/FeatureComparison.tsx	"Σύγκριση πλάνων"
 inline	components/pricing/FeatureComparison.tsx	"Τι περιλαμβάνει κάθε πλάνο του PolicyWallet."
 inline	components/pricing/PricingCard.tsx	"Δεν περιλαμβάνεται: "
+inline	components/pricing/PricingCard.tsx	"Ξεκινήστε με το δωρεάν πλάνο"
 inline	components/pricing/PricingCard.tsx	"Παρακαλώ περιμένετε..."
 inline	components/providers/OfflineProvider.tsx	"Είστε εκτός σύνδεσης. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο."
 inline	components/wallet/CollaborationPanel.tsx	"Διαχειρίζεται το ασφαλιστήριο"

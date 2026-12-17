@@ -422,11 +422,8 @@ export default function PricingPage({
                                         {labels.edit[language]} · {plan.name[language]}
                                     </Link>}
                                     <PricingCard
-                                        // A visitor without a session is sent to signup,
-                                        // never to checkout (handleSelectPlan), so the
-                                        // "purchases paused" notice is for signed-in users
-                                        // only: the public site never says a door is closed.
-                                        plan={session ? plan : { ...plan, checkoutUnavailableReason: undefined }}
+                                        plan={plan}
+                                        allowFreeSignup={!session}
                                         language={language}
                                         billingPeriod={billingPeriod}
                                         actionLabel={getPlanActionLabel(plan)}
@@ -440,6 +437,7 @@ export default function PricingPage({
                 </section>
             ))}
 
+            {!pricingContent[audience].plans.some(plan => plan.checkoutUnavailableReason) && (
                     <div className="mb-10 px-6 flex flex-wrap items-center justify-center gap-6 text-body text-[#475569] dark:text-slate-400">
                         <div className="flex items-center gap-2">
                             <Shield className="h-5 w-5 text-[#29685B] dark:text-brand-accent" />
@@ -454,6 +452,7 @@ export default function PricingPage({
                             <span>{labels.cancelAnytime[language]}</span>
                         </div>
                     </div>
+            )}
             {/* Partner benefits — renders only with live partners (honesty rule). */}
             <PartnerPerksSection offers={partnerOffers} isGreek={language === "el"} id="partner-perks" />
 

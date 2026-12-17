@@ -393,5 +393,6 @@
   "call:app/auth/signup/confirmation/page.tsx::Ο έλεγχος απέτυχε. Δοκιμάστε ξανά.",
   "call:app/auth/signup/confirmation/page.tsx::Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.",
   "call:app/auth/signup/confirmation/page.tsx::Συνέχεια και επαλήθευση αργότερα",
-  "inline:lib/subscription-copy.ts::Ρωτήστε για το {plan}"
+  "inline:lib/subscription-copy.ts::Ρωτήστε για το {plan}",
+  "inline:components/pricing/PricingCard.tsx::Ξεκινήστε με το δωρεάν πλάνο"
 ]

@@ -175,7 +175,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                 : 'bg-muted/40 border-border hover:border-primary/40'
                                 }`}
                         >
-                            {tier.id === 'ph-pro' && proTrialDays > 0 && (
+                            {checkout.available && !checkoutRefused && tier.id === 'ph-pro' && proTrialDays > 0 && (
                                 <div className="mb-3 text-sm font-semibold text-primary dark:text-mint">
                                     {copy.trial.badge[language].replace('{days}', String(proTrialDays))}
                                 </div>
@@ -240,7 +240,7 @@ export function PricingComparison({ currentPlanId, checkoutRefused = false, onSe
                                 ))}
                             </div>
 
-                            {tier.id === 'ph-pro' && (() => {
+                            {checkout.available && !checkoutRefused && tier.id === 'ph-pro' && (() => {
                                 const trial = trialDisclosure(proTrialDays, billingPeriod === 'annual' ? plusFacts.annualEur : plusFacts.monthlyEur, billingPeriod)
                                 return trial ? <p className="mb-3 text-center text-xs text-muted-foreground">{trial[language]}</p> : null
                             })()}
