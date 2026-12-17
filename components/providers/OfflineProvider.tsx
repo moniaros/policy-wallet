@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from "react"
 import { toast } from "sonner"
-import { Wifi, WifiOff } from "lucide-react"
+import { WifiOff } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 interface OfflineContextType {
@@ -15,55 +15,90 @@ const OfflineContext = createContext<OfflineContextType>({
 
 export const useOffline = () => useContext(OfflineContext)
 
-// These toasts were hardcoded English — a Greek user losing connectivity read
-// "You are offline. Showing cached data." in English. OfflineProvider mounts in
-// the ROOT layout, so it runs on public/marketing routes too, where the `t`
-// dictionary (TranslationsProvider) is NOT mounted — only `language` from the
-// root LanguageProvider is safe here. So the copy lives inline, keyed by
-// language (see docs/design/I18N_CONSUMER_MAP.md).
-const OFFLINE_COPY = {
-    backOnline: { el: "Επανασυνδεθήκατε στο διαδίκτυο", en: "You are back online" },
-    offlineCached: {
-        el: "Είστε εκτός σύνδεσης. Εμφανίζονται αποθηκευμένα δεδομένα.",
-        en: "You are offline. Showing saved data.",
-    },
+// The root layout also serves public pages without a translation dictionary.
+const OFFLINE_MESSAGE = {
+    el: "Είστε εκτός σύνδεσης. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο.",
+    en: "You are offline. Check your internet connection.",
 } as const
+const TOAST_ID = "offline-toast"
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
     const [isOnline, setIsOnline] = useState(true)
     const { language } = useLanguage()
     const lang: "el" | "en" = language === "el" ? "el" : "en"
 
-    // `lang` is a dependency: the handlers close over the current language, so a
-    // mid-session language switch re-subscribes with the correctly-localised toasts.
     useEffect(() => {
-        // Initial check
-        if (typeof window !== "undefined") {
-            setIsOnline(navigator.onLine)
+        let timer: number | undefined
+        let probe: AbortController | undefined
+        let warned = false
+
+        function cancelCheck() {
+            window.clearTimeout(timer)
+            probe?.abort()
+            probe = undefined
         }
 
-        const handleOnline = () => {
+        function connected() {
+            cancelCheck()
             setIsOnline(true)
-            toast.success(OFFLINE_COPY.backOnline[lang], {
-                icon: <Wifi className="w-4 h-4" />,
-            })
+            if (warned) toast.dismiss(TOAST_ID)
+            warned = false
         }
 
-        const handleOffline = () => {
-            setIsOnline(false)
-            toast.warning(OFFLINE_COPY.offlineCached[lang], {
-                icon: <WifiOff className="w-4 h-4" />,
-                duration: Infinity, // Keep persistent while offline
-                id: "offline-toast"
-            })
+        async function verify() {
+            if (navigator.onLine) return connected()
+            if (document.hidden) return
+
+            // The browser's network flag is only a hint. This static resource
+            // bypasses the service worker's saved pages. Any HTTP response,
+            // even an error status, means the network is reachable.
+            const request = new AbortController()
+            probe = request
+            const timeout = window.setTimeout(() => request.abort(), 5000)
+            try {
+                await fetch("/manifest.json", {
+                    method: "HEAD", cache: "no-store", credentials: "omit", signal: request.signal,
+                })
+                if (probe === request) connected()
+            } catch {
+                if (probe !== request) return
+                if (navigator.onLine) return connected()
+                if (document.hidden) return
+                if (!warned) {
+                    warned = true
+                    setIsOnline(false)
+                    toast.warning(OFFLINE_MESSAGE[lang], {
+                        icon: <WifiOff className="w-4 h-4" />,
+                        duration: Infinity,
+                        id: TOAST_ID,
+                    })
+                }
+                // Recover even when the browser misses the online event.
+                timer = window.setTimeout(verify, 30000)
+            } finally {
+                window.clearTimeout(timeout)
+                if (probe === request) probe = undefined
+            }
         }
 
-        window.addEventListener("online", handleOnline)
-        window.addEventListener("offline", handleOffline)
+        function reconcile() {
+            cancelCheck()
+            if (navigator.onLine) return connected()
+            if (!document.hidden) timer = window.setTimeout(verify, 3000)
+        }
 
+        reconcile()
+        window.addEventListener("online", connected)
+        window.addEventListener("offline", reconcile)
+        window.addEventListener("pageshow", reconcile)
+        document.addEventListener("visibilitychange", reconcile)
         return () => {
-            window.removeEventListener("online", handleOnline)
-            window.removeEventListener("offline", handleOffline)
+            cancelCheck()
+            if (warned) toast.dismiss(TOAST_ID)
+            window.removeEventListener("online", connected)
+            window.removeEventListener("offline", reconcile)
+            window.removeEventListener("pageshow", reconcile)
+            document.removeEventListener("visibilitychange", reconcile)
         }
     }, [lang])
 
