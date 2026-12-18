@@ -7,6 +7,8 @@ import { monthlyReviewFile, premiumChange, reminderFile, suggestedTime } from "@
 import { getTranslations } from "@/lib/i18n"
 
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: getTranslations("en") }) }))
+const interaction = vi.hoisted(() => vi.fn(async (_kind: string) => {}))
+vi.mock("@/app/(protected)/review/actions", () => ({ interaction }))
 const now = new Date("2026-07-12T12:00:00Z")
 const policy = (id: string, plate = "ABC 1234"): Policy => ({
     id, policyNumber: id, insurerName: "Example", insurerLogo: null, documents: [], sharedWithAgents: [],
@@ -142,6 +144,27 @@ describe("wallet review", () => {
 })
 
 describe("first policy review", () => {
+    it("records one comparison after valid input settles without sending the amounts", async () => {
+        vi.useFakeTimers()
+        interaction.mockClear()
+        try {
+            render(<WalletReview review={buildPortfolioReview([policy("A")], "en", now)} />)
+            fireEvent.click(screen.getByRole("button", { name: /Premium comparison/ }))
+            const input = screen.getByLabelText(/Previous premium/)
+            fireEvent.change(input, { target: { value: "400" } })
+            fireEvent.change(input, { target: { value: "400,123" } })
+            await vi.advanceTimersByTimeAsync(600)
+            expect(interaction).not.toHaveBeenCalled()
+            fireEvent.change(input, { target: { value: "400,00" } })
+            await vi.advanceTimersByTimeAsync(600)
+            await vi.dynamicImportSettled()
+            fireEvent.change(input, { target: { value: "450" } })
+            await vi.advanceTimersByTimeAsync(600)
+            expect(interaction.mock.calls).toEqual([["comparison"]])
+        } finally {
+            vi.useRealTimers()
+        }
+    })
     it("opens real coverage directly and remembers the hint only once", () => {
         const finish = vi.fn().mockResolvedValue(undefined)
         render(<WalletReview review={buildPortfolioReview([policy("A")], "en", now)} onFirstReview={finish} />)

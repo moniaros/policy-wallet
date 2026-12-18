@@ -34,6 +34,7 @@ describe("setCheckupIntent — the owner's own choice (brief P1)", () => {
         vi.mocked(getPolicyAccess).mockResolvedValue({ exists: true, isOwner: false, canRead: true } as any)
         expect(await setCheckupIntent({ policyId: "p1", choice: "done" })).toEqual({ error: "NOT_FOUND" })
         expect(db.healthBenefitUsage.upsert).not.toHaveBeenCalled()
+        expect(emit).not.toHaveBeenCalled()
     })
     it("«done» maps to completed and asks for nothing medical", async () => {
         vi.mocked(getPolicyAccess).mockResolvedValue({ exists: true, isOwner: true } as any)
@@ -41,6 +42,10 @@ describe("setCheckupIntent — the owner's own choice (brief P1)", () => {
         const arg = vi.mocked(db.healthBenefitUsage.upsert).mock.calls[0][0] as any
         expect(arg.update).toMatchObject({ status: "completed", intent: null, remindAt: null })
         expect(Object.keys(arg.update)).not.toContain("note")
+        expect(vi.mocked(emit).mock.calls.map(([event]) => JSON.parse(event.message.en))).toEqual([
+            { source: "insurance_review", kind: "step_done" },
+            { source: "insurance_review", kind: "benefit_used" },
+        ])
     })
     it("«later» may have no reminder; a chosen date must be inside tomorrow … one year", async () => {
         vi.mocked(getPolicyAccess).mockResolvedValue({ exists: true, isOwner: true } as any)
@@ -51,6 +56,10 @@ describe("setCheckupIntent — the owner's own choice (brief P1)", () => {
         expect(await setCheckupIntent({ policyId: "p1", choice: "later", remindAt: "2000-01-01" })).toEqual({ error: "INVALID_DATE" })
         await setCheckupIntent({ policyId: "p1", choice: "later", remindAt: w.min })
         const arg = vi.mocked(db.healthBenefitUsage.upsert).mock.calls[0][0] as any
+        expect(emit).toHaveBeenCalledTimes(1)
+        expect(JSON.parse(vi.mocked(emit).mock.calls[0][0].message.en)).toEqual({
+            source: "insurance_review", kind: "reminder_on",
+        })
         expect(arg.update.intent).toBe("later")
         expect(arg.update.remindedAt).toBeNull()
         expect(arg.update.remindAt.toISOString().slice(0, 10)).toBe(w.min)

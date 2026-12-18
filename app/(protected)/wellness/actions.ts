@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
+import { metric } from "@/lib/review/metrics"
 import { getPolicyAccess } from "@/lib/policy-access"
 import { athensDate } from "@/lib/wellness/nudges"
 import { benefitWindow, throughExpiry } from "@/lib/prevention/reminder-dates"
@@ -85,6 +86,12 @@ export async function setCheckupIntent(input: z.infer<typeof IntentInput>) {
         where: { userId: dbUser.id, policyKey: policyId, benefit: "annual_checkup", year: { not: year }, remindedAt: null, remindAt: { not: null } },
         data: { remindAt: null },
     })
+    // Match the general tracker without identifying the benefit or sharing dates.
+    if (choice === "done") {
+        await Promise.all([metric(dbUser.id, "step_done"), metric(dbUser.id, "benefit_used")])
+    } else if (remindDate) {
+        await metric(dbUser.id, "reminder_on")
+    }
     revalidatePath("/wellness")
     revalidatePath("/dashboard")
     revalidatePath("/review")

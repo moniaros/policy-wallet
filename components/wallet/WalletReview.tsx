@@ -1,7 +1,7 @@
 "use client"
 
 import { translator } from "@/lib/i18n/review"
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck, X } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -166,6 +166,18 @@ export function WalletReview({ review, compare, onFirstReview }: {
     const [previous, setPrevious] = useState<Record<string, string>>({})
     const [dismissed, setDismissed] = useState(false)
     const panel = useId()
+    const comparisonSeen = useRef(false)
+    // Count one visible result per visit. Never send inputs, amounts or policy identifiers.
+    useEffect(() => {
+        if (open !== "cost" || comparisonSeen.current) return
+        const automatic = rows.some(row => row.history?.change)
+        if (!automatic && !rows.some(row => row.premium && premiumChange(row.premium, previous[row.id] ?? ""))) return
+        const timer = window.setTimeout(() => {
+            comparisonSeen.current = true
+            void import("@/app/(protected)/review/actions").then(m => m.interaction("comparison")).catch(() => {})
+        }, automatic ? 0 : 500)
+        return () => window.clearTimeout(timer)
+    }, [open, previous, rows])
     // Never block the wallet on a preference write. If it fails, only the
     // short hint can return on a later visit.
     function dismissHint() {
