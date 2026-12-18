@@ -2,6 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest"
 import { access, kinds } from "@/lib/review/rules"
 import { DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
 const mocks = vi.hoisted(() => ({
+    rateLimit: vi.fn(),
+    schedule: vi.fn(),
+    checkReview: vi.fn(),
     rights: vi.fn(),
     overview: vi.fn(),
     received: vi.fn(),
@@ -11,7 +14,15 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("@/lib/auth-helpers", () => ({ getAuthenticatedUser: async () => ({ dbUser: { id: "owner" } }) }))
-vi.mock("@/lib/db", () => ({ db: { reviewEntry: { findFirst: mocks.lookup }, $transaction: mocks.transaction } }))
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }))
+vi.mock("@/lib/review/monitor", () => ({ checkReview: mocks.checkReview }))
+vi.mock("@/lib/db", () => ({
+    db: {
+        reviewEntry: { findFirst: mocks.lookup },
+        jobSchedule: { findUnique: mocks.schedule },
+        $transaction: mocks.transaction,
+    },
+}))
 vi.mock("@/lib/review/service", () => ({
     rights: mocks.rights,
     overview: mocks.overview,
@@ -78,4 +89,19 @@ it("rejects revoked files, replies and non-owner administration", async () => {
     expect(mocks.received).toHaveBeenCalledWith("owner", "packet", "foreign")
     for (const action of ["reply", "complete", "remove", "revoke"])
         expect(await submit({ action, id: "foreign", reply: "yes" })).toBe("denied")
+})
+
+it("limits manual checks to the signed-in owner and honours the job pause", async () => {
+    const input = { action: "checkNow", userId: "other", email: "on" }
+    mocks.rateLimit.mockResolvedValueOnce({ success: false }).mockResolvedValue({ success: true })
+    expect(await submit(input)).toBe("checkLimited")
+    expect(mocks.schedule).not.toHaveBeenCalled()
+    mocks.schedule.mockResolvedValueOnce({ enabled: false }).mockResolvedValue({ enabled: true })
+    expect(await submit(input)).toBe("checkFailed")
+    expect(mocks.checkReview).not.toHaveBeenCalled()
+    mocks.checkReview.mockResolvedValue({ status: "checkComplete" })
+    expect(await submit(input)).toBe("checkComplete")
+    expect(mocks.rateLimit).toHaveBeenCalledWith("review-check:owner", 6, 60000)
+    expect(mocks.checkReview).toHaveBeenCalledExactlyOnceWith("owner")
+    expect(mocks.transaction).not.toHaveBeenCalled()
 })
