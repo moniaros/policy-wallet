@@ -12,7 +12,10 @@ export function HashDisclosure({ id, summary, children }: { id: string; summary:
             const target = document.getElementById(fragment)
             if (!ref.current || (window.location.hash !== `#${id}` && (!target || !ref.current.contains(target)))) return
             ref.current.open = true
-            ref.current.scrollIntoView({ block: 'start' })
+            // Open all containing disclosures before positioning a nested task.
+            if (target && target !== ref.current) {
+                requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))
+            } else ref.current.scrollIntoView({ block: 'start' })
         }
         reveal()
         window.addEventListener('hashchange', reveal)

@@ -75,3 +75,22 @@ it('uses an inclusive policy expiry and an exclusive benefit period boundary', a
     expect(benefitWindow(range, '2027-01-05', period).max).toBe('2026-12-31')
     expect(benefitWindow(range, '2026-12-18', period).max).toBe('2026-12-18')
 })
+
+it('supports explicit usage with the normal hub, checks ownership and consent, and recomputes dates', async () => {
+    vi.stubEnv('PREVENTION_PERSONALIZATION_ENABLED', '0')
+    const policy = { ...row, startDate: '2024-01-01', acordData: { perksAndBenefits: [{ name: { en: 'Dental discount' } }] } }
+    vi.mocked(db.policy.findFirst).mockResolvedValue(policy as any)
+    const benefit = resolvePreventionPolicy(policy).items[0]
+    const usage = { policyId: policy.id, itemKey: benefit.id, sourceVersion: benefit.sourceVersion, periodKey: benefit.logPeriod!.key, status: 'not_used' }
+    expect(await savePreventionBenefitUse(usage)).toEqual({ error: 'CONSENT_REQUIRED' })
+    expect(await savePreventionBenefitUse({ ...usage, healthConsent: true, periodKey: 'invented' })).toEqual({ error: 'SOURCE_CHANGED' })
+    expect(await savePreventionBenefitUse({ ...usage, healthConsent: true, status: 'used', usedOn: '2099-12-01' })).toEqual({ error: 'INVALID_DATE' })
+    expect(db.preventionBenefitUse.upsert).not.toHaveBeenCalled()
+    expect(await savePreventionBenefitUse({ ...usage, healthConsent: true })).toEqual({ ok: true })
+    expect(await savePreventionBenefitUse({ ...usage, status: 'clear' })).toEqual({ ok: true })
+    vi.mocked(getPolicyAccess).mockResolvedValue({ exists: true, isOwner: false } as any)
+    expect(await savePreventionBenefitUse({ ...usage, healthConsent: true })).toEqual({ error: 'NOT_FOUND' })
+    vi.stubEnv('PREVENTION_HUB_ENABLED', '0')
+    expect(await savePreventionBenefitUse({ ...usage, healthConsent: true })).toEqual({ error: 'DISABLED' })
+    expect(db.preventionBenefitUse.upsert).toHaveBeenCalledTimes(1)
+})

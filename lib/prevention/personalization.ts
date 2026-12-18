@@ -2,7 +2,8 @@ import type { PreventionItem, ProgressView, BenefitUseView } from './types'
 
 export type StepReason = 'planned' | 'changed' | 'clarification' | 'benefit' | 'habit'
 export function usageForItem(item: PreventionItem, uses: BenefitUseView[]) {
-    return item.period ? uses.find(u => u.itemKey === item.id && u.periodKey === item.period!.key) : undefined
+    const period = item.period ?? item.logPeriod
+    return period ? uses.find(u => u.itemKey === item.id && u.periodKey === period.key) : undefined
 }
 export function chooseNextStep(items: PreventionItem[], progress: ProgressView[], uses: BenefitUseView[] = []) {
     const choices = items.flatMap(item => {

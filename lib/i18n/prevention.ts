@@ -1,4 +1,12 @@
 export const preventionEl = {
+    showPlan: 'Όλο το πλάνο', showLess: 'Λιγότερα',
+    tracker: 'Χρήση παροχών', logWindow: 'Περίοδος προσωπικής καταγραφής',
+    logHint: 'Με βάση τις δικές σας καταγραφές. Ελέγξτε τους όρους και τη διαθεσιμότητα με τον πάροχο.',
+    usageFilters: { all: 'Όλες', unused: 'Δεν χρησιμοποιήθηκαν', unknown: 'Χωρίς επιβεβαίωση', used: 'Χρησιμοποιήθηκαν' },
+    noLog: 'Χωρίς καταγραφή χρήσης', recordedCheckup: 'Δηλώσατε ότι ολοκληρώσατε τον έλεγχο φέτος',
+    planHeading: 'Το πλάνο πρόληψής σας', planHint: 'Οι υπενθυμίσεις σας και προτάσεις για τα ασφαλιστήριά σας. Επιλέξτε ό,τι σας αφορά.',
+    deadline: 'Λήξη περιόδου', noMatches: 'Δεν υπάρχουν παροχές σε αυτή την κατηγορία.',
+    reminderDue: 'Υπενθύμιση', suggested: 'Πρόταση', usageReview: 'Ελέγξτε ξανά τη χρήση μετά την αλλαγή των όρων.',
     dateRange: 'Επιλέξτε ημερομηνία από {from} έως και {to}.',
     noDates: 'Δεν απομένει διαθέσιμη ημερομηνία υπενθύμισης για αυτή την περίοδο.',
     conflicting: 'Αντικρουόμενα στοιχεία',
@@ -60,6 +68,14 @@ export const preventionEl = {
     fallback: 'Οι παροχές προληπτικού ελέγχου που έχουν καταγραφεί στα ασφαλιστήριά σας. Επιβεβαιώστε τους όρους πριν τη χρήση.',
 }
 export const preventionEn: typeof preventionEl = {
+    showPlan: 'View full plan', showLess: 'Show less',
+    tracker: 'Benefit usage', logWindow: 'Personal tracking period',
+    logHint: 'Based on your records. Check terms and availability with the provider.',
+    usageFilters: { all: 'All', unused: 'Unused', unknown: 'Unconfirmed', used: 'Used' },
+    noLog: 'No use recorded', recordedCheckup: 'You marked this year’s check-up as completed',
+    planHeading: 'Your prevention plan', planHint: 'Your reminders and suggestions for your policies. Choose what applies to you.',
+    deadline: 'Period ends', noMatches: 'No benefits in this category.',
+    reminderDue: 'Reminder', suggested: 'Suggestion', usageReview: 'Review usage after the change in terms.',
     dateRange: 'Choose a date from {from} through {to}.',
     noDates: 'No reminder dates remain in this period.',
     conflicting: 'Conflicting information',

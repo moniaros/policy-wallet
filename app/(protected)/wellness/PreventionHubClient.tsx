@@ -16,6 +16,8 @@ import { BARRIERS, type PreventionItem, type PreventionPolicy, type ProgressView
 import { savePreventionProgress, savePreventionCheckIn, deletePreventionData } from './prevention-actions'
 import { setDailyNudgeOptIn } from './actions'
 import { BenefitUseControls } from './BenefitUseControls'
+import { PreventionPlan } from './PreventionPlan'
+import { preventionPlan } from '@/lib/prevention/plan'
 import { chooseNextStep, usageForItem } from '@/lib/prevention/personalization'
 import type { BenefitUseView } from '@/lib/prevention/types'
 import { revokeHealthShare } from './share-actions'
@@ -69,7 +71,7 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
     const benefit = item.kind === "benefit"
     return <details className={benefit ? "mt-3 rounded-xl bg-primary-soft px-3 text-primary dark:bg-primary/10 dark:text-mint" : "mt-4 border-t border-border pt-3"}>
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary dark:text-mint">
-            {benefit ? copy.manageBenefit : copy.choose}
+            {copy.manageBenefit}
         </summary>
         <div className="space-y-4 pb-3 text-foreground">
             {item.healthRelated && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4 shrink-0" checked={consent} onChange={e => setConsent(e.target.checked)} />{copy.healthConsent}</label>}
@@ -141,6 +143,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
                 </div>
             )}
             {controls}
+            {(item.period || item.logPeriod) && <BenefitUseControls key={`${item.id}:${item.sourceVersion}`} item={item} uses={uses} today={today} sharedRestriction={policy.items.some(other => other.id !== item.id && other.rules && item.rules?.exclusiveWith?.includes(other.rules.code) && usageForItem(other, uses)?.status === 'used')} />}
             <dl className="mt-4 grid gap-3 text-sm">
                 {([['beneficiaries', flow.beneficiary], ['frequency', flow.frequency], ['procedure', flow.procedure]] as const).map(([key, title]) => <div key={key}><dt className="font-medium">{title}</dt><dd className="mt-1 text-muted-foreground">{item.terms.find(term => term.key === key)?.value || flow.unknown}</dd></div>)}
             </dl>
@@ -165,7 +168,7 @@ function ItemCard({ item, policy, progress, window, personalized, uses, today }:
             <Link href={`/wallet/${policy.id}#documents`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}<ArrowUpRight className="ml-1 size-4" aria-hidden="true" /></Link>
         </>}
         {item.kind !== "benefit" && controls}
-        {personalized && <BenefitUseControls key={`${item.id}:${item.sourceVersion}`} item={item} uses={uses} today={today} sharedRestriction={policy.items.some(other => other.id !== item.id && other.rules && item.rules?.exclusiveWith?.includes(other.rules.code) && usageForItem(other, uses)?.status === 'used')} />}
+
     </article>
 }
 function HabitCheckIn({ checkin }: { checkin: Props['checkin'] }) {
@@ -197,8 +200,9 @@ export function PreventionHubClient({ policies, actions, progress, checkin, wind
     const allItems = policies.flatMap(p => p.items).filter(i => i.state !== "historical")
     const visible = (item: PreventionItem) => domain === 'all' || item.domains.includes(domain as any)
     const domains = AREA_ORDER.filter(d => policies.some(p => p.domains.includes(d)))
-    const recommendation = personalized ? chooseNextStep([...allItems, ...actions].filter(i => view === 'policy' || visible(i)), progress, uses) : null
-    const next = personalized ? recommendation?.item : [...allItems.filter(i => i.state !== 'historical'), ...actions].filter(i => view === 'policy' || visible(i)).find(i => { const p = progressById.get(i.id); return (p?.sourceVersion && p.sourceVersion !== i.sourceVersion) || !['done','dismissed','later'].includes(p?.status ?? '') })
+    const overview = preventionPlan([...allItems, ...actions].filter(i => view === 'policy' || visible(i)), policies, progress, uses, today)
+    const next = overview.plan[0]?.item
+    const recommendation = personalized && next ? chooseNextStep([next], progress, uses) : null
     const actionGroups = new Map<string, PreventionItem[]>()
     for (const item of actions.filter(i => view === 'policy' || visible(i))) {
         const key = `${item.kind}:${item.title.en}`
@@ -208,7 +212,11 @@ export function PreventionHubClient({ policies, actions, progress, checkin, wind
     const render = (item: PreventionItem) => <ItemCard key={item.id} item={item} policy={policyMap.get(item.policyId)!} progress={progressById.get(item.id)} window={window} personalized={personalized} uses={uses} today={today} />
     return <PageContainer width="reading" className="space-y-8 py-6 lg:py-10">
         <header><h1 className="text-h3 font-semibold tracking-tight">{copy.title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.intro}</p></header>
-        {next && <section className="rounded-2xl bg-primary px-5 py-6 text-primary-foreground sm:px-7" aria-labelledby="next-step-heading"><h2 id="next-step-heading" className="text-h4 font-semibold">{next.kind === 'benefit' ? copy.inspect : next.title[locale]}</h2><p className="mt-2 text-sm opacity-90">{next.kind === 'benefit' ? next.title[locale] || copy.benefit : copy.nextBody}</p>{recommendation && <dl className="mt-4 space-y-3 text-sm"><div><dt className="font-semibold">{copy.why}</dt><dd className="mt-1">{copy.reason[recommendation.reason]}</dd></div><div><dt className="font-semibold">{copy.known}</dt><dd className="mt-1">{next.description[locale]}</dd></div>{next.kind === 'benefit' && <div><dt className="font-semibold">{copy.confirm}</dt><dd className="mt-1">{copy.ask}</dd></div>}{recommendation.progress?.barrier && <div><dt className="font-semibold">{copy.barrier}</dt><dd className="mt-1">{copy.assistance[recommendation.progress.barrier as keyof typeof copy.assistance]}</dd></div>}</dl>}<a href={`#${next.id}`} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-background px-5 py-2 text-sm font-semibold text-foreground">{copy.viewStep}<ArrowUpRight className="size-4" aria-hidden="true" /></a></section>}
+        {policies.length > 0 && <PreventionPlan key={view + domain} {...overview} />}
+        {recommendation && next && <details className="pw-card pw-pad">
+            <summary className="cursor-pointer text-sm font-semibold">{copy.why} · {next.title[locale]}</summary>
+            <dl className="mt-4 space-y-3 text-sm">{recommendation.reason !== "planned" && <div><dt className="font-semibold">{copy.why}</dt><dd className="mt-1">{copy.reason[recommendation.reason]}</dd></div>}<div><dt className="font-semibold">{copy.known}</dt><dd className="mt-1">{next.description[locale]}</dd></div>{next.kind === 'benefit' && <div><dt className="font-semibold">{copy.confirm}</dt><dd className="mt-1">{copy.ask}</dd></div>}{recommendation.progress?.barrier && <div><dt className="font-semibold">{copy.barrier}</dt><dd className="mt-1">{copy.assistance[recommendation.progress.barrier as keyof typeof copy.assistance]}</dd></div>}</dl>
+        </details>}
         {legacyUsageUnknown && <p className="text-sm text-muted-foreground">{copy.legacyUnknown}</p>}
         <section id="benefit" aria-labelledby="benefits-heading" className="scroll-mt-24">
             <h2 id="benefits-heading" className="text-title font-semibold">{copy.benefits}</h2>

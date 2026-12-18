@@ -1,4 +1,10 @@
 const en = {
+    history: "Premium history", source: "Policy schedule", manual: "Compare another amount",
+    change: "Change between documents", offerChange: "Change proposed at renewal",
+    checkBasis: "Some dates, terms or amounts don’t match. Check the original documents before comparing.",
+    noHistory: "History appears automatically when two comparable schedules or renewal documents are attached to this policy.",
+    checkTerms: "Check changes in cover and deductibles before deciding whether a higher premium is worthwhile.",
+    tracker: "Review benefit usage and prevention tasks",
     firstCover: "Open Coverage to review what’s included and excluded. Check the details against your policy.",
     firstDates: "Start with Perks & dates to save a reminder before your cover ends.",
     editPremium: "Add the premium for this term",
@@ -32,6 +38,12 @@ const en = {
     search: "Search coverage across policies", noResults: "No matching wording. Try another term or check the original document.",
 }
 export const walletReviewCopy = { en, el: {
+    history: "Ιστορικό ασφαλίστρων", source: "Ασφαλιστήριο", manual: "Σύγκριση με άλλο ποσό",
+    change: "Μεταβολή μεταξύ εγγράφων", offerChange: "Προτεινόμενη μεταβολή στην ανανέωση",
+    checkBasis: "Ορισμένες ημερομηνίες, όροι ή ποσά δεν αντιστοιχούν. Ελέγξτε τα αρχικά έγγραφα πριν από τη σύγκριση.",
+    noHistory: "Το ιστορικό εμφανίζεται αυτόματα όταν επισυνάψετε δύο συγκρίσιμα έγγραφα του ασφαλιστηρίου ή της ανανέωσης.",
+    checkTerms: "Ελέγξτε τις αλλαγές στις καλύψεις και τις απαλλαγές πριν αξιολογήσετε την αύξηση των ασφαλίστρων.",
+    tracker: "Χρήση παροχών και ενέργειες πρόληψης",
     firstCover: "Ξεκινήστε από τις καλύψεις. Ελέγξτε τι περιλαμβάνεται και τι εξαιρείται με βάση το ασφαλιστήριό σας.",
     firstDates: "Ανοίξτε τις παροχές και ημερομηνίες για να ορίσετε υπενθύμιση πριν λήξει η κάλυψή σας.",
     editPremium: "Προσθέστε τα ασφάλιστρα της περιόδου",

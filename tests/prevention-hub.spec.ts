@@ -16,7 +16,12 @@ test.beforeAll(async () => {
         acordData: { perksAndBenefits: [{ perkType: 'discount', name: { el: 'Έκπτωση αιματολογικών εξετάσεων', en: 'Blood test discount' }, description: { el: 'Έκπτωση για τον οδηγό σε συγκεκριμένο δίκτυο.', en: 'A discount for the driver within a specified network.' }, terms: { beneficiaries: 'Οδηγός', cost: '20% έκπτωση', network: 'Δίκτυο δοκιμής' } }], extraction: { documentId: 'fixture-document', analysisRunId: 'fixture-run', extractedAt: '2026-10-01', sources: { 'acordData.perksAndBenefits.0': { page: 2, snippet: 'Έκπτωση 20% για τον οδηγό.', verified: true } } } } }
     const existing = await db.policy.findFirst({ where: { ownerUserId: ownerId, policyNumber: data.policyNumber }, select: { id: true } })
     policyId = existing ? (await db.policy.update({ where: { id: existing.id }, data })).id : (await db.policy.create({ data })).id
+    await db.preventionBenefitUse.deleteMany({ where: { userId: ownerId, policyId } })
     await db.preventionProgress.deleteMany({ where: { userId: ownerId, policyId } })
+})
+test.beforeEach(async ({ page }) => {
+    // The test account retains its language even if an earlier run was interrupted.
+    await page.request.post('/api/user/language', { data: { language: 'el' } })
 })
 test.afterAll(async () => {
     const { db } = require('../lib/db')
@@ -56,14 +61,17 @@ test('explicit health consent, persisted progress in both views, and clearing', 
 })
 test('English copy, keyboard disclosure, and no active score', async ({ page }) => {
     await page.request.post('/api/user/language', { data: { language: 'en' } })
-    await page.goto('/wellness'); await dismissCookieBanner(page)
-    await expect(page.getByRole('heading', { name: 'Prevention & benefits', exact: true })).toBeVisible()
-    const habit = page.locator('summary').filter({ hasText: 'Your everyday life' })
-    await habit.focus(); await page.keyboard.press('Enter')
-    await expect(page.getByLabel('Over the past week, on how many days were you active?')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Save answers', exact: true })).toBeDisabled()
-    await expect(page.locator('[data-fact="wellness.score"]')).toHaveCount(0)
-    await page.request.post('/api/user/language', { data: { language: 'el' } })
+    try {
+        await page.goto('/wellness'); await dismissCookieBanner(page)
+        await expect(page.getByRole('heading', { name: 'Prevention & benefits', exact: true })).toBeVisible()
+        const habit = page.locator('summary').filter({ hasText: 'Your everyday life' })
+        await habit.focus(); await page.keyboard.press('Enter')
+        await expect(page.getByLabel('Over the past week, on how many days were you active?')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Save answers', exact: true })).toBeDisabled()
+        await expect(page.locator('[data-fact="wellness.score"]')).toHaveCount(0)
+    } finally {
+        await page.request.post('/api/user/language', { data: { language: 'el' } })
+    }
 })
 
 test('the next-step link stays visible after domain filtering', async ({ page }) => {
@@ -74,4 +82,60 @@ test('the next-step link stays visible after domain filtering', async ({ page })
     await step.click()
     await expect(page.locator(`[id="${target}"]`)).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Έκπτωση αιματολογικών εξετάσεων', exact: true })).toHaveCount(0)
+})
+
+test('usage is distinct from completing a step and persists in the owner tracker', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto('/wellness')
+    await dismissCookieBanner(page)
+    const tracker = page.locator('#benefit-tracker')
+    const card = page.getByTestId('prevention-item').filter({ has: page.getByRole('heading', { name: 'Έκπτωση αιματολογικών εξετάσεων', exact: true }) })
+    const summary = card.locator('summary').filter({ hasText: 'Χρήση παροχής στην περίοδο' })
+    const form = summary.locator('..')
+    const link = tracker.locator('a').filter({ hasText: 'Έκπτωση αιματολογικών εξετάσεων' })
+    await expect(link).toContainText('Χωρίς καταγραφή χρήσης')
+    for (const [status, filter] of [['not_used', 'Δεν χρησιμοποιήθηκαν'], ['used', 'Χρησιμοποιήθηκαν']]) {
+        await link.click()
+        await summary.click()
+        await form.getByRole('combobox').selectOption(status)
+        const save = form.getByRole('button', { name: 'Αποθήκευση χρήσης', exact: true })
+        await expect(save).toBeDisabled()
+        await form.getByRole('checkbox').check()
+        await save.click()
+        await expect(form.getByRole('status')).toContainText('Η επιλογή αποθηκεύτηκε')
+        await page.reload()
+        await tracker.getByRole('button', { name: new RegExp('^\\d+\\s+' + filter + '$') }).click()
+        await expect(link).toBeVisible()
+    }
+    await expect(page.locator('[aria-labelledby="next-step-heading"]')).not.toContainText('Έκπτωση αιματολογικών εξετάσεων')
+    await link.click()
+    await summary.click()
+    await form.getByRole('button').last().click()
+    await expect(form.getByRole('status')).toContainText('Η επιλογή αποθηκεύτηκε')
+    await page.reload()
+    await expect(link).toContainText('Χωρίς καταγραφή χρήσης')
+})
+
+test('a vehicle reminder opens its exact task, persists and can be removed', async ({ page }) => {
+    await page.goto('/wellness')
+    await dismissCookieBanner(page)
+    const plan = page.locator('[aria-labelledby="next-step-heading"]')
+    const href = '#action:' + policyId + ':vehicle-inspection'
+    const target = plan.locator(`a[href="${href}"]`)
+    if (await target.count() === 0) await plan.getByRole('button').click()
+    await target.click()
+    const card = page.locator(`[id="${href.slice(1)}"]`)
+    await expect(card).toBeInViewport()
+    const summary = card.locator('summary').filter({ hasText: 'Υπενθύμιση ή δήλωση ολοκλήρωσης' })
+    await summary.click()
+    await card.getByLabel('Θέλω υπενθύμιση').check()
+    const date = await card.locator('input[type=date]').first().inputValue()
+    await card.getByRole('button', { name: 'Αποθήκευση υπενθύμισης', exact: true }).click()
+    await expect(card.getByRole('status')).toContainText('Η υπενθύμιση αποθηκεύτηκε')
+    await page.goto('/wellness')
+    await expect(target).toContainText(date.split('-').reverse().join('/'))
+    await target.click()
+    await summary.click()
+    await card.getByRole('button', { name: 'Καθαρισμός επιλογής' }).click()
+    await expect(card.getByRole('status')).toContainText('Η επιλογή αποθηκεύτηκε')
 })

@@ -86,7 +86,7 @@ export async function deletePreventionData() {
 
 export async function savePreventionBenefitUse(input: unknown) {
     const { dbUser } = await getAuthenticatedUser()
-    if (!preventionPersonalizationEnabled()) return { error: 'DISABLED' as const }
+    if (!preventionHubEnabled()) return { error: 'DISABLED' as const }
     const parsed = BenefitUseInput.safeParse(input)
     if (!parsed.success) return { error: 'INVALID' as const }
     const data = parsed.data
@@ -95,8 +95,9 @@ export async function savePreventionBenefitUse(input: unknown) {
     const row = await db.policy.findFirst({ where: { id: data.policyId, ownerUserId: dbUser.id, status: { notIn: ['deleted', 'analyzing'] } }, select: PREVENTION_POLICY_SELECT })
     if (!row) return { error: 'NOT_FOUND' as const }
     const item = resolvePreventionPolicy(row).items.find(i => i.id === data.itemKey)
-    if (!item?.period || item.kind !== 'benefit' || item.state === 'historical') return { error: 'NOT_AVAILABLE' as const }
-    const period = (item.periods?.length ? item.periods : [item.period]).find(p => p.key === data.periodKey)
+    const currentPeriod = item?.period ?? item?.logPeriod
+    if (!item || !currentPeriod || item.kind !== 'benefit' || item.state === 'historical') return { error: 'NOT_AVAILABLE' as const }
+    const period = (item.periods?.length ? item.periods : [currentPeriod]).find(p => p.key === data.periodKey)
     if (item.sourceVersion !== data.sourceVersion || !period) return { error: 'SOURCE_CHANGED' as const }
     if (item.healthRelated && data.healthConsent !== true && data.status !== 'clear') return { error: 'CONSENT_REQUIRED' as const }
     const today = athensDate(new Date())

@@ -18,7 +18,7 @@ export async function loadPreventionHub(userId: string, now = new Date()) {
         db.preventionProgress.findMany({ where: { userId, policy: { ownerUserId: userId, status: { not: 'deleted' } } } }),
         db.healthBenefitUsage.findMany({ where: { userId, benefit: 'annual_checkup', year: { in: [year - 1, year] } } }),
         db.preventionCheckIn.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { answers: true, createdAt: true } }),
-        personalized ? db.preventionBenefitUse.findMany({ where: { userId, policy: { ownerUserId: userId, status: { not: 'deleted' } } } }) : Promise.resolve([]),
+        db.preventionBenefitUse.findMany({ where: { userId, policy: { ownerUserId: userId, status: { not: 'deleted' } } } }),
     ])
     const policies = rows.map(p => resolvePreventionPolicy(p, now))
     const progressViews: ProgressView[] = progress.map(p => ({ itemKey: p.itemKey, status: p.status, remindAt: p.remindedAt ? null : p.remindAt?.toISOString().slice(0, 10) ?? null, sourceVersion: p.sourceVersion, barrier: p.barrier, helpful: p.helpful, periodKey: p.periodKey, knowsProcedure: p.knowsProcedure, plannedFor: p.plannedFor?.toISOString().slice(0, 10) ?? null }))

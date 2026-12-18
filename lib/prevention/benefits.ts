@@ -1,10 +1,11 @@
 import { BenefitCompositionSchema, BenefitRulesSchema } from './contracts'
 import { preventionPersonalizationEnabled } from './flag'
+import { parseDocumentDate } from "@/lib/dates/document-date"
 import { athensDate } from '@/lib/wellness/nudges'
 import { createHash } from 'node:crypto'
 import { containsUnreadableMarker } from '@/lib/wallet/unreadable-value'
 import { AREA_IDS, areaForLob, type AttentionAreaId } from '@/lib/protection/domains'
-import { normalizeBranch } from '@/lib/insurance/taxonomy'
+import { branchFamilyId, normalizeBranch } from '@/lib/insurance/taxonomy'
 import { resolvePolicyLifecycle } from '@/lib/policy-status'
 import { policyLabel } from '@/lib/wallet/policy-identity'
 import type { ExtractionSource } from '@/lib/services/ai/extraction-citations'
@@ -57,7 +58,7 @@ function safeSource(v: any): ExtractionSource | undefined {
 export function benefitDomains(perk: any, fallback: AttentionAreaId): AttentionAreaId[] {
     const content = fold([perk?.name?.el, perk?.name?.en, perk?.description?.el, perk?.description?.en].filter(Boolean).join(' '))
     const found: AttentionAreaId[] = []
-    if (/blood|check up|checkup|medical|health|αιματολογ|εξετασ|υγει|ιατρ/.test(content)) found.push('health')
+    if (/blood|check up|checkup|medical|health|dental|vision care|οδοντ|οφθαλμ|αιματολογ|εξετασ|υγει|ιατρ/.test(content)) found.push('health')
     if (/leak|home|smoke|διαρρο|κατοικ|πυραν/.test(content)) found.push('residence')
     if (/roadside|vehicle|οδικ|οχημα/.test(content)) found.push('mobility')
     if (/cyber|digital|ψηφιακ|κυβερνο/.test(content)) found.push('lifestyle')
@@ -132,12 +133,26 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
             return value ? [{ key, value, source: safeSource(sources[`acordData.health.checkup.${key}`]) }] : []
         })
         const duplicate = items.find(i => /checkup|check up|τσεκ απ/.test(fold(i.title.el + ' ' + i.title.en)))
-        if (duplicate) { duplicate.legacyCheckup = true }
+        if (duplicate) { duplicate.legacyCheckup = true; duplicate.healthRelated = true }
         else items.push({ id: `checkup:${policy.id}`, policyId: policy.id, kind: 'benefit', legacyCheckup: true,
             title: { el: 'Παροχή check-up', en: 'Check-up benefit' }, description: { el: 'Δείτε τι αναφέρει το ασφαλιστήριο και πώς ζητείται η παροχή.', en: 'Review what the policy states and how to request the benefit.' },
             domains: ['health'], state: historical ? 'historical' : source?.verified && source.snippet ? 'documented' : 'clarify',
             sourceVersion: digest([provenance, checkup, source]), healthRelated: true, costType: checkupCost(source), terms, source, ...provenance })
     }
-    return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, items, expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
+    // A personal log is useful even without structured benefit rules. Bound it to
+    // this calendar year and the policy dates, never infer an insurer allowance.
+    const start = parseDocumentDate(policy.startDate)
+    if (!composition && !historical && start && lifecycle.endDate) {
+        const year = Number(athensDate(now).slice(0, 4))
+        const first = athensDate(start)
+        const last = athensDate(lifecycle.endDate)
+        const until = new Date(Date.parse(last) + 86400000).toISOString().slice(0, 10)
+        const from = first > `${year}-01-01` ? first : `${year}-01-01`
+        const end = until < `${year+1}-01-01` ? until : `${year+1}-01-01`
+        for (const item of items) {
+            if (!item.legacyCheckup && from < end) item.logPeriod = { key: `log:${year}:${first}:${last}`, start: from, end }
+        }
+    }
+    return { id: policy.id, branch: branchFamilyId(policy.lineOfBusiness), label: policy.nickname || policyLabel(policy), historical, items, expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
         domains: [...new Set<AttentionAreaId>([area, ...items.flatMap(i => i.domains)])] }
 }

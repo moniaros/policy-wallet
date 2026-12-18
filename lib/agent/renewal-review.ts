@@ -32,7 +32,7 @@ function amount(value: unknown) {
 const currencies = new Set(Intl.supportedValuesOf("currency"))
 const frequencies = ["annual", "semiannual", "quarterly", "monthly", "one_off"] as const
 
-function read(doc: ReviewDocument) {
+export function readRenewalTerm(doc: ReviewDocument) {
     const extraction = record(record(doc.extractionCache).extraction)
     const kind = doc.documentKind ?? extraction.documentKind
     if (kind && kind !== "policy_schedule" && kind !== "renewal_notice") return null
@@ -67,7 +67,7 @@ export function unreadTerms(documents: ReviewDocument[]) {
 
 export function compareTerms(documents: ReviewDocument[], storedPolicyNumber?: string | null) {
     const sources = [...documents].sort((a,b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
-        .map(read).filter(d => d !== null)
+        .map(readRenewalTerm).filter(d => d !== null)
     // An undated or unread schedule could be the latest term. Never silently
     // skip it, or compare two uploads of the same term as a renewal.
     const dated = sources.filter(d => d.date).sort((a,b) => b.date!.localeCompare(a.date!))

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck, X } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
+import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { walletReviewCopy } from "@/lib/i18n/wallet-review"
 import { formatCurrency, formatDate, formatNumber } from "@/lib/i18n/format"
 import type { PortfolioReview } from "@/lib/wallet/portfolio-review"
@@ -17,6 +18,39 @@ const item = "min-w-0 border-t border-border py-3 first:border-0"
 const field = "min-h-11 min-w-0 max-w-full rounded-lg border border-border bg-background px-3 text-base text-foreground"
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ς", "σ")
 
+function History({ row }: { row: Row }) {
+    const { language } = useLanguage()
+    const c = walletReviewCopy[language]
+    const terms = reviewCopy[language]
+    const history = row.history
+    if (!history || history.entries.length < 2) return <p className="mt-2 text-caption text-muted-foreground">
+        {history?.incomplete ? c.checkBasis : c.noHistory}
+    </p>
+    const { entries, change } = history
+    const latest = entries[0]
+    return <div className="my-3 scroll-mt-24 rounded-xl border border-border p-3" data-testid="premium-history">
+        <h4 className="font-semibold">{c.history}</h4>
+        {change ? <div className="mt-2 rounded-lg bg-primary-soft p-3 dark:bg-primary/10">
+            <p>{latest.notice ? c.offerChange : c.change}</p>
+            <p className="text-base font-semibold tabular-nums">{change.amount === 0 ? c.equal : <>
+                {change.amount > 0 ? "+" : ""}{formatCurrency(change.amount, language, { currency: latest.currency, decimals: 2 })}
+                {" "}({formatNumber(change.percent, language, { style: "percent", maximumFractionDigits: 1 })})
+            </>}</p>
+            {change.amount > 0 && <p className="mt-1 text-caption">{c.checkTerms}</p>}
+        </div> : <p className="mt-2 text-muted-foreground">{c.checkBasis}</p>}
+        <ol className="divide-y divide-border">{entries.map(entry => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
+            <a className="grid min-h-11 content-center underline underline-offset-4" target="_blank" rel="noopener noreferrer"
+                href={`/api/v1/policies/${encodeURIComponent(row.id)}/documents/${encodeURIComponent(entry.id)}`}>
+                {entry.notice ? terms.notice : c.source}
+                <span className="text-caption">{formatDate(entry.date, language)} – {formatDate(entry.end, language)}</span>
+            </a>
+            <span className="tabular-nums"><strong>{formatCurrency(entry.amount, language, { currency: entry.currency, decimals: 2 })}</strong>
+                {entry.frequency && <span className="block text-caption text-muted-foreground">{terms[entry.frequency]}</span>}
+            </span>
+        </li>)}</ol>
+    </div>
+}
+
 function Cost({ row, input, setInput }: { row: Row; input: string; setInput: (value: string) => void }) {
     const { language } = useLanguage()
     const c = walletReviewCopy[language]
@@ -28,7 +62,7 @@ function Cost({ row, input, setInput }: { row: Row; input: string; setInput: (va
         </Link>
     </div>
     const change = premiumChange(row.premium, input)
-    return <div>
+    const form = <div>
         <p>{c.premium} · <strong className="tabular-nums">{price(row.premium)}</strong></p>
         <label className="my-2 flex flex-wrap items-center gap-2">
             {c.previous} ({row.currency})
@@ -40,6 +74,8 @@ function Cost({ row, input, setInput }: { row: Row; input: string; setInput: (va
                 <>{change.difference > 0 ? c.higher : c.lower} · {price(Math.abs(change.difference))} ({formatNumber(change.percent, language, { style: "percent", maximumFractionDigits: 1 })})</>)}
         </output>
     </div>
+    if (!row.history?.change) return form
+    return <details><summary className="min-h-11 cursor-pointer py-3 font-semibold">{c.manual}</summary>{form}</details>
 }
 
 function MonthlyReminder() {
@@ -141,9 +177,10 @@ export function WalletReview({ review, compare, onFirstReview }: {
     const hasTerms = rows.some(row => row.covers.length || row.exclusions.length)
     const next = dates[0]
     const benefits = rows.filter(r => r.checkup || r.perks.length)
+    const hasHistory = rows.some(row => (row.history?.entries.length ?? 0) > 1)
     const options = [
         { key: "cover", icon: ShieldCheck, hint: c.search },
-        { key: "cost", icon: Layers, hint: single ? (rows[0].premium ? c.singleHint : c.unavailable) : pairs.length ? c.overlap + " · " + pairs.length : c.previous },
+        { key: "cost", icon: Layers, hint: pairs.length ? c.overlap + " · " + pairs.length : hasHistory ? c.history : single ? (rows[0].premium ? c.singleHint : c.unavailable) : c.previous },
         { key: "dates", icon: CalendarDays, hint: rows.some(row => row.checkup) ? c.checkup : c.calendar },
     ] as const
     const needle = normalize(query.trim())
@@ -232,11 +269,13 @@ export function WalletReview({ review, compare, onFirstReview }: {
                     {rows.some(row => row.premium) && <p className="mb-2 text-muted-foreground">{c.help}</p>}
                     {rows.map(row => <article key={row.id} className={item}>
                         <h3 className="mb-1 font-semibold">{row.label}</h3>
+                        <History row={row} />
                         <Cost row={row} input={previous[row.id] ?? ""} setInput={value => setPrevious(values => ({ ...values, [row.id]: value }))} />
                     </article>)}
                     {single && <p className="mt-2 text-caption text-muted-foreground">{c.needTwo}</p>}
                 </div>
                 {open === "dates" && <>
+                    {review.tracker && <Link className={action} href="/wellness#benefit-tracker">{c.tracker}<ArrowUpRight aria-hidden className="size-4" /></Link>}
                     <h3 className="font-semibold">{c.benefits}</h3>
                     {!benefits.length && <p className="my-2">{c.noPerks}</p>}
                     {benefits.map(row => <article key={row.id} className={item}>

@@ -17,6 +17,8 @@ export interface PreventionItem {
     sourceVersion: string
     rules?: BenefitRules
     period?: { key: string; start: string; end: string } | null
+    /** Owner log window only. Never used as a coverage, eligibility or reminder boundary. */
+    logPeriod?: { key: string; start: string; end: string }
     periods?: Array<{ key: string; start: string; end: string }>
     issues?: ContractIssue[]
     activationUnconfirmed?: boolean
@@ -35,6 +37,7 @@ export interface PreventionItem {
     reference?: { title: string; url: string }
 }
 export interface PreventionPolicy {
+    branch?: string
     id: string
     label: string
     domains: AttentionAreaId[]

@@ -1,3 +1,4 @@
+import type { PremiumHistory } from "./premium-history"
 import type { Policy } from "@/components/wallet/types"
 import { coverageTerms, type CoverageTerm } from "./coverage-terms"
 import { coverageAmounts } from "./coverage-amounts"
@@ -39,7 +40,7 @@ function coverages(data: Policy["acordData"], language: Language, copy: ReturnTy
 
 // Only the owner's rows enter this view. A relative's shared contract is
 // neither the viewer's expense nor evidence of their duplicate insurance.
-export function buildPortfolioReview(owned: Policy[], language: Language, now: Date) {
+export function buildPortfolioReview(owned: Policy[], language: Language, now: Date, histories?: Map<string, PremiumHistory>, tracker = false) {
     const today = athensDate(now)
     const copy = getTranslations(language).coverageDetails
     const active = selectPremiumBearingPolicies(owned, now).policies
@@ -55,6 +56,7 @@ export function buildPortfolioReview(owned: Policy[], language: Language, now: D
             ? resolveCheckupBenefit(p, null, now).state : null
         const currency = premiumCurrencyOf(p)
         return {
+            history: histories?.get(p.id),
             id: p.id, label: [p.nickname || p.insurerName, p.policyNumber].filter(Boolean).join(" · "),
             hasDocument: Boolean(p.documents?.length),
             end, renewal: renewal && athensDate(renewal) >= today ? athensDate(renewal) : null,
@@ -86,7 +88,7 @@ export function buildPortfolioReview(owned: Policy[], language: Language, now: D
         { index, date: row.end, kind: row.renewal === row.end ? "combined" as const : "expiry" as const },
         ...(row.renewal && row.renewal !== row.end ? [{ index, date: row.renewal, kind: "renewal" as const }] : []),
     ]).sort((a, b) => a.date.localeCompare(b.date))
-    return { today, rows, pairs, dates }
+    return { today, rows, pairs, dates, tracker }
 }
 
 export type PortfolioReview = ReturnType<typeof buildPortfolioReview>

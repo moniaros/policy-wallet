@@ -7,6 +7,8 @@ import { dashboardReadingFilter, deepAnalysisAvailableFor, manualAnalysisAction 
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { fullWalletCapacity } from "@/lib/policy-quota"
+import { preventionHubEnabled } from "@/lib/prevention/flag"
+import { premiumHistory } from "@/lib/wallet/premium-history"
 import { buildPortfolioReview } from "@/lib/wallet/portfolio-review"
 import type { Policy } from "@/components/wallet/types"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
@@ -250,7 +252,11 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     const t = getTranslations(language)
     const now = new Date()
     const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
-    const review = buildPortfolioReview(mappedPolicies.slice(0, ownRows.length), language, now)
+    // Restrict evidence to the owner's current document chain. Never serialize extraction caches.
+    const histories = new Map(ownRows.map(({ row }) => [row.id, premiumHistory(
+        row.documents, row.policyNumber
+    )]))
+    const review = buildPortfolioReview(mappedPolicies.slice(0, ownRows.length), language, now, histories, preventionHubEnabled())
     const assetRows = (await withAssetArrangement("wallet", () =>
         buildAssetRows(
             mappedPolicies.map((policy, index) => ({
