@@ -40,12 +40,12 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
         },
         select: { currency: true, totalAmount: true, paidAt: true },
     })
-    const line = (key: Key, values: { cents: number; currency: string }[]) =>
-        t(key) +
-        " · " +
-        (totals(values)
+    const amount = (values: { cents: number; currency: string }[]) =>
+        totals(values)
             .map((r) => formatCurrency(r.cents / 100, lang, { currency: r.currency, decimals: 2 }))
-            .join(" / ") || t("unknownValue"))
+            .join(" / ")
+    const line = (key: Key, values: { cents: number; currency: string }[]) =>
+        t(key) + " · " + (amount(values) || t("unknownValue"))
     const current = line(
         "policyTotal",
         v.active.flatMap((p) =>
@@ -83,13 +83,21 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
               ]
             : [],
     )
+    const categories = ["paid", "usedValue", "confirmed", "reported", "subscription"] as const
+    const selected = period === "month" || period === "last" ? period : "year"
     const statements = [prefix, previous].map((date) => {
         const ledger = periodLedger(v, billed, date, checkups)
-        const lines = (["paid", "usedValue", "confirmed", "reported", "subscription"] as const).map((key) =>
-            line(key, ledger[key]),
-        )
-        return { date, lines }
+        const label =
+            date.length === 4
+                ? date
+                : new Intl.DateTimeFormat(lang === "el" ? "el-GR" : "en-GB", {
+                      month: "short",
+                      year: "numeric",
+                      timeZone: "UTC",
+                  }).format(new Date(date + "-01T00:00:00Z"))
+        return { date, label, ledger, lines: categories.map((key) => line(key, ledger[key])) }
     })
+    const hasMissing = statements.some(({ ledger }) => categories.some((key) => !ledger[key].length))
     const benefits = v.benefits
         .filter((b) => b.item.state === "documented" && !b.item.activationUnconfirmed)
         .map((b) =>
@@ -111,10 +119,16 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
                 <h2 className="text-title font-semibold">{current}</h2>
                 <p>{possible}</p>
                 <p>{t("periodNote")}</p>
-                <nav aria-label={t("period")} className="flex flex-wrap gap-2">
+                <nav
+                    aria-label={t("period")}
+                    className="grid grid-cols-[auto_1fr_1fr] gap-1 rounded-xl bg-muted p-1 sm:grid-cols-3"
+                >
                     {(["month", "year", "last"] as const).map((k) => (
                         <Link
-                            className={(period ?? "year") === k ? "pw-primary-button" : "pw-soft-button"}
+                            aria-current={selected === k ? "page" : undefined}
+                            className={`flex min-h-11 items-center justify-center rounded-lg px-1.5 text-center text-caption font-semibold sm:text-sm ${
+                                selected === k ? "bg-primary text-primary-foreground" : "hover:underline"
+                            }`}
                             key={k}
                             href={"/review?view=value&period=" + k}
                         >
@@ -122,18 +136,53 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
                         </Link>
                     ))}
                 </nav>
-                <div className="grid gap-3 sm:grid-cols-2">
-                    {statements.map(({ date, lines }, index) => (
-                        <section className="min-w-0 space-y-3 rounded-xl border border-border p-3" key={date}>
-                            <h3 className="font-semibold">
-                                {t(index ? "previousPeriod" : "period")} · {date}
-                            </h3>
-                            {lines.map((line) => (
-                                <p key={line}>{line}</p>
-                            ))}
-                        </section>
+                <div className="divide-y divide-border">
+                    <div
+                        className="grid grid-cols-2 gap-3 py-3 sm:grid-cols-[2fr_1fr_1fr]"
+                        aria-hidden="true"
+                    >
+                        {statements.map(({ date, label }, index) => (
+                            <div key={date} className={index ? "text-end" : "sm:col-start-2 sm:text-end"}>
+                                <p className="text-caption text-muted-foreground">
+                                    {t(index ? "previousPeriod" : "period")}
+                                </p>
+                                <strong>{label}</strong>
+                            </div>
+                        ))}
+                    </div>
+                    {categories.map((key) => (
+                        <dl
+                            key={key}
+                            className="grid grid-cols-2 gap-x-3 gap-y-1 py-3 sm:grid-cols-[2fr_1fr_1fr]"
+                        >
+                            <dt className="col-span-2 text-sm sm:col-span-1">{t(key)}</dt>
+                            {statements.map(({ date, label, ledger }, index) => {
+                                const value = amount(ledger[key])
+                                return (
+                                    <dd
+                                        key={date}
+                                        className={
+                                            index
+                                                ? "text-end text-muted-foreground"
+                                                : "font-semibold sm:text-end"
+                                        }
+                                    >
+                                        <span className="sr-only">{label} </span>
+                                        {value ? (
+                                            <span className="tabular-nums">{value}</span>
+                                        ) : (
+                                            <>
+                                                <span aria-hidden="true">—</span>
+                                                <span className="sr-only">{t("unknownValue")}</span>
+                                            </>
+                                        )}
+                                    </dd>
+                                )
+                            })}
+                        </dl>
                     ))}
                 </div>
+                {hasMissing && <p className="text-caption text-muted-foreground">— {t("unknownValue")}</p>}
                 <p className="text-muted-foreground">{t("summaryNote")}</p>
                 {benefits.length > 0 && (
                     <details>
@@ -149,22 +198,24 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
                         </ul>
                     </details>
                 )}
-                <Download
-                    name={prefix}
-                    text={[
-                        t("title"),
-                        current,
-                        possible,
-                        t("periodNote"),
-                        ...statements.flatMap((s) => [s.date, ...s.lines]),
-                        t("summaryNote"),
-                        t("benefitTerms") + " · " + t("todayTerms"),
-                        ...benefits,
-                    ].join("\n")}
-                />
-                <Link href="/review?view=benefits" className={link}>
-                    {t("benefits")}
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <Download
+                        name={prefix}
+                        text={[
+                            t("title"),
+                            current,
+                            possible,
+                            t("periodNote"),
+                            ...statements.flatMap((s) => [s.date, ...s.lines]),
+                            t("summaryNote"),
+                            t("benefitTerms") + " · " + t("todayTerms"),
+                            ...benefits,
+                        ].join("\n")}
+                    />
+                    <Link href="/review?view=benefits" className={link}>
+                        {t("benefits")}
+                    </Link>
+                </div>
             </section>
             {v.active.map((p) => {
                 if (!p.end) return null

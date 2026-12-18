@@ -45,7 +45,7 @@ export function Renewals({ v, lang }: Props) {
                 return (
                     <article className={card} key={p.id} id={"policy-" + p.id}>
                         <h2 className="text-title font-semibold">{p.label}</h2>
-                        <p className="rounded-xl bg-primary-soft p-3 font-semibold dark:bg-primary/10">{summary}</p>
+                        <p className="rounded-xl bg-muted p-3 font-semibold tabular-nums">{summary}</p>
                         {trend && (
                             <p>
                                 {t("totalChange")} · {trend}

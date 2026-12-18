@@ -119,11 +119,11 @@ const getBottomNavItems = (role: UserRole['role'], t: any): BottomNavItem[] => {
         ]
     } else if (role === 'agent') {
         const translations = {
-            dashboard: t.nav.dashboard,
-            customers: t.nav.customers,
-            opportunities: t.nav.opportunities,
-            insights: t.nav.insights,
-            more: t.common.actions
+            dashboard: t.nav.home,
+            customers: t.nav.clientsShort,
+            opportunities: t.nav.pipelineShort,
+            insights: t.nav.insightsShort,
+            more: t.nav.menuShort
         }
         return [
             { href: '/dashboard/agent', icon: LayoutDashboard, label: translations.dashboard, id: 'dashboard' },

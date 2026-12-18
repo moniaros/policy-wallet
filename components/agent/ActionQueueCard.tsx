@@ -142,24 +142,24 @@ export function ActionQueueCard({ items, revenueAtRisk, onAction, onGapClientCli
                         return (
                             <div
                                 key={item.id}
-                                className="pw-subcard flex items-center gap-3 p-3"
+                                className="pw-subcard grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:flex"
                             >
                                 <Icon className={`h-4 w-4 shrink-0 ${getUrgencyStyles(item.urgency)}`} aria-hidden="true" />
-                                <div className="flex-1 min-w-0">
-                                    <p className="truncate text-sm font-semibold text-foreground">
+                                <div className="col-span-2 min-w-0 flex-1">
+                                    <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                                         {item.type === "follow_up" ? agentWorkspaceCopy[language].ownTask : item.clientName}
                                     </p>
-                                    <p className="truncate text-caption text-muted-foreground">
+                                    <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
                                         {description}
                                     </p>
                                 </div>
-                                <span className="whitespace-nowrap text-caption text-muted-foreground">
+                                <span className="col-span-2 text-caption text-muted-foreground sm:whitespace-nowrap">
                                     {item.dueDate ? formatRelativeDate(item.dueDate, language) : agentWorkspaceCopy[language].noDeadline}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => onAction(item)}
-                                    className="pw-soft-button !min-h-9 shrink-0 !bg-card !px-3 text-caption"
+                                    className="pw-soft-button min-h-11 shrink-0 justify-self-end !bg-card !px-3 text-caption"
                                 >
                                     {language === "el" ? label.el : label.en}
                                 </button>

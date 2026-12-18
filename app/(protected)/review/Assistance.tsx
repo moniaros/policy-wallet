@@ -57,7 +57,7 @@ export async function Assistance({
                         <h3 className="text-title font-semibold">{p.label}</h3>
                         {view !== "scenario" && (
                             <>
-                                {p.policyNumber && (
+                                {p.policyNumber && !p.label.endsWith("(" + p.policyNumber + ")") && p.label !== p.policyNumber && (
                                     <p>
                                         {t("policyNumber")} · {p.policyNumber}
                                     </p>

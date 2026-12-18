@@ -252,7 +252,7 @@ export default function DashboardClient({ metrics, activityLogs, pendingAgentsCo
                         <h3 className="text-sm font-medium text-stone-600 dark:text-stone-400">
                             Document gate — last 30 days
                         </h3>
-                        <span className="text-xs text-stone-400">median {metrics.documentGate.medianLatencyMs} ms</span>
+                        <span className="text-xs text-muted-foreground">median {metrics.documentGate.medianLatencyMs} ms</span>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                         {[

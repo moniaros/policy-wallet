@@ -10,7 +10,7 @@ export const labels = {
         en: "Check your benefits, renewals and next steps.",
         el: "Δείτε τις παροχές, τις ανανεώσεις και τις επόμενες ενέργειές σας.",
     },
-    value: { en: "My value", el: "Η αξία μου" },
+    value: { en: "Insurance value report", el: "Αναφορά αξίας ασφάλισης" },
     cost: { en: "Renewal review", el: "Έλεγχος ανανέωσης" },
     family: { en: "Family calendar", el: "Οικογενειακό ημερολόγιο" },
     help: { en: "Emergency contacts", el: "Άμεση βοήθεια" },

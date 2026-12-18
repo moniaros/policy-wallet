@@ -109,9 +109,11 @@ export function DesktopDashboard({
                             {greeting}{agentName ? `, ${agentName}` : ""}
                         </h1>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                            {data.actionQueue.length > 0
-                                ? t.agentDashboard.itemsNeedAttention.replace("{count}", String(data.actionQueue.length))
-                                : t.agentDashboard.noPendingItems}
+                            {data.actionQueue.length === 0
+                                ? t.agentDashboard.noPendingItems
+                                : data.actionQueue.length === 1
+                                  ? t.agentDashboard.oneItemNeedsAttention
+                                  : t.agentDashboard.itemsNeedAttention.replace("{count}", String(data.actionQueue.length))}
                         </p>
                     </div>
                     <button type="button" onClick={onInviteCustomer} className="pw-primary-button">
