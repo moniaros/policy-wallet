@@ -247,6 +247,30 @@ describe("UpgradeModal offers only plans that unlock the feature, and no unsuppo
     const open = (featureKey: any) =>
         render(<UpgradeModal isOpen onClose={() => {}} featureKey={featureKey} triggerSource="test" />)
 
+    it.each([
+        ["insurance_review", "Plus", "ph-plus", "39"],
+        ["household_review", "Family", "ph-pro", "79"],
+    ])("keeps the annual review recommendation and checkout aligned for %s", async (feature, name, planId, price) => {
+        open(feature)
+        const button = await screen.findByText(new RegExp("Συνέχεια με " + name))
+        expect(button.textContent).toContain(price)
+        expect(screen.queryByText(/Ξεκινήστε με Plus/)).toBeNull()
+        fireEvent.click(button)
+        await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith(
+            "/api/v1/billing/checkout", expect.objectContaining({ body: expect.any(String) }),
+        ))
+        const checkout = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => url === "/api/v1/billing/checkout")
+        expect(JSON.parse(String(checkout?.[1]?.body))).toMatchObject({ planId, billingPeriod: "annual", feature })
+    })
+
+    it("shows only the Plus enquiry for a personal review while payments are paused", async () => {
+        planFacts.checkout = { available: false, reason: "sandbox_in_production" }
+        open("insurance_review")
+        await waitFor(() => expect(document.body.textContent).toMatch(/Plus — /))
+        expect(document.body.textContent).not.toContain("Family")
+        expect(document.querySelector("[data-checkout-unavailable]")).toBeTruthy()
+    })
+
     it("from the deep-analysis paywall it offers Family only — Plus does not unlock it", async () => {
         open("full_ai_policy_analysis")
         await waitFor(() => expect(screen.getByText(/Συνέχεια με Family/)).toBeTruthy())

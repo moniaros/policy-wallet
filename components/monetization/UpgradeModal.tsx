@@ -71,11 +71,6 @@ const MODAL_COPY = {
 const pick = (pair: { el: string; en: string }, language: string) =>
     language === "el" ? pair.el : pair.en
 
-// Plus (code key "pro") is the recommended AI tier; Starter (code key "plus")
-// is the cheaper organizer entry.
-// PLUS/STARTER are resolved inside the component via usePlanFacts() — live
-// admin-managed prices with the PLAN_PRICING snapshot as fallback.
-
 export interface UpgradeModalProps {
     isOpen: boolean
     onClose: () => void
@@ -90,13 +85,17 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
     const { language } = useLanguage()
     // Live admin-managed prices (PlanFactsProvider), PLAN_PRICING as fallback.
     const { tierPricing, checkout } = usePlanFacts()
-    const PLUS = tierPricing("pro")
+    // Review cards quote the lowest qualifying annual plan. Keep that offer
+    // consistent across the badge, trial, contact link and checkout payload.
+    const review = featureKey === "insurance_review" || featureKey === "household_review"
+    const recommendedTier = review ? FEATURE_GATES[featureKey].requiredPlan : "pro"
+    const recommended = tierPricing(recommendedTier)
     const STARTER = tierPricing("plus")
     const pathname = usePathname()
     const copy = getUpgradeCopy(featureKey, language)
 
     const [tier, setTier] = useState<PlanTier>("free")
-    const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly")
+    const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">(review ? "annual" : "monthly")
     const [redirectingPlan, setRedirectingPlan] = useState<string | null>(null)
     // The door refused because this deployment cannot take money, although the
     // plan facts said it could (no provider, or the deployment changed under an
@@ -199,17 +198,17 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
     }
 
     const suffix = billingPeriod === "annual" ? pick(MODAL_COPY.perYear, language) : pick(MODAL_COPY.perMonth, language)
-    const plusPrice = billingPeriod === "annual" ? PLUS.annualEur : PLUS.monthlyEur
+    const primaryPrice = billingPeriod === "annual" ? recommended.annualEur : recommended.monthlyEur
     const starterPrice = billingPeriod === "annual" ? STARTER.annualEur : STARTER.monthlyEur
     // A saving is derived from the two prices (H-021), and shown only for the period it applies to.
-    const plusSaving = billingPeriod === "annual" ? annualSavingsLabel(PLUS.monthlyEur, PLUS.annualEur) : null
+    const primarySaving = billingPeriod === "annual" ? annualSavingsLabel(recommended.monthlyEur, recommended.annualEur) : null
     const starterSaving = billingPeriod === "annual" ? annualSavingsLabel(STARTER.monthlyEur, STARTER.annualEur) : null
     // Length from the plan row, price of the chosen period, conversion and the way out (PW-C02-D10).
-    const plusTrial = trialDisclosure(PLUS.trialDays, plusPrice, billingPeriod)
+    const primaryTrial = trialDisclosure(recommended.trialDays, primaryPrice, billingPeriod)
     const isRedirecting = redirectingPlan !== null
     // Only a plan that unlocks THIS feature is offered, and never the plan the
-    // person already holds. Family unlocks every gate, so it is always there.
-    const offerStarter = tier === "free" && tierUnlocks("plus", FEATURE_GATES[featureKey])
+    // person already holds. Avoid repeating Plus as a second option.
+    const offerStarter = recommendedTier !== "plus" && tier === "free" && tierUnlocks("plus", FEATURE_GATES[featureKey])
     const canBuy = checkout.available && !doorClosed
     const unavailableSentence = checkoutUnavailableSentence(checkout.reason, language)
 
@@ -229,21 +228,21 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.body}</p>
                 </div>
 
-                {/* Current → recommended (Plus) */}
+                {/* Current → recommended */}
                 <div className="mt-5 flex items-center justify-center gap-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                         {pick(MODAL_COPY.currentPlan, language)}: <PlanBadge tier={tier} />
                     </span>
                     <span aria-hidden>→</span>
                     <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                        <PlanBadge tier="pro" />
+                        <PlanBadge tier={recommendedTier} />
                     </span>
                 </div>
                 <p className="mt-1 text-center text-kicker font-bold uppercase tracking-widest text-primary dark:text-mint">
                     {pick(MODAL_COPY.recommendedTag, language)}
                 </p>
 
-                {/* Benefits (what Plus unlocks) */}
+                {/* Benefits */}
                 <ul className="mt-5 space-y-2">
                     {copy.benefits.map((benefit, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-foreground">
@@ -257,33 +256,33 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                     <BillingPeriodPicker value={billingPeriod} onChange={selectPeriod} />
                 </div>
 
-                {/* Primary CTA — Family (recommended; unlocks every gate) */}
+                {/* Primary CTA for the recommended plan */}
                 {canBuy ? (
                     <button
                         type="button"
-                        onClick={() => startCheckout(PLUS.planId, "pro", "plus_selected")}
+                        onClick={() => startCheckout(recommended.planId, recommendedTier, recommendedTier === "plus" ? "starter_selected" : "plus_selected")}
                         disabled={isRedirecting}
-                        aria-busy={redirectingPlan === PLUS.planId}
+                        aria-busy={redirectingPlan === recommended.planId}
                         className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     >
-                        {redirectingPlan === PLUS.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                        {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName("pro", language))} {formatPlanPrice(plusPrice, language)}{suffix}
+                        {redirectingPlan === recommended.planId && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                        {pick(MODAL_COPY.plusPrefix, language).replace("{plan}", planTierName(recommendedTier, language))} {formatPlanPrice(primaryPrice, language)}{suffix}
                     </button>
                 ) : (
                     /* The price is true; the offer to buy is not, on this deployment. */
                     <p className="mt-5 text-center text-sm font-bold text-foreground">
-                        {planTierName("pro", language)} — {formatPlanPrice(plusPrice, language)}{suffix}
+                        {planTierName(recommendedTier, language)} — {formatPlanPrice(primaryPrice, language)}{suffix}
                     </p>
                 )}
-                {canBuy && plusTrial && (
+                {canBuy && primaryTrial && (
                     <p className="mt-1.5 text-center text-xs font-semibold text-primary dark:text-mint">
-                        {pick(plusTrial, language)}
+                        {pick(primaryTrial, language)}
                     </p>
                 )}
 
-                {billingPeriod === "annual" && <AnnualCostNotice monthly={PLUS.monthlyEur} annual={PLUS.annualEur} language={language} />}
-                {plusSaving && (
-                    <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(plusSaving, language)}</p>
+                {billingPeriod === "annual" && <AnnualCostNotice monthly={recommended.monthlyEur} annual={recommended.annualEur} language={language} />}
+                {primarySaving && (
+                    <p className="mt-1.5 text-center text-xs text-muted-foreground">{pick(primarySaving, language)}</p>
                 )}
 
                 {/* Secondary CTA — Plus (cheaper entry), ONLY where Plus unlocks this feature */}
@@ -315,7 +314,7 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                         className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                     >
                         {unavailableSentence}
-                        <PlanContact language={language} plan={planTierName("pro", language)} billing={billingPeriod} />
+                        <PlanContact language={language} plan={planTierName(recommendedTier, language)} billing={billingPeriod} />
                         {offerStarter && <PlanContact language={language} plan={planTierName("plus", language)} billing={billingPeriod} />}
                     </p>
                 )}
