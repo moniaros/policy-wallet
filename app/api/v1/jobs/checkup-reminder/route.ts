@@ -32,10 +32,10 @@ export async function POST(req: Request) {
             const summary = await runCheckupReminderScan()
             const prevention = await runPreventionReminders()
             const reviews = await scanReviews()
-            return createApiResponse({ summary, prevention, reviews })
+            return { summary: { ...summary, errors: summary.errors.length }, prevention, reviews }
         })
         if (paused) return createApiResponse({ paused: true })
-        return result!
+        return createApiResponse(result!)
     } catch (error) {
         return createApiError("INTERNAL_ERROR", "Failed to run check-up reminder job", 500, String(error))
     }

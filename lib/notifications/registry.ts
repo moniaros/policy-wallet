@@ -920,7 +920,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { en: "Your review is ready", el: "Η ανασκόπησή σας είναι έτοιμη" },
             message: { en: "Sign in to see what needs your attention.", el: "Συνδεθείτε για να δείτε τι χρειάζεται την προσοχή σας." },
         },
-        triggerCondition: "Daily checkup-reminder job, live subscription, explicit preferences and a relevant finding",
+        triggerCondition: "Daily checkup-reminder job or a manual check by the owner, live subscription, explicit preferences and a relevant finding",
         category: "engagement", priority: "low", channels: EMAIL_LED, recipients: ["owner"], transactional: false,
         requiredAction: null, escalation: null, retry: STANDARD_RETRY, expiresAfterHours: 3 * DAY,
         audit: "notification_event", status: "live", emittedBy: "lib/review/monitor.ts",

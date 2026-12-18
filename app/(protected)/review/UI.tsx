@@ -67,6 +67,7 @@ export function Check({
                 className="mt-0.5 size-5 shrink-0"
                 type="checkbox"
                 name={name}
+                key={String(on)}
                 defaultChecked={on}
                 value={value}
                 required={required}
@@ -91,7 +92,7 @@ export function Select({
     return (
         <label className="block">
             {translator(lang)(label)}
-            <select className={input} name={name} defaultValue={value}>
+            <select key={value} className={input} name={name} defaultValue={value}>
                 {options.map((k) => (
                     <option key={k} value={k}>
                         {translator(lang)(k)}

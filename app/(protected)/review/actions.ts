@@ -2,6 +2,8 @@
 
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
+import { rateLimit } from "@/lib/rate-limit"
+import { checkReview } from "@/lib/review/monitor"
 import { revalidatePath } from "next/cache"
 import { currentUse, overview, rights, selectEntry } from "@/lib/review/service"
 import { allows, money, recordSchema, confirmed } from "@/lib/review/rules"
@@ -10,10 +12,36 @@ import { validateUploadFile } from "@/lib/security/file-upload"
 
 import { athensDate } from "@/lib/wellness/nudges"
 
-export type Result = "saved" | "invalid" | "denied" | "failed" | "removed" | "stale" | "file" | ""
+export type Result =
+    | Awaited<ReturnType<typeof checkReview>>["status"]
+    | "checkLimited"
+    | "saved"
+    | "invalid"
+    | "denied"
+    | "failed"
+    | "removed"
+    | "stale"
+    | "file"
+    | ""
 export async function saveReview(_: Result, form: FormData): Promise<Result> {
     const { dbUser } = await getAuthenticatedUser()
     try {
+        if (form.get("action") === "checkNow") {
+            try {
+                const limit = await rateLimit("review-check:" + dbUser.id, 6, 60000)
+                if (!limit.success) return "checkLimited"
+                const schedule = await db.jobSchedule.findUnique({
+                    where: { name: "checkup-reminder" },
+                    select: { enabled: true },
+                })
+                if (schedule?.enabled === false) return "checkFailed"
+                const check = await checkReview(dbUser.id)
+                revalidatePath("/review")
+                return check.status
+            } catch {
+                return "checkFailed"
+            }
+        }
         const status = await write(dbUser.id, form)
         if (status === "saved" || status === "removed") {
             revalidatePath("/review")

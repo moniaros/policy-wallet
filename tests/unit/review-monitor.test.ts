@@ -11,7 +11,7 @@ vi.mock("@/lib/db", () => ({
 }))
 vi.mock("@/lib/review/service", () => ({ overview: mock.overview, rights: mock.rights }))
 vi.mock("@/lib/notifications/dispatch", () => ({ emit: mock.emit }))
-import { scanReviews, mayRetryReview } from "@/lib/review/monitor"
+import { checkReview, scanReviews, mayRetryReview } from "@/lib/review/monitor"
 const now = new Date("2026-05-01T04:30:00Z")
 function setup(cadence = "weekly", email = false, done = false) {
     const settings = { id: "settings", userId: "owner", details: { kind: "settings", cadence, email, lead: 30 } }
@@ -71,4 +71,35 @@ it("does no work for disabled or opted-out accounts", async () => {
     await scanReviews(now)
     expect(mock.findMany).toHaveBeenCalledTimes(1)
     expect(mock.emit).not.toHaveBeenCalled()
+})
+
+it("checks only the signed-in owner and applies the same cooldown to the scheduled job", async () => {
+    expect((await checkReview("owner", now)).status).toBe("checkComplete")
+    expect(mock.findMany).not.toHaveBeenCalled()
+    expect(mock.overview).toHaveBeenCalledWith("owner", now)
+    expect(mock.emit).toHaveBeenCalledWith(expect.objectContaining({ userId: "owner", only: ["in_app"] }))
+    mock.last.mockResolvedValue({ relatedObjectId: "other", createdAt: now })
+    expect(await scanReviews(now)).toEqual({ checked: 1, written: 0, failed: 0 })
+    expect(mock.emit).toHaveBeenCalledTimes(1)
+})
+it("checks the live look-ahead, consent, entitlement and completion before sending", async () => {
+    const view = await mock.overview()
+    view.records[0].details.lead = 7
+    view.records[1].details.date = "2026-05-09"
+    expect((await checkReview("owner", now)).status).toBe("nothingDue")
+    view.records[1].details.date = "2026-05-08"
+    expect((await checkReview("owner", now)).status).toBe("checkComplete")
+    setup("off")
+    expect((await checkReview("owner", now)).status).toBe("monitorOff")
+    setup("weekly", false, true)
+    expect((await checkReview("owner", now)).status).toBe("nothingDue")
+    setup("daily").monitor = false
+    expect((await checkReview("owner", now)).status).toBe("monitorOff")
+    expect(mock.emit).toHaveBeenCalledTimes(1)
+})
+it("distinguishes deduplication from a dispatcher failure and counts failed scans", async () => {
+    mock.emit.mockResolvedValueOnce({ written: 0, failed: [], deduped: true })
+    expect((await checkReview("owner", now)).status).toBe("noRepeat")
+    mock.emit.mockResolvedValue({ written: 0, failed: [], deduped: false })
+    expect(await scanReviews(now)).toEqual({ checked: 1, written: 0, failed: 1 })
 })

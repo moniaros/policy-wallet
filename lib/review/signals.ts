@@ -112,6 +112,12 @@ export function preference(v: Overview) {
     return row?.details.kind === "settings" ? row.details : null
 }
 
+// A notification link must honour the same window and urgency rules as delivery and retries.
+export function alertSignals(v: Overview, settings: NonNullable<ReturnType<typeof preference>>) {
+    if (!v.permission.monitor || settings.cadence === "off") return []
+    return signals(v, settings.lead).filter((row) => settings.cadence === "monthly" || row.urgent)
+}
+
 export function followUps(v: Overview, lead = 90) {
     if (!v.permission.paid) return []
     return v.records

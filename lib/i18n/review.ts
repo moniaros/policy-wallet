@@ -169,6 +169,33 @@ export const labels = {
     fire: { en: "Fire", el: "Φωτιά" },
     flood: { en: "Flood", el: "Πλημμύρα" },
     quake: { en: "Earthquake", el: "Σεισμός" },
+    alertReview: { en: "Items needing attention", el: "Εκκρεμότητες για έλεγχο" },
+    checkNow: { en: "Check now", el: "Έλεγχος τώρα" },
+    checkHint: {
+        en: "Use your saved settings to check now. The usual alert limits apply.",
+        el: "Ο έλεγχος χρησιμοποιεί τις αποθηκευμένες ρυθμίσεις και τα ίδια όρια ειδοποιήσεων.",
+    },
+    nothingDue: {
+        en: "Nothing needs your attention in this period.",
+        el: "Δεν υπάρχει εκκρεμότητα για αυτή την περίοδο.",
+    },
+    noRepeat: {
+        en: "No new alert. See recent deliveries below.",
+        el: "Δεν υπάρχει νέα ειδοποίηση. Δείτε τις πρόσφατες αποστολές παρακάτω.",
+    },
+    monitorOff: { en: "Monitoring is off.", el: "Ο έλεγχος είναι ανενεργός." },
+    checkFailed: {
+        en: "The alert check could not finish. Check recent deliveries or try again later.",
+        el: "Ο έλεγχος δεν ολοκληρώθηκε. Δείτε τις πρόσφατες αποστολές ή δοκιμάστε ξανά αργότερα.",
+    },
+    checkLimited: {
+        en: "Wait a minute before checking again.",
+        el: "Περιμένετε ένα λεπτό πριν τον επόμενο έλεγχο.",
+    },
+    checkComplete: {
+        en: "Check complete. See delivery status below.",
+        el: "Ο έλεγχος ολοκληρώθηκε. Δείτε την κατάσταση αποστολής παρακάτω.",
+    },
     monitor: { en: "Daily policy checks", el: "Καθημερινός έλεγχος" },
     hint: {
         en: "Choose how often to receive a private alert when something needs attention. We check daily using Athens dates. Nothing to review means no message.",

@@ -4,18 +4,22 @@ import Link from "next/link"
 import { db } from "@/lib/db"
 import { formatDate } from "@/lib/i18n/format"
 import { translator } from "@/lib/i18n/review"
-import { preference, signals } from "@/lib/review/signals"
+import { alertSignals, preference, signals } from "@/lib/review/signals"
 import { periods } from "@/lib/review/rules"
 import { Form } from "./Form"
 import { Upgrade, Meta, Select, Check, card, link, input, type Props } from "./UI"
 
-export function Digest({ v, lang }: Props) {
+export function Digest({ v, lang, fromAlert }: Props & { fromAlert?: boolean }) {
     const t = translator(lang)
     if (!v.permission.monitor) return <Upgrade lang={lang} />
-    const rows = signals(v)
+    const settings = fromAlert ? preference(v) : null
+    const focused = settings && settings.cadence !== "off"
+    const rows = focused ? alertSignals(v, settings) : signals(v)
     return (
         <section className={card}>
-            <h2 className="text-title font-semibold">{t("digest")}</h2>
+            <h2 className="text-title font-semibold">
+                {t(focused && settings.cadence !== "monthly" ? "alertReview" : "digest")}
+            </h2>
             {!rows.length && <p>{t("empty")}</p>}
             <ul className="divide-y divide-border">
                 {rows.map((row) => (
@@ -64,7 +68,7 @@ export async function Monitor({ v, lang }: Props) {
                 <Select name="cadence" label="cadence" options={periods} lang={lang} value={s?.cadence ?? "off"} />
                 <label className="block">
                     {t("leadDays")}
-                    <select name="lead" className={input} defaultValue={s?.lead ?? 30}>
+                    <select key={s?.lead} name="lead" className={input} defaultValue={s?.lead ?? 30}>
                         {[7, 30, 60, 90].map((day) => (
                             <option key={day}>{day}</option>
                         ))}
@@ -72,6 +76,12 @@ export async function Monitor({ v, lang }: Props) {
                 </label>
                 <Check name="email" text={t("email")} on={s?.email} />
             </Form>
+            {s && s.cadence !== "off" && (
+                <Form key={row?.updatedAt.toISOString()} actionLabel="checkNow">
+                    <input type="hidden" name="action" value="checkNow" />
+                    <p className="text-muted-foreground">{t("checkHint")}</p>
+                </Form>
+            )}
             <h3 className="font-semibold">{t("delivery")}</h3>
             {!history.length && <p>{t("empty")}</p>}
             {groupNotificationEventRows(history).map(({ representative: r, rows }) => (

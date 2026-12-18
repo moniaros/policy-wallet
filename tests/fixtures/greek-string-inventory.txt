@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4508
-# inline entries: 5401 across 258 files
+# inline entries: 5410 across 258 files
 # ternary entries: 300 across 51 files
 # call entries: 1067 across 80 files
 
@@ -6234,6 +6234,7 @@ inline	lib/i18n/review.ts	"Έλεγχος πιθανών επικαλύψεων 
 inline	lib/i18n/review.ts	"Έλεγχος προστασίας"
 inline	lib/i18n/review.ts	"Έλεγχος πρόληψης"
 inline	lib/i18n/review.ts	"Έλεγχος πρόσβασης"
+inline	lib/i18n/review.ts	"Έλεγχος τώρα"
 inline	lib/i18n/review.ts	"Έλεγχος όρων, προθεσμιών και δικαιολογητικών"
 inline	lib/i18n/review.ts	"Έληξε"
 inline	lib/i18n/review.ts	"Έως μία φορά την εβδομάδα"
@@ -6285,7 +6286,9 @@ inline	lib/i18n/review.ts	"Δεν τεκμηριώθηκε αλλαγή κάλυ
 inline	lib/i18n/review.ts	"Δεν τεκμηριώνεται κάλυψη για το συγκεκριμένο περιστατικό. Ελέγξτε το ασφαλιστήριο και ρωτήστε την ασφαλιστική."
 inline	lib/i18n/review.ts	"Δεν υπάρχει διαθέσιμη απάντηση. Ελέγξτε τη συναίνεση και τα όρια χρήσης ή ανοίξτε το πρωτότυπο."
 inline	lib/i18n/review.ts	"Δεν υπάρχει διαθέσιμος παραλήπτης για αυτό το ασφαλιστήριο."
+inline	lib/i18n/review.ts	"Δεν υπάρχει εκκρεμότητα για αυτή την περίοδο."
 inline	lib/i18n/review.ts	"Δεν υπάρχει επιβεβαιωμένος αριθμός εδώ. Ελέγξτε το πρωτότυπο ή επικοινωνήστε με τον σύμβουλό σας."
+inline	lib/i18n/review.ts	"Δεν υπάρχει νέα ειδοποίηση. Δείτε τις πρόσφατες αποστολές παρακάτω."
 inline	lib/i18n/review.ts	"Δεν υπάρχει πρόσβαση. Ελέγξτε το πρόγραμμα και τις άδειές σας."
 inline	lib/i18n/review.ts	"Δεν υπάρχουν αρκετά στοιχεία για αξιόπιστη αξιολόγηση. Ελέγξτε το προφίλ και τους όρους που λείπουν."
 inline	lib/i18n/review.ts	"Δεν υπάρχουν σχετικές καταγραφές."
@@ -6300,6 +6303,7 @@ inline	lib/i18n/review.ts	"Δραστηριότητα ή ραντεβού"
 inline	lib/i18n/review.ts	"Δώστε το σύνολο που πληρώσατε για την περίοδο μία φορά, με ημερομηνία τελευταίας πληρωμής."
 inline	lib/i18n/review.ts	"Είδος περιστατικού"
 inline	lib/i18n/review.ts	"Ειδοποίηση"
+inline	lib/i18n/review.ts	"Εκκρεμότητες για έλεγχο"
 inline	lib/i18n/review.ts	"Εκτίμηση υπολοίπου βάσει καταγραφών. Επιβεβαιώστε με τον πάροχο."
 inline	lib/i18n/review.ts	"Ελέγξτε ασφαλισμένους, ημερομηνίες, νόμισμα και συχνότητα πληρωμής."
 inline	lib/i18n/review.ts	"Ελέγξτε ξανά το πρωτότυπο πριν χρησιμοποιήσετε την καταγραφή."
@@ -6375,6 +6379,10 @@ inline	lib/i18n/review.ts	"Νέα καταγραφή"
 inline	lib/i18n/review.ts	"Ναι"
 inline	lib/i18n/review.ts	"Νομική προστασία"
 inline	lib/i18n/review.ts	"Νόμισμα"
+inline	lib/i18n/review.ts	"Ο έλεγχος δεν ολοκληρώθηκε. Δείτε τις πρόσφατες αποστολές ή δοκιμάστε ξανά αργότερα."
+inline	lib/i18n/review.ts	"Ο έλεγχος είναι ανενεργός."
+inline	lib/i18n/review.ts	"Ο έλεγχος ολοκληρώθηκε. Δείτε την κατάσταση αποστολής παρακάτω."
+inline	lib/i18n/review.ts	"Ο έλεγχος χρησιμοποιεί τις αποθηκευμένες ρυθμίσεις και τα ίδια όρια ειδοποιήσεων."
 inline	lib/i18n/review.ts	"Οδική βοήθεια"
 inline	lib/i18n/review.ts	"Οι αποθηκευμένες καταγραφές σας"
 inline	lib/i18n/review.ts	"Οι διαφορές στην ανάγνωση δεν αποδεικνύουν την αιτία αλλαγής της τιμής. Ελέγξτε και τα δύο έγγραφα."
@@ -6391,6 +6399,7 @@ inline	lib/i18n/review.ts	"Πέτυχα καλύτερη τιμή"
 inline	lib/i18n/review.ts	"Πίσω στην ανασκόπηση"
 inline	lib/i18n/review.ts	"Παραλείφθηκε"
 inline	lib/i18n/review.ts	"Περίοδος ελέγχου"
+inline	lib/i18n/review.ts	"Περιμένετε ένα λεπτό πριν τον επόμενο έλεγχο."
 inline	lib/i18n/review.ts	"Πηγαίνω σε ιδιωτικό νοσοκομείο"
 inline	lib/i18n/review.ts	"Πιθανή μείωση από προσφορές ανανέωσης"
 inline	lib/i18n/review.ts	"Πλημμυρίζει το σπίτι μου"

@@ -110,7 +110,7 @@ export default async function Review({
             )}
             {view === "review" && (
                 <>
-                    {params.digest === "1" && <Digest v={v} lang={lang} />}
+                    {params.digest === "1" && <Digest v={v} lang={lang} fromAlert />}
                     <Agenda v={v} lang={lang} />
                     <h2 className="text-title font-semibold">{t("explore")}</h2>
                     {tools}
