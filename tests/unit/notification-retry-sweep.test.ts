@@ -20,6 +20,8 @@ const emitMock = vi.fn(
 
 const reminder = vi.fn()
 vi.mock("@/lib/prevention/reminders", () => ({ mayDeliverReminder: reminder }))
+const checkup = vi.fn()
+vi.mock("@/lib/services/checkup-reminder.service", () => ({ mayDeliverCheckup: checkup }))
 const reminders: { id: string; status: string; eventType: string }[] = []
 const rows: any[] = []
 const dbMock = {
@@ -36,6 +38,7 @@ const dbMock = {
         update: vi.fn(async () => ({})),
     },
     user: {
+        findUnique: vi.fn(async () => null),
         findMany: vi.fn(async () => [{ id: "admin-1" }]),
     },
 }
@@ -167,6 +170,26 @@ describe("the sweep's order is load-bearing", () => {
         expect(escalateAt).toBeGreaterThan(expireAt)
         expect(retryAt).toBeGreaterThan(escalateAt)
     })
+})
+
+it("drops a deferred check-up when the owner has withdrawn it", async () => {
+    const row = { id: "c", status: "queued", eventType: "benefit_reminder" }
+    const now = new Date("2026-03-01T10:00Z")
+    rows.length = 0
+    dbMock.user.findUnique.mockClear()
+    checkup.mockResolvedValue(false)
+    reminders.push(row)
+    try {
+        await sweep(now)
+        expect(checkup).toHaveBeenCalledWith(row, now)
+        expect(dbMock.user.findUnique).not.toHaveBeenCalled()
+        expect(dbMock.notificationEvent.updateMany).toHaveBeenCalledWith({
+            where: { id: "c", status: "queued" },
+            data: expect.objectContaining({ status: "skipped" }),
+        })
+    } finally {
+        reminders.length = 0
+    }
 })
 
 it("defers queued and failed reminders on lookup errors and drops cancelled choices after recovery", async () => {

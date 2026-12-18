@@ -8,7 +8,7 @@ vi.mock("@/lib/services/collaboration.service", () => ({ collaborationService: {
 vi.mock("@/lib/db", () => ({
     db: {
         $transaction: vi.fn(async cb => cb(db)),
-        healthBenefitUsage: { upsert: vi.fn(async () => ({})), findMany: vi.fn(), update: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({ count: 1 })) },
+        healthBenefitUsage: { findFirst: vi.fn(), upsert: vi.fn(async () => ({})), findMany: vi.fn(), update: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({ count: 1 })) },
         userNotificationSettings: { upsert: vi.fn(async () => ({})), findMany: vi.fn() },
         customerRelationship: { findFirst: vi.fn() },
         healthRiskAssessment: { findFirst: vi.fn() },
@@ -23,7 +23,7 @@ import { getPolicyAccess } from "@/lib/policy-access"
 import { emit } from "@/lib/notifications/dispatch"
 import { setCheckupIntent, setDailyNudgeOptIn } from "@/app/(protected)/wellness/actions"
 import { revokeHealthShare, shareHealthWithAdvisor } from "@/app/(protected)/wellness/share-actions"
-import { runCheckupReminderScan } from "@/lib/services/checkup-reminder.service"
+import { mayDeliverCheckup, runCheckupReminderScan } from "@/lib/services/checkup-reminder.service"
 import { runDailyNudge } from "@/lib/services/daily-nudge.service"
 import { pickCheckupUsage, reminderWindow } from "@/lib/wellness/checkup-benefit"
 
@@ -105,6 +105,29 @@ describe("daily nudge opt-in and job", () => {
 })
 
 describe("check-up reminder scan — only what the person asked for", () => {
+    it("checks the original owner, date, current choice and policy again after quiet hours", async () => {
+        const now = new Date("2026-09-24T06:00:00Z")
+        const event = { userId: "u1", dedupeKey: "benefit_reminder:r1:2026-09-24" }
+        const current = { userId: "u1", policyKey: "p1", year: 2026, status: "available", intent: "later",
+            remindAt: new Date("2026-09-24"), remindedAt: now }
+        const find = vi.mocked(db.healthBenefitUsage.findFirst)
+        find.mockResolvedValueOnce(current as any)
+        expect(await mayDeliverCheckup(event, now)).toBe(true)
+        expect(find).toHaveBeenCalledWith(expect.objectContaining({
+            where: { id: "r1", userId: "u1", benefit: "annual_checkup" },
+        }))
+        for (const change of [{ status: "completed" }, { intent: "not_relevant" }, { remindAt: null },
+            { remindAt: new Date("2026-09-25") }, { remindedAt: null }]) {
+            find.mockResolvedValueOnce({ ...current, ...change } as any)
+            expect(await mayDeliverCheckup(event, now)).toBe(false)
+        }
+        find.mockResolvedValueOnce(current as any)
+        vi.mocked(db.policy.findFirst).mockResolvedValueOnce(null)
+        expect(await mayDeliverCheckup(event, now)).toBe(false)
+        find.mockResolvedValueOnce({ ...current, year: 2025 } as any).mockResolvedValueOnce({ id: "new" } as any)
+        expect(await mayDeliverCheckup(event, now)).toBe(false)
+        expect(await mayDeliverCheckup({ ...event, dedupeKey: null }, now)).toBe(false)
+    })
     it("queries arrived, unsent, not-done, not-«not relevant» rows; sends once and stamps", async () => {
         vi.mocked(db.healthBenefitUsage.findMany).mockResolvedValue([{ id: "r1", userId: "u1", policyKey: "p1", remindAt: new Date("2026-09-24T00:00:00Z") }] as any)
         const r = await runCheckupReminderScan(new Date("2026-09-24T06:00:00Z"))

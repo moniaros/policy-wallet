@@ -5,6 +5,39 @@ import { NOTIFICATION_EVENTS } from "@/lib/notifications/registry"
 import { athensDate } from "@/lib/wellness/nudges"
 import { NON_LIVE_POLICY_STATUSES, resolvePolicyLifecycle } from "@/lib/policy-status"
 
+async function checkupAvailable(row: { userId: string; policyKey: string }, now: Date) {
+    if (!row.policyKey) return false
+    const policy = await db.policy.findFirst({
+        where: { id: row.policyKey, ownerUserId: row.userId },
+        select: { status: true, startDate: true, endDate: true, acordData: true },
+    })
+    if (!policy || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status)) return false
+    const checkup = (policy.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health
+    return checkup?.annualCheckupIncluded !== false &&
+        !["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)
+}
+
+// Quiet hours can separate the initial scan from the actual delivery. The public
+// link is intentionally generic, so recover the owner's schedule from its dedupe key.
+export async function mayDeliverCheckup(event: { userId: string; dedupeKey: string | null }, now: Date) {
+    const match = /^benefit_reminder:([^:]+):(\d{4}-\d{2}-\d{2})$/.exec(event.dedupeKey ?? "")
+    if (!match || match[2] > athensDate(now)) return false
+    const row = await db.healthBenefitUsage.findFirst({
+        where: { id: match[1], userId: event.userId, benefit: "annual_checkup" },
+        select: { userId: true, policyKey: true, year: true, status: true, intent: true, remindAt: true, remindedAt: true },
+    })
+    if (!row?.remindedAt || row.remindAt?.toISOString().slice(0, 10) !== match[2] ||
+        row.status === "completed" || row.status === "archived" || row.intent === "not_relevant") return false
+    if (row.year < Number(athensDate(now).slice(0, 4))) {
+        const superseded = await db.healthBenefitUsage.findFirst({
+            where: { userId: event.userId, policyKey: row.policyKey, benefit: "annual_checkup", year: { gt: row.year } },
+            select: { id: true },
+        })
+        if (superseded) return false
+    }
+    return checkupAvailable(row, now)
+}
+
 /**
  * Prevention brief P1 — the follow-up the PERSON chose. Daily: every
  * check-up row whose `remindAt` has arrived, not yet reminded, not done and
@@ -33,12 +66,7 @@ export async function runCheckupReminderScan(now: Date = new Date()): Promise<{ 
         summary.due = due.length
         for (const row of due) {
             try {
-                const policy = row.policyKey
-                    ? await db.policy.findFirst({ where: { id: row.policyKey, ownerUserId: row.userId }, select: { status: true, startDate: true, endDate: true, acordData: true } })
-                    : null
-                const checkup = (policy?.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health
-                const gone = !policy || checkup?.annualCheckupIncluded === false || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status) || ["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)
-                if (gone) {
+                if (!await checkupAvailable(row, now)) {
                     const cleared = await db.healthBenefitUsage.updateMany({ where: { id: row.id, updatedAt: row.updatedAt, remindAt: row.remindAt, remindedAt: null }, data: { remindAt: null } })
                     summary.cancelled += cleared.count
                     continue

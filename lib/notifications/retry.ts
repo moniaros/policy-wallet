@@ -36,6 +36,8 @@ async function readyToSend(
             requested = await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now)
         else if (row.eventType === "prevention_reminder")
             requested = await (await import("@/lib/prevention/reminders")).mayDeliverReminder(row, now)
+        else if (row.eventType === "benefit_reminder")
+            requested = await (await import("@/lib/services/checkup-reminder.service")).mayDeliverCheckup(row, now)
         else return true
     } catch {
         // An unavailable lookup is not an opt-out. Recheck next sweep, subject to normal expiry.
