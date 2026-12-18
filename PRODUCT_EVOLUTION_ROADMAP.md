@@ -1,6 +1,10 @@
 # Implementation checklist
 
-## Local follow-up after f1682656
+## December checkpoint
+
+The [reconstructed ledger](PRODUCT_COMPLETION_LEDGER.md) links the nine modules, the full brief and cross-cutting requirements to evidence and remaining dependencies. Use it for current status. The phase tables below preserve the original assessment dates.
+
+## Follow-up after f1682656
 | Phase | Status and implementation | Acceptance and evidence | Dependency |
 |---|---|---|---|
 | 1 and 3 | Implemented in lib/prevention/reminders.ts and lib/notifications/retry.ts | Use, cancellation and rescheduling suppress obsolete messages. A failed lookup defers delivery. See prevention-reminders and notification-retry-sweep tests. | Live worker timing |

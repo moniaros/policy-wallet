@@ -1,6 +1,14 @@
 # Product changes
 
-## Local follow-up · 18 December 2026
+## Review improvements · 18 December 2026 UTC
+
+- Reports compare the selected month or year with the preceding period. Missing amounts have a legend. The exported text retains the period breakdown.
+- The active scenario is announced and long Greek labels wrap on mobile. Emergency information avoids repeating a policy number.
+- Agent actions make room for the name and reason on mobile. The admin latency indicator has stronger contrast.
+- Wallet comparison and annual check-up actions use the existing internal analytics event without adding policy or health fields.
+- Delayed annual reminders check the owner’s latest saved choice before delivery.
+
+## Benefit tracking · 18 December 2026
 - Paid owners can retain separate visits, providers, amounts and evidence within a benefit period. Existing totals remain intact. Duplicate submissions are rejected and a Plus edit preserves the Family label.
 - Summarise usage in the right month and include completed check-ups. Refresh the dashboard, prevention and review together. Open a linked claim at the selected case.
 - Check current benefit use before sending a reminder and recheck delayed deliveries. A failed eligibility lookup defers delivery until a later sweep. No plan, checkout or production changes.

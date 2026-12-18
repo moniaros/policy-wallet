@@ -1,5 +1,45 @@
 # Policyholder review verification
 
+## Review checkpoint · 18 December 2026 UTC
+
+The [acceptance report](PRODUCT_ACCEPTANCE_REPORT.md) records the current decision. Earlier entries retain their original scope.
+
+### Final local candidate eb3ffcda
+
+The [scorecard](PRODUCT_QUALITY_SCORECARD.md) records two consecutive optimized passes and one additional WebKit matrix. All 8,998 unit tests passed across 803 files. Verified the 89 existing migrations, API inventory, ESLint, TypeScript, changed translations, UTF-8 and the production build. The local stack used synthetic profiles, loopback auth, a private database, Mailpit and no live payment or model credentials.
+
+Run the following on an isolated local stack with the prevention flags, local fixtures and checkout pause enabled.
+
+```sh
+REVIEW_LOCAL_FIXTURES=1 E2E_CHECKOUT_PAUSED=true ./node_modules/.bin/playwright test \
+  tests/personal-review.spec.ts tests/prevention-personalization.spec.ts \
+  tests/landing-friction.spec.ts tests/cross-tenant-authorization.spec.ts \
+  tests/money-path.spec.ts --project=chromium --project=money-free --workers=1 --retries=0
+```
+
+For each plan visit review home, benefits, value, cost, settings, scenarios, help, claim, family and advisor packet. Check the titles, allowed controls, links and overflow. Repeat at 390 and 1280 px in English and 320 and 1280 px in Greek. Test settings again using a form opened before the paid grant expired. Use a separate verified advisor session to check that changing the topic protects the draft, a reply reaches the owner and revocation removes the shared text. Inspect initial main regions as described in the [visual review](PRODUCT_VISUAL_REVIEW.md). The screen matrix, instrumented transport inspection and job replays used separate temporary harnesses. The command above runs the repository browser tests.
+
+The mobile inspection found a Greek label exceeding its control by 15 px despite no page overflow. The permanent owner test now checks all six text bounds and the active topic, plus the active value period. A manual wallet comparison on a priced local fixture recorded a single activity after a valid amount settled. Invalid input and editing the result added no further event. A separate unpriced fixture correctly offered premium entry. The annual check-up path now matches the general tracker for completion, use and a chosen reminder. Unit tests check the generic event payloads and refusal for a non-owner.
+
+### Production retest on eb3ffcda
+
+The [production job](https://github.com/moniaros/policy-wallet/actions/runs/50399947747) logged eb3ffcda3572e09c9faa07814376ab81fe17c000. The separate CI run for bebd3a98 was superseded in the queue. Its code was included in the tested descendant. The optional GitHub money-path job was skipped. The disabled-checkout journey ran in both local passes.
+
+On the public site the authenticated empty checkout request returned HTTP 503 with the paused response. The Free calculator showed €57.50 and 10%. An initial auxiliary script expected a retired CSS class on the active scenario. The rerun verified the URL, exactly one aria-current link and policy results for all six topics. The comparison event was present on the analytics channel without the input amount. Plus reproduced the receipt totals, confirmed savings, monthly separation and attachment bytes. Each paid owner signed out, was redirected away from the protected page and signed back in. Both retained the second contact entry and monitoring remained off. Plus retained the renewal checklist and corrected offer. Family retained the private activity.
+
+Both live screen passes returned 40 successful checks per plan, each with ten destinations × Greek and English × 320 and 1280 px. All 240 observations matched the tier and language assertions, with zero horizontal page overflow or logged page errors. The test switched the value period and checked current links and all scenario text bounds. Each locked-plan dialog supported Escape and kept the view. A separate local WebKit pass verified 120 states.
+
+Withdrawing benefit use removed €75.50 from the report while leaving €27.50 of negotiated savings. On Family to Plus, the member input disappeared and correcting €33.40 to €42.75 retained the household label. Free access rejected both open paid forms. Both monitoring preferences stayed off with email false. Each owner could still read six entries and remove them. Basic annual tracking persisted and cleared after downgrade. The review analytics payloads for all twelve event kinds observed on the synthetic accounts contained only source and kind. These were QA events and cannot be counted as customer demand.
+
+Two non-renewing QA grants were extended by 15 minutes while deployment queued, then explicitly expired. The database showed no active plan, review entries or outstanding calendar invitation on any of the three accounts. The Family account retained eight original policies and the others one each. The two exercised annual trackers were available with no intent, completion or reminder. Cleared tracker state, expired grants, prior inbox history and normal audit and analytics records remain. All three browsers verified paused pricing, no monitoring controls and sign-out. No production-wide job, live purchase or customer message was triggered.
+
+### Production exercise starting on 86692822
+
+- The Free wallet showed +€57.50 and 10% for €575 to €632.50. Checked the empty benefit tracker, six scenario choices, emergency assistance and the paused checkout response. No purchase was attempted.
+- Plus scheduled and moved a reminder, completed a check-up, saved two visits, rejected a normalized duplicate and returned the original attachment bytes. Confirmed €71.00 then €75.50, separate November and December reports, a €632.50 recorded payment and €17.50 then €27.50 of personally confirmed negotiation savings. A temporary motor policy changed the portfolio total to €845.95. Removing it restored €632.50.
+- Family saved a labelled receipt, edited a dependant and rescheduled, completed and reopened a private task. An unverified guest could neither accept the event nor read the policy. Direct policy access returned 403. The owner revoked the invitation.
+- Both paid accounts retained claim communications after sign-out and fresh login. The targeted claim opened directly. Checked the Plus download and Family package. Verified monitoring settings, duplicate suppression during the cooldown and an existing inbox link. Both owners turned monitoring off. No external message was sent.
+
 ## Local repeat-use and reminder checks · 18 December 2026
 
 Started from f1682656. All new checks used local synthetic accounts, loopback auth, PostgreSQL and a private mail sink. The production evidence below belongs to the previous release. No external email, deployment, payment or hosted data update was part of this pass.

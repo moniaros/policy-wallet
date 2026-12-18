@@ -11,7 +11,7 @@
 | Historical totals | Existing but broken | review/value and review/service | A cleared use can return after rollover | Check prior period logs even for expired policies | Owner history | P0 | A withdrawn €81.37 visit disappears from the previous statement |
 | Claim follow-up | Existing but incomplete | review/Form and page | Case remains collapsed on arrival | Open and focus the selected case | Existing rendered claim | P1 | The record link expands the matching claim |
 
-All six gaps above were addressed locally. See [test evidence](PRODUCT_QA_REPORT.md) and [release conditions](PRODUCT_RELEASE_READINESS.md).
+All six gaps above were addressed. See the [current ledger](PRODUCT_COMPLETION_LEDGER.md), [test evidence](PRODUCT_QA_REPORT.md) and [release conditions](PRODUCT_RELEASE_READINESS.md).
 
 ## Previous audit
 

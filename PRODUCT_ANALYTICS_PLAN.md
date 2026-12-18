@@ -1,5 +1,7 @@
 # Commercial measurement
 
+Wallet comparisons record at most one comparison activity per mounted wallet review after a user opens the cost section and sees a comparable history or a valid manual result. A manual entry must settle for 500 ms. No input amount leaves the component for analytics. The annual tracker emits step_done and benefit_used on completion and reminder_on for a saved reminder date. Clearing a choice does not rewrite the activity history. Count the authoritative active use records for utilisation. Generic analytics events carry only the source and kind in their message. Never add together raw visit and completion counts to estimate unique users.
+
 For repeat use, measure the share of paid owners with dated receipts in two separate months. Count each account once and exclude corrections and rejected duplicates. This is a proposed aggregate analysis. No new tracking event ships with it.
 
 Use the existing internal analytics channel and lifecycle records. No extra third-party pixel. Count the first occurrence per account and metric before joining cohorts. Exclude staff, automated fixtures, imports and complimentary grants from commercial cohorts. Use aggregated counts and restricted internal joins. Never export questions, member names, provider, incident data, policy numbers, files, raw user keys or claim values.

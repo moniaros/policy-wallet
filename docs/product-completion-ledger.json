@@ -1,0 +1,482 @@
+{
+  "source": "docs/PRODUCT_COMPLETION_BRIEF.md",
+  "sha256": "77dc170e9dcadb1a39afa19b1f7ccd066f2f327623b03001905aa9aef5177151",
+  "reconstructed": true,
+  "dateUTC": "2026-12-18",
+  "runtime": "eb3ffcda3572e09c9faa07814376ab81fe17c000",
+  "state": "verified with external release dependencies",
+  "checkout": "paused",
+  "priorDeployments": {
+    "86692822": 50392100082,
+    "68a97051": 50393995447,
+    "99f77b72": 50397007462
+  },
+  "production": {
+    "ci": 50396014488,
+    "deployment": 50399947747,
+    "runtime": "eb3ffcda3572e09c9faa07814376ab81fe17c000",
+    "checkoutHttpStatus": 503,
+    "qa": {
+      "activeGrants": 0,
+      "reviewEntries": 0,
+      "pendingCalendarInvites": 0,
+      "monitoring": "off",
+      "signedOut": 3
+    },
+    "external": [
+      "Scheduled live mail receipt",
+      "Live model evaluation",
+      "Independent accessibility and professional reviews",
+      "Commercial launch and actual payments"
+    ]
+  },
+  "passes": [
+    {
+      "pass": 1,
+      "runtime": "eb3ffcda3572e09c9faa07814376ab81fe17c000",
+      "local": {
+        "playwrightPassedIncludingSetup": 29,
+        "playwrightFailed": 0,
+        "chromiumTierStates": 120,
+        "mainRegionScans": 64,
+        "mainRegionViolations": 0,
+        "visibleControlOverflow": 0,
+        "advisorRevoked": true,
+        "reminderJobWrites": [
+          4,
+          0
+        ],
+        "deferredQueue": {
+          "currentSent": 1,
+          "staleSkipped": 3
+        }
+      },
+      "production": {
+        "free": 40,
+        "plus": 40,
+        "family": 40,
+        "languages": [
+          "el",
+          "en"
+        ],
+        "widths": [
+          320,
+          1280
+        ],
+        "failures": 0
+      }
+    },
+    {
+      "pass": 2,
+      "runtime": "eb3ffcda3572e09c9faa07814376ab81fe17c000",
+      "local": {
+        "playwrightPassedIncludingSetup": 29,
+        "playwrightFailed": 0,
+        "chromiumTierStates": 120,
+        "mainRegionScans": 64,
+        "mainRegionViolations": 0,
+        "visibleControlOverflow": 0,
+        "advisorRevoked": true,
+        "reminderJobWrites": [
+          4,
+          0
+        ],
+        "deferredQueue": {
+          "currentSent": 1,
+          "staleSkipped": 3
+        }
+      },
+      "production": {
+        "free": 40,
+        "plus": 40,
+        "family": 40,
+        "languages": [
+          "el",
+          "en"
+        ],
+        "widths": [
+          320,
+          1280
+        ],
+        "failures": 0
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "lines": [
+        1,
+        56
+      ],
+      "name": "Mission and positioning",
+      "status": "assessed",
+      "paths": [
+        "PRODUCT.md",
+        "PRODUCT_USER_JOURNEYS.md"
+      ],
+      "acceptance": "Three promises guide the dashboard, renewal help and the monthly return visit.",
+      "evidence": "Landing and owner journeys",
+      "dependency": "Measure whether real customers return."
+    },
+    {
+      "lines": [
+        57,
+        135
+      ],
+      "name": "Audit and baseline",
+      "status": "assessed",
+      "paths": [
+        "PRODUCT_CURRENT_STATE_AUDIT.md",
+        "PRODUCT_FEATURE_GAP_MATRIX.md"
+      ],
+      "acceptance": "Classify each capability and record existing sources, gaps and dependencies.",
+      "evidence": "Six-role walkthrough in PRODUCT_QA_REPORT.md, 48 views",
+      "dependency": "Refresh affected journeys after changes."
+    },
+    {
+      "lines": [
+        136,
+        196
+      ],
+      "name": "Sources, architecture and history",
+      "status": "implemented",
+      "paths": [
+        "PRODUCT_DOMAIN_MODEL.md",
+        "prisma/schema.prisma",
+        "lib/review/service.ts"
+      ],
+      "acceptance": "Use current owner data, preserve earlier terms, keep extracted facts and personal amounts distinct.",
+      "evidence": "89 migrations, prevention-document-erasure, personal-review",
+      "dependency": "Rehearse operational rollback with backups."
+    },
+    {
+      "lines": [
+        197,
+        282
+      ],
+      "name": "M1 · Personal prevention",
+      "status": "implemented",
+      "paths": [
+        "lib/prevention/plan.ts",
+        "lib/prevention/reminders.ts",
+        "lib/notifications/retry.ts",
+        "app/(protected)/review/Agenda.tsx"
+      ],
+      "acceptance": "Attach documented and suggested actions to the right source. Recheck consent, latest schedule and actual use at delivery.",
+      "evidence": "prevention-personalization, prevention-reminders, notification-retry-sweep, local worker, live schedule and check-up",
+      "dependency": "Hosted delivery timing."
+    },
+    {
+      "lines": [
+        283,
+        340
+      ],
+      "name": "M2 · Savings",
+      "status": "implemented",
+      "paths": [
+        "lib/wallet/premium-history.ts",
+        "app/(protected)/review/Renewals.tsx"
+      ],
+      "acceptance": "Compare compatible terms, identify uncertainty, offer negotiation questions and avoid cancellation advice.",
+      "evidence": "automatic-premium-history, renewal-compare, live €575 to €632.50, +€57.50 and 10%",
+      "dependency": "Missing identity or price evidence suppresses comparison."
+    },
+    {
+      "lines": [
+        341,
+        394
+      ],
+      "name": "M3 · My Insurance Value",
+      "status": "implemented",
+      "paths": [
+        "lib/review/receipts.ts",
+        "lib/review/value.ts",
+        "app/(protected)/review/Value.tsx"
+      ],
+      "acceptance": "Allow multiple dated receipts, reject duplicates, compare adjacent periods, separate recorded use, payments, estimates, confirmed savings and subscription cost.",
+      "evidence": "review-value, personal-review, live two visits and downloaded reports",
+      "dependency": "Owners confirm that an older aggregate excludes any new visit."
+    },
+    {
+      "lines": [
+        395,
+        429
+      ],
+      "name": "M4 · Renewal intelligence",
+      "status": "implemented",
+      "paths": [
+        "lib/renewals/milestones.ts",
+        "lib/review/renewal.ts",
+        "app/(protected)/review/Renewals.tsx"
+      ],
+      "acceptance": "Preserve terms, track renewal milestones and outcomes and calculate one confirmed difference per decision.",
+      "evidence": "renewal-chain, renewal-differential, personal-review, live negotiation report and edited offer",
+      "dependency": "Automatic association needs reliable term evidence."
+    },
+    {
+      "lines": [
+        430,
+        491
+      ],
+      "name": "M5 · Scenarios and questions",
+      "status": "implemented",
+      "paths": [
+        "lib/review/scenarios.ts",
+        "lib/review/questions.ts",
+        "app/(protected)/review/Assistance.tsx",
+        "PRODUCT_AI_COST_MODEL.md"
+      ],
+      "acceptance": "Show evidence and missing details, withhold unsupported conclusions and bound paid follow-ups. No generative cost for Free previews.",
+      "evidence": "review-evolution, cross-tenant-authorization, six live scenario topics",
+      "dependency": "Live model accuracy, provider latency and measured spend remain external."
+    },
+    {
+      "lines": [
+        492,
+        529
+      ],
+      "name": "M6 · Claims",
+      "status": "implemented",
+      "paths": [
+        "app/(protected)/review/Assistance.tsx",
+        "app/(protected)/review/actions.ts",
+        "lib/review/rules.ts"
+      ],
+      "acceptance": "Record status, dates, actions, contact history and authorised evidence. Open the linked case. Keep submission separate.",
+      "evidence": "personal-review, review-actions, live Plus text and Family ZIP with byte comparison",
+      "dependency": "Claims retention and insurer process review."
+    },
+    {
+      "lines": [
+        530,
+        563
+      ],
+      "name": "M7 · Family",
+      "status": "implemented",
+      "paths": [
+        "app/(protected)/review/Family.tsx",
+        "app/(protected)/review/CalendarAccess.tsx",
+        "lib/review/permissions.ts"
+      ],
+      "acceptance": "Manage members and activities. Require separate authority to share. Allow withdrawal without giving the guest private policy access.",
+      "evidence": "personal-review, local verified guest, live unverified guest refused and policy HTTP 403",
+      "dependency": "Consent and retention review for dependant data."
+    },
+    {
+      "lines": [
+        564,
+        599
+      ],
+      "name": "M8 · Protection score",
+      "status": "implemented",
+      "paths": [
+        "lib/services/gap-engine/index.ts",
+        "lib/protection/coverage-status.ts"
+      ],
+      "acceptance": "Explain the evidence, changes and unknowns. Keep engagement separate from adequacy.",
+      "evidence": "protection-score-honesty, protection-score-trend, protection-score-single-source and local protection page",
+      "dependency": "Quality depends on evidence and rule version."
+    },
+    {
+      "lines": [
+        600,
+        628
+      ],
+      "name": "M9 · Emergency contacts",
+      "status": "implemented",
+      "paths": [
+        "app/(protected)/review/Assistance.tsx",
+        "app/(protected)/review/ReviewLinks.tsx"
+      ],
+      "acceptance": "Provide a quick Free path to verified contacts, policy information and documented next actions. Preserve privacy on a locked or shared device.",
+      "evidence": "Free browser journey, missing number fallback, review-evolution and mobile inspection",
+      "dependency": "Private records require authentication. No offline cache of policy data."
+    },
+    {
+      "lines": [
+        629,
+        670
+      ],
+      "name": "Monthly digest and monitoring",
+      "status": "implemented",
+      "paths": [
+        "lib/review/monitor.ts",
+        "lib/review/signals.ts",
+        "app/(protected)/review/Monitor.tsx"
+      ],
+      "acceptance": "Select timely actions, honour opt-ins and quiet periods, deduplicate retries and link to authenticated records.",
+      "evidence": "review-monitor, duplicate local job, live settings and inbox link",
+      "dependency": "Hosted scheduling and real mail transport are distinct external checks."
+    },
+    {
+      "lines": [
+        671,
+        735
+      ],
+      "name": "Subscription lifecycle",
+      "status": "implemented",
+      "paths": [
+        "lib/subscription-entitlements.ts",
+        "lib/subscription-limits.ts",
+        "PRODUCT_SUBSCRIPTION_MATRIX.md"
+      ],
+      "acceptance": "Keep basic tracking free, limit paid writes on the server and retain history through a downgrade.",
+      "evidence": "money-path, review-actions, stale open form, tier matrix",
+      "dependency": "Keep checkout paused. Verify real payment events separately."
+    },
+    {
+      "lines": [
+        736,
+        776
+      ],
+      "name": "Conversion",
+      "status": "implemented",
+      "paths": [
+        "app/(protected)/review/UI.tsx",
+        "tests/money-path.spec.ts"
+      ],
+      "acceptance": "Offer the eligible plan at the relevant step, show pricing and preserve the originating action on dismissal.",
+      "evidence": "Live pricing dialogs and local money-path tests",
+      "dependency": "Paid conversion and live return await activation approval."
+    },
+    {
+      "lines": [
+        777,
+        856
+      ],
+      "name": "Experience across devices",
+      "status": "implemented",
+      "paths": [
+        "components/shell/AppShell.tsx",
+        "app/(protected)/review/page.tsx",
+        "lib/i18n/review.ts"
+      ],
+      "acceptance": "Keep one review destination. Make actions and current period readable with mobile, desktop and keyboard input in both languages.",
+      "evidence": "prevention-personalization, 120 tier views and 64 layout and accessibility scans per local pass",
+      "dependency": "Independent screen-reader review remains a launch check."
+    },
+    {
+      "lines": [
+        857,
+        891
+      ],
+      "name": "Advisor collaboration",
+      "status": "implemented",
+      "paths": [
+        "app/(protected)/review/Packets.tsx",
+        "app/(protected)/review/PacketDraft.tsx",
+        "lib/review/permissions.ts"
+      ],
+      "acceptance": "Keep drafts separate, exchange only selected material with an authorised advisor and revoke access.",
+      "evidence": "Separate local advisor session and live restricted accounts",
+      "dependency": "Live two-party exchange needs a verified consenting advisor."
+    },
+    {
+      "lines": [
+        892,
+        944
+      ],
+      "name": "Engineering and data quality",
+      "status": "implemented",
+      "paths": [
+        "PRODUCT_BUSINESS_RULES.md",
+        "PRODUCT_RELEASE_READINESS.md",
+        "lib/review/rules.ts"
+      ],
+      "acceptance": "Check ownership, validation, retries, audit, retention and deterministic calculations. Avoid destructive upgrades.",
+      "evidence": "API inventory, migrations, tests, production build and direct access checks",
+      "dependency": "Professional review, staging pool and distributed throttling checks."
+    },
+    {
+      "lines": [
+        945,
+        992
+      ],
+      "name": "Analytics and economics",
+      "status": "implemented",
+      "paths": [
+        "lib/review/metrics.ts",
+        "lib/journey/conversion-events.ts",
+        "PRODUCT_ANALYTICS_PLAN.md"
+      ],
+      "acceptance": "Use bounded activity names and authoritative ledgers. Define denominators and exclude QA records from economic analysis.",
+      "evidence": "conversion-events, review-evolution, source inspection",
+      "dependency": "Real cohorts required for conversion, retention and margin."
+    },
+    {
+      "lines": [
+        993,
+        1071
+      ],
+      "name": "Roadmap",
+      "status": "implemented",
+      "paths": [
+        "PRODUCT_EVOLUTION_ROADMAP.md"
+      ],
+      "acceptance": "Reconcile phases 0 to 7 to current changes and identify gaps by dependency.",
+      "evidence": "Phase checklist, commit and release records",
+      "dependency": "Carry external checks forward."
+    },
+    {
+      "lines": [
+        1072,
+        1134
+      ],
+      "name": "Quality assurance",
+      "status": "implemented",
+      "paths": [
+        "PRODUCT_QA_REPORT.md",
+        "tests/personal-review.spec.ts",
+        "tests/cross-tenant-authorization.spec.ts"
+      ],
+      "acceptance": "Exercise synthetic portfolios, roles, languages, devices, persistence, invalidation, recovery and direct refusals.",
+      "evidence": "Unit suite, optimized build, browser journeys and tier matrices",
+      "dependency": "Provider-dependent checks tracked separately."
+    },
+    {
+      "lines": [
+        1135,
+        1167
+      ],
+      "name": "Deliverables",
+      "status": "verified with external release dependencies",
+      "paths": [
+        "PRODUCT_CHANGELOG.md",
+        "docs/STATUS.md"
+      ],
+      "acceptance": "Keep all twelve product records and the reconstructed checkpoint together.",
+      "evidence": "Inventory and path validation",
+      "dependency": "Update after each release."
+    },
+    {
+      "lines": [
+        1168,
+        1194
+      ],
+      "name": "Definition of done",
+      "status": "verified with external release dependencies",
+      "paths": [
+        "PRODUCT_ACCEPTANCE_REPORT.md",
+        "PRODUCT_QUALITY_SCORECARD.md"
+      ],
+      "acceptance": "Require two consecutive clean final reviews on the same runtime revision and record any remaining external dependencies.",
+      "evidence": "Final pass records",
+      "dependency": "Reopen on a runtime change or failed assertion."
+    },
+    {
+      "lines": [
+        1195,
+        1239
+      ],
+      "name": "Operating instructions",
+      "status": "verified with external release dependencies",
+      "paths": [
+        "PRODUCT_COMPLETION_LEDGER.md",
+        "PRODUCT_VISUAL_REVIEW.md"
+      ],
+      "acceptance": "Preserve the original brief, reconcile actual evidence and isolate production QA. Keep paid checkout paused.",
+      "evidence": "Release and cleanup records",
+      "dependency": "No automatic commercial launch."
+    }
+  ]
+}

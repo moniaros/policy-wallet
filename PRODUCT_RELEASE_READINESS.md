@@ -1,6 +1,12 @@
 # Release decision
 
-## Local candidate after f1682656
+## Production runtime eb3ffcda
+
+The [production job](https://github.com/moniaros/policy-wallet/actions/runs/50399947747) confirmed the exact revision tested by [CI](https://github.com/moniaros/policy-wallet/actions/runs/50396014488). This release includes the changes in 86692822, 68a97051, 99f77b72 and bebd3a98. No new schema migration or live billing setting is required. See the [scorecard](PRODUCT_QUALITY_SCORECARD.md) for controlled tests and [acceptance report](PRODUCT_ACCEPTANCE_REPORT.md) for live scope.
+
+Keep checkout paused and preserve separate visit keys and private file records through any rollback. Returning to a version before 86692822 can hide visits or cause stale reminders. Keep the newer receipt reader and reminder checks or disable affected writes and delayed dispatch before rolling back.
+
+## Earlier local candidate after f1682656
 
 Ready for staging review. The repeat-use, reporting, claim navigation and delivery changes have passed the [local checks](PRODUCT_QA_REPORT.md). Keep checkout paused. Release requires explicit approval. No schema migration, customer backfill, model call, extra job or new notification channel is required.
 

@@ -1,11 +1,14 @@
 # Status
 
 ## Current phase
-Local follow-up to f1682656 covers repeat benefit visits, delayed reminders, monthly reporting, claim links and downgrade safety. See the [implementation checklist](../PRODUCT_EVOLUTION_ROADMAP.md). No production change in this pass.
-
-Policyholder reviews are live on NEW-UI at ea35f38d. Checkout remains paused. [Production verification](../PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d) covers the three tiers, 120 responsive checks and temporary account cleanup.
+The [nine-module checkpoint](../PRODUCT_COMPLETION_LEDGER.md) has been reconstructed. [Production eb3ffcda](../PRODUCT_ACCEPTANCE_REPORT.md) passed both three-tier reviews. Checkout remains paused.
 
 ## Done
+- Dec 18 UTC — Verified separate visits and claim evidence in production. Two 120-check production matrices passed. Restored all QA accounts to Free. The local build, 8,998 unit tests and verification of all 89 migrations passed. See the [scorecard](../PRODUCT_QUALITY_SCORECARD.md).
+
+<details>
+<summary>Earlier work and release history</summary>
+
 - Dec 18 (local review checks) — Retained separate benefit visits and protected historical totals. Rechecked scheduled reminders and claim links. 8,995 unit tests, 120 responsive checks, the optimized build and the local delivery rerun passed. [Evidence and remaining checks](../PRODUCT_QA_REPORT.md). Checkout remains paused.
 - Dec 18 (review follow-up) — Shipped the agenda, term checklist, period reports, claim history and calendar-only access. Verified Greek in-app delivery, duplicate suppression, claim downloads and access after downgrade. The three accounts used for this release are back on Free.
 - Dec 18 (paid review retest) — Fixed stale form selections, the alert window and the missing inbox link. Added Check now for the signed-in owner and scheduled job counts. Three QA accounts returned to Free. See [production evidence](../PRODUCT_QA_REPORT.md#paid-production-retest).
@@ -60,6 +63,8 @@ Policyholder reviews are live on NEW-UI at ea35f38d. Checkout remains paused. [P
 - AI-processing consent version bumped to `2026-11`: the consent text now names the provider and the transfer outside the EU. The gate checks only that a version exists, so no one is re-prompted.
 - Earlier: PW-ASSET-01 Stage 1 (#419), founder skills (#413), `scripts/local-stack.sh`.
 
+</details>
+
 ## In progress
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
@@ -70,13 +75,19 @@ Policyholder reviews are live on NEW-UI at ea35f38d. Checkout remains paused. [P
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
 
 ## Top risks ranked
+
+<details>
+<summary>Billing, authentication, AI cost, consent and preview data boundaries</summary>
+
 1. Production still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, with signup and verification now tested in production. Recheck password resets and invitations. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
 5. Previews are reported to reach the production database (PREVIEW-USES-STAGING-SUPABASE); unverified.
 
+</details>
+
 ## Next 3 actions
-1. Check recovery email delivery and invitations on a connected preview.
+1. Verify the scheduled QA alert and duplicate suppression. Check recovery email delivery and invitations on a connected preview.
 2. Owner decisions listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.
