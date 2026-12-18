@@ -1,4 +1,6 @@
-# Local QA · policyholder review
+# Policyholder review verification
+
+## Local candidate
 
 All access used local development services, loopback auth and database, synthetic identities and non-Stripe grants. No customer data, real inbox, live charge or external AI was used. Fixtures were independent of the earlier production verification work.
 
@@ -30,9 +32,23 @@ The mixed fixture included motor, home, individual and group health, life, trave
 
 The optimized local Next.js server emitted repeated ServerResponse close-listener warnings under rapid navigation. Tracing reached the built-in compression and httpxy paths. Dashboard, wallet, review and settings returned 200. Profile sustained traffic before wider release. The CLI-only in-app scan initially fell back to notification defaults because of an import alias. The full local mail run used the TypeScript loader with dynamic import support and passed. No live throughput or deliverability claim.
 
-## Final checks
+## Pre-release checks
 - Vitest passed 8,969 tests in 802 files. The full Playwright run passed 12 checks including authentication setup. The owner sign-out and document replacement test also passed against the final optimized local server.
 - TypeScript, repository ESLint, changed-text i18n, UTF-8, API authentication audit, migration verification and the optimized build passed. Rechecked ESLint on the review components and translation module after the last button changes. git diff --check was clean.
 - A two-session test exposed ambiguous Save buttons for completion and revocation. After distinct labels were added, the authenticated recipient saw completion and reopening, could not see the private dependant label, and lost the shared item after revocation. The separate advisor reply and revocation path passed.
 - Verified that 256 synthetic review activity records used the internal analytics channel and contained none of the sampled fixture names, amounts, addresses or notes. Repeat browser tests produce repeated events. All local-review test signups had zero active grants after testing.
 - The local gallery loaded all 56 screenshots from synthetic sessions. It is an inspection aid, separate from the running app.
+
+## Production release · 18 December 2026
+
+The first CI run stopped before deployment. An exact pricing comparison expected the monitoring row even with the feature disabled. Added explicit enabled, unset and disabled cases and kept the full comparison for the enabled case. Cancelled the obsolete intervening run with the same failing test. The upgrade dialog also recommended Family for a Plus feature. Corrected its recommendation, annual pricing, trial, contact and checkout plan selection. The final local suite passed 8,975 tests across 802 files, with 15 further Playwright checks on checkout and plan controls passing twice. GitHub's optional money path is disabled. Local tests used synthetic grants, mocked checkout and no charges.
+
+[CI](https://github.com/moniaros/policy-wallet/actions/runs/50272895280) and [deployment](https://github.com/moniaros/policy-wallet/actions/runs/50275063442) succeeded for 697108af. The release verified 89 applied migrations and zero pending on development first, then production. Both checks passed the RLS, policy, key, column and uniqueness checks for review_entries.
+
+Verified on www.policywallet.gr with the existing isolated Free QA login.
+
+- Signed-out review requests returned 307 to sign-in. The dashboard opened the review. Both public pricing languages displayed monitoring and shared calendar information with payments paused.
+- Rendered all ten review destinations in English and Greek at 320 and 1280 px. All 40 loaded with the expected headings and no horizontal overflow. The account language was restored. The Free controls remained gated. The personal review dialog offered Plus at €39 annually and household activities recommended Family at €79 annually.
+- The Free comparison showed an increase of €57.50 or 10% from a €575 baseline. The benefit filters, check-up link and consent requirement worked. No production reminder was saved.
+
+Paid record changes, sharing, mail capture and the monitoring scan were exercised locally. The live test never elevated the account, ran a production-wide scan, invoked a model, sent external email or changed billing. Observe the next scheduled run separately.

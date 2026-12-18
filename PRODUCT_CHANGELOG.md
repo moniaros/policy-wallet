@@ -1,4 +1,4 @@
-# Policyholder review · local candidate
+# Policyholder review · production release 697108af
 
 ## Customer changes
 - Added one review destination with a prioritised next action, 90-day agenda and links to the wallet, prevention, protection, claim preparation, emergency help and advisor workflows.
@@ -9,4 +9,4 @@
 ## Implementation and operations
 Added one owner journal with typed details and private evidence in the additive review_entries migration. Integrated erasure and export, authenticated access, upload validation, revocation and case cleanup. Reused the notification registry, daily check-up job, gateway, policy-history, household, advisor and protection services. Promoted the existing locked fflate package to a direct runtime dependency for local archives. No new external service.
 
-See PRODUCT_QA_REPORT.md and PRODUCT_RELEASE_READINESS.md. Production, real email and payment settings have not been changed.
+See PRODUCT_QA_REPORT.md and PRODUCT_RELEASE_READINESS.md. The release went live on 18 December 2026 after the migration and verification passed on both databases. No live payment settings changed and no external email was sent during QA.

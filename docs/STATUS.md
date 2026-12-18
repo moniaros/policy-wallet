@@ -1,10 +1,10 @@
 # Status
 
 ## Current phase
-Production and development databases were restored on the Free plan. Agent portfolio workflows are live on NEW-UI at 7c1664ff. Policyholder auth, extraction and manual entry shipped on NEW-UI at 12535178. Production signup works. Checkout is paused and live subscription notifications remain unverified.
+Policyholder reviews are live on NEW-UI at 697108af. Both databases have 89 verified migrations. Signup is live. Checkout stays paused and external delivery remains unverified.
 
 ## Done
-- Dec 18 (policyholder review release) — Added daily checks, private alerts, family activities, benefit receipts, premium and value reports, scenario and claim assistance, and revocable advisor follow-ups. Basic tracking remains free. The local build, 8,969 unit tests and 12 Playwright checks passed. See PRODUCT_EVOLUTION_ROADMAP.md, PRODUCT_QA_REPORT.md and PRODUCT_RELEASE_READINESS.md. The release workflow verifies the additive journal on development and production. Checkout stays paused.
+- Dec 18 (policyholder review) — Daily checks, private alerts, household activities and premium reports shipped. Free tracking remains available. All 40 production screen checks passed on the synthetic Free account. See PRODUCT_QA_REPORT.md for scope and [deployment evidence](https://github.com/moniaros/policy-wallet/actions/runs/50275063442).
 - Dec 18 (policyholder prevention and history) — The plan brings together chosen reminders, benefits and home and vehicle tasks. The personal log distinguishes used, unused and unconfirmed benefits without inferring insurer allowances. The wallet shows dated premium history and compares consecutive matching periods, with manual comparison available. No changes to checkout or plans. Verified in Greek and English with synthetic data.
 - Dec 18 (monthly review) — The dashboard and wallet link to the relevant check-up and show when the plan is full. Manual records explain how to attach a document. The previous premium survives panel changes on the page. At the policy limit, the comparison shows the least expensive upgrade with room for another policy at the selected billing interval. Tested reminder consent, save, return and clear locally in Greek and English. Checkout remains paused.
 - Dec 18 (verification email) — Signup now reports failed delivery and keeps the account available for another attempt. Verified with a local test inbox that failed resends preserve the previous link and successful resends replace it. The preview on port 3172 uses loopback-only Mailpit.
@@ -56,6 +56,7 @@ Production and development databases were restored on the Free plan. Agent portf
 - Earlier: PW-ASSET-01 Stage 1 (#419), founder skills (#413), `scripts/local-stack.sh`.
 
 ## In progress
+- Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
