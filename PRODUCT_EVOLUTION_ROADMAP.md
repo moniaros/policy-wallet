@@ -1,6 +1,8 @@
 # Implementation checklist
 
-## Local follow-up to 8a7089cc
+## Follow-up released in ea35f38d
+
+The table records local acceptance. See [production verification](PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d) for the live test scope and remaining external checks.
 
 Use PRODUCT_FEATURE_GAP_MATRIX.md for the starting state and PRODUCT_QA_REPORT.md for the run scope.
 

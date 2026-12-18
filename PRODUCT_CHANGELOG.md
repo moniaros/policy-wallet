@@ -1,6 +1,6 @@
 # Product changes
 
-## Local candidate following 8a7089cc
+## Policyholder reviews · production release ea35f38d
 - Connected the dashboard, scheduled actions and personal review. Missed follow-ups remain visible without generating duplicate notifications. Changed evidence no longer carries an old reminder into the new reading.
 - Improved insured-person and asset matching, signed decreases, repeated coverage terms and fee comparisons. Added a version-aware renewal checklist and adjacent calendar periods to the value report.
 - Qualified partial matches in scenario answers. Added dated case communications to private exports and retained records.

@@ -1,11 +1,10 @@
 # Status
 
 ## Current phase
-Local review follow-up through phase 7 is ready for staging review. The dashboard, schedule comparisons, statements, claim history, calendar-only grants, advisor handoff and contextual plan prompts were exercised with synthetic users. A recipient could read the selected event and got HTTP 403 for the policy. See [local verification](../PRODUCT_QA_REPORT.md#local-follow-up-to-8a7089cc) and [release gates](../PRODUCT_RELEASE_READINESS.md). No deployment or billing change.
-
-Policyholder reviews are live on NEW-UI at cb926528. Both databases have 89 verified migrations. Signup is live and checkout stays paused. Plus and Family inbox alerts and one opted-in Plus email reached the intended test accounts.
+Policyholder reviews are live on NEW-UI at ea35f38d. Checkout remains paused. [Production verification](../PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d) covers the three tiers, 120 responsive checks and temporary account cleanup.
 
 ## Done
+- Dec 18 (review follow-up) — Shipped the agenda, term checklist, period reports, claim history and calendar-only access. Verified Greek in-app delivery, duplicate suppression, claim downloads and access after downgrade. The three accounts used for this release are back on Free.
 - Dec 18 (paid review retest) — Fixed stale form selections, the alert window and the missing inbox link. Added Check now for the signed-in owner and scheduled job counts. Three QA accounts returned to Free. See [production evidence](../PRODUCT_QA_REPORT.md#paid-production-retest).
 - Dec 18 (policyholder review) — Daily checks, private alerts, household activities and premium reports shipped. Free tracking remains available. All 40 production screen checks passed on the synthetic Free account. See PRODUCT_QA_REPORT.md for scope and [deployment evidence](https://github.com/moniaros/policy-wallet/actions/runs/50275063442).
 - Dec 18 (policyholder prevention and history) — The plan brings together chosen reminders, benefits and home and vehicle tasks. The personal log distinguishes used, unused and unconfirmed benefits without inferring insurer allowances. The wallet shows dated premium history and compares consecutive matching periods, with manual comparison available. No changes to checkout or plans. Verified in Greek and English with synthetic data.
