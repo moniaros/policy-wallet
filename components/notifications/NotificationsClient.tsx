@@ -7,6 +7,7 @@ import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
 import { mergeHistoryPages } from "@/lib/notifications/history-pages"
 import { BellRing, CheckCheck, ChevronRight, Settings2 } from "lucide-react"
 import { toast } from "sonner"
+import { translator as reviewTranslator } from "@/lib/i18n/review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { fixMojibakeText } from "@/lib/i18n/fix-mojibake"
 import { formatDate, formatTime } from "@/lib/i18n/format"
@@ -382,7 +383,8 @@ export function NotificationsClient({ initialData, initialDeliveries = false, us
                                                             <Link href={event.action_href}
                                                                 onClick={() => { if (!isRead && !deliveries) void handleMarkRead(event.event_id) }}
                                                                 className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 dark:text-mint">
-                                                                {event.action_href.startsWith("/wellness#") ? t.prevention.title
+                                                                {event.event_type === "review_ready" ? reviewTranslator(language)("home")
+                                                                    : event.action_href.startsWith("/wellness#") ? t.prevention.title
                                                                     : event.event_type === "collaboration_action_overdue" ? flow.openTask : flow.openMessages}
                                                             </Link>
                                                         )}

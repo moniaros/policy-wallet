@@ -135,7 +135,7 @@ export async function getNotificationData(input: { before?: string; deliveries?:
         delivery_channel: options.deliveries && !e.dedupeKey ? e.channel : null,
         action_href: destinations.get(reminderSubjectKey(e.eventType, e.relatedObjectId) ?? "")?.href ?? (
             e.eventType === "benefit_reminder" ? "/wellness#benefit"
-            : e.relatedObjectType === "thread" || e.relatedObjectType === "prevention"
+            : e.relatedObjectType === "thread" || e.relatedObjectType === "prevention" || e.relatedObjectType === "insurance_review"
                 ? notificationActionPath(e.relatedObjectType, e.relatedObjectId) : null
         ),
         reminder_active: destinations.get(reminderSubjectKey(e.eventType, e.relatedObjectId) ?? "")?.active,

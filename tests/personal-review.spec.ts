@@ -168,7 +168,13 @@ test("owner review survives sign-out, term replacement and a local plan change",
             select: { channel: true, status: true },
         })
         expect(alerts).toEqual([{ channel: "in_app", status: "sent" }])
-        await page.reload()
+        await page.goto("/notifications")
+        const reviewLink = page.locator('a[href="/review?digest=1"]')
+        await expect(reviewLink).toHaveText("My review", { timeout: 5000 })
+        await reviewLink.click()
+        await expect(page.getByRole("heading", { name: "Items needing attention" })).toBeVisible()
+        await expect(page.locator("main")).toContainText("Service appointment")
+        await review("settings")
         await expect(cadence).toHaveValue("weekly")
         await page.locator("button[aria-controls=app-sidebar]:visible").first().click()
         await page
