@@ -11,7 +11,7 @@ export function Form({
 }: {
     children: React.ReactNode
     remove?: boolean
-    actionLabel?: "checkNow" | "save" | "revoke" | "finishActivity" | "reopenActivity"
+    actionLabel?: "checkNow" | "save" | "revoke" | "finishActivity" | "reopenActivity" | "requestCalendar" | "acceptCalendar" | "cancelCalendar" | "leaveCalendar"
 }) {
     const [state, submit, pending] = useActionState(saveReview, "")
     const { language } = useLanguage()

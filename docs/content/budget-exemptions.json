@@ -473,5 +473,10 @@
     "locator": "inline:lib/subscription-limits.ts",
     "text": "Οι υπενθυμίσεις ανανέωσης ${LADDER_RANGE.el} είναι διαθέσιμες στα πλάνα Plus και Family.",
     "reason": "PW-C02-D16: the offsets are composed from RENEWAL_MILESTONES (lib/renewals/reminder-copy.ts) instead of typed; the template shows the interpolation placeholder (18 characters) where the rendered text reads «από 90 έως 3 ημέρες πριν», the same words as before."
+  },
+  {
+    "locator": "inline:lib/marketing/positioning.ts",
+    "text": "Συγκεντρώνουμε τα ασφαλιστήριά σας και εξηγούμε τι γράφουν.",
+    "reason": "The category sentence is unchanged from 8a7089cc. Changing the separate hero promise causes the similarity checker to pair the existing footer copy with a shorter baseline sentence."
   }
 ]

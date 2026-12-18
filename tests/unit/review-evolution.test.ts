@@ -176,3 +176,55 @@ it("reports exclusions and withholds an unverified quote", () => {
     expect(explore(value, "en", "glassCase").rows[0]).toMatchObject({ status: "out", source: null })
     expect(explore(value, "en", "waterCase").rows).toHaveLength(0)
 })
+
+it("blocks a changed insured list, supports aliases and leaves beneficiaries separate", () => {
+    const a = term(2025, 575),
+        b = term(2026, 632.5)
+    const before = a.extractionCache.extraction.acordData,
+        after = b.extractionCache.extraction.acordData
+    Object.assign(before, { insureds: [{ name: "A" }, { name: "B" }], motor: { licensePlate: "AB-123" } })
+    Object.assign(after, { insureds: [{ name: "B" }, { name: "A" }], beneficiaries: [{ name: "D" }] })
+    Object.assign(after.vehicle, { registrationNumber: "AB123" })
+    expect(renewalReview([a, b], "PH-100", "en").h.change?.amount).toBe(57.5)
+    Object.assign(after, { insureds: [{ name: "C" }, { name: "A" }] })
+    expect(renewalReview([a, b], "PH-100", "en").h.change).toBeNull()
+})
+
+it("preserves repeated terms and structured fees, and signs a decrease", () => {
+    const pair = [term(2025, 575), term(2026, 517.5)]
+    pair.forEach(
+        (
+            {
+                extractionCache: {
+                    extraction: { acordData: data },
+                },
+            },
+            i,
+        ) => {
+            Object.assign(data, {
+                perksAndBenefits: [
+                    { name: "Care", usageLimit: i + 2 },
+                    { name: "Care", usageLimit: 1 },
+                ],
+            })
+            Object.assign(data.policy.premium, { tax: { amount: 50 + i, currency: "EUR" } })
+        },
+    )
+    const review = renewalReview(pair, "PH-100", "en")
+    expect(review.changes.join(" ")).toMatch(/Care.*2.*3.*Tax.*50.*51/)
+    expect(review.summary).toContain("-10%")
+})
+
+it("never infers dependent travel or private hospital cover from a partial match", () => {
+    for (const [name, k] of [
+        ["Hospital care", "clinicCase"],
+        ["Παιδιατρική φροντίδα", "childCase"],
+        ["Travel abroad", "childCase"],
+        ["Water damage", "waterCase"],
+    ] as const) {
+        expect(explore({ coverages: [{ name, status: "included" }] }, "en", k).rows[0]).toMatchObject({
+            partial: true,
+            status: "unknown",
+        })
+    }
+})

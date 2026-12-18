@@ -92,3 +92,85 @@ export function endWalletAccess(id: string, ownerId: string, memberId: string) {
         return true
     })
 }
+
+// Calendar consent never creates a wallet membership. No link, notification or policy data is sent with this invitation.
+export const calendarOnly = "calendar"
+export function requestCalendar(ownerId: string, email: string) {
+    return inWallet(ownerId, async (tx) => {
+        const owner = await tx.user.findUnique({
+            where: { id: ownerId },
+            select: { email: true, emailVerified: true },
+        })
+        if (!owner?.emailVerified || owner.email?.toLowerCase() === email) return false
+        const where = { ...pending(ownerId, email, new Date()), inviteType: calendarOnly }
+        if (await tx.invite.findFirst({ where, select: { id: true } })) return true
+        await tx.invite.create({
+            data: {
+                inviterUserId: ownerId,
+                inviteType: calendarOnly,
+                inviteeEmail: email,
+                token: crypto.randomUUID(),
+                expiresAt: daysFromNow(14),
+            },
+        })
+        return true
+    })
+}
+
+export async function respondCalendar(id: string, userId: string, accept: boolean) {
+    const invite = await db.invite.findFirst({
+        where: { id, inviteType: calendarOnly },
+        select: { inviterUserId: true },
+    })
+    if (!invite) return false
+    const owner = invite.inviterUserId
+    return inWallet(owner, async (tx) => {
+        const now = new Date()
+        const user = await tx.user.findUnique({
+            where: { id: userId },
+            select: { email: true, emailVerified: true },
+        })
+        if (userId !== owner && (!user?.emailVerified || !user.email)) return false
+        const where = {
+            id,
+            inviterUserId: owner,
+            inviteType: calendarOnly,
+            consumedAt: null,
+            expiresAt: { gt: now },
+            ...(userId !== owner ? { inviteeEmail: { equals: user!.email!, mode: "insensitive" as const } } : {}),
+        }
+        if (!accept) return (await tx.invite.updateMany({ where, data: { expiresAt: now } })).count === 1
+        if (owner === userId) return false
+        const pair = { userId: owner, kind: "calendarAccess", key: userId }
+        const changed = await tx.invite.updateMany({ where, data: { consumedAt: now, inviteeUserId: userId } })
+        if (changed.count !== 1) return false
+        // A separate grant keeps invite acceptance incapable of changing
+        // existing wallet rights. Revocation and re-invitation rotate the grant id.
+        await tx.reviewEntry.upsert({
+            where: { userId_kind_key: pair },
+            create: { ...pair, recipientId: userId, details: { kind: "calendarAccess" } },
+            update: {},
+        })
+        return true
+    })
+}
+
+export async function endCalendar(id: string, userId: string) {
+    return db.$transaction(async (tx) => {
+        const where = { id, kind: "calendarAccess", OR: [{ userId }, { recipientId: userId }] }
+        const grant = await tx.reviewEntry.findFirst({ where, select: { userId: true, recipientId: true } })
+        if (!grant?.recipientId) return false
+        const changed = await tx.reviewEntry.deleteMany({ where })
+        if (!changed.count) return false
+        await tx.reviewEntry.updateMany({
+            where: {
+                kind: "calendar",
+                userId: grant.userId,
+                recipientId: grant.recipientId,
+                key: { startsWith: id + "|" },
+            },
+            data: { recipientId: null },
+        })
+        return true
+    })
+}

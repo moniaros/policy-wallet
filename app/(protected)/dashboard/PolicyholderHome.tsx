@@ -14,7 +14,12 @@
  */
 export const runtime = 'nodejs'
 
-import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
+import { translator as reviewTranslator } from "@/lib/i18n/review"
+import { agenda } from "@/lib/review/agenda"
+import { agendaFacts, entries, ownerPlan } from "@/lib/review/service"
+import { access as reviewAccess } from "@/lib/review/rules"
+import { buildHub, preventionState } from "@/lib/prevention/service"
+import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
 import Link from "next/link"
 import { getPolicyStatusView } from "@/lib/wallet/policy-status-view"
@@ -141,6 +146,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // id with no ordering dependencies. Otherwise this page is READ-ONLY: never call
     // getProtectionScore / runGapEngine / refreshProtectionScore here — a GET
     // render must not compute, and freshness is the cron / upload pipeline's job.
+    const reviewTime = new Date()
+    const today = athensDate(reviewTime)
     const [
         policies,
         customerRelationship,
@@ -159,6 +166,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         attentionBundle,
         analysisRuns,
         sharedWithYou,
+        personalRecords,
+        progressState,
     ] = await Promise.all([
         db.policy.findMany({
             // status ≠ deleted: a soft-deleted row (the API's DELETE path) is
@@ -285,6 +294,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         // read: unknown is not zero, and the onboarding decision below is not
         // made on a guess.
         countFamilySharedPolicies(dbUser.id).catch(() => null),
+        entries(dbUser.id).catch(() => []),
+        preventionHubEnabled() ? preventionState(dbUser.id, Number(today.slice(0, 4))).catch(() => null) : null,
     ])
     const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
     const capacityNotice = full && <PolicyCapacityNotice capacity={full} compact className="mt-3" />
@@ -332,7 +343,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         }
     }
 
-    const now = new Date()
+    const now = reviewTime
     // The stored status is an ingestion state nothing ever recomputes — no code
     // path writes 'expired' onto a policy — so `status === "active"` matched every
     // policy ever uploaded and inflated the premium total. Resolve the real
@@ -740,6 +751,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             // RUNTIME zone, which is UTC on Vercel, so this rendered the
             // previous day for anything ending near Athens midnight.
             endDateLabel: formatDate(endDate, lang),
+            endDay: athensDate(endDate),
             days,
             premiumLabel: hasRecordedPremium(policy) ? formatCurrencyValue(policy.premiumAmount, lang, premiumCurrencyOf(policy)) : null,
             checkpointCount,
@@ -954,7 +966,16 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // one primary action; it stays expired everywhere else.
     const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired' && !isMarkedNotRenewed(p))
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
-    const currentBenefit = policies.flatMap(p => resolvePreventionPolicy(p, now).items).find(i => i.state !== "historical" && !i.legacyCheckup)
+    const hub = progressState && buildHub(policies.filter(p => p.status !== "analyzing").map(p => ({
+        ...p, documents: p.documents.filter(d => !d.supersededById),
+    })), progressState, now)
+    const { plan: preventionTasks } = ownerPlan(hub, today)
+    const currentBenefit = preventionTasks.find(b => b.item.kind === "benefit" && !b.item.legacyCheckup)?.item
+    const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now) }))
+    const { next, describe } = agenda({
+        today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks,
+        active,
+    }, lang)
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
     // PW-ASSET-01 Stage 1 — "am I covered right now?", per thing. Composed by
     // the SAME function the wallet calls (lib/assets/asset-rows.ts), from the
@@ -1017,8 +1038,13 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
     const unfinished = policies.find(needsScheduleReview)
-    const nearestRenewal = renewalItems.find((item) => item.days <= 30)
-    const nextStep: NextStepView | null = !hasPolicies ? null : nearestRenewal ? {
+    const nearestRenewal = renewalItems.find((item) => item.days <= 30 && !personalRecords.some(r =>
+        r.policyId === item.id && r.details.kind === "renewal" && r.details.outcome !== "considering" &&
+        r.details.end === item.endDay))
+    const nextLabel = next ? reviewTranslator(lang)(next.href.startsWith("/wellness") ? "all" : "viewRecord") : reviewCopy.reviewNow
+    const nextStep: NextStepView | null = !hasPolicies ? null : next?.date ? {
+        id: "monthly", title: next.title, body: describe(next), cta: nextLabel, href: next.href, how: null,
+    } : nearestRenewal ? {
         id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
         cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}?section=dates#dates`, how: null,
     } : unfinished ? {
@@ -1031,8 +1057,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         id: "checkup", title: home.checkupNudgeTitle, body: home.checkupNudgeBody,
         cta: reviewCopy.checkupAction, href: checkupHref, how: null,
     } : activePolicies.length && (protectionProfileRow?.completedAt || protectionProfileRow?.skippedAt || legacyOnboardingCompleted || !firstOpenSetup) ? {
-        id: "monthly", title: reviewCopy.monthly, body: reviewCopy.reviewLead,
-        cta: reviewCopy.reviewNow, href: "/wallet#monthly-review", how: null,
+        id: "monthly", title: next?.title ?? reviewCopy.monthly, body: next ? describe(next) : reviewCopy.reviewLead,
+        cta: nextLabel, href: next?.href ?? "/review", how: null,
     } : firstOpenSetup ? {
         id: firstOpenSetup.id, title: home.nextStepTitle, body: firstOpenSetup.description ?? "",
         cta: firstOpenSetup.title, href: firstOpenSetup.href, how: howItWorks,

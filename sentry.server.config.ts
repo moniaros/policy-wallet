@@ -1,9 +1,9 @@
 // Sentry initialization for the server runtime (see instrumentation.ts).
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 import * as Sentry from "@sentry/nextjs";
-import { scrubEvent, scrubBreadcrumb, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
+import { scrubEvent, scrubBreadcrumb, isLocalTelemetryOrigin, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
-Sentry.init({
+if (!isLocalTelemetryOrigin(process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_SITE_URL, process.env.DATABASE_URL)) Sentry.init({
   dsn: resolveSentryDsn(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)
     || "https://7f85e67c475b91e81dc9de9214b36cd4@o4510750648303616.ingest.de.sentry.io/4510750671634512",
 

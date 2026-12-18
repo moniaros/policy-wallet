@@ -1,15 +1,14 @@
-# Product audit · f9f9f03e
-The policyholder starts at onboarding. A single policy unlocks a wallet review, terms, insurer contacts, dates and suggested prevention. The pre-change Free and Plus views of wellness are identical. A user who has marked a benefit unused must find it again. Premium history is reliable only for successive schedules. A higher price alone cannot establish waste.
+# Product audit · 8a7089cc
 
-## Functional and trust gaps
-- Policy versions are attached documents. The agent renewal engine already knows structured differences. The holder sees only the price difference. The overlap finder matches a subject and overlapping dates.
-- The daily obligation, prevention, renewal and perk jobs are separate. A protection watch is assembled on demand for advanced analytics. A weekly agent digest already exists. There is no single recurring customer review with consent, a history and suppression.
-- Family membership is directional. Incoming membership opens non-private policies. Reusing the whole owner hub would disclose health progress. The calendar needs an independent opt-in per entry.
-- The existing emergency card and offline contact route, policy-specific AI, activity history, collaboration, renewal follow-ups, subscriptions and protection areas are the integration points. AI extraction sends full documents externally. The local review uses synthetic extraction envelopes with model keys disabled.
-- Checkout is paused. Preserve billing, existing grants, withdrawal, portal and cancellation controls. QA uses expiring local grants only.
+The review hub is already integrated. The previous f9f9f03e inventory predates the owner ledger, comparison report, calendar, scenario, claim and agent features. This pass checks what a customer can actually do after returning, changing a source, switching plans or withdrawing sharing.
 
-## Interaction improvements
-Use one review destination, backed by the existing wallet, wellness and protection sections. Keep advisor language neutral. Show provenance and unknown values alongside the evidence. Keep contacts one tap from the dashboard. Preserve the 44px target and readable small-screen layouts described in POLICYHOLDER_DESIGN_SYSTEM.md.
+## Findings and architecture decisions
+- A fresh local sign-up entered onboarding in both languages and sizes. Free, Plus and Family shared the wallet and wellness experience. Family also surfaced cover, sharing and protection. Keep established links, translations, offline safeguards and the single dashboard action.
+- Reuse the prevention progress and usage tables. A stale dismissal incorrectly hid a changed source. The review chose plan entries ahead of earlier deadlines. Customer dates belong on the agenda even if a separate reminder takes responsibility for delivery.
+- Schedules already attach to one policy. Premium comparisons need stronger identity checks. Repeated term names need preservation. Receipts and renewal decisions already persist, so period comparisons can be derived without another balance table.
+- Keep claims, activities and advisor packets under ReviewEntry, with additive validated fields and read-time permission checks. Existing calendar consent is separate from traditional broad household membership. Files remain owner-scoped unless explicitly shared.
+- Reuse checkup-reminder, the notification bus and the plan catalogue. Local tests use synthetic extraction envelopes with model and payment keys disabled. Preserve Free tracking and existing grants. The proposed catalogue and actual limits are reconciled in PRODUCT_SUBSCRIPTION_MATRIX.md.
+- Use PRODUCT_FEATURE_GAP_MATRIX.md for the starting classifications and PRODUCT_EVOLUTION_ROADMAP.md for delivery evidence. The original implementation remains the rollback point.
 
 ## Evidence and reviews
 See POLICYHOLDER_INFORMATION_STANDARDS.md, POLICYHOLDER_USER_JOURNEYS.md, POLICYHOLDER_UX_AUDIT.md, POLICYHOLDER_QA_REPORT.md, PRODUCT.md, DESIGN.md, docs/audits/AI_PROVIDER_DATA_FLOW.md and docs/audits/b2c-metrics-governance-register-2026-07.md. Local role runs are recorded in PRODUCT_QA_REPORT.md. Prior QA does not count as a new pass.

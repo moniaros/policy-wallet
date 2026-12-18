@@ -287,6 +287,19 @@ export function scrubEvent<T extends Record<string, any>>(event: T): T {
     return event
 }
 
+// next start also uses NODE_ENV=production. Skip initialization entirely
+// on loopback, even if a developer has a working deployment DSN configured.
+export function isLocalTelemetryOrigin(...origins: (string | undefined)[]): boolean {
+    return origins.some(origin => {
+        if (!origin) return false
+        try {
+            const host = new URL(origin).hostname.toLowerCase().replace(/\.$/, "")
+            return host === "localhost" || host.endsWith(".localhost") || host === "[::1]" ||
+                host === "0.0.0.0" || /^127\.\d+\.\d+\.\d+$/.test(host)
+        } catch { return false }
+    })
+}
+
 /**
  * A DSN we should actually initialise with, or undefined.
  *

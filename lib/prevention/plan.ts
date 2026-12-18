@@ -8,7 +8,8 @@ export function preventionPlan(items: PreventionItem[], policies: PreventionPoli
         const policy = policyById.get(item.policyId)
         if (!policy || policy.historical || policy.upcoming || item.state === "historical") return []
         const saved = progressById.get(item.id)
-        const step = saved?.sourceVersion && saved.sourceVersion !== item.sourceVersion ? undefined : saved
+        const changed = !!saved?.sourceVersion && saved.sourceVersion !== item.sourceVersion
+        const step = changed ? undefined : saved
         const use = usageForItem(item, uses)
         const stale = !!use && use.sourceVersion !== item.sourceVersion
         const completed = !!item.legacyCheckup && step?.status === "done"
@@ -19,7 +20,7 @@ export function preventionPlan(items: PreventionItem[], policies: PreventionPoli
         const deadline = policy.expires && end && policy.expires < end ? policy.expires : end
         const reminder = step?.remindAt ?? null
         const date = reminder ?? step?.plannedFor ?? null
-        return [{ item, policy, step, dismissed: saved?.status === 'dismissed', status, completed, stale, deadline, date, reminder, usedOn: status === "used" ? use?.usedOn ?? null : null }]
+        return [{ item, policy, step, changed, dismissed: saved?.status === 'dismissed', status, completed, stale, deadline, date, reminder, usedOn: status === "used" ? use?.usedOn ?? null : null }]
     })
     const byDeadline = (a: typeof rows[number], b: typeof rows[number]) =>
         (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")

@@ -23,6 +23,7 @@ export const outcomes = [
 ] as const
 export const periods = ["off", "monthly", "weekly", "daily"] as const
 export const stages = ["draft", "contacted", "waiting", "closed"] as const
+export const channels = ["phoneCall", "mailContact", "meeting", "other"] as const
 export const incidents = ["motor", "property", "health", "travel", "other"] as const
 export const topics = ["renewal", "report", "question", "prevention", "gap", "claim"] as const
 export function access(e: Pick<UserEntitlements, "isPaid" | "tier" | "limits">) {
@@ -83,6 +84,11 @@ export const recordSchema = z.discriminatedUnion("kind", [
         date: day,
         end: day,
         outcome: z.enum(outcomes),
+        prepared: z
+            .array(z.enum(["price", "terms", "extras"]))
+            .max(3)
+            .optional(),
+        reading: z.string().max(512).optional(),
         currency,
         cents: cents.optional(),
         offer: cents.optional(),
@@ -94,6 +100,10 @@ export const recordSchema = z.discriminatedUnion("kind", [
         kind: z.literal("claim"),
         date: day,
         incident: z.enum(incidents),
+        contacts: z
+            .array(z.object({ date: day, channel: z.enum(channels), summary: note.min(1) }))
+            .max(100)
+            .optional(),
         location: label,
         stage: z.enum(stages),
         note,
@@ -108,6 +118,7 @@ export const recordSchema = z.discriminatedUnion("kind", [
         topic: z.enum(topics),
         note: note.min(1),
         reply: note.optional(),
+        progress: z.enum(["discuss", "finished"]).optional(),
         ...follow,
     }),
 ])

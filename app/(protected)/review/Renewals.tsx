@@ -14,20 +14,25 @@ export function Renewals({ v, lang }: Props) {
                 <Link className={link} href="/wallet#monthly-review">
                     {t("history")}
                 </Link>
-                <Upgrade lang={lang} />
+                <Upgrade message="previewCost" lang={lang} />
             </>
         )
+    const reviews = v.active.map((p) => ({ p, report: renewalReview(p.documents, p.policyNumber, lang) }))
     return (
         <>
             <Link className={link} href="/wallet#monthly-review">
                 {t("overlap")}
             </Link>
-            {v.active.map((p) => {
-                const { h, summary, trend, changes, questions } = renewalReview(p.documents, p.policyNumber, lang)
+            {reviews.some(({ report }) => report.h.change) && <Visit kind="comparison" />}
+            {reviews.map(({ p, report: { h, summary, trend, changes, questions } }) => {
                 const record = v.records.find(
                     (r) => r.policyId === p.id && r.details.kind === "renewal" && r.details.end === p.end,
                 )
                 const d = record?.details.kind === "renewal" ? record.details : null
+                const reading = h.entries
+                    .slice(0, 2)
+                    .map((e) => e.id)
+                    .join("|")
                 const prices = h.entries.map(
                     (e) =>
                         formatDate(e.date, lang) +
@@ -39,7 +44,6 @@ export function Renewals({ v, lang }: Props) {
                 const lines = [p.label, ...prices, summary, ...changes, t("basis"), t("negotiation"), ...questions]
                 return (
                     <article className={card} key={p.id} id={"policy-" + p.id}>
-                        {h.change && <Visit kind="comparison" />}
                         <h2 className="text-title font-semibold">{p.label}</h2>
                         <p className="rounded-xl bg-primary-soft p-3 font-semibold dark:bg-primary/10">{summary}</p>
                         {trend && (
@@ -66,12 +70,11 @@ export function Renewals({ v, lang }: Props) {
                         <p className="text-muted-foreground">{t("basis")}</p>
                         <details>
                             <summary className="cursor-pointer py-3 font-semibold">{t("negotiation")}</summary>
-                            {questions.map((q) => (
-                                <label key={q} className="flex items-start gap-2 py-3">
-                                    <input type="checkbox" className="mt-1 size-4 shrink-0" />
-                                    {q}
-                                </label>
-                            ))}
+                            <ul className="list-disc space-y-2 ps-4">
+                                {questions.map((q) => (
+                                    <li key={q}>{q}</li>
+                                ))}
+                            </ul>
                             <Download text={lines.join("\n")} name="renewal" />
                         </details>
                         <Link className={link} href={"/wallet/" + p.id + "?section=documents#documents"}>
@@ -88,6 +91,24 @@ export function Renewals({ v, lang }: Props) {
                                     <Meta row={record} policyId={p.id} kind="renewal" />
                                     <input type="hidden" name="end" value={p.end} />
                                     <input type="hidden" name="currency" value={p.currency} />
+                                    <input type="hidden" name="reading" value={reading} />
+                                    <fieldset key={reading}>
+                                        <legend className="font-semibold">{t("preparation")}</legend>
+                                        {(["price", "terms", "extras"] as const).map((value, i) => (
+                                            <label key={value} className="flex items-start gap-2 py-3">
+                                                <input
+                                                    type="checkbox"
+                                                    className="mt-1 size-4 shrink-0"
+                                                    name="prepared"
+                                                    value={value}
+                                                    defaultChecked={
+                                                        d?.reading === reading && d.prepared?.includes(value)
+                                                    }
+                                                />
+                                                {questions[i]}
+                                            </label>
+                                        ))}
+                                    </fieldset>
                                     <Select
                                         name="outcome"
                                         label="renewal"
@@ -103,7 +124,13 @@ export function Renewals({ v, lang }: Props) {
                                         label={t("date")}
                                         required
                                     />
-                                    <Field name="due" type="date" value={d?.due} min={v.today} label={t("due")} />
+                                    <Field
+                                        name="due"
+                                        type="date"
+                                        value={d?.due && d.due >= v.today ? d.due : ""}
+                                        min={v.today}
+                                        label={t("due")}
+                                    />
                                     <Field
                                         name="offer"
                                         label={t("offer") + " · " + p.currency}

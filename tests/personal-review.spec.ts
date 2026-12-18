@@ -8,7 +8,11 @@ test.use({
     trace: "off",
     video: "off",
 })
-test("owner review survives sign-out, term replacement and a local plan change", async ({ page, baseURL }) => {
+test("owner review survives sign-out, term replacement and a local plan change", async ({
+    page,
+    baseURL,
+    browser,
+}) => {
     test.setTimeout(120000)
     page.setDefaultTimeout(15500)
     const local = (url?: string) => !!url && ["localhost", "127.0.0.1"].includes(new URL(url).hostname)
@@ -40,6 +44,7 @@ test("owner review survives sign-out, term replacement and a local plan change",
     }
     await review("settings")
     const cadence = page.locator("select[name=cadence]")
+    await expect(page.locator("summary").filter({ hasText: "Choose how often to check" })).toBeVisible()
     await expect(cadence).toHaveCount(0)
     const now = new Date(),
         year = now.getUTCFullYear()
@@ -118,14 +123,49 @@ test("owner review survives sign-out, term replacement and a local plan change",
         const current = await schedule(year, 632.5)
         await review("cost")
         await expect(page.locator("body")).toContainText(/57[.,]50/)
+        const priceForm = page
+            .locator("#policy-" + policyId + " form")
+            .filter({ has: page.locator("[name=prepared]") })
+        const checkPrice = priceForm.locator("[name=prepared]").first()
+        await priceForm.locator("..").locator("summary").first().click()
+        await checkPrice.check()
+        await priceForm.locator("[name=consent]").check()
+        await priceForm.locator("button[type=submit]").click()
+        await expect.poll(() => db.reviewEntry.count({ where: { userId: id, kind: "renewal" } })).toBe(1)
+        await page.reload()
+        await expect(checkPrice).toBeChecked()
         const replacement = await schedule(year, 600)
         await db.policyDocument.update({ where: { id: current.id }, data: { supersededById: replacement.id } })
         await page.reload()
         await expect(page.locator("body")).not.toContainText(/57[.,]50/)
         await expect(page.locator("body")).toContainText(/25[.,]00/)
+        await expect(checkPrice).not.toBeChecked()
         await db.policyDocument.deleteMany({ where: { policyId, uploadedByUserId: id } })
         await page.reload()
         await expect(page.locator("body")).not.toContainText(/25[.,]00/)
+        await review("claim")
+        for (const [index, note] of ["First call", "Second call"].entries()) {
+            const form = page
+                .locator("form")
+                .filter({ has: page.locator("[name=kind][value=claim]") })
+                .filter({ has: page.locator('[name=policyId][value="' + policyId + '"]') })
+                .first()
+            await form.locator("..").locator("summary").first().click()
+            await form.locator("[name=location]").fill("Private street")
+            await form.locator("details summary").first().click()
+            await form.locator("[name=contactSummary]").fill(note)
+            await form.locator("[name=consent]").check()
+            await form.locator("button[type=submit]").click()
+            await expect
+                .poll(async () => {
+                    const entry = await db.reviewEntry.findFirst({ where: { userId: id, kind: "claim" } })
+                    return (entry?.details as { contacts?: unknown[] })?.contacts?.length
+                })
+                .toBe(index + 1)
+            await page.reload()
+        }
+        await expect(page.locator("main")).toContainText("First call")
+        await expect(page.locator("main")).toContainText("Second call")
         await review("family")
         await expect(page.locator("body")).not.toContainText("Expired travel")
         const save = async (kind: string, field: string, value: string) => {
@@ -137,6 +177,7 @@ test("owner review survives sign-out, term replacement and a local plan change",
             await f.locator("[name=" + field + "]").fill(value)
             if (kind === "calendar")
                 await f.locator("select[name=memberId]").selectOption({ label: "Test dependant" })
+            if (kind === "calendar") await f.locator("[name=grant]").selectOption({ index: 1 })
             if (kind === "member") await f.locator("[name=dependant]").check()
             await f.locator("[name=consent]").check()
             await f.locator("button[type=submit]").click()
@@ -144,7 +185,64 @@ test("owner review survives sign-out, term replacement and a local plan change",
             await page.reload()
         }
         await save("member", "name", "Test dependant")
-        await save("calendar", "title", "Service appointment")
+        const recipient = await browser.newContext({
+            baseURL,
+            storageState: { cookies: [], origins: [] },
+            viewport: { width: 360, height: 800 },
+        })
+        try {
+            const guest = await recipient.newPage()
+            const other = "local-guest-" + randomUUID() + "@example.test"
+            await guest.goto("/auth/signup/policyholder?lang=en")
+            await dismissCookieBanner(guest)
+            await guest.fill("#signup-email", other)
+            await guest.fill("#signup-password", randomUUID() + "Ab4!")
+            await guest.check("#signup-terms")
+            await guest.click("form button[type=submit]")
+            await guest.waitForURL(/\/auth\/signup\/confirmation/)
+            const member = await db.user.update({
+                where: { email: other },
+                data: { emailVerified: new Date(), preferredLanguage: "en" },
+                select: { id: true },
+            })
+            const invite = page
+                .locator("form")
+                .filter({ has: page.locator("[name=action][value=requestCalendar]") })
+            await invite.locator("..").locator("summary").first().click()
+            await invite.locator("[name=email]").fill(other)
+            await invite.locator("[name=consent]").check()
+            await invite.locator("button[type=submit]").click()
+            await expect
+                .poll(() => db.invite.count({ where: { inviterUserId: id, inviteType: "calendar" } }))
+                .toBe(1)
+            await guest.goto("/review?view=family")
+            const decision = async (action: string) => {
+                const f = guest
+                    .locator("form")
+                    .filter({ has: guest.locator("[name=action][value=" + action + "]") })
+                await f.locator("[name=consent]").check()
+                await f.locator("button[type=submit]").click()
+                await expect
+                    .poll(() =>
+                        db.reviewEntry.count({
+                            where: { kind: "calendarAccess", userId: id, recipientId: member.id },
+                        }),
+                    )
+                    .toBe(action === "acceptCalendar" ? 1 : 0)
+            }
+            await decision("acceptCalendar")
+            await page.reload()
+            await save("calendar", "title", "Service appointment")
+            await guest.reload()
+            await expect(guest.locator("main")).toContainText("Service appointment")
+            await expect(guest.locator("main")).not.toContainText(/Private street|Test dependant|First call/)
+            expect((await guest.request.get("/api/v1/policies/" + policyId)).status()).toBe(403)
+            await decision("leaveCalendar")
+            await guest.reload()
+            await expect(guest.locator("main")).not.toContainText("Service appointment")
+        } finally {
+            await recipient.close()
+        }
         await expect(page.locator("article").filter({ hasText: "Service appointment" })).toContainText(
             "Test dependant",
         )
@@ -201,7 +299,15 @@ test("owner review survives sign-out, term replacement and a local plan change",
             data: { status: "cancelled" },
         })
     }
+    // Let the Free preview finish recording the visit before closing the browser.
+    const preview = page.waitForResponse(
+        (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/review",
+    )
     await review("settings")
+    const recorded = await preview
+    expect(recorded.ok()).toBe(true)
+    expect(await recorded.finished()).toBeNull()
+    await expect(page.locator("summary").filter({ hasText: "Choose how often to check" })).toBeVisible()
     await expect(cadence).toHaveCount(0)
     await expect(db.reviewEntry.count({ where: { userId: id, kind: "calendar" } })).resolves.toBe(1)
 })

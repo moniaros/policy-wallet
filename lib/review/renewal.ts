@@ -17,7 +17,7 @@ function source(doc?: ReviewDocument) {
 function listed(value: unknown, lang: "el" | "en", currency: string) {
     const t = translator(lang)
     const { summarize } = coverageAmounts(lang, getTranslations(lang).coverageDetails, currency)
-    const out = new Map<string, string>()
+    const out = new Map<string, string[]>()
     if (Array.isArray(value))
         for (const item of value) {
             const row = obj(item)
@@ -40,9 +40,13 @@ function listed(value: unknown, lang: "el" | "en", currency: string) {
                     ? String(row.usageLimit)
                     : pickLang(obj(row.usageLimit), lang),
             ]
-            out.set(name.trim(), parts.filter(Boolean).join(" · "))
+            const value = parts.filter(Boolean).join(" · ")
+            const key = name.trim()
+            const values = out.get(key) ?? []
+            values.push(value || t("unknown"))
+            out.set(key, values)
         }
-    return out
+    return new Map(Array.from(out, ([name, terms]) => [name, terms.sort().join(" / ")] as const))
 }
 export function renewalReview(docs: Parameters<typeof premiumHistory>[0], number: string, lang: "el" | "en") {
     const t = translator(lang)
@@ -52,7 +56,7 @@ export function renewalReview(docs: Parameters<typeof premiumHistory>[0], number
     const h = premiumHistory(valid, number)
     const [latest, prior] = h.entries
     const changes: string[] = []
-    const questions = [t("ask"), t("askLimits"), t("askExtras")]
+    const questions: string[] = [t(h.change?.amount ? "ask" : "askBasis"), t("askLimits"), t("askExtras")]
     if (!h.change) return { h, changes, questions, summary: t("mismatch"), trend: null }
     const pair = [latest, prior].map((e) => valid.find((d) => d.id === e.id)!)
     const comparison = compareTerms(pair, number)
@@ -82,12 +86,25 @@ export function renewalReview(docs: Parameters<typeof premiumHistory>[0], number
         }
         for (const name of b.keys()) if (!a.has(name)) changes.push(t("appeared") + " · " + name)
     }
-    for (const key of ["tax", "fees", "taxes"]) {
-        const a = obj(before.policy)[key],
-            b = obj(after.policy)[key]
-        if (typeof a === "number" && typeof b === "number" && a !== b)
-            changes.push(t("fees") + " · " + price(a) + " → " + price(b))
+    function charge(data: Record<string, unknown>, keys: string[]) {
+        const policy = obj(data.policy)
+        for (const row of [policy, obj(policy.premium)])
+            for (const key of keys) {
+                const value = row[key],
+                    structured = obj(value)
+                if (structured.currency && structured.currency !== latest.currency) continue
+                const amount = typeof value === "number" ? value : structured.amount
+                if (typeof amount === "number" && Number.isFinite(amount) && amount >= 0) return amount
+            }
     }
+    for (const key of ["tax", "fees"] as const) {
+        const keys = key === "tax" ? ["tax", "taxes"] : [key]
+        const a = charge(before, keys),
+            b = charge(after, keys)
+        if (a !== undefined && b !== undefined && a !== b)
+            changes.push(t(key) + " · " + price(a) + " → " + price(b))
+    }
+    if (changes.length) questions[1] = t("askDifferences") + " " + changes[0]
     const all = h.entries.map((e) => valid.find((d) => d.id === e.id)!)
     const trend =
         all.length > 2 && !latest.notice && all.slice(1).every((d, i) => premiumHistory([all[i], d], number).change)
@@ -103,7 +120,10 @@ export function renewalReview(docs: Parameters<typeof premiumHistory>[0], number
         (h.change.amount > 0 ? "+" : "") +
         price(h.change.amount) +
         " (" +
-        formatNumber(h.change.percent, lang, { style: "percent", maximumFractionDigits: 1 }) +
+        formatNumber(Math.sign(h.change.amount) * h.change.percent, lang, {
+            style: "percent",
+            maximumFractionDigits: 1,
+        }) +
         ")"
     return { h, changes, questions, summary, trend }
 }

@@ -6,7 +6,7 @@ import type { ExtractionSources } from "@/lib/services/ai/extraction-citations"
 const patterns = {
     glassCase: /glass|windscreen|windshield|κρυσταλλ|παρμπριζ/,
     waterCase: /flood|inundation|water damage|πλημμυρ|υδατ|διαρρο/,
-    childCase: /travel|abroad|child|dependant|ταξιδ|εξωτερικ|τεκν|παιδ/,
+    childCase: /travel|abroad|worldwide|child|depend[ae]nt|ταξιδ|εξωτερικ|τεκν|παιδ|εξαρτωμ/,
     clinicCase: /hospital|clinic|inpatient|νοσηλ|νοσοκομ|κλινικ/,
     payCase: /./,
     docsCase: /claim|αποζημιω|αναγγελι/,
@@ -28,16 +28,34 @@ export function explore(value: unknown, lang: "el" | "en", k: Scenario) {
             .replace(/\p{M}/gu, "")
             .toLowerCase()
         if (!patterns[k].test(text)) return []
+        // Related wording is useful context but cannot answer a compound question on its own.
+        const partial =
+            k === "childCase"
+                ? !(
+                      /child|depend[ae]nt|τεκν|παιδ|εξαρτωμ/.test(text) &&
+                      /abroad|worldwide|international|εξωτερικ|παγκοσμ/.test(text)
+                  )
+                : k === "clinicCase"
+                  ? !/private|ιδιωτικ/.test(text)
+                  : k === "waterCase"
+                    ? !/flood|inundation|πλημμυρ/.test(text)
+                    : k === "glassCase"
+                      ? !/windscreen|windshield|παρμπριζ/.test(text)
+                      : false
         const i = Array.isArray(data?.coverages) ? data.coverages.indexOf(term) : -1
         const src = data?.extraction?.sources?.["acordData.coverages." + i]
         return [
             {
                 name: term.name,
-                status: isOutsideCover(term)
-                    ? ("out" as const)
-                    : term.status === "included" || term.status === "optional_taken"
-                      ? ("in" as const)
-                      : ("unknown" as const),
+                partial,
+                status:
+                    partial && !isOutsideCover(term)
+                        ? ("unknown" as const)
+                        : isOutsideCover(term)
+                          ? ("out" as const)
+                          : term.status === "included" || term.status === "optional_taken"
+                            ? ("in" as const)
+                            : ("unknown" as const),
                 explanation: pickLang(term.explanation, lang),
                 ...summarize(term),
                 source: src?.verified === true ? src : null,

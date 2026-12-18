@@ -1,9 +1,10 @@
 import Link from "next/link"
+import { CalendarAccess } from "./CalendarAccess"
 import { db } from "@/lib/db"
 import { getCachedProtectionScore } from "@/lib/services/gap-engine"
 import { translator } from "@/lib/i18n/review"
 import { formatDate, formatCurrency } from "@/lib/i18n/format"
-import { received, targets } from "@/lib/review/permissions"
+import { received, calendarRecipients } from "@/lib/review/permissions"
 import { familyWalletsOf, familySharedPolicyWhere } from "@/lib/wallet/family-visibility"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { policyLabel } from "@/lib/wallet/policy-identity"
@@ -49,6 +50,7 @@ export async function Protection({ v, lang }: Props) {
         <details className={card}>
             <summary className="cursor-pointer py-3 font-semibold">{t("attention")}</summary>
             <p>{t("scoreHint")}</p>
+            <p>{t("scoreBasis")}</p>
             {!score || score.indeterminate || score.assessmentCoverage == null ? (
                 <p>{t("scoreUnknown")}</p>
             ) : (
@@ -59,6 +61,19 @@ export async function Protection({ v, lang }: Props) {
                     <p>
                         {t("assessed")} · {score.assessmentCoverage}%
                     </p>
+                    {history.length === 2 && (
+                        <p className="rounded-xl bg-primary-soft p-3 dark:bg-primary/10">
+                            {t("compareScope")} · {t("findings")} {history[1].openFindingCount} →{" "}
+                            {history[0].openFindingCount}
+                            {history[1].assessmentCoverage != null && history[0].assessmentCoverage != null && (
+                                <>
+                                    {" "}
+                                    · {t("assessed")} {history[1].assessmentCoverage}% →{" "}
+                                    {history[0].assessmentCoverage}%
+                                </>
+                            )}
+                        </p>
+                    )}
                     {history.map((h, i) => (
                         <p key={h.version}>
                             {t(i ? "previous" : "score")} · {formatDate(h.computedAt, lang)} ·{" "}
@@ -116,10 +131,12 @@ export async function Family({ v, lang }: Props) {
         return (
             <>
                 {shared}
+                <CalendarAccess v={v} lang={lang} />
                 <Upgrade lang={lang} family />
             </>
         )
-    const wallets = await familyWalletsOf(v.userId)
+    const [wallets, audience] = await Promise.all([familyWalletsOf(v.userId), calendarRecipients(v.userId)])
+    const recipients = audience.filter((o, i) => audience.findIndex((item) => item.id === o.id) === i)
     const rows = wallets.length
         ? await db.policy.findMany({
               where: familySharedPolicyWhere(wallets),
@@ -156,6 +173,7 @@ export async function Family({ v, lang }: Props) {
     return (
         <>
             {shared}
+            <CalendarAccess v={v} lang={lang} />
             <section className={card}>
                 <h2 className="text-title font-semibold">{t("members")}</h2>
                 <p>{t("calendarIntro")}</p>
@@ -199,7 +217,7 @@ export async function Family({ v, lang }: Props) {
                     ),
                 )
                 .map((r) => (
-                    <article className={card} key={r.id}>
+                    <article className={card} key={r.id} id={"record-" + r.id}>
                         <p>
                             {v.active.find((p) => p.id === r.policyId)?.label} ·{" "}
                             {t(r.recipientId ? "calendar" : "private")}
@@ -222,9 +240,42 @@ export async function Family({ v, lang }: Props) {
                         {r.details.kind === "calendar" && (
                             <Form actionLabel={r.details.done ? "reopenActivity" : "finishActivity"}>
                                 <input type="hidden" name="action" value="complete" />
+                                <input type="hidden" name="version" value={r.updatedAt.toISOString()} />
                                 <input type="hidden" name="id" value={r.id} />
                                 <input type="hidden" name="done" value={r.details.done ? "no" : "yes"} />
                             </Form>
+                        )}
+                        {r.policyId && r.details.kind === "member" && (
+                            <details>
+                                <summary className="cursor-pointer py-3">{t("editMember")}</summary>
+                                <Form>
+                                    <Meta row={r} policyId={r.policyId} kind="member" />
+                                    <Field name="name" label={t("memberName")} value={r.details.name} required />
+                                    <Check name="dependant" text={t("dependant")} on={r.details.dependant} />
+                                    <Notes lang={lang} value={r.details.note} />
+                                </Form>
+                            </details>
+                        )}
+                        {r.policyId && r.details.kind === "calendar" && !r.details.done && (
+                            <details>
+                                <summary className="cursor-pointer py-3">{t("reschedule")}</summary>
+                                <Form>
+                                    <Meta row={r} policyId={r.policyId} kind="calendar" />
+                                    <input type="hidden" name="title" value={r.details.title} />
+                                    <input type="hidden" name="memberId" value={r.details.memberId ?? ""} />
+                                    <Field
+                                        name="date"
+                                        type="date"
+                                        label={t("date")}
+                                        value={r.details.date}
+                                        required
+                                    />
+                                    {r.recipientId && (
+                                        <Check name="confirmShared" text={t("sharedDate")} required />
+                                    )}
+                                    <Notes lang={lang} notes={false} />
+                                </Form>
+                            </details>
                         )}
                         <Revoke row={r} lang={lang} />
                     </article>
@@ -232,7 +283,7 @@ export async function Family({ v, lang }: Props) {
             {await Promise.all(
                 v.active.map(async (p) => {
                     const members = entries.filter((row) => row.policyId === p.id && row.kind === "member")
-                    const people = await targets(v.userId, p.id, "calendar")
+                    const people = p.privateToOwner ? [] : recipients
                     return (
                         <section className={card} key={p.id}>
                             <h3 className="font-semibold">{p.label}</h3>

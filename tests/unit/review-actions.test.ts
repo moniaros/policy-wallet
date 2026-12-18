@@ -105,3 +105,18 @@ it("limits manual checks to the signed-in owner and honours the job pause", asyn
     expect(mocks.checkReview).toHaveBeenCalledExactlyOnceWith("owner")
     expect(mocks.transaction).not.toHaveBeenCalled()
 })
+
+it("rejects impossible dates and unrecognised channels in the case log", async () => {
+    const c = {
+        kind: "claim",
+        location: "test",
+        incident: "motor",
+        stage: "draft",
+        contactSummary: "Responded",
+        channel: "meeting",
+        contactDate: "2025-01-02",
+    }
+    for (const patch of [{ contactDate: "2024-12-31" }, { contactDate: "2090-01-01" }, { channel: "submitted" }]) {
+        expect(await submit({ ...c, ...patch })).toBe("invalid")
+    }
+})

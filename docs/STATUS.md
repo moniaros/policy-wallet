@@ -1,6 +1,8 @@
 # Status
 
 ## Current phase
+Local review follow-up through phase 7 is ready for staging review. The dashboard, schedule comparisons, statements, claim history, calendar-only grants, advisor handoff and contextual plan prompts were exercised with synthetic users. A recipient could read the selected event and got HTTP 403 for the policy. See [local verification](../PRODUCT_QA_REPORT.md#local-follow-up-to-8a7089cc) and [release gates](../PRODUCT_RELEASE_READINESS.md). No deployment or billing change.
+
 Policyholder reviews are live on NEW-UI at cb926528. Both databases have 89 verified migrations. Signup is live and checkout stays paused. Plus and Family inbox alerts and one opted-in Plus email reached the intended test accounts.
 
 ## Done

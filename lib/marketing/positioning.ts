@@ -198,17 +198,11 @@ export const LIFE_CHANGE_EFFECTS: readonly {
 ]
 
 /**
- * The headline promise. Says the outcome, and why it is urgent, in one line.
- * Split in two so the hero can colour the question without re-typing the copy.
+ * One customer promise across the personal homepage and review journey.
  */
 export const PROMISE: { lead: Bilingual; accent: Bilingual } = {
-    // The fixed hero H1 — the PROMISE, not the feature. Was a dead import for
-    // months («Η ζωή σας άλλαξε…»); rewritten and wired 2026-08-30 per the
-    // approved repositioning (docs/marketing/03-COPY-pass1 §1.2). The storage
-    // line demotes to HERO_SUBHEAD below, and the rotating headline is gone:
-    // one visitor, one value proposition, one <h1>.
-    lead: { el: "Δείτε τι καλύπτουν", en: "Know what your" },
-    accent: { el: "τα ασφαλιστήριά σας.", en: "insurance covers." },
+    lead: { el: "Πληρώνετε ήδη για την ασφάλισή σας.", en: "You already pay for insurance." },
+    accent: { el: "Αξιοποιήστε την περισσότερο.", en: "Get more out of it." },
 }
 
 /** The hero email-capture CTA — same single-source rule as PRIMARY_ACTION. */

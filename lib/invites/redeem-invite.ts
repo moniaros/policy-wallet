@@ -23,7 +23,7 @@ import { isAgentRole } from "@/lib/auth/require-agent"
 /** Apply an invite for `userId`. Silent no-op on a missing, consumed, expired or wrong-recipient invite. */
 export async function applyInviteRedemption(token: string, userId: string) {
     const invite = await db.invite.findUnique({ where: { token } })
-    if (!invite || invite.consumedAt || invite.expiresAt < new Date()) return
+    if (!invite || invite.inviteType === "calendar" || invite.consumedAt || invite.expiresAt < new Date()) return
 
     const isShareInvite = ["share", "policy_share", "access_grant"].includes(invite.inviteType)
     // Policyholder→advisor "connect" invite (inverse of the agent→client signup

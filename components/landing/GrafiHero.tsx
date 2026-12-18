@@ -48,7 +48,7 @@ export function GrafiHero({ locale, professional = false, onSelectRole }: {
                                 onClick={() => { onSelectRole?.(Boolean(index)); setAlternate(false) }}>{label}</button>
                         ))}
                     </div>
-                    <h1 className="max-w-[19ch] font-bold">
+                    <h1 data-personal={professional ? undefined : ""} className="max-w-[23ch] font-bold">
                         {professional ? c.agentLead : pick(PROMISE.lead, locale)}{" "}
                         <span>{professional ? c.agentAccent : pick(PROMISE.accent, locale)}</span>
                     </h1>

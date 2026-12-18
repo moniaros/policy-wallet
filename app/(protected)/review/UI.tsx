@@ -159,14 +159,14 @@ export function Remove({ row, lang }: { row: Entry; lang: Lang }) {
         </details>
     )
 }
-export async function Upgrade({ family = false, lang }: { family?: boolean; lang: Lang }) {
+export async function Upgrade({ family = false, lang, message }: { family?: boolean; lang: Lang; message?: Key }) {
     const t = translator(lang)
     const plan = await getCanonicalPlanForTier(family ? "pro" : "plus")
     return (
         <details open className={card}>
             <Visit kind="preview" />
             <summary className="cursor-pointer py-2 font-semibold">
-                {t(family ? "familyPreview" : "preview")}
+                {t(message ?? (family ? "familyPreview" : "preview"))}
             </summary>
             {plan?.isActive && plan.isPublic && (
                 <p>

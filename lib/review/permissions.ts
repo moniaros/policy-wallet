@@ -13,15 +13,7 @@ export async function targets(owner: string, policyId: string, kind: "calendar" 
     if (!policy) return []
     if (kind === "calendar") {
         if (policy.privateToOwner) return []
-        const memberships = await db.walletMembership.findMany({
-            where: { walletOwnerUserId: owner, status: "active" },
-            select: { id: true, acceptedAt: true, member: { select: { id: true, name: true, email: true } } },
-        })
-        return memberships.map((m) => ({
-            grant: m.id + "-" + m.acceptedAt.getTime(),
-            id: m.member.id,
-            label: m.member.name || m.member.email,
-        }))
+        return calendarRecipients(owner)
     }
     const advisors = await resolvePolicyAdvisors(policy)
     const grants = await db.accessGrant.findMany({
@@ -58,16 +50,17 @@ export async function received(recipientId: string, kind: "calendar" | "packet",
         orderBy: { updatedAt: "desc" },
     })
     const visible = []
+    // Scope these lookups to this read. Re-evaluate on every reply or download.
+    const checks = new Map<string, boolean>()
+    const audiences = new Map<string, Awaited<ReturnType<typeof targets>>>()
     for (const row of rows) {
         const parsed = recordSchema.safeParse(row.details)
-        if (
-            !parsed.success ||
-            parsed.data.kind !== kind ||
-            !row.policyId ||
-            !allows(await rights(row.userId), kind)
-        )
-            continue
-        const options = await targets(row.userId, row.policyId, kind)
+        if (!parsed.success || parsed.data.kind !== kind || !row.policyId) continue
+        if (!checks.has(row.userId)) checks.set(row.userId, allows(await rights(row.userId), kind))
+        if (!checks.get(row.userId)) continue
+        const key = row.userId + "|" + row.policyId
+        const options = audiences.get(key) ?? (await targets(row.userId, row.policyId, kind))
+        audiences.set(key, options)
         if (!options.some((o) => o.id === recipientId && row.key.startsWith(o.grant + "|"))) continue
         visible.push({
             hasFile: !!row.details && typeof row.details === "object" && "file" in row.details,
@@ -86,4 +79,33 @@ export async function received(recipientId: string, kind: "calendar" | "packet",
         })
     }
     return visible
+}
+
+export async function calendarRecipients(owner: string) {
+    const memberships = await db.walletMembership.findMany({
+        where: { walletOwnerUserId: owner, status: "active" },
+        select: { id: true, acceptedAt: true, member: { select: { id: true, name: true, email: true } } },
+    })
+    const calendarGrants = await db.reviewEntry.findMany({
+        where: { userId: owner, kind: "calendarAccess", recipientId: { not: null } },
+        select: { id: true, recipient: { select: { id: true, name: true, email: true } } },
+    })
+    return [
+        ...calendarGrants.flatMap((g) =>
+            g.recipient
+                ? [
+                      {
+                          grant: g.id,
+                          id: g.recipient.id,
+                          label: g.recipient.name || g.recipient.email,
+                      },
+                  ]
+                : [],
+        ),
+        ...memberships.map((m) => ({
+            grant: m.id + "-" + m.acceptedAt.getTime(),
+            id: m.member.id,
+            label: m.member.name || m.member.email,
+        })),
+    ]
 }

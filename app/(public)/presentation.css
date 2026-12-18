@@ -46,6 +46,7 @@ html:has(.pw-example[open]) { overflow: hidden; }
 .pw-example-top button:hover { background: #ffffff30; }
 .pw-public-hero h1 { font-size: clamp(2.25rem,3.8vw,3.45rem); letter-spacing: -.045em; }
 .pw-public-hero h1 span { color: #286e57; }
+.pw-public-hero h1[data-personal] span { display: block; text-wrap: balance; }
 .pw-public-hero-copy > p { line-height: 1.5; color: #35584e; font-size: clamp(1rem,1.36vw,1.2rem); }
 .pw-public-hero input { color: #10312B; background: white; min-width: 0; border-color: #9fb8af; }
 .pw-public-hero :is(button[type="submit"],.pw-primary-button) { background: #143B33; color: white; border-radius: 12px; }
@@ -109,7 +110,8 @@ html:has(.pw-example[open]) { overflow: hidden; }
   .pw-public-hero-copy > div:last-child { margin-top: 12px; }
 }
 @media (max-width: 639px) {
-  .pw-public-hero form { flex-direction: row; }
+  .pw-public-hero form { flex-direction: column; }
+  .pw-public-hero form :is(input, button) { width: 100%; }
   .pw-public-hero button[type="submit"] { padding-inline: 12px; font-size: .88rem; }
 }
 .pw-public-hero .pw-hero-film-control:focus-visible, .pw-example-top button:focus-visible { outline: 3px solid white; box-shadow: 0 0 0 6px #143b33; }

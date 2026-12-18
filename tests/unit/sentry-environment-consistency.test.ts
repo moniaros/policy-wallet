@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readFileSync, readdirSync } from "fs"
 import path from "path"
-import { resolveSentryEnvironment } from "@/lib/observability/sentry-scrub"
+import { isLocalTelemetryOrigin, resolveSentryEnvironment } from "@/lib/observability/sentry-scrub"
 
 /**
  * Every Sentry runtime reports the same `environment` for the same deployment.
@@ -41,6 +41,7 @@ describe("every Sentry runtime tags the environment the same way", () => {
     it.each(sentryInitFiles())("%s derives the environment rather than hardcoding it", (file) => {
         const src = readFileSync(path.join(ROOT, file), "utf8")
         expect(src).toContain("resolveSentryEnvironment")
+        expect(src).toMatch(/if \(!isLocalTelemetryOrigin\(.*\)\) Sentry\.init/)
         // The specific mistake: NODE_ENV standing in for the deployment target.
         expect(src).not.toMatch(/environment:\s*process\.env\.NODE_ENV/)
     })
@@ -86,4 +87,12 @@ describe("resolveSentryEnvironment", () => {
         expect(resolveSentryEnvironment({ sentryEnvironment: "  ", vercelEnv: "  ", nodeEnv: "" }))
             .toBe("development")
     })
+})
+
+it("keeps local optimized builds out of the hosted telemetry project", () => {
+    for (const host of ["localhost", "127.0.0.1", "127.0.0.4", "[::1]", "demo.localhost", "0.0.0.0"]) {
+        expect(isLocalTelemetryOrigin(undefined, "http://" + host + ":3000")).toBe(true)
+    }
+    expect(isLocalTelemetryOrigin("postgresql://127.0.0.1:5432/db")).toBe(true)
+    expect(isLocalTelemetryOrigin(undefined, "https://localhost.example.com", "https://www.policywallet.gr")).toBe(false)
 })

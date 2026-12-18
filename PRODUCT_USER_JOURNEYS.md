@@ -12,3 +12,12 @@ Continue the baseline routes in POLICYHOLDER_USER_JOURNEYS.md. Onboarding leads 
 | Coverage question | Try a documented scenario. Check limits, exclusions and the original. Eligible users can ask a follow-up after consent. |
 | Advisor review | Select a verified advisor with current access. Share chosen text or evidence, receive an in-app response and revoke the handoff when finished. |
 | Downgrade | Return to saved records. Read, remove or revoke owned entries. Paid editing requires current access. |
+
+## Return visits and handoffs
+
+1. From the dashboard, open the dated action. The monthly review ranks the same tasks and keeps overdue follow-ups visible. Reopening or rescheduling an activity changes the next visit.
+2. In Renewal review, compare the two schedules and open the decision form. Mark discussed questions and save. Replacing a schedule clears the checks for the new pair. Paid records remain tied to the term.
+3. In My value, compare calendar periods. The current policy snapshot remains separate. Download the statement with its date labels.
+4. In Prepare a claim, keep general case notes and add one dated communication per save. View past conversations in the case or retained records and download the summary. Contact the insurer directly.
+5. The Family owner opens the calendar-only invitation and supplies a verified account address. The other adult opens Family calendar in their own account and accepts. No email goes out. The owner selects the recipient on one activity and can confirm a date change. The recipient can end access. Full wallet membership is separate.
+6. In Advisor review, choose an authorised recipient, switch topics without losing unsent text, review the final draft and explicitly consent. Changing topics clears the attachment and consent. A reply marked for follow-up keeps the task visible. The recipient loses the packet on revocation.

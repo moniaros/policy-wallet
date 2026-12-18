@@ -1,3 +1,4 @@
+import { deriveInsuredNames } from "@/lib/wallet/insured-people"
 import { assessRenewalMatch } from "@/lib/wallet/renewal-match"
 import { parseDocumentDate, toIsoDateString } from "@/lib/dates/document-date"
 import { calendarDaysUntil } from "@/lib/policy-status"
@@ -25,6 +26,34 @@ export type ReviewDocument = {
 }
 function record(value: unknown): Record<string, unknown> {
     return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
+}
+// Compare private identifiers locally. A missing identifier on only one
+// reading needs verification too. Never pass the names to the report.
+export function sameSubject(a: ReviewDocument, b: ReviewDocument) {
+    function identifiers(doc: ReviewDocument) {
+        const data = record(record(record(doc.extractionCache).extraction).acordData)
+        const normalized = (v: unknown) =>
+            typeof v === "string" ? v.trim().toUpperCase().replace(/\s+/g, " ") : ""
+        const vehicle = { ...record(data.motor), ...record(data.vehicle) }
+        const home = { ...record(data.home), ...record(data.property) }
+        const address = record(home.address)
+        const people = deriveInsuredNames(data).map(normalized).sort()
+        const listed = Array.isArray(data.insureds) ? data.insureds.length : 0
+        return JSON.stringify([
+            people,
+            listed,
+            normalized(vehicle.vin),
+            normalized(vehicle.registrationNumber ?? vehicle.licensePlate ?? vehicle.plateNumber).replace(
+                /[ -]/g,
+                "",
+            ),
+            normalized(home.address),
+            ...["street", "streetNumber", "city", "postalCode"].map((k) => normalized(address[k])),
+            normalized(data.lineOfBusiness),
+            normalized(record(data.policy).insuredName),
+        ])
+    }
+    return identifiers(a) === identifiers(b)
 }
 function amount(value: unknown) {
     return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null
@@ -75,7 +104,9 @@ export function compareTerms(documents: ReviewDocument[], storedPolicyNumber?: s
     const before = dated.find(d => d.date !== after?.date) ?? null
     const ambiguous = sources.length !== dated.length ||
         [after, before].some(term => term && dated.filter(d => d.date === term.date).length > 1)
-    const mismatch = documents.some(d => {
+    const mismatch = Boolean(after && before && !sameSubject(
+        documents.find(d=>d.id===after.id)!,documents.find(d=>d.id===before.id)!
+    )) || documents.some(d => {
         if (d.id !== after?.id && d.id !== before?.id) return false
         const extraction = record(record(d.extractionCache).extraction)
         const number = extraction.policyNumber ?? record(record(extraction.acordData).policy).policyNumber

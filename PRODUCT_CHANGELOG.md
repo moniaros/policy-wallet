@@ -1,4 +1,14 @@
-# Policyholder review · production release 697108af
+# Product changes
+
+## Local candidate following 8a7089cc
+- Connected the dashboard, scheduled actions and personal review. Missed follow-ups remain visible without generating duplicate notifications. Changed evidence no longer carries an old reminder into the new reading.
+- Improved insured-person and asset matching, signed decreases, repeated coverage terms and fee comparisons. Added a version-aware renewal checklist and adjacent calendar periods to the value report.
+- Qualified partial matches in scenario answers. Added dated case communications to private exports and retained records.
+- Added in-app calendar-only invitations, member edits, event rescheduling and a comparison of the last two assessment snapshots. Advisor drafts are isolated by topic and replies can retain a follow-up.
+- Prevented optimized localhost sessions from reporting to the hosted Sentry fallback.
+- Updated the public promise, mobile sign-up field, upgrade explanations, support for narrow displays and regression coverage. No live release, payment configuration change or new migration.
+
+## Policyholder review · production release 697108af
 
 ## Customer changes
 - Added one review destination with a prioritised next action, 90-day agenda and links to the wallet, prevention, protection, claim preparation, emergency help and advisor workflows.

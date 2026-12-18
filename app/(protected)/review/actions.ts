@@ -10,6 +10,9 @@ import { allows, money, recordSchema, confirmed } from "@/lib/review/rules"
 import { received, targets } from "@/lib/review/permissions"
 import { validateUploadFile } from "@/lib/security/file-upload"
 
+import { endCalendar, requestCalendar, respondCalendar } from "@/lib/invites/family-invites"
+import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { z } from "zod"
 import { athensDate } from "@/lib/wellness/nudges"
 
 export type Result =
@@ -45,6 +48,7 @@ export async function saveReview(_: Result, form: FormData): Promise<Result> {
         const status = await write(dbUser.id, form)
         if (status === "saved" || status === "removed") {
             revalidatePath("/review")
+            revalidatePath("/dashboard")
             revalidatePath("/dashboard/agent")
             revalidatePath("/wellness")
         }
@@ -68,6 +72,32 @@ async function write(userId: string, f: FormData): Promise<Result> {
                 metadata: { key },
             },
         })
+    if (action === "requestCalendar") {
+        if (!(await rights(userId)).family || !f.has("consent")) return "denied"
+        const email = normalizeEmail(read("email"))
+        if (!z.string().max(254).email().safeParse(email).success) return "invalid"
+        if (!(await rateLimit("calendar-invite:" + userId, 10, 3600000)).success) return "checkLimited"
+        if (!(await requestCalendar(userId, email))) return "denied"
+        await metric(userId, "invite").catch(() => {})
+        return "saved"
+    }
+    if (action === "acceptCalendar" || action === "cancelCalendar" || action === "leaveCalendar") {
+        if (!id || !f.has("consent")) return "invalid"
+        if (action === "acceptCalendar") {
+            const invite = await db.invite.findFirst({
+                where: { id, inviteType: "calendar", consumedAt: null, expiresAt: { gt: new Date() } },
+                select: { inviterUserId: true },
+            })
+            if (!invite || !(await rights(invite.inviterUserId)).family) return "denied"
+        }
+        const ok =
+            action === "leaveCalendar"
+                ? await endCalendar(id, userId)
+                : await respondCalendar(id, userId, action === "acceptCalendar")
+        if (!ok) return "stale"
+        await audit(action.toUpperCase(), id)
+        return "saved"
+    }
     if (action === "revoke") {
         const row = await db.reviewEntry.findFirst({
             where: { id, userId, kind: { in: ["calendar", "packet"] }, recipientId: { not: null } },
@@ -85,6 +115,7 @@ async function write(userId: string, f: FormData): Promise<Result> {
         const result = recordSchema.safeParse(row?.details)
         if (!row || !result.success || result.data.kind !== "calendar" || !(await rights(userId)).family)
             return "denied"
+        if (row.updatedAt.toISOString() !== read("version")) return "stale"
         const changed = await db.reviewEntry.updateMany({
             where: { userId, id, updatedAt: row.updatedAt },
             data: { details: { ...result.data, done: read("done") === "yes" } },
@@ -93,7 +124,7 @@ async function write(userId: string, f: FormData): Promise<Result> {
     }
     if (action === "remove") {
         const row = await db.reviewEntry.findFirst({ where: { userId, id }, select: { id: true, kind: true } })
-        if (!row) return "denied"
+        if (!row || row.kind === "calendarAccess") return "denied"
         await db.$transaction([
             db.reviewEntry.deleteMany({
                 where: {
@@ -114,9 +145,12 @@ async function write(userId: string, f: FormData): Promise<Result> {
         const [packet] = await received(userId, "packet", id)
         const reply = read("reply")
         if (packet?.details.kind !== "packet" || !reply || reply.length > 800) return "denied"
+        if (packet.updatedAt.toISOString() !== read("version")) return "stale"
+        const progress = read("progress")
+        if (progress !== "discuss" && progress !== "finished") return "invalid"
         const result = await db.reviewEntry.updateMany({
             where: { id, recipientId: userId, updatedAt: packet.updatedAt },
-            data: { details: { ...packet.details, reply } },
+            data: { details: { ...packet.details, reply, progress } },
         })
         if (!result.count) return "stale"
         await audit("REPLY", id)
@@ -129,11 +163,13 @@ async function write(userId: string, f: FormData): Promise<Result> {
     if (financial.some((k) => read(k) && money(read(k)) === undefined)) return "invalid"
     const parsed = recordSchema.safeParse({
         ...Object.fromEntries(f),
+        contacts: undefined,
         memberId: read("memberId") || undefined,
         due: read("due") || undefined,
         lead: Number(read("lead")),
         units: Number(read("units")),
         checklist: f.getAll("checklist"),
+        prepared: f.getAll("prepared"),
         email: f.has("email"),
         done: f.has("done"),
         dependant: f.has("dependant"),
@@ -192,7 +228,10 @@ async function write(userId: string, f: FormData): Promise<Result> {
             if (!recipient || existing) return "denied"
             recipientId = recipient.id
             key = recipient.grant + "|" + token
-            if (d.kind === "packet") delete d.reply
+            if (d.kind === "packet") {
+                delete d.reply
+                delete d.progress
+            }
         }
         if (
             d.kind === "calendar" &&
@@ -202,8 +241,42 @@ async function write(userId: string, f: FormData): Promise<Result> {
             )
         )
             return "denied"
-        if (d.kind === "calendar" && existing?.recipientId) return "denied"
+        if (d.kind === "calendar" && existing?.recipientId) {
+            const previous = recordSchema.safeParse(existing.details)
+            if (
+                !previous.success ||
+                previous.data.kind !== "calendar" ||
+                d.title !== previous.data.title ||
+                d.memberId !== previous.data.memberId ||
+                !f.has("confirmShared")
+            )
+                return "denied"
+        }
         if (d.kind === "claim" && !r.family && d.due) return "denied"
+    }
+    if (d.kind === "claim") {
+        // Only append to the owner's stored version. A raw form cannot replace the log.
+        const prior = existing && recordSchema.safeParse(existing.details)
+        if (prior && (!prior.success || prior.data.kind !== "claim")) return "stale"
+        const contacts = prior?.success && prior.data.kind === "claim" ? [...(prior.data.contacts ?? [])] : []
+        const summary = read("contactSummary").trim()
+        if (summary) {
+            const updated = recordSchema.safeParse({
+                ...d,
+                contacts: [
+                    ...contacts,
+                    {
+                        date: read("contactDate"),
+                        channel: read("channel"),
+                        summary,
+                    },
+                ],
+            })
+            if (!updated.success || updated.data.kind !== "claim") return "invalid"
+            d.contacts = updated.data.contacts
+        } else d.contacts = contacts
+        if (d.contacts?.some((c) => c.date < d.date || c.date > today)) return "invalid"
+        if (d.stage === "closed") delete d.due
     }
     if (d.kind === "claimFile") {
         const token = read("token")
@@ -274,7 +347,12 @@ async function write(userId: string, f: FormData): Promise<Result> {
     if (result) {
         if (d.kind === "claim" && !existing) await metric(userId, "claim")
         if (d.kind === "renewal" && confirmed(d) != null) await metric(userId, "saving")
-        if (d.kind === "settings" && d.cadence !== "off") await metric(userId, "reminder_on")
+        if (
+            d.kind === "settings" &&
+            d.cadence !== "off" &&
+            (!existing || (existing.details as { cadence?: string })?.cadence === "off")
+        )
+            await metric(userId, "reminder_on")
     }
     return result ? "saved" : "stale"
 }

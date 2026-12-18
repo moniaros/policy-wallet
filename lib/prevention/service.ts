@@ -13,13 +13,24 @@ export const PREVENTION_POLICY_SELECT = { id: true, nickname: true, policyNumber
 export async function loadPreventionHub(userId: string, now = new Date()) {
     const year = Number(athensDate(now).slice(0, 4))
     const personalized = preventionPersonalizationEnabled()
-    const [rows, progress, legacy, checkin, benefitUses] = await Promise.all([
+    const [rows, state] = await Promise.all([
         db.policy.findMany({ where: { ownerUserId: userId, status: { notIn: ['deleted', 'analyzing'] } }, select: PREVENTION_POLICY_SELECT, orderBy: { createdAt: 'desc' } }),
+        preventionState(userId, year),
+    ])
+    return buildHub(rows, state, now, year, personalized)
+}
+
+export function preventionState(userId: string, year: number) {
+    return Promise.all([
         db.preventionProgress.findMany({ where: { userId, policy: { ownerUserId: userId, status: { not: 'deleted' } } } }),
         db.healthBenefitUsage.findMany({ where: { userId, benefit: 'annual_checkup', year: { in: [year - 1, year] } } }),
         db.preventionCheckIn.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { answers: true, createdAt: true } }),
         db.preventionBenefitUse.findMany({ where: { userId, policy: { ownerUserId: userId, status: { not: 'deleted' } } } }),
     ])
+}
+
+export function buildHub(rows: Parameters<typeof resolvePreventionPolicy>[0][], state: Awaited<ReturnType<typeof preventionState>>, now: Date, year = Number(athensDate(now).slice(0, 4)), personalized = preventionPersonalizationEnabled()) {
+    const [progress, legacy, checkin, benefitUses] = state
     const policies = rows.map(p => resolvePreventionPolicy(p, now))
     const progressViews: ProgressView[] = progress.map(p => ({ itemKey: p.itemKey, status: p.status, remindAt: p.remindedAt ? null : p.remindAt?.toISOString().slice(0, 10) ?? null, sourceVersion: p.sourceVersion, barrier: p.barrier, helpful: p.helpful, periodKey: p.periodKey, knowsProcedure: p.knowsProcedure, plannedFor: p.plannedFor?.toISOString().slice(0, 10) ?? null }))
     for (const policy of policies) for (const item of policy.items) {

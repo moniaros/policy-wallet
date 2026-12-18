@@ -1,5 +1,22 @@
 # Implementation checklist
 
+## Local follow-up to 8a7089cc
+
+Use PRODUCT_FEATURE_GAP_MATRIX.md for the starting state and PRODUCT_QA_REPORT.md for the run scope.
+
+| Requirement | Status | Relevant implementation | Acceptance criteria | Test evidence | Remaining dependency |
+|---|---|---|---|---|---|
+| 0. Verify baseline | Reviewed | PRODUCT_CURRENT_STATE_AUDIT.md, PRODUCT_DOMAIN_MODEL.md | Walk six roles and identify actual gaps | 48 desktop and mobile observations | Production rollout separate |
+| 1. Prevention and benefits | Integrated locally | lib/review/agenda.ts, lib/prevention/plan.ts, PolicyholderHome.tsx | Consistent next action and current source | policyholder-prevention-plan, prevention-hub, prevention-personalization | Hub flag, verified evidence |
+| 2. Renewal and savings | Integrated locally | premium-history.ts, renewal-review.ts, review/Renewals.tsx | Compare defensible terms, persist checks, reset for replacement | automatic-premium-history, review-evolution, personal-review | Insurer data quality |
+| 3. Digest and value | Integrated locally | review/value.ts, signals.ts, monitor.ts, Value.tsx | Adjacent periods, one notice per eligible account and channel | review-value, local job and duplicate run | Hosted scheduling, provider delivery |
+| 4. Scenarios, incidents and contacts | Integrated locally | scenarios.ts, Assistance.tsx, review/actions.ts | Partial evidence stays inconclusive, retain dated log | review-actions, review-evolution, personal-review | External provider and insurer wording evaluation |
+| 5. Household and score | Integrated locally | CalendarAccess.tsx, family-invites.ts, Family.tsx, gap-engine | Recipient reads only chosen event and can leave, explain assessment | Two-user personal-review, permission tests and direct HTTP denial | Consent and eligibility review |
+| 6. Advisor | Integrated locally | PacketDraft.tsx, Packets.tsx, permissions.ts | Topic-specific text, authorised response and withdrawal | Separate owner and agent browser sessions | Verified advisor |
+| 7. Conversion, reliability and release | Local QA complete | Upgrade, positioning.ts, metrics.ts, sentry-scrub.ts | Gates, usable mobile copy, telemetry isolation | money-path, cross-tenant, UI matrix, accessibility and build | Legal, provider, commercial and deployment decisions |
+
+## Earlier production release
+
 Baseline f9f9f03e. Shipped as 697108af on NEW-UI. The phase evidence below describes local tests. See PRODUCT_QA_REPORT.md for production checks. PRODUCT_FEATURE_GAP_MATRIX.md describes the starting point. PRODUCT_QA_REPORT.md records verification and PRODUCT_RELEASE_READINESS.md describes the release gates.
 
 | Phase and requirement | Status | Implementation | Acceptance | Evidence | Dependency |

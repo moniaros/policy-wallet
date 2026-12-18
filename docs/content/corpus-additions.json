@@ -419,5 +419,7 @@
   "inline:lib/notifications/registry.ts::Συνδεθείτε για να δείτε τι χρειάζεται την προσοχή σας.",
   "inline:lib/pricing/public-pricing-content.ts::Αναφορές αξίας",
   "inline:lib/pricing/public-pricing-content.ts::Καθημερινός έλεγχος και προαιρετικές ειδοποιήσεις",
-  "inline:lib/pricing/public-pricing-content.ts::Κοινό ημερολόγιο πρόληψης"
+  "inline:lib/pricing/public-pricing-content.ts::Κοινό ημερολόγιο πρόληψης",
+  "inline:lib/marketing/positioning.ts::Πληρώνετε ήδη για την ασφάλισή σας.",
+  "inline:lib/marketing/positioning.ts::Αξιοποιήστε την περισσότερο."
 ]

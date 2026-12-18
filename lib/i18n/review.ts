@@ -25,7 +25,9 @@ export const labels = {
     },
     wallet: { en: "Open wallet", el: "Άνοιγμα πορτοφολιού" },
     next: { en: "Next step", el: "Επόμενη ενέργεια" },
-    agenda: { en: "Your next 90 days", el: "Οι επόμενες 90 ημέρες" },
+    agenda: { en: "Open tasks and the next 90 days", el: "Εκκρεμότητες και επόμενες 90 ημέρες" },
+    reviewBy: { en: "Check availability by", el: "Ελέγξτε τη διαθεσιμότητα έως" },
+    checkTerms: { en: "Check the updated terms", el: "Ελέγξτε τους νέους όρους" },
     expires: { en: "End of cover", el: "Λήξη κάλυψης" },
     empty: { en: "No matching records yet.", el: "Δεν υπάρχουν σχετικές καταγραφές." },
     duty: { en: "Policy condition · check the original", el: "Όρος ασφαλιστηρίου · ελέγξτε το πρωτότυπο" },
@@ -82,6 +84,35 @@ export const labels = {
         en: "Keep tracking for free. Upgrade to add personal records and automatic reminders.",
         el: "Συνεχίστε δωρεάν την παρακολούθηση. Με αναβάθμιση προσθέτετε προσωπικές καταγραφές και αυτόματες υπενθυμίσεις.",
     },
+    previewCost: {
+        en: "Compare successive terms, take questions to your advisor and record the agreed price.",
+        el: "Συγκρίνετε διαδοχικές περιόδους, ετοιμάστε ερωτήσεις για τον σύμβουλο και καταγράψτε την τελική τιμή.",
+    },
+    previewValue: {
+        en: "Compare premiums paid, benefit use and confirmed savings by month or year. Download your report.",
+        el: "Συγκρίνετε πληρωμές, χρήση παροχών και επιβεβαιωμένη εξοικονόμηση ανά μήνα ή έτος. Κατεβάστε την αναφορά σας.",
+    },
+    previewBenefits: {
+        en: "Keep tracking use for free. Add amounts, providers and private receipts with Plus.",
+        el: "Καταγράψτε δωρεάν τη χρήση. Με το Plus προσθέστε ποσά, παρόχους και ιδιωτικές αποδείξεις.",
+    },
+    previewClaim: {
+        en: "Keep a private checklist and communication history for each incident. Emergency contacts remain free.",
+        el: "Κρατήστε ιδιωτική λίστα ενεργειών και ιστορικό επικοινωνίας ανά περιστατικό. Η άμεση βοήθεια παραμένει δωρεάν.",
+    },
+    previewScenario: {
+        en: "Ask a follow-up about a policy with an eligible document, subject to daily limits.",
+        el: "Κάντε ερώτηση για ασφαλιστήριο με κατάλληλο έγγραφο, εντός του ημερήσιου ορίου.",
+    },
+    previewAlerts: {
+        en: "Choose how often to check upcoming dates and receive a private alert when something needs attention.",
+        el: "Επιλέξτε συχνότητα ελέγχου ημερομηνιών και λάβετε ιδιωτική ειδοποίηση όταν χρειάζεται η προσοχή σας.",
+    },
+    previewAdvisor: {
+        en: "Share a selected question or report with your authorised advisor and track the reply.",
+        el: "Μοιραστείτε ερώτηση ή αναφορά με τον εξουσιοδοτημένο σύμβουλό σας και παρακολουθήστε την απάντηση.",
+    },
+    documentedCount: { en: "Benefits listed in your documents", el: "Παροχές που αναφέρονται στα έγγραφά σας" },
     familyPreview: {
         en: "Organise family activities and choose who can see each entry.",
         el: "Οργανώστε τις οικογενειακές δραστηριότητες και επιλέξτε ποιος βλέπει κάθε εγγραφή.",
@@ -93,6 +124,8 @@ export const labels = {
     download: { en: "Download report", el: "Λήψη αναφοράς" },
     documents: { en: "Policy documents", el: "Έγγραφα ασφαλιστηρίου" },
     evidence: { en: "Open attachment", el: "Άνοιγμα αρχείου" },
+    previousPeriod: { en: "Previous period", el: "Προηγούμενη περίοδος" },
+    todayTerms: { en: "As of today", el: "Σήμερα" },
     period: { en: "Review period", el: "Περίοδος ελέγχου" },
     benefitHint: {
         en: "Keep one total per benefit period. Updating it replaces the previous total. Check eligibility with the provider.",
@@ -108,6 +141,16 @@ export const labels = {
         en: "Check insured identities, dates, currency and payment frequency first.",
         el: "Ελέγξτε ασφαλισμένους, ημερομηνίες, νόμισμα και συχνότητα πληρωμής.",
     },
+    askBasis: {
+        en: "Can you confirm the total cost for the same people, assets and period?",
+        el: "Μπορείτε να επιβεβαιώσετε το συνολικό κόστος για τα ίδια άτομα, περιουσιακά στοιχεία και περίοδο;",
+    },
+    askDifferences: {
+        en: "How does this difference affect my cover or price?",
+        el: "Πώς επηρεάζει αυτή η διαφορά την κάλυψη ή την τιμή μου;",
+    },
+    tax: { en: "Tax", el: "Φόρος" },
+    preparation: { en: "Mark the questions you have discussed", el: "Σημειώστε τις ερωτήσεις που συζητήσατε" },
     ask: {
         en: "What explains the change in price, including fees and taxes?",
         el: "Πού οφείλεται η μεταβολή της τιμής μαζί με έξοδα και φόρους;",
@@ -266,6 +309,40 @@ export const labels = {
     health: { en: "Health", el: "Υγεία" },
     travel: { en: "Travel", el: "Ταξίδι" },
     other: { en: "Other", el: "Άλλο" },
+    contactHistory: { en: "Your communication history", el: "Ιστορικό επικοινωνίας" },
+    logContact: { en: "Add a conversation", el: "Προσθήκη επικοινωνίας" },
+    logLimit: {
+        en: "This case has reached 100 entries. You can still download the log.",
+        el: "Ο φάκελος έφτασε τις 100 εγγραφές. Μπορείτε να κατεβάσετε το ιστορικό.",
+    },
+    phoneCall: { en: "Phone", el: "Τηλέφωνο" },
+    meeting: { en: "Meeting", el: "Συνάντηση" },
+    mailContact: { en: "Email or letter", el: "Email ή επιστολή" },
+    channel: { en: "How you made contact", el: "Τρόπος επικοινωνίας" },
+    glassCaseCheck: {
+        en: "Check if the windscreen is named and whether you must use a partner repairer.",
+        el: "Ελέγξτε αν αναφέρεται το παρμπρίζ και αν απαιτείται συνεργαζόμενο συνεργείο.",
+    },
+    waterCaseCheck: {
+        en: "Check the cause of the damage. Flood and pipe leaks can have different terms.",
+        el: "Ελέγξτε την αιτία της ζημιάς. Η πλημμύρα και η διαρροή σωλήνα μπορεί να έχουν διαφορετικούς όρους.",
+    },
+    childCaseCheck: {
+        en: "Confirm the child is insured for this destination, age and trip duration.",
+        el: "Επιβεβαιώστε την κάλυψη του παιδιού για τον προορισμό, την ηλικία και τη διάρκεια του ταξιδιού.",
+    },
+    clinicCaseCheck: {
+        en: "Check if the hospital belongs to the network and if you need approval before admission.",
+        el: "Ελέγξτε αν το νοσοκομείο ανήκει στο δίκτυο και αν χρειάζεται προέγκριση εισαγωγής.",
+    },
+    payCaseCheck: {
+        en: "Check the deductible, your share and any costs above the limit for each service.",
+        el: "Ελέγξτε την απαλλαγή, τη συμμετοχή και τις δαπάνες πάνω από το όριο κάθε υπηρεσίας.",
+    },
+    docsCaseCheck: {
+        en: "Ask for the list of documents and the notification deadline for this incident.",
+        el: "Ζητήστε τη λίστα δικαιολογητικών και την προθεσμία αναγγελίας για το περιστατικό.",
+    },
     stage: { en: "Your progress", el: "Η πορεία σας" },
     draft: { en: "Preparing", el: "Προετοιμασία" },
     contacted: { en: "I made contact", el: "Επικοινώνησα" },
@@ -314,6 +391,22 @@ export const labels = {
     exclusions: { en: "Exclusions", el: "Εξαιρέσεις" },
     in: { en: "Listed as included", el: "Αναφέρεται ως καλυπτόμενο" },
     out: { en: "Excluded or optional cover not taken", el: "Εξαίρεση ή προαιρετική κάλυψη που δεν επιλέχθηκε" },
+    preventionAsk: {
+        en: "Which preventive actions does this policy require, and what evidence should I keep?",
+        el: "Ποιες ενέργειες πρόληψης απαιτεί το ασφαλιστήριο και ποια αποδεικτικά να κρατήσω;",
+    },
+    gapAsk: {
+        en: "Can you help me check exclusions and possible gaps against the original terms?",
+        el: "Μπορείτε να ελέγξετε τις εξαιρέσεις και τα πιθανά κενά με βάση τους αρχικούς όρους;",
+    },
+    claimAsk: {
+        en: "Which documents and deadlines apply to my incident? I am preparing a file.",
+        el: "Ποια δικαιολογητικά και προθεσμίες ισχύουν για το περιστατικό μου; Προετοιμάζω φάκελο.",
+    },
+    previewNote: { en: "Review the text your advisor will see", el: "Ελέγξτε το κείμενο που θα δει ο σύμβουλος" },
+    discuss: { en: "Follow-up needed", el: "Χρειάζεται επανέλεγχος" },
+    finished: { en: "Review complete", el: "Ο έλεγχος ολοκληρώθηκε" },
+    sharedProgress: { en: "Status visible to the policyholder", el: "Κατάσταση ορατή στον ασφαλισμένο" },
     question: { en: "Coverage question", el: "Ερώτηση κάλυψης" },
     askFollow: { en: "Ask about this policy", el: "Ερώτηση για το ασφαλιστήριο" },
     aiHint: {
@@ -334,6 +427,25 @@ export const labels = {
     },
     shared: { en: "Shared with you", el: "Κοινοποιήσεις προς εσάς" },
     choose: { en: "Choose one recipient", el: "Επιλέξτε έναν παραλήπτη" },
+    requestCalendar: { en: "Invite to calendar only", el: "Πρόσκληση μόνο στο ημερολόγιο" },
+    acceptCalendar: { en: "Accept invitation", el: "Αποδοχή πρόσκλησης" },
+    cancelCalendar: { en: "Cancel invitation", el: "Ακύρωση πρόσκλησης" },
+    leaveCalendar: { en: "End calendar access", el: "Λήξη πρόσβασης στο ημερολόγιο" },
+    calendarScope: {
+        en: "Only selected activity titles, dates and completion are shared. Policies, files and member records stay private.",
+        el: "Κοινοποιούνται μόνο τίτλοι, ημερομηνίες και ολοκλήρωση επιλεγμένων ενεργειών. Ασφαλιστήρια, αρχεία και στοιχεία μελών παραμένουν ιδιωτικά.",
+    },
+    inAppInvite: {
+        en: "Use a verified account address. The invitation appears here in the other person’s calendar for 14 days. No email is sent.",
+        el: "Χρησιμοποιήστε διεύθυνση επιβεβαιωμένου λογαριασμού. Η πρόσκληση εμφανίζεται στο ημερολόγιο του άλλου ατόμου για 14 ημέρες. Δεν αποστέλλεται email.",
+    },
+    addressForInvite: { en: "Account email", el: "Email λογαριασμού" },
+    editMember: { en: "Edit person", el: "Επεξεργασία μέλους" },
+    reschedule: { en: "Reschedule", el: "Αλλαγή ημερομηνίας" },
+    sharedDate: {
+        en: "Share the new date with the same person",
+        el: "Κοινοποίηση της νέας ημερομηνίας στο ίδιο άτομο",
+    },
     inviteHint: {
         en: "A wallet invitation can also give access to non-private policies. Check privacy before inviting someone.",
         el: "Η πρόσκληση στο πορτοφόλι μπορεί να δώσει πρόσβαση και σε μη ιδιωτικά ασφαλιστήρια. Ελέγξτε το απόρρητο πριν στείλετε πρόσκληση.",
@@ -355,6 +467,14 @@ export const labels = {
     revoke: { en: "Revoke access", el: "Ανάκληση πρόσβασης" },
     attention: { en: "Protection review", el: "Έλεγχος προστασίας" },
     score: { en: "Latest assessment", el: "Τελευταία αξιολόγηση" },
+    scoreBasis: {
+        en: "The score combines assessed categories by importance and exposure. Open gaps can lower a category score. Below 50% assessed, we withhold the number. Check missing answers and policy terms first.",
+        el: "Η βαθμολογία συνδυάζει τις αξιολογημένες κατηγορίες βάσει σημασίας και έκθεσης. Τα ανοικτά κενά μπορεί να μειώσουν τη βαθμολογία μιας κατηγορίας. Κάτω από 50% αξιολόγηση αποκρύπτουμε τον αριθμό. Ελέγξτε πρώτα τις απαντήσεις που λείπουν και τους όρους.",
+    },
+    compareScope: {
+        en: "Changes in the information available can affect the score even if your insurance stays the same.",
+        el: "Οι αλλαγές στα διαθέσιμα στοιχεία μπορεί να επηρεάσουν τη βαθμολογία ακόμη και αν η ασφάλισή σας παραμένει ίδια.",
+    },
     scoreHint: {
         en: "The model weighs relevant risks by priority. Unknown answers limit what can be assessed. Completing tasks has no effect on protection. Check your circumstances and policy dates before relying on this snapshot.",
         el: "Το μοντέλο σταθμίζει τους σχετικούς κινδύνους ανά προτεραιότητα. Άγνωστα στοιχεία περιορίζουν την αξιολόγηση. Η ολοκλήρωση ενεργειών δεν επηρεάζει την προστασία. Ελέγξτε τις ανάγκες και τις ημερομηνίες σας.",

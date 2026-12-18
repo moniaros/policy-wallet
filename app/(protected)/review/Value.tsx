@@ -4,15 +4,15 @@ import { athensDate } from "@/lib/wellness/nudges"
 import { premiumHistory } from "@/lib/wallet/premium-history"
 import { formatCurrency, formatDate } from "@/lib/i18n/format"
 import { translator, type Key } from "@/lib/i18n/review"
-import { confirmed, totals } from "@/lib/review/rules"
+import { comparisonPeriods, periodLedger } from "@/lib/review/value"
+import { totals } from "@/lib/review/rules"
 import { Form, Download } from "./Form"
 import { Upgrade, Meta, Field, Notes, Remove, card, link, type Props } from "./UI"
 
 export async function Value({ v, lang, period }: Props & { period?: string }) {
     const t = translator(lang)
-    if (!v.permission.paid) return <Upgrade lang={lang} />
-    const prefix =
-        period === "last" ? String(Number(v.today.slice(0, 4)) - 1) : v.today.slice(0, period === "month" ? 7 : 4)
+    if (!v.permission.paid) return <Upgrade message="previewValue" lang={lang} />
+    const [prefix, previous] = comparisonPeriods(v.today, period)
     const invoices = await db.invoice.findMany({
         where: {
             userId: v.userId,
@@ -21,24 +21,6 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
             subscription: { userId: v.userId, plan: { planType: { not: "agent" } } },
         },
         select: { currency: true, totalAmount: true, paidAt: true },
-    })
-    const data = v.records.flatMap((r) => {
-        const d = r.details
-        if (!("date" in d) || !d.date.startsWith(prefix)) return []
-        if (d.kind === "receipt") {
-            const b = v.benefits.find((b) => b.item.id === d.item)
-            if (
-                (!b && v.active.some((p) => p.id === r.policyId)) ||
-                (b &&
-                    (b.item.period?.key ?? b.item.logPeriod?.key ?? v.today.slice(0, 4)) === d.period &&
-                    (b.stale ||
-                        b.status !== "used" ||
-                        b.item.sourceVersion !== d.source ||
-                        (b.usedOn && b.usedOn !== d.date)))
-            )
-                return []
-        }
-        return [d]
     })
     const line = (key: Key, values: { cents: number; currency: string }[]) =>
         t(key) +
@@ -72,53 +54,39 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
             return [{ cents: Math.round(-h.change.amount * 100), currency: h.entries[0].currency! }]
         }),
     )
-    const lines = [
-        line(
-            "paid",
-            data.flatMap((d) => (d.kind === "paid" ? [d] : [])),
-        ),
-        line(
-            "usedValue",
-            data.flatMap((d) =>
-                d.kind === "receipt" && d.cents != null ? [{ cents: d.cents, currency: d.currency }] : [],
-            ),
-        ),
-        line(
-            "confirmed",
-            data.flatMap((d) =>
-                d.kind === "renewal" && confirmed(d) != null
-                    ? [{ cents: confirmed(d)!, currency: d.currency }]
-                    : [],
-            ),
-        ),
-        line(
-            "reported",
-            data.flatMap((d) =>
-                d.kind === "renewal" && d.cents != null && !confirmed(d)
-                    ? [{ cents: d.cents, currency: d.currency }]
-                    : [],
-            ),
-        ),
-        line(
-            "subscription",
-            invoices.flatMap((i) =>
-                i.paidAt && athensDate(i.paidAt).startsWith(prefix)
-                    ? [{ currency: i.currency.toUpperCase(), cents: Math.round(Number(i.totalAmount) * 100) }]
-                    : [],
-            ),
-        ),
-    ]
-    const benefits = v.benefits.map((b) =>
-        [
-            b.policy.label,
-            b.item.title[lang],
-            t(b.status),
-            b.deadline && formatDate(b.deadline, lang),
-            ...b.item.terms.filter((a) => a.key === "cost" && b.item.state === "documented").map((a) => a.value),
-        ]
-            .filter(Boolean)
-            .join(" · "),
+    const billed = invoices.flatMap((i) =>
+        i.paidAt
+            ? [
+                  {
+                      date: athensDate(i.paidAt),
+                      currency: i.currency.toUpperCase(),
+                      cents: Math.round(Number(i.totalAmount) * 100),
+                  },
+              ]
+            : [],
     )
+    const statements = [prefix, previous].map((date) => {
+        const ledger = periodLedger(v, billed, date)
+        const lines = (["paid", "usedValue", "confirmed", "reported", "subscription"] as const).map((key) =>
+            line(key, ledger[key]),
+        )
+        return { date, lines }
+    })
+    const benefits = v.benefits
+        .filter((b) => b.item.state === "documented" && !b.item.activationUnconfirmed)
+        .map((b) =>
+            [
+                b.policy.label,
+                b.item.title[lang],
+                t(b.status),
+                b.deadline && formatDate(b.deadline, lang),
+                ...b.item.terms
+                    .filter((a) => a.key === "cost" && b.item.state === "documented")
+                    .map((a) => a.value),
+            ]
+                .filter(Boolean)
+                .join(" · "),
+        )
     return (
         <>
             <section className={card}>
@@ -136,13 +104,33 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
                         </Link>
                     ))}
                 </nav>
-                <h3 className="font-semibold">
-                    {t("period")} · {prefix}
-                </h3>
-                {lines.map((line) => (
-                    <p key={line}>{line}</p>
-                ))}
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {statements.map(({ date, lines }, index) => (
+                        <section className="min-w-0 space-y-3 rounded-xl border border-border p-3" key={date}>
+                            <h3 className="font-semibold">
+                                {t(index ? "previousPeriod" : "period")} · {date}
+                            </h3>
+                            {lines.map((line) => (
+                                <p key={line}>{line}</p>
+                            ))}
+                        </section>
+                    ))}
+                </div>
                 <p className="text-muted-foreground">{t("summaryNote")}</p>
+                {benefits.length > 0 && (
+                    <details>
+                        <summary className="cursor-pointer py-3 font-semibold">
+                            {t("benefitTerms")} · {t("todayTerms")}
+                        </summary>
+                        <ul className="divide-y divide-border">
+                            {benefits.map((label, i) => (
+                                <li className="py-2" key={i}>
+                                    {label}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                )}
                 <Download
                     name={prefix}
                     text={[
@@ -150,10 +138,9 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
                         current,
                         possible,
                         t("periodNote"),
-                        prefix,
-                        ...lines,
+                        ...statements.flatMap((s) => [s.date, ...s.lines]),
                         t("summaryNote"),
-                        t("benefitTerms"),
+                        t("benefitTerms") + " · " + t("todayTerms"),
                         ...benefits,
                     ].join("\n")}
                 />

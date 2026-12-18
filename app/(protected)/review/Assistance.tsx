@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { channels } from "@/lib/review/rules"
 import { translator } from "@/lib/i18n/review"
 import { formatDate } from "@/lib/i18n/format"
 import { pickLang } from "@/lib/wallet/policy-detail"
@@ -46,6 +47,7 @@ export async function Assistance({
                 const path = "/wallet/" + p.id
                 const evidence = explore(view === "scenario" ? p.acordData : null, lang, scenario)
                 const doc = p.documents.find((d) => d.id === evidence.source)
+                const historyMissing = !!evidence.source && !doc
                 const deadlines = p.deadlines
                     .map((d) => [pickLang(d.summary, lang), d.deadline, d.value].filter(Boolean).join(" · "))
                     .filter(Boolean)
@@ -80,36 +82,44 @@ export async function Assistance({
                         )}
                         {view === "scenario" && (
                             <>
-                                {!evidence.rows.length && <p>{t("uncertain")}</p>}
-                                {evidence.rows.map((r, i) => (
-                                    <div
-                                        key={i}
-                                        className="space-y-1 rounded-xl bg-primary-soft p-3 dark:bg-primary/10"
-                                    >
-                                        <strong>
-                                            {r.name} · {t(r.status)}
-                                        </strong>
-                                        {r.explanation && <p>{r.explanation}</p>}
-                                        <p>
-                                            {t("limit")} · {r.limit || t("unknown")}
-                                        </p>
-                                        <p>
-                                            {t("excess")} · {r.deductible || t("unknown")}
-                                        </p>
-                                        {doc && r.source && (
-                                            <blockquote>
-                                                {r.source.snippet}{" "}
-                                                {(r.source.verifiedPage || r.source.page) && (
-                                                    <span>
-                                                        {t("page")} {r.source.verifiedPage || r.source.page}
-                                                    </span>
-                                                )}
-                                            </blockquote>
-                                        )}
-                                    </div>
-                                ))}
+                                {(!evidence.rows.length ||
+                                    historyMissing ||
+                                    evidence.rows.some((r) => r.partial || !r.source || !doc)) && (
+                                    <p>{t("uncertain")}</p>
+                                )}
+                                <p>{t((scenario + "Check") as `${typeof scenario}Check`)}</p>
+                                {!historyMissing &&
+                                    evidence.rows.map((r, i) => (
+                                        <div
+                                            key={i}
+                                            className="space-y-1 rounded-xl bg-primary-soft p-3 dark:bg-primary/10"
+                                        >
+                                            <strong>
+                                                {r.name} · {t(r.partial ? "unknown" : r.status)}
+                                            </strong>
+                                            {r.explanation && <p>{r.explanation}</p>}
+                                            {(!doc || !r.source) && <p>{t("sourceChanged")}</p>}
+                                            <p>
+                                                {t("limit")} · {r.limit || t("unknown")}
+                                            </p>
+                                            <p>
+                                                {t("excess")} · {r.deductible || t("unknown")}
+                                            </p>
+                                            {doc && r.source && (
+                                                <blockquote>
+                                                    {r.source.snippet}{" "}
+                                                    {(r.source.verifiedPage || r.source.page) && (
+                                                        <span>
+                                                            {t("page")} {r.source.verifiedPage || r.source.page}
+                                                        </span>
+                                                    )}
+                                                </blockquote>
+                                            )}
+                                        </div>
+                                    ))}
                                 <p>
-                                    {t("exclusions")} · {evidence.exclusions.join(" · ") || t("unknown")}
+                                    {t("exclusions")} ·{" "}
+                                    {(!historyMissing && evidence.exclusions.join(" · ")) || t("unknown")}
                                 </p>
                                 {doc && (
                                     <a href={"/api/v1/policies/" + p.id + "/documents/" + doc.id} className={link}>
@@ -151,7 +161,11 @@ export async function Assistance({
                                     : []
                                 const tasks = ["photos", "receipt", "contact", "terms"] as const
                                 return (
-                                    <details key={row?.id ?? "add"} className="border-t border-border">
+                                    <details
+                                        id={row ? "record-" + row.id : undefined}
+                                        key={row?.id ?? "add"}
+                                        className="border-t border-border"
+                                    >
                                         <summary className="cursor-pointer py-4 font-semibold">
                                             {d
                                                 ? [t(d.incident), formatDate(d.date, lang), t(d.stage)].join(" · ")
@@ -173,6 +187,9 @@ export async function Assistance({
                                                     t(d.stage),
                                                     ...deadlines,
                                                     d.note,
+                                                    ...(d.contacts ?? []).map((c) =>
+                                                        [c.date, t(c.channel), c.summary].join(" · "),
+                                                    ),
                                                     ...tasks.map(
                                                         (k) =>
                                                             (d.checklist.includes(k) ? "[x] " : "[ ] ") +
@@ -189,6 +206,23 @@ export async function Assistance({
                                             />
                                         )}
                                         {row?.hasFile && <Attachment id={row.id} />}
+                                        {!!d?.contacts?.length && (
+                                            <section>
+                                                <h4 className="font-semibold">{t("contactHistory")}</h4>
+                                                <ol className="divide-y divide-border">
+                                                    {[...d.contacts]
+                                                        .sort((a, b) => a.date.localeCompare(b.date))
+                                                        .map((c, i) => (
+                                                            <li className="py-2 [overflow-wrap:anywhere]" key={i}>
+                                                                <p>
+                                                                    {formatDate(c.date, lang)} · {t(c.channel)}
+                                                                </p>
+                                                                <p>{c.summary}</p>
+                                                            </li>
+                                                        ))}
+                                                </ol>
+                                            </section>
+                                        )}
                                         <Form>
                                             <Meta row={row} policyId={p.id} kind="claim" />
                                             <Select
@@ -237,14 +271,14 @@ export async function Assistance({
                                                         name="due"
                                                         label={t("due")}
                                                         type="date"
-                                                        value={d?.due}
+                                                        value={d?.due && d.due >= v.today ? d.due : ""}
                                                         min={v.today}
                                                     />
                                                     <p>{t("claimFiles")}</p>
                                                 </>
                                             )}
                                             <label className="block">
-                                                {t("log")}
+                                                {t("note")}
                                                 <textarea
                                                     name="note"
                                                     maxLength={800}
@@ -252,6 +286,36 @@ export async function Assistance({
                                                     defaultValue={d?.note}
                                                 />
                                             </label>
+                                            {(d?.contacts?.length ?? 0) < 100 ? (
+                                                <details key={row?.updatedAt.toISOString()}>
+                                                    <summary className="cursor-pointer py-3">
+                                                        {t("logContact")}
+                                                    </summary>
+                                                    <Field
+                                                        name="contactDate"
+                                                        type="date"
+                                                        label={t("date")}
+                                                        max={v.today}
+                                                        value={v.today}
+                                                    />
+                                                    <Select
+                                                        label="channel"
+                                                        options={channels}
+                                                        lang={lang}
+                                                        name="channel"
+                                                    />
+                                                    <label className="block">
+                                                        {t("log")}
+                                                        <textarea
+                                                            name="contactSummary"
+                                                            maxLength={800}
+                                                            className={input}
+                                                        />
+                                                    </label>
+                                                </details>
+                                            ) : (
+                                                <p>{t("logLimit")}</p>
+                                            )}
                                             <Notes lang={lang} notes={false} attachment={v.permission.family} />
                                         </Form>
                                         {evidence.map(({ entry, title }) => (
@@ -284,7 +348,9 @@ export async function Assistance({
                     {t("claim")}
                 </Link>
             )}
-            {!v.permission.paid && view !== "help" && <Upgrade lang={lang} />}
+            {!v.permission.paid && view !== "help" && (
+                <Upgrade lang={lang} message={view === "claim" ? "previewClaim" : "previewScenario"} />
+            )}
         </>
     )
 }

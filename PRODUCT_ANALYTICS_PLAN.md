@@ -25,3 +25,8 @@ Client events are engagement indicators. Refresh, strict mode or a direct link c
 
 ## Experiments
 Test whether seeing a real renewal delta before the Plus offer improves 30-day conversion, whether a single next action improves next-month return, and whether private dependant scheduling drives Family adoption. Pre-register cohort sizes and a decision rule with real traffic. Monitor opt-outs, stale alerts, refunds, unresolved support and cost. No revenue or behavioural impact has been demonstrated by synthetic tests.
+
+## Follow-up measurement
+The benefits view records discovery only for a documented item with resolved activation and current usage evidence. The renewal view emits one comparison signal for a portfolio with a comparable pair. A write to an already enabled monitoring preference does not count as another activation. Calendar invitations use the existing invite metric. These are aggregate funnel signals. Use server records for accepted grants, actual utilisation and amounts. Never send the calendar title, destination email, draft text, log or claim state to analytics.
+
+Test three hypotheses separately by eligibility cohort. Does a dated next action increase 30-day return? Do confirmed use and renewal comparisons increase upgrades at €39? Do accepted calendar-only invitations improve Family retention at €79? Compare to matched pre-release cohorts and watch cancellation, opt-out, failed delivery, support incidents and cost per retained account. Do not infer demand from synthetic QA.

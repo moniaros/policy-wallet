@@ -48,7 +48,7 @@ export default async function Review({
         "benefits",
     ] as const
     const view = tabs.find((k) => k === params.view) ?? "review"
-    const v = await overview(dbUser.id, new Date(), ["review", "cost", "value"].includes(view))
+    const v = await overview(dbUser.id, new Date(), ["review", "cost", "value", "packet"].includes(view))
     const icons = {
         benefits: HeartHandshake,
         cost: FileSearch,
@@ -84,7 +84,10 @@ export default async function Review({
     return (
         <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 pb-32">
             {params.digest === "1" && v.permission.monitor && <Visit kind="digest" />}
-            {view === "benefits" && v.benefits.length > 0 && <Visit kind="benefit_discovered" />}
+            {view === "benefits" &&
+                v.benefits.some(
+                    (b) => b.item.state === "documented" && !b.item.activationUnconfirmed && !b.stale,
+                ) && <Visit kind="benefit_discovered" />}
             {view === "review" ? (
                 <>
                     <header>

@@ -26,8 +26,20 @@ export function Records({ v, lang }: Props) {
                         {d.kind === "member" && <p>{d.name}</p>}
                         {(d.kind === "calendar" || d.kind === "claimFile") && <p>{d.title}</p>}
                         {d.kind === "claim" && (
+                            <>
+                                <p>
+                                    {t(d.stage)} · {d.location}
+                                </p>
+                                {d.contacts?.map((c, i) => (
+                                    <p key={i}>
+                                        {formatDate(c.date, lang)} · {t(c.channel)} · {c.summary}
+                                    </p>
+                                ))}
+                            </>
+                        )}
+                        {d.kind === "packet" && d.reply && (
                             <p>
-                                {t(d.stage)} · {d.location}
+                                {t("reply")} · {d.reply}
                             </p>
                         )}
                         {d.kind === "settings" && <p>{t(d.cadence)}</p>}

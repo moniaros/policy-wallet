@@ -97,33 +97,17 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
     ])
     const active = selectPremiumBearingPolicies(rows, now)
         .policies.map((p) => {
-            const lifecycle = resolvePolicyLifecycle(p, now)
-            const conditions = (p.acordData as { conditions?: unknown } | null)?.conditions
-            const duties = complianceObligations(
-                Array.isArray(conditions) ? conditions.filter((c) => c && typeof c.text === "string") : [],
-            )
             const sections = extractPolicySections(p.acordData)
             return {
                 ...p,
-                label: p.nickname || policyLabel(p),
-                days: lifecycle.daysUntilExpiry,
-                end: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
-                duties: duties.map((d) => ({ ...d, dueBy: day.safeParse(d.dueBy).success ? d.dueBy : undefined })),
+                ...agendaFacts(p, now),
                 deadlines: deriveClaimDeadlines(sections.notableConditions),
                 currency: premiumCurrencyOf(p),
                 premium: termPremium(p),
             }
         })
         .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
-    const { plan, benefits } = hub
-        ? preventionPlan(
-              [...hub.policies.flatMap((p) => p.items), ...hub.actions],
-              hub.policies,
-              hub.progress,
-              hub.uses,
-              today,
-          )
-        : { plan: [], benefits: [] }
+    const { plan, benefits } = ownerPlan(hub, today)
     return { userId, today, active, permission, plan, benefits, records }
 }
 export type Overview = Awaited<ReturnType<typeof overview>>
@@ -143,4 +127,33 @@ export function allowance(row: Overview["benefits"][number], units: number) {
     )
         return null
     return Math.max(0, limit - (row.status === "used" ? Math.max(1, units) : 0))
+}
+
+export function agendaFacts(
+    p: Parameters<typeof policyLabel>[0] &
+        Parameters<typeof resolvePolicyLifecycle>[0] & { nickname?: string | null; acordData: unknown },
+    now: Date,
+) {
+    const lifecycle = resolvePolicyLifecycle(p, now)
+    const conditions = (p.acordData as { conditions?: unknown } | null)?.conditions
+    const duties = complianceObligations(
+        Array.isArray(conditions) ? conditions.filter((c) => c && typeof c.text === "string") : [],
+    )
+    return {
+        label: p.nickname || policyLabel(p),
+        days: lifecycle.daysUntilExpiry,
+        end: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
+        duties: duties.map((d) => ({ ...d, dueBy: day.safeParse(d.dueBy).success ? d.dueBy : undefined })),
+    }
+}
+export function ownerPlan(hub: Awaited<ReturnType<typeof loadPreventionHub>> | null, today: string) {
+    return hub
+        ? preventionPlan(
+              [...hub.policies.flatMap((p) => p.items), ...hub.actions],
+              hub.policies,
+              hub.progress,
+              hub.uses,
+              today,
+          )
+        : { plan: [], benefits: [] }
 }

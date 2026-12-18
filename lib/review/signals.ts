@@ -60,6 +60,7 @@ export function signals(v: Overview, lead = 90) {
             !within(date) ||
             b.item.activationUnconfirmed ||
             b.reminder ||
+            b.changed ||
             b.stale ||
             b.item.state !== "documented"
         )
@@ -80,7 +81,7 @@ export function signals(v: Overview, lead = 90) {
                 key: "used",
                 date: b.usedOn,
                 label: b.policy.label,
-                href: "/review?view=benefits",
+                href: "/review?view=benefits#use-" + b.item.id,
                 urgent: false,
             })
     for (const { id, date, view, policyId } of followUps(v, lead)) {
@@ -89,7 +90,7 @@ export function signals(v: Overview, lead = 90) {
             key: "follow",
             date,
             label: v.active.find((p) => p.id === policyId)?.label ?? "",
-            href: "/review?view=" + view,
+            href: recordLink(view, id, policyId),
             urgent: true,
         })
     }
@@ -101,7 +102,7 @@ export function signals(v: Overview, lead = 90) {
                 key: "confirmed",
                 date: d.date,
                 label: "",
-                href: "/review?view=value",
+                href: "/review?view=value&period=month",
                 urgent: false,
             })
     }
@@ -118,21 +119,33 @@ export function alertSignals(v: Overview, settings: NonNullable<ReturnType<typeo
     return signals(v, settings.lead).filter((row) => settings.cadence === "monthly" || row.urgent)
 }
 
-export function followUps(v: Overview, lead = 90) {
+export type AgendaData = Pick<Overview, "today" | "plan" | "records" | "permission"> & {
+    active: Pick<Overview["active"][number], "id" | "label" | "duties" | "end">[]
+}
+
+export function followUps(v: AgendaData, lead = 90, includeOverdue = false) {
     if (!v.permission.paid) return []
     return v.records
         .flatMap((r) => {
             const d = r.details
             if (r.policyId && !v.active.some((p) => p.id === r.policyId)) return []
             if (d.kind === "calendar" && !v.permission.family) return []
-            if (d.kind === "packet" && (!v.permission.advice || !r.recipientId || d.reply)) return []
+            if (
+                d.kind === "packet" &&
+                (!v.permission.advice || !r.recipientId || (d.reply && d.progress !== "discuss"))
+            )
+                return []
             if (d.kind === "claim" && (!v.permission.family || d.stage === "closed")) return []
             if (d.kind === "renewal" && d.end !== v.active.find((p) => p.id === r.policyId)?.end) return []
             const date = d.kind === "calendar" && !d.done ? d.date : "due" in d ? d.due : null
             const view = d.kind === "renewal" ? "cost" : d.kind === "calendar" ? "family" : d.kind
 
-            if (!date || inDays(date, v.today) < 0 || inDays(date, v.today) > lead) return []
+            if (!date || (!includeOverdue && inDays(date, v.today) < 0) || inDays(date, v.today) > lead) return []
             return [{ date, view, id: r.id, policyId: r.policyId, details: d }]
         })
         .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+export function recordLink(view: string, id: string, policyId: string | null) {
+    return "/review?view=" + view + (view === "cost" ? "#policy-" + policyId : "#record-" + id)
 }

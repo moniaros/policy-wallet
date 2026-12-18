@@ -1,3 +1,5 @@
+import { agenda } from "@/lib/review/agenda"
+import { followUps, type AgendaData } from "@/lib/review/signals"
 import { describe, expect, it } from "vitest"
 import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
 import { actionsForPolicy } from "@/lib/prevention/catalogue"
@@ -55,5 +57,40 @@ describe("owner prevention plan", () => {
         for (const excluded of [{ ...policy, historical: true }, { ...policy, upcoming: true }, { ...policy, id: "other" }]) {
             expect(preventionPlan(policy.items, [excluded], [], [], "2026-07-01")).toEqual({ plan: [], benefits: [] })
         }
+    })
+})
+
+describe("shared monthly priorities", () => {
+    const view = {
+        today: "2026-07-01",
+        permission: { paid: true, family: true },
+        records: [
+            { id: "a", policyId: "p", details: { kind: "calendar", title: "Appointment", date: "2026-07-03" } },
+        ],
+        plan: build([{ ...step, status: "planned", plannedFor: "2026-07-04" }], []).plan,
+        active: [{ id: "p", label: "Home", end: "2026-07-17", duties: [] }],
+    } as unknown as AgendaData
+    it("uses the same earliest actionable item in both languages and links to the record", () => {
+        for (const lang of ["en", "el"] as const) {
+            const result = agenda(view, lang)
+            expect(result.next?.href).toBe("/review?view=family#record-a")
+            expect(result.tasks.map((t) => t.date)).toEqual(["2026-07-03", "2026-07-04", "2026-07-17"])
+        }
+    })
+    it("keeps a missed appointment on screen without redelivering or disclosing after downgrade", () => {
+        const late = { ...view, today: "2026-07-06" }
+        expect(agenda(late, "en").next?.id).toBe("a")
+        expect(followUps(late)).toEqual([])
+        expect(agenda({ ...late, permission: { ...view.permission, family: false } }, "el").next?.id).toBe(
+            roadside.id,
+        )
+    })
+    it("flags a changed source without restarting the old dismissed reminder", () => {
+        const { plan, benefits } = build(
+            [{ ...step, sourceVersion: "old", status: "dismissed", remindAt: "2026-07-03" }],
+            [],
+        )
+        expect(benefits.find((b) => b.item.id === roadside.id)).toMatchObject({ changed: true, reminder: null })
+        expect(plan.some((b) => b.item.id === roadside.id)).toBe(false)
     })
 })

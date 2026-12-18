@@ -11,7 +11,7 @@ import { Upgrade, Meta, Select, Check, card, link, input, type Props } from "./U
 
 export function Digest({ v, lang, fromAlert }: Props & { fromAlert?: boolean }) {
     const t = translator(lang)
-    if (!v.permission.monitor) return <Upgrade lang={lang} />
+    if (!v.permission.monitor) return <Upgrade message="previewAlerts" lang={lang} />
     const settings = fromAlert ? preference(v) : null
     const focused = settings && settings.cadence !== "off"
     const rows = focused ? alertSignals(v, settings) : signals(v)
@@ -42,7 +42,7 @@ export async function Monitor({ v, lang }: Props) {
     const t = translator(lang)
     const s = preference(v)
     const row = v.records.find((r) => r.kind === "settings")
-    if (!v.permission.monitor) return <Upgrade lang={lang} />
+    if (!v.permission.monitor) return <Upgrade message="previewAlerts" lang={lang} />
     const history = await db.notificationEvent.findMany({
         where: { userId: v.userId, eventType: "review_ready" },
         select: {

@@ -4,6 +4,7 @@ import { translator } from "@/lib/i18n/review"
 import { targets, received } from "@/lib/review/permissions"
 import { renewalReview } from "@/lib/review/renewal"
 import { topics } from "@/lib/review/rules"
+import { PacketDraft } from "./PacketDraft"
 import { Revoke } from "./Family"
 import { Form, Attachment } from "./Form"
 import { card, input, link, Meta, Notes, Field, Select, Upgrade, type Props, type Lang } from "./UI"
@@ -19,7 +20,7 @@ export async function Packets({ v, lang }: Props) {
             {packets.map(
                 (row) =>
                     row.details.kind === "packet" && (
-                        <article key={row.id} className={card}>
+                        <article key={row.id} className={card} id={"record-" + row.id}>
                             <h2 className="font-semibold">
                                 {t(row.details.topic)} · {row.recipientId ? t("share") : t("private")}
                             </h2>
@@ -32,6 +33,9 @@ export async function Packets({ v, lang }: Props) {
                             {row.details.reply && (
                                 <p>
                                     {t("reply")} · {row.details.reply}
+                                    {row.details.progress && (
+                                        <span className="block">{t(row.details.progress)}</span>
+                                    )}
                                 </p>
                             )}
                             {row.hasFile && <Attachment id={row.id} />}
@@ -40,7 +44,7 @@ export async function Packets({ v, lang }: Props) {
                     ),
             )}
             {!v.permission.advice ? (
-                <Upgrade lang={lang} family />
+                <Upgrade message="previewAdvisor" lang={lang} family />
             ) : (
                 await Promise.all(
                     v.active.map(async (p) => {
@@ -70,26 +74,31 @@ export async function Packets({ v, lang }: Props) {
                                                 ))}
                                             </select>
                                         </label>
-                                        <Select label="share" name="topic" options={topics} lang={lang} />
-                                        <Field name="due" label={t("due")} type="date" min={v.today} />
-                                        <label className="block">
-                                            {t("share")}
-                                            <textarea
-                                                name="note"
-                                                maxLength={800}
-                                                className={input}
-                                                rows={7}
-                                                required
-                                                defaultValue={[
+                                        <PacketDraft
+                                            lang={lang}
+                                            options={topics}
+                                            style={input}
+                                            defaults={{
+                                                renewal: [report.summary, ...report.questions]
+                                                    .join("\n")
+                                                    .slice(0, 800),
+                                                report: [
                                                     report.summary,
                                                     ...report.changes,
+                                                    t("basis"),
                                                     ...report.questions,
                                                 ]
                                                     .join("\n")
-                                                    .slice(0, 800)}
-                                            />
-                                        </label>
-                                        <Notes lang={lang} notes={false} attachment />
+                                                    .slice(0, 800),
+                                                question: t("askLimits"),
+                                                prevention: t("preventionAsk"),
+                                                gap: t("gapAsk"),
+                                                claim: t("claimAsk"),
+                                            }}
+                                        >
+                                            <Field name="due" label={t("due")} type="date" min={v.today} />
+                                            <Notes lang={lang} notes={false} attachment />
+                                        </PacketDraft>
                                         <p>{t("agentOnly")}</p>
                                     </Form>
                                 )}
@@ -103,6 +112,11 @@ export async function Packets({ v, lang }: Props) {
 }
 export async function Inbox({ userId, lang }: { userId: string; lang: Lang }) {
     const items = await received(userId, "packet")
+    const order = (row: (typeof items)[number]) =>
+        row.details.kind === "packet" && (!row.details.reply || row.details.progress === "discuss")
+            ? (row.details.due ?? "9998")
+            : "9999"
+    items.sort((a, b) => order(a).localeCompare(order(b)))
     if (!items.length) return null
     const t = translator(lang)
     return (
@@ -127,6 +141,14 @@ export async function Inbox({ userId, lang }: { userId: string; lang: Lang }) {
                             <Form>
                                 <input type="hidden" name="id" value={row.id} />
                                 <input type="hidden" name="action" value="reply" />
+                                <input type="hidden" name="version" value={row.updatedAt.toISOString()} />
+                                <Select
+                                    lang={lang}
+                                    name="progress"
+                                    label="sharedProgress"
+                                    options={["discuss", "finished"]}
+                                    value={row.details.progress ?? "finished"}
+                                />
                                 <label className="block">
                                     {t("reply")}
                                     <textarea

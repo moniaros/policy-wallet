@@ -1,4 +1,4 @@
-import { followUps } from "@/lib/review/signals"
+import { agenda } from "@/lib/review/agenda"
 import Link from "next/link"
 import { formatDate } from "@/lib/i18n/format"
 import { translator } from "@/lib/i18n/review"
@@ -8,8 +8,16 @@ import { Form, Attachment } from "./Form"
 
 export function Benefits({ v, lang }: Props) {
     const t = translator(lang)
+    const listed = v.benefits.filter(
+        (b) => b.item.state === "documented" && !b.item.activationUnconfirmed && !b.stale,
+    )
     return (
         <>
+            {listed.length > 0 && (
+                <p className="font-semibold">
+                    {t("documentedCount")} · {listed.length}
+                </p>
+            )}
             {!v.benefits.length && <p>{t("empty")}</p>}
             {v.benefits.map((b) => {
                 const period = b.item.period?.key ?? b.item.logPeriod?.key ?? v.today.slice(0, 4)
@@ -23,11 +31,12 @@ export function Benefits({ v, lang }: Props) {
                 const d = record?.details.kind === "receipt" ? record.details : null
                 const left = allowance(b, d?.units ?? 0)
                 return (
-                    <article key={b.item.id} className={card}>
+                    <article key={b.item.id} id={"use-" + b.item.id} className={card}>
                         <p className="text-caption text-muted-foreground">
                             {b.policy.label} · {t(b.status)}
                         </p>
                         <h3 className="text-title font-semibold">{b.item.title[lang]}</h3>
+                        {(b.changed || b.stale) && <p>{t("sourceChanged")}</p>}
                         {left !== null && (
                             <p>
                                 <strong>{left}</strong> · {t("allowance")}
@@ -74,7 +83,11 @@ export function Benefits({ v, lang }: Props) {
                                     <Field
                                         name="currency"
                                         label={t("currency")}
-                                        value={d?.currency ?? "EUR"}
+                                        value={
+                                            d?.currency ??
+                                            v.active.find((p) => p.id === b.item.policyId)?.currency ??
+                                            "EUR"
+                                        }
                                         required
                                     />
                                     <Field name="provider" label={t("provider")} value={d?.provider} />
@@ -92,93 +105,53 @@ export function Benefits({ v, lang }: Props) {
                     </article>
                 )
             })}
-            {!v.permission.paid && <Upgrade lang={lang} />}
+            {!v.permission.paid && <Upgrade message="previewBenefits" lang={lang} />}
         </>
     )
 }
 export function Agenda({ v, lang }: Props) {
     const t = translator(lang)
-    const dates = v.active.filter((p) => p.days != null && p.days >= 0 && p.days <= 90)
-    const first = v.plan[0]
-    const followups = followUps(v).map(({ date, view, id, details }) => ({
-        date,
-        view,
-        id,
-        title: details.kind === "calendar" ? details.title : t(details.kind),
-    }))
-    const imminent = followups[0] && followups[0].date <= v.today ? followups[0] : null
+    const { tasks, next, describe } = agenda(v, lang)
+    const remaining = tasks.filter((task) => task !== next)
     return (
         <>
-            <section className="rounded-2xl bg-primary p-5 text-primary-foreground">
-                <h2 className="text-sm">{t("next")}</h2>
-                <Link
-                    href={
-                        imminent
-                            ? "/review?view=" + imminent.view
-                            : first
-                              ? "/wellness#" + first.item.id
-                              : dates.length
-                                ? "/review?view=cost"
-                                : "/wallet"
-                    }
-                    className="block py-2 text-title font-semibold underline underline-offset-4"
-                >
-                    {imminent?.title ?? first?.item.title[lang] ?? t(dates.length ? "cost" : "wallet")}
-                </Link>
-                {!imminent && first && (
-                    <p>
-                        {first.policy.label} ·{" "}
-                        {first.date
-                            ? t(first.date <= v.today ? "urgent" : "planned") + " · " + formatDate(first.date, lang)
-                            : t(first.status === "unused" ? "unused" : "suggested")}
-                    </p>
-                )}
-            </section>
-            <section className={card}>
-                <h2 className="text-title font-semibold">{t("agenda")}</h2>
-                {followups.map((f) => (
-                    <div key={f.id}>
-                        <Link className={link} href={"/review?view=" + f.view}>
-                            {formatDate(f.date, lang)} · {f.title}
-                        </Link>
-                    </div>
-                ))}
-                {!followups.length &&
-                    !dates.length &&
-                    !v.plan.some((b) => b.date && Date.parse(b.date) - Date.parse(v.today) <= 90 * 86400000) &&
-                    !v.active.some((p) => p.duties.length) && <p>{t("empty")}</p>}
-                {dates.map((p) => (
-                    <div key={p.id}>
-                        <Link className={link} href={"/wallet/" + p.id + "?section=dates#dates"}>
-                            {formatDate(p.end, lang)} · {p.label} · {t("expires")}
-                        </Link>
-                    </div>
-                ))}
-                {v.plan
-                    .filter((b) => b.date && Date.parse(b.date) - Date.parse(v.today) <= 90 * 86400000)
-                    .map((b) => (
-                        <div key={b.item.id}>
-                            <Link className={link} href={"/wellness#" + b.item.id}>
-                                {formatDate(b.date, lang)} · {b.item.title[lang]} · {b.policy.label}
-                            </Link>
-                        </div>
-                    ))}
-                {v.active.flatMap((p) =>
-                    p.duties.map((d) => (
-                        <div key={p.id + d.id}>
-                            <Link href={"/wallet/" + p.id} className={link}>
-                                {p.label} · {t("duty")}
-                            </Link>
-                            <p>
-                                {d.dueBy && formatDate(d.dueBy, lang)} {d.summary?.[lang] || d.text}
-                            </p>
-                        </div>
-                    )),
-                )}
-                <Link className="pw-soft-button" href="/wellness">
-                    {t("all")}
-                </Link>
-            </section>
+            {next && (
+                <section className="rounded-2xl bg-primary p-5 text-primary-foreground [overflow-wrap:anywhere]">
+                    <h2 className="text-sm">{t("next")}</h2>
+                    <Link
+                        href={next.href}
+                        className="block py-2 text-title font-semibold underline underline-offset-4"
+                    >
+                        {next.title}
+                    </Link>
+                    <p>{describe(next)}</p>
+                </section>
+            )}
+            {remaining.length > 0 || !next ? (
+                <section className={card}>
+                    <h2 className="text-title font-semibold">{t("agenda")}</h2>
+                    {!tasks.length && <p>{t("empty")}</p>}
+                    <ul className="divide-y divide-border">
+                        {remaining.map((task) => (
+                            <li key={task.id}>
+                                <Link className="block py-3 [overflow-wrap:anywhere]" href={task.href}>
+                                    <span className={link}>{task.title}</span>
+                                    <span className="block text-sm text-muted-foreground">{describe(task)}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <Link className="pw-soft-button" href="/wellness">
+                        {t("all")}
+                    </Link>
+                </section>
+            ) : (
+                !next.href.startsWith("/wellness") && (
+                    <Link className="pw-soft-button" href="/wellness">
+                        {t("all")}
+                    </Link>
+                )
+            )}
         </>
     )
 }

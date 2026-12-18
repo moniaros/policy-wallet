@@ -1,6 +1,30 @@
 # Policyholder review verification
 
-## Local candidate
+## Local follow-up to 8a7089cc
+
+Synthetic local data only. Results from older production checks below do not establish readiness of these changes. The test accounts, auth service, database, app and mail capture were on loopback. Live checkout, policy analysis keys and actual customer contact were outside this pass.
+
+| Exercise | Result |
+|---|---|
+| Repository checks | 8,989 tests passed in 803 Vitest files. Type checking, ESLint, API authentication audit, i18n, UTF-8, migration verification (89 migrations) and the optimized build passed. |
+| Baseline and return visits | 48 initial views across new, Free, Plus, Family, agent and admin sessions. English and Greek, desktop and phone. Fresh sign-up reached onboarding. Inspected both public landing pages and 16 post-change dashboard, review, family and claim views. |
+| Tier and language matrix | 120 checks on development and again on an optimized local build. Ten review destinations × three plans × English 390/1280 and Greek 320/1280. No horizontal overflow. A paid settings form submitted after a downgrade could not change stored preferences. |
+| Multi-person end to end | tests/personal-review.spec.ts creates an eight-policy portfolio, two insurers, a second verified account and multiple document versions. Verified the €57.50 difference, persisted discussion checks, reset after replacement, suppression after deletion, two retained conversations, a private dependant assignment, calendar-only consent, direct policy HTTP 403, withdrawal, sign-out/in, downgrade and retained records. |
+| Additional browser sessions | Rescheduled an explicitly shared event and observed the revised date as recipient. Ending access removed the activity. Switched between claim, gap and report drafts. Only the authorised agent saw the selected text. The owner saw the response and follow-up status, then revocation removed the packet. |
+| Monitoring | Two guarded local calls to the actual checkup-reminder endpoint returned 200. Job summaries matched stored runs. One Plus and one Family alert each generated one in-app event and one local email with a digest link. The repeat wrote zero. Free, monitoring off and outside-window cases were silent. Searched the mail capture for synthetic identifiers and sensitive text. None appeared. |
+| Accessibility | Keyboard and disclosure tests and axe WCAG A/AA checks on ten review surfaces found no automated violations in the scanned view. This does not substitute for assistive-technology testing. |
+| Browser regressions | 12 passes including setup for owner review, prevention and wellness. 19 passes including setup for paused payments and cross-tenant checks. 12 passes including setup on the optimized build for public landing, personalised prevention at 320/390/430/1280 and owner review. Runs overlap. |
+
+### Failures during the run
+
+- The database check constraint disallowed using wallet membership for limited calendar access. Replaced that approach with a separate accepted grant. No constraint changed. The multi-user test then passed.
+- A Greek copy similarity check incorrectly paired the unchanged footer with a shorter headline. Registered the exact unchanged text with its explanation and reviewed the two new promise strings. Fixed a status guard collision and centralised calendar audience reads. Retested the guards.
+- Concurrent local test servers using unrestricted direct Postgres clients exhausted development connections. Restarted the optimized candidate and tests with connection_limit=2 and pool_timeout=20. Reran the same tests successfully. Validate hosted pool capacity separately.
+- The initial optimized test inherited an embedded Sentry fallback. Diagnostic traffic from synthetic sessions may have reached the project's telemetry endpoint. Tracing linked the repeated listener warning to the HTTP proxy. Disabled initialization for loopback in the browser, edge and server. On a rebuilt candidate, the instrumented ten-page run counted zero monitoring requests and the warning disappeared.
+- Fast navigation or browser teardown occasionally logged a closed React response stream. The trace showed cancelled background GETs. No failed owner POST was observed. A temporary trace had a scope error, a repeated sign-up hit the local throttle and a wait for all network traffic to stop timed out. The final owner test instead verifies the actual preview POST finishes successfully, the Free prompt appears, and records persist. It passed with setup on the optimized build. A separate Free session had no outstanding requests at four one-second samples. Monitor the stream message in staging.
+- The local rate limiter uses its in-memory fallback. Multi-instance rate limiting, live model quality, real payment webhooks, hosted cron and actual Gmail delivery for this candidate remain external checks. No external analysis, transaction or customer message was initiated for these checks.
+
+## Previous local candidate for 697108af
 
 All access used local development services, loopback auth and database, synthetic identities and non-Stripe grants. No customer data, real inbox, live charge or external AI was used. Fixtures were independent of the earlier production verification work.
 

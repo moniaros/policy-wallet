@@ -1,4 +1,4 @@
-import { readRenewalTerm, type ReviewDocument } from "@/lib/agent/renewal-review"
+import { sameSubject, readRenewalTerm, type ReviewDocument } from "@/lib/agent/renewal-review"
 import { parseDocumentDate, toIsoDateString } from "@/lib/dates/document-date"
 import { assessRenewalMatch } from "./renewal-match"
 
@@ -29,18 +29,6 @@ function historyRow(doc: Document, storedPolicyNumber?: string | null) {
 
 type Entry = NonNullable<ReturnType<typeof historyRow>>
 export type PremiumHistory = { entries: Entry[]; change: { amount: number; percent: number } | null; incomplete: boolean }
-
-// Compare identity evidence on the server without passing names or asset identifiers to the browser.
-function sameSubject(a:Document,b:Document) {
-    function identifiers(doc:Document) {
-        const data=(doc.extractionCache as {extraction?:{acordData?:Record<string,Record<string,unknown>>}})?.extraction?.acordData
-        const vehicle=data?.vehicle??data?.motor
-        return [data?.insured?.name,vehicle?.vin,vehicle?.registrationNumber,vehicle?.licensePlate,data?.property?.address,data?.policy?.insuredName]
-            .map(v=>typeof v==="string"?v.trim().toUpperCase().replace(/\s+/g," "):"")
-    }
-    const other=identifiers(b)
-    return identifiers(a).every((v,i)=>!v||!other[i]||v===other[i])
-}
 
 export function premiumHistory(documents: Document[], policyNumber?: string | null): PremiumHistory {
     const sources = documents.map(doc => historyRow(doc, policyNumber)).filter(r => r !== null)
