@@ -25,8 +25,10 @@ export function PolicyQA({
     policyId,
     tier,
     lineOfBusiness,
+    scenario = false,
     freeQuestionsRemaining = null,
 }: {
+    scenario?: boolean
     policyId: string
     tier?: 'free' | 'plus' | 'pro'
     lineOfBusiness?: string | null
@@ -82,7 +84,7 @@ export function PolicyQA({
         setIsAsking(true)
 
         try {
-            const result = await askPolicyQuestion(policyId, question)
+            const result = await askPolicyQuestion(policyId, question, scenario)
             if (result.error) {
                 if (result.error === "LIMIT_REACHED" || result.error === "UPGRADE_REQUIRED") {
                     setLimitReason(result.error === "UPGRADE_REQUIRED" ? "feature_locked" : "daily_limit")

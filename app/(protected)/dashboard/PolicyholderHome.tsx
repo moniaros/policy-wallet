@@ -21,6 +21,7 @@ import { getPolicyStatusView } from "@/lib/wallet/policy-status-view"
 import { needsScheduleReview, displayInsurerName, policyLabel, policyRowIdentity } from "@/lib/wallet/policy-identity"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
+import { ReviewLinks } from "../review/ReviewLinks"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { formatCurrency, formatDate } from "@/lib/i18n/format"
 import { upcomingTermEnds } from "@/lib/wallet/policy-facts"
@@ -1096,6 +1097,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 </header>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <div className="min-w-0 space-y-6">
+                        <ReviewLinks lang={lang} />
                         {openReview && getReviewPolicy(openReview.trigger) && <RiskReviewCard
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}

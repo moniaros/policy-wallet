@@ -164,6 +164,8 @@ const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const KEYWORDS: Record<ClaimKey, RegExp> = {
     policies: /ασφαλιστηρ|polic/, basicSummary: /συνοψη|summary/, deepAnalysis: /αναλυση ai|ai analysis/,
     gapDetection: /κενων|gap/, duplicateDetection: /διπλων|duplicate/, renewalEmail30: /υπενθυμιση|reminder/,
+    personalReview: /αναφορες αξιας|value reports/, reviewMonitoring: /καθημερινος ελεγχος|daily checks/,
+    householdReview: /ημερολογιο προληψης|prevention calendar/,
     renewalLadder: /υπενθυμισεις|reminders/, interactiveQA: /ερωτησεις|q&a/, reportExport: /αναφορας|report/,
     advisorCollaboration: /συμβουλο|advisor/, multiInsurerInsights: /ασφαλιστικες|insurers/, exclusions: /εξαιρεσ|exclusion/,
     renewalDate: /ανανεωσης|renewal/, 'agent.clients': /πελατ|client/, 'agent.analysesPerMonth': /αναλυσεις|analyses/,

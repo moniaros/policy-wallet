@@ -30,6 +30,18 @@ function historyRow(doc: Document, storedPolicyNumber?: string | null) {
 type Entry = NonNullable<ReturnType<typeof historyRow>>
 export type PremiumHistory = { entries: Entry[]; change: { amount: number; percent: number } | null; incomplete: boolean }
 
+// Compare identity evidence on the server without passing names or asset identifiers to the browser.
+function sameSubject(a:Document,b:Document) {
+    function identifiers(doc:Document) {
+        const data=(doc.extractionCache as {extraction?:{acordData?:Record<string,Record<string,unknown>>}})?.extraction?.acordData
+        const vehicle=data?.vehicle??data?.motor
+        return [data?.insured?.name,vehicle?.vin,vehicle?.registrationNumber,vehicle?.licensePlate,data?.property?.address,data?.policy?.insuredName]
+            .map(v=>typeof v==="string"?v.trim().toUpperCase().replace(/\s+/g," "):"")
+    }
+    const other=identifiers(b)
+    return identifiers(a).every((v,i)=>!v||!other[i]||v===other[i])
+}
+
 export function premiumHistory(documents: Document[], policyNumber?: string | null): PremiumHistory {
     const sources = documents.map(doc => historyRow(doc, policyNumber)).filter(r => r !== null)
     const dated = sources.filter(r => r !== undefined).sort((a, b) => b.date.localeCompare(a.date))
@@ -42,7 +54,7 @@ export function premiumHistory(documents: Document[], policyNumber?: string | nu
     if (!incomplete && prior && !prior.notice && latest.currency === prior.currency &&
         latest.frequency && prior.frequency === latest.frequency &&
         Math.abs(days(latest) - days(prior)) <= 1 && (Date.parse(latest.date) - Date.parse(prior.end)) <= 86400000 &&
-        latest.date >= prior.end) {
+        latest.date >= prior.end && sameSubject(documents.find(d=>d.id===latest.id)!,documents.find(d=>d.id===prior.id)!)) {
         const cents = Math.round(latest.amount * 100) - Math.round(prior.amount * 100)
         change = { amount: cents / 100, percent: Math.abs(cents / Math.round(prior.amount * 100)) }
     }

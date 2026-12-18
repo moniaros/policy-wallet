@@ -40,6 +40,7 @@ export async function inviteFamilyMember(rawEmail: string) {
         inviterName: displayPersonName(dbUser.name) || dbUser.email,
         language: resolveUserLanguage(dbUser.preferredLanguage),
     }).catch(() => ({ success: false }))
+    if(sent.success)await (await import("@/lib/review/metrics")).metric(dbUser.id,"invite")
     revalidatePath("/account/family")
     return { ok: true as const, emailDelivered: Boolean((sent as { success?: boolean }).success) }
 }

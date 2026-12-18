@@ -10,7 +10,7 @@
 **Controller:** Insurance Martech IKE (ΓΕΜΗ 188863359000, ΑΦΜ 302659440, ΔΟΥ Χίου),
 Kalamoti, 82102, Chios, Greece · **Privacy contact:** dpo@policywallet.gr
 
-**Covers 65 of 65 models holding personal data.**
+**Covers 66 of 66 models holding personal data.**
 Recipients and transfers are generated alongside this record in
 [DPIA-INPUTS.md](DPIA-INPUTS.md) §3; security measures are in
 [DATA_PROTECTION_REVIEW_PACK.md](DATA_PROTECTION_REVIEW_PACK.md) §13 — they are
@@ -39,6 +39,7 @@ properties of the deployment, not of a table, so they are not generated here.
 | `ProtectionProfile` | Consent — Art. 6(1)(a) | policyholder | For as long as the account exists; removed on erasure | Deleted |
 | `ProtectionScore` | Consent — Art. 6(1)(a) | policyholder | For as long as the account exists; removed on erasure | Deleted |
 | `RecommendationInstance` | Consent — Art. 6(1)(a) | policyholder | For as long as the account exists; removed on erasure | Deleted |
+| `ReviewEntry` | Consent — Art. 6(1)(a) | policyholder, agent | For as long as the account exists; removed on erasure | Deleted |
 | `RiskProfileVersion` | Consent — Art. 6(1)(a) | policyholder | For as long as the account exists; removed on erasure | Deleted |
 | `RiskReview` | Consent — Art. 6(1)(a) | policyholder | For as long as the account exists; removed on erasure | Deleted |
 
@@ -133,6 +134,7 @@ Art. 9 columns under another basis.
 | `PreventionBenefitUse` | `itemKey`, `usedOn`, `status` | Consent — Art. 6(1)(a) |
 | `PreventionCheckIn` | `answers` | Consent — Art. 6(1)(a) |
 | `PreventionProgress` | `itemKey`, `status`, `barrier`, `remindAt`, `knowsProcedure`, `plannedFor` | Consent — Art. 6(1)(a) |
+| `ReviewEntry` | `details`, `attachment` | Consent — Art. 6(1)(a) |
 
 **This table is not the whole Art. 9 surface.** It covers the structured columns a
 person answers directly. The wider exposure is whatever a health policy PDF

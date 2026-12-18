@@ -16,6 +16,7 @@ import { BARRIERS, type PreventionItem, type PreventionPolicy, type ProgressView
 import { savePreventionProgress, savePreventionCheckIn, deletePreventionData } from './prevention-actions'
 import { setDailyNudgeOptIn } from './actions'
 import { BenefitUseControls } from './BenefitUseControls'
+import { ReviewLinks } from '../review/ReviewLinks'
 import { PreventionPlan } from './PreventionPlan'
 import { preventionPlan } from '@/lib/prevention/plan'
 import { chooseNextStep, usageForItem } from '@/lib/prevention/personalization'
@@ -213,6 +214,7 @@ export function PreventionHubClient({ policies, actions, progress, checkin, wind
     return <PageContainer width="reading" className="space-y-8 py-6 lg:py-10">
         <header><h1 className="text-h3 font-semibold tracking-tight">{copy.title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.intro}</p></header>
         {policies.length > 0 && <PreventionPlan key={view + domain} {...overview} />}
+        <ReviewLinks lang={locale} />
         {recommendation && next && <details className="pw-card pw-pad">
             <summary className="cursor-pointer text-sm font-semibold">{copy.why} · {next.title[locale]}</summary>
             <dl className="mt-4 space-y-3 text-sm">{recommendation.reason !== "planned" && <div><dt className="font-semibold">{copy.why}</dt><dd className="mt-1">{copy.reason[recommendation.reason]}</dd></div>}<div><dt className="font-semibold">{copy.known}</dt><dd className="mt-1">{next.description[locale]}</dd></div>{next.kind === 'benefit' && <div><dt className="font-semibold">{copy.confirm}</dt><dd className="mt-1">{copy.ask}</dd></div>}{recommendation.progress?.barrier && <div><dt className="font-semibold">{copy.barrier}</dt><dd className="mt-1">{copy.assistance[recommendation.progress.barrier as keyof typeof copy.assistance]}</dd></div>}</dl>

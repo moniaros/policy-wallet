@@ -1,4 +1,4 @@
-/** Bounded release operation: only the two dev-verified, additive prevention migrations. */
+/** Bounded release operation: only the reviewed, additive prevention and review migrations. */
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -48,7 +48,19 @@ async function main() {
         const columns = await db.$queryRaw<Array<{ column_name: string }>>`SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('prevention_progress','prevention_check_ins','prevention_benefit_uses')`
         const fks = await db.$queryRaw<Array<{ confdeltype: string }>>`SELECT confdeltype FROM pg_constraint WHERE conrelid IN ('prevention_progress'::regclass,'prevention_check_ins'::regclass,'prevention_benefit_uses'::regclass) AND contype = 'f'`
         if (tables.length !== 3 || tables.some(table => !table.relrowsecurity) || columns.length !== 34 || fks.length !== 5 || fks.some(fk => fk.confdeltype !== 'c')) throw new Error('Prevention schema verification failed')
-        console.log(JSON.stringify({ project: expectedProject, phase: 'verified', ...after, tables, columns: columns.length, cascadeForeignKeys: fks.length }))
+        // The journal is server-only. No Data API policy should make it visible.
+        const [journal] = await db.$queryRaw<Array<{ rls: boolean; private: boolean; keys: boolean; uniqueIndex: boolean; columns: boolean }>>`
+            SELECT c.relrowsecurity AS rls,
+                NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = c.oid) AS private,
+                (SELECT count(*) = 3 FROM pg_constraint WHERE conrelid = c.oid AND contype = 'f' AND confdeltype = 'c' AND convalidated) AS keys,
+                EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.oid AND i.indisunique AND i.indisvalid
+                    AND i.indexrelid = 'public.review_entries_user_id_kind_key_key'::regclass) AS "uniqueIndex",
+                (SELECT count(*) = 10 FROM pg_attribute WHERE attrelid = c.oid AND attnum > 0 AND NOT attisdropped
+                    AND attname IN ('id','user_id','policy_id','recipient_id','kind','key','details','attachment','created_at','updated_at')) AS columns
+            FROM pg_class c WHERE c.oid = 'public.review_entries'::regclass
+        `
+        if (!journal?.rls || !journal.private || !journal.keys || !journal.uniqueIndex || !journal.columns) throw new Error('Review schema verification failed')
+        console.log(JSON.stringify({ project: expectedProject, phase: 'verified', ...after, tables, columns: columns.length, cascadeForeignKeys: fks.length, journal }))
     } finally { await db.$disconnect() }
 }
 

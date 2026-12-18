@@ -116,6 +116,7 @@ const RECIPIENTS: Record<string, Role[]> = {
     // ── the defect this file exists for ──
     "questionnaire::questionnaire_received": ["policyholder"], // agent/actions.ts sendQuestionnaire → relationship.policyholderUserId
 
+    "insurance_review::review_ready": ["policyholder"],
     "prevention::benefit_reminder": ["policyholder"],
     "prevention::prevention_reminder": ["policyholder"],
     "recommendation::GAP_DETECTED": ["policyholder"],

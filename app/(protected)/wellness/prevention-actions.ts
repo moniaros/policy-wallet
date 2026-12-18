@@ -1,5 +1,6 @@
 "use server"
 import { Prisma } from '@prisma/client'
+import { metric } from '@/lib/review/metrics'
 import { revalidatePath } from 'next/cache'
 import { getAuthenticatedUser } from '@/lib/auth-helpers'
 import { getPolicyAccess } from '@/lib/policy-access'
@@ -58,6 +59,8 @@ export async function savePreventionProgress(input: unknown) {
             })
         } else await db.preventionProgress.upsert({ where: { userId_itemKey: { userId: dbUser.id, itemKey: item.id } }, create: { userId: dbUser.id, itemKey: item.id, ...fields }, update: fields })
     }
+    if(data.choice==='done')await metric(dbUser.id,'step_done')
+    if(data.remindAt)await metric(dbUser.id,'reminder_on')
     revalidatePath('/wellness')
     return { ok: true as const }
 }
@@ -73,6 +76,7 @@ export async function savePreventionCheckIn(input: unknown) {
 export async function deletePreventionData() {
     const { dbUser } = await getAuthenticatedUser()
     await db.$transaction([
+        db.reviewEntry.deleteMany({ where: { userId: dbUser.id, OR: [{kind: { in: ["receipt", "calendar", "settings"] }}, {kind:"packet", details:{path:["topic"],equals:"prevention"}}] } }),
         db.preventionBenefitUse.deleteMany({ where: { userId: dbUser.id } }),
         db.preventionProgress.deleteMany({ where: { userId: dbUser.id } }),
         db.preventionCheckIn.deleteMany({ where: { userId: dbUser.id } }),
@@ -108,6 +112,7 @@ export async function savePreventionBenefitUse(input: unknown) {
     else {
         const values = { policyId: item.policyId, sourceVersion: item.sourceVersion, status: data.status, usedOn: data.usedOn ? new Date(`${data.usedOn}T00:00:00Z`) : null, consentVersion: item.healthRelated ? HEALTH_PROGRESS_CONSENT : null }
         await db.preventionBenefitUse.upsert({ where: { userId_itemKey_periodKey: key }, create: { ...key, ...values }, update: values })
+        if(data.status==="used")await metric(dbUser.id,"benefit_used")
     }
     revalidatePath('/wellness')
     return { ok: true as const }

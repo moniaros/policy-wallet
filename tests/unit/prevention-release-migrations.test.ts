@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { assertReviewedPreventionMigration, reviewedPreventionMigrations } from '../../scripts/prevention-release-migrations'
 
 describe('reviewed prevention migration content', () => {
-    const migrations = readdirSync('prisma/migrations').filter(name => /^20261002\d+_prevention_/.test(name))
+    const migrations = readdirSync('prisma/migrations').filter(name => /^(?:20261002\d+_prevention_|20261218110000_review_entries$)/.test(name))
 
     it('enumerates the release SQL files rather than checking only a sample', () => {
         expect(migrations.sort()).toEqual(Object.keys(reviewedPreventionMigrations).sort())

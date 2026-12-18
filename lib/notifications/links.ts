@@ -21,6 +21,7 @@
  * UI switches on to build a deep link.
  */
 export type LinkableObjectType =
+    | "insurance_review"
     | "prevention"
     | "policy"
     | "customer"
@@ -48,6 +49,7 @@ export const LINKABLE_OBJECT_TYPES: LinkableObjectType[] = [
     "thread",
     "collaboration_action",
     "collaboration_message",
+    "insurance_review",
     "prevention",
     "recommendation",
     "renewal",
@@ -64,6 +66,8 @@ export function notificationActionPath(
 ): string | undefined {
     if (!relatedObjectType || !relatedObjectId) return undefined
     switch (relatedObjectType) {
+        case "insurance_review":
+            return "/review?digest=1"
         case "prevention":
             return `/wellness#${encodeURIComponent(relatedObjectId)}`
         case "policy":

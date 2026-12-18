@@ -91,12 +91,13 @@ const FILE_TYPES: Record<string, FileTypeSpec> = {
  *   - image:    browser-rendered assets (agency logos). No HEIC — most browsers
  *               can't display it in an <img>, and no PDFs/Office docs.
  */
-export type UploadCategory = "policy" | "document" | "image"
+export type UploadCategory = "policy" | "document" | "image" | "review"
 
 const CATEGORY_EXTENSIONS: Record<UploadCategory, string[]> = {
     policy: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic"],
     document: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".doc", ".docx"],
     image: [".jpg", ".jpeg", ".png", ".webp"],
+    review: [".jpg", ".jpeg", ".png", ".pdf"],
 }
 
 

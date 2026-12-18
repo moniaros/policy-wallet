@@ -232,7 +232,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                     { claim: "gapDetection", label: { el: "Εντοπισμός κενών κάλυψης", en: "Coverage-gap detection" }, included: true },
                     { claim: "duplicateDetection", label: { el: "Εντοπισμός διπλών καλύψεων", en: "Duplicate-cover detection" }, included: true },
                     { claim: "renewalLadder", label: LADDER_LABEL, included: true },
-                    { claim: "reportExport", label: { el: "Εξαγωγή αναφοράς", en: "Report export" }, included: true },
+                    { claim: "reportExport", label: { el: "Εξαγωγή αναφοράς", en: "Savings report export" }, included: true },
                 ],
             },
         ],
@@ -301,6 +301,21 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 claim: "renewalLadder",
                 name: LADDER_LABEL,
                 values: { free: false, plus: true, pro: true },
+            },
+            {
+                claim: "reviewMonitoring",
+                name: { el: "Καθημερινός έλεγχος και προαιρετικές ειδοποιήσεις", en: "Daily checks and optional alerts" },
+                values: { free: false, plus: true, pro: true },
+            },
+            {
+                claim: "personalReview",
+                name: { el: "Αναφορές αξίας", en: "Value reports" },
+                values: { free: false, plus: true, pro: true },
+            },
+            {
+                claim: "householdReview",
+                name: { el: "Κοινό ημερολόγιο πρόληψης", en: "Shared prevention calendar" },
+                values: { free: false, plus: false, pro: true },
             },
             {
                 // Split from the old «Υπενθυμίσεις & εξαγωγή αναφοράς» row: a

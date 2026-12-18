@@ -15,11 +15,11 @@ today. The assessment itself is a legal judgement and is a halt
 
 | Measure | Value |
 | --- | --- |
-| Stores holding personal data (tagged) | 65 of 65 |
-| Columns across them (relations excluded) | 807 |
-| Columns declared Art. 9 | 28 (stores: 8) |
+| Stores holding personal data (tagged) | 66 of 66 |
+| Columns across them (relations excluded) | 817 |
+| Columns declared Art. 9 | 30 (stores: 9) |
 | Data-subject categories in use | admin, agent, policyholder, third_party |
-| Stores under the AI-analysis purpose | 10 |
+| Stores under the AI-analysis purpose | 11 |
 | Published processors | 10 |
 | … whose published location is EEA-only | 2 (Supabase, Brevo) |
 | … that receive the uploaded document itself | 5 (Supabase, Vercel, Google (Gemini API), Anthropic, OpenAI) |
@@ -960,6 +960,21 @@ fields are not columns and are not listed.
 | `status` | `String` | ordinary |
 | `createdAt` | `DateTime` | ordinary |
 
+### `ReviewEntry` — analysis · consent · policyholder|agent · account_life · delete
+
+| Column | Type | Class |
+| --- | --- | --- |
+| `id` | `String` | identifier |
+| `userId` | `String` | subject key |
+| `policyId` | `String?` | ordinary |
+| `recipientId` | `String?` | subject key |
+| `kind` | `String` | ordinary |
+| `key` | `String` | ordinary |
+| `details` | `Json` | **Art. 9** |
+| `attachment` | `Bytes?` | **Art. 9** |
+| `createdAt` | `DateTime` | ordinary |
+| `updatedAt` | `DateTime` | ordinary |
+
 ### `RiskProfileVersion` — analysis · consent · policyholder · account_life · delete
 
 | Column | Type | Class |
@@ -1179,6 +1194,7 @@ fields are not columns and are not listed.
 | `PreventionBenefitUse` | `itemKey`, `usedOn`, `status` | Consent — Art. 6(1)(a) |
 | `PreventionCheckIn` | `answers` | Consent — Art. 6(1)(a) |
 | `PreventionProgress` | `itemKey`, `status`, `barrier`, `remindAt`, `knowsProcedure`, `plannedFor` | Consent — Art. 6(1)(a) |
+| `ReviewEntry` | `details`, `attachment` | Consent — Art. 6(1)(a) |
 
 Held by the processors that store or carry every table: Supabase, Vercel.
 
@@ -1209,16 +1225,16 @@ generator rather than rendering a pack without it.
 
 | Processor | Role (published) | Location (published) | Purposes | Stores under those purposes | How | Receives the document | Endpoint, as constructed in code |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Supabase | Database, authentication, file storage | EU — eu-west-3 (Paris, France) | all | all 65 | primary store of every table and of the document bucket | **yes** | n/a — configured outside the application code |
-| Vercel | Application hosting and content delivery network (CDN) | EU/US (global network) | all | all 65 | every request and response passes through it in transit; technical logs | **yes** | n/a — configured outside the application code |
+| Supabase | Database, authentication, file storage | EU — eu-west-3 (Paris, France) | all | all 66 | primary store of every table and of the document bucket | **yes** | n/a — configured outside the application code |
+| Vercel | Application hosting and content delivery network (CDN) | EU/US (global network) | all | all 66 | every request and response passes through it in transit; technical logs | **yes** | n/a — configured outside the application code |
 | Stripe | Payment and subscription processing | EU/US | billing | `CreditTransaction`, `EntitlementUsage`, `Invoice`, `MonthlyTokenUsage`, `PaymentMethod`, `Referral`, `ReportUnlockPurchase`, `Subscription`, `TokenBalance`, `TokenPurchase`, `TokenUsage` | checkout, subscription and invoice objects; card data never reaches our systems | no | n/a — configured outside the application code |
 | Brevo | Email delivery (notifications, newsletter) | EU (France) | communication | `BusinessEvent`, `NotificationEvent`, `NotificationPreference`, `PushDevice`, `UserNotificationSettings` | the address, name and body of each email sent | no | n/a — configured outside the application code |
 | Upstash | Request rate limiting (Redis) | EU/US | none | none | per-IP request counters for rate limiting — no store feeds it | no | n/a — configured outside the application code |
 | Sentry | Application error monitoring | EU/US | none | none | error events with personal data scrubbed — no store feeds it | no | n/a — configured outside the application code |
-| Google (Gemini API) | AI document analysis — primary provider | EU/US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `RiskProfileVersion`, `RiskReview` | the WHOLE uploaded file, base64, at the extraction step; structured fields at the later model steps (DATA_PROTECTION_REVIEW_PACK.md §7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`gemini-ai.service.ts`) |
+| Google (Gemini API) | AI document analysis — primary provider | EU/US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `ReviewEntry`, `RiskProfileVersion`, `RiskReview` | the WHOLE uploaded file, base64, at the extraction step; structured fields at the later model steps (DATA_PROTECTION_REVIEW_PACK.md §7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`gemini-ai.service.ts`) |
 | Google (Google Analytics) | Usage analytics | EU/US | none | none | aggregate usage events with the IP anonymised, only after opt-in — no store feeds it | no | n/a — configured outside the application code |
-| Anthropic | AI document analysis — alternate provider | US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `RiskProfileVersion`, `RiskReview` | alternate provider: the same payload as the primary whenever the router selects it; a document reaches a second provider only under the failover gate (§7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`anthropic-ai.service.ts`) |
-| OpenAI | AI document analysis — alternate provider | US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `RiskProfileVersion`, `RiskReview` | alternate provider: the same payload as the primary whenever the router selects it; a document reaches a second provider only under the failover gate (§7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`openai-ai.service.ts`) |
+| Anthropic | AI document analysis — alternate provider | US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `ReviewEntry`, `RiskProfileVersion`, `RiskReview` | alternate provider: the same payload as the primary whenever the router selects it; a document reaches a second provider only under the failover gate (§7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`anthropic-ai.service.ts`) |
+| OpenAI | AI document analysis — alternate provider | US | analysis | `GapInstance`, `HealthRiskAssessment`, `LifeEventInstance`, `PolicyAnalysisRun`, `PolicyholderProfile`, `ProtectionProfile`, `ProtectionScore`, `RecommendationInstance`, `ReviewEntry`, `RiskProfileVersion`, `RiskReview` | alternate provider: the same payload as the primary whenever the router selects it; a document reaches a second provider only under the failover gate (§7) | **yes** | options `apiKey` — SDK default endpoint (global), no region, no retention option in code (`openai-ai.service.ts`) |
 
 ## 4. Open questions the assessment inherits
 

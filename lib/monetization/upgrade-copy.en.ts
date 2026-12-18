@@ -178,6 +178,18 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
     // Future-tense capability description on purpose: this card renders BEFORE
     // any monitoring has run for the viewer, so it must never claim a check
     // already happened or promise a cadence the jobs do not keep.
+    insurance_review: {
+        headline: "Keep track between renewals", body: "Choose when you want updates and keep a personal record of what you use.",
+        primaryCta: "See options", secondaryCta: "Not now",
+        benefits: ["Choose a reminder schedule", "Record benefit use and costs", "Compare renewal terms", "Prepare questions for your advisor"],
+        trust: TRUST, successMessage: "Your review is available.", successCta: "Open review",
+    },
+    household_review: {
+        headline: "Plan together with Family", body: "Keep a household calendar and choose what to share.",
+        primaryCta: "See options", secondaryCta: "Not now",
+        benefits: ["Manage dependant activities", "Share a chosen appointment", "Prepare claim evidence", "Send selected details to a connected advisor"],
+        trust: TRUST, successMessage: "Your household review is available.", successCta: "Open review",
+    },
     protection_monitoring: {
         headline: "A standing watch over your protection",
         body: "Family keeps watching between your visits — after every change and on regular checks — and tells you when something deserves a look.",

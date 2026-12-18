@@ -158,6 +158,8 @@ model User {
   recommendations                 RecommendationInstance[]
   lifeEventInstances              LifeEventInstance[]
   riskProfileVersions             RiskProfileVersion[]
+  reviewEntries                   ReviewEntry[]
+  receivedEntries                 ReviewEntry[] @relation("ReviewRecipient")
   preventionBenefitUses           PreventionBenefitUse[]
   preventionProgress              PreventionProgress[]
   preventionCheckIns              PreventionCheckIn[]
@@ -378,6 +380,7 @@ model TenantMembership {
 
 /// @ropa purpose=service basis=contract subjects=policyholder retention=account_life erasure=delete art9=none
 model Policy {
+  reviewEntries           ReviewEntry[]
   preventionBenefitUses   PreventionBenefitUse[]
   preventionProgress      PreventionProgress[]
   agentReviewRevisions    AgentReviewRevision[]
@@ -2869,4 +2872,27 @@ model PreventionBenefitUse {
   @@unique([userId, itemKey, periodKey])
   @@index([policyId])
   @@map("prevention_benefit_uses")
+}
+
+/// @ropa purpose=analysis basis=consent subjects=policyholder|agent retention=account_life erasure=delete art9=details,attachment
+model ReviewEntry {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  policyId    String?  @map("policy_id")
+  recipientId String?  @map("recipient_id")
+  kind        String
+  key         String
+  details     Json
+  attachment  Bytes?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  policy      Policy?  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation("ReviewRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, key])
+  @@index([recipientId, kind])
+  @@index([kind, id])
+  @@index([policyId])
+  @@map("review_entries")
 }

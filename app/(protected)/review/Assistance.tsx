@@ -1,0 +1,290 @@
+import Link from "next/link"
+import { translator } from "@/lib/i18n/review"
+import { formatDate } from "@/lib/i18n/format"
+import { pickLang } from "@/lib/wallet/policy-detail"
+import { offlineCardRows } from "@/lib/wallet/offline-card"
+import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
+import { explore, scenarios } from "@/lib/review/scenarios"
+import { stages, incidents } from "@/lib/review/rules"
+import { card, link, Field, Meta, Notes, Select, Remove, Check, Upgrade, input, type Props } from "./UI"
+import { Form, Attachment, CasePackage } from "./Form"
+import { PolicyQA } from "@/components/wallet/PolicyQA"
+
+export async function Assistance({
+    v,
+    lang,
+    view,
+    topic,
+}: Props & { view: "claim" | "help" | "scenario"; topic?: string }) {
+    const t = translator(lang)
+    const catalogue = view === "scenario" ? [] : await loadCatalogueInsurers().catch(() => [])
+    const phones = offlineCardRows(view === "scenario" ? [] : v.active, (name) =>
+        matchVerifiedCallCentre(catalogue, name),
+    )
+    const scenario = scenarios.find((k) => k === topic) ?? scenarios[0]
+    return (
+        <>
+            {view === "scenario" && (
+                <>
+                    <nav className="flex flex-wrap gap-2">
+                        {scenarios.map((k) => (
+                            <Link
+                                className={k === scenario ? "pw-primary-button" : "pw-soft-button"}
+                                key={k}
+                                href={"/review?view=scenario&topic=" + k}
+                            >
+                                {t(k)}
+                            </Link>
+                        ))}
+                    </nav>
+                    <p>{t("verify")}</p>
+                </>
+            )}
+            {view === "claim" && <p>{t("personal")}</p>}
+            {v.active.map((p) => {
+                const numbers = phones.find((row) => row.id === p.id)?.phones ?? []
+                const path = "/wallet/" + p.id
+                const evidence = explore(view === "scenario" ? p.acordData : null, lang, scenario)
+                const doc = p.documents.find((d) => d.id === evidence.source)
+                const deadlines = p.deadlines
+                    .map((d) => [pickLang(d.summary, lang), d.deadline, d.value].filter(Boolean).join(" · "))
+                    .filter(Boolean)
+                const cases = v.records.filter((r) => r.policyId === p.id && r.kind === "claim")
+                return (
+                    <article className={card} key={p.id}>
+                        <h3 className="text-title font-semibold">{p.label}</h3>
+                        {view !== "scenario" && (
+                            <>
+                                {p.policyNumber && (
+                                    <p>
+                                        {t("policyNumber")} · {p.policyNumber}
+                                    </p>
+                                )}
+                                {!numbers.length && <p>{t("noPhone")}</p>}
+                                {numbers.map((n, i) => {
+                                    const number = n.number.replace(/[ .()-]/g, "")
+                                    return /^\+?\d{3,15}$/.test(number) ? (
+                                        <div key={i}>
+                                            <a className="pw-primary-button" href={"tel:" + number}>
+                                                {t(n.kind)} · {n.number}
+                                            </a>
+                                        </div>
+                                    ) : (
+                                        <p key={i}>{t("noPhone")}</p>
+                                    )
+                                })}
+                                <Link href={path + "#agent"} className={link}>
+                                    {t("contact")}
+                                </Link>
+                            </>
+                        )}
+                        {view === "scenario" && (
+                            <>
+                                {!evidence.rows.length && <p>{t("uncertain")}</p>}
+                                {evidence.rows.map((r, i) => (
+                                    <div
+                                        key={i}
+                                        className="space-y-1 rounded-xl bg-primary-soft p-3 dark:bg-primary/10"
+                                    >
+                                        <strong>
+                                            {r.name} · {t(r.status)}
+                                        </strong>
+                                        {r.explanation && <p>{r.explanation}</p>}
+                                        <p>
+                                            {t("limit")} · {r.limit || t("unknown")}
+                                        </p>
+                                        <p>
+                                            {t("excess")} · {r.deductible || t("unknown")}
+                                        </p>
+                                        {doc && r.source && (
+                                            <blockquote>
+                                                {r.source.snippet}{" "}
+                                                {(r.source.verifiedPage || r.source.page) && (
+                                                    <span>
+                                                        {t("page")} {r.source.verifiedPage || r.source.page}
+                                                    </span>
+                                                )}
+                                            </blockquote>
+                                        )}
+                                    </div>
+                                ))}
+                                <p>
+                                    {t("exclusions")} · {evidence.exclusions.join(" · ") || t("unknown")}
+                                </p>
+                                {doc && (
+                                    <a href={"/api/v1/policies/" + p.id + "/documents/" + doc.id} className={link}>
+                                        {t("source")}
+                                    </a>
+                                )}
+                                {v.permission.paid && p.documents.length > 0 && (
+                                    <details>
+                                        <summary className="cursor-pointer py-3">{t("askFollow")}</summary>
+                                        <p>{t("aiHint")}</p>
+                                        <PolicyQA
+                                            scenario
+                                            policyId={p.id}
+                                            tier={v.permission.family ? "pro" : "plus"}
+                                            lineOfBusiness={p.lineOfBusiness}
+                                        />
+                                    </details>
+                                )}
+                            </>
+                        )}
+                        <p>
+                            {t("terms")} · {deadlines.join(" · ") || t("unknown")}
+                        </p>
+                        <Link className={link} href={path + "?section=claims#claims"}>
+                            {t("viewRecord")}
+                        </Link>
+                        {view === "claim" &&
+                            v.permission.paid &&
+                            [...cases, undefined].map((row) => {
+                                const d = row?.details.kind === "claim" ? row.details : null
+                                const evidence = row
+                                    ? v.records.flatMap((entry) =>
+                                          entry.details.kind === "claimFile" &&
+                                          entry.details.caseId === row.id &&
+                                          entry.policyId === p.id
+                                              ? [{ entry, title: entry.details.title }]
+                                              : [],
+                                      )
+                                    : []
+                                const tasks = ["photos", "receipt", "contact", "terms"] as const
+                                return (
+                                    <details key={row?.id ?? "add"} className="border-t border-border">
+                                        <summary className="cursor-pointer py-4 font-semibold">
+                                            {d
+                                                ? [t(d.incident), formatDate(d.date, lang), t(d.stage)].join(" · ")
+                                                : t("newClaim")}
+                                        </summary>
+                                        {d && (
+                                            <CasePackage
+                                                ids={[
+                                                    ...(row?.hasFile ? [row.id] : []),
+                                                    ...evidence.map((file) => file.entry.id),
+                                                ]}
+                                                text={[
+                                                    p.label,
+                                                    p.policyNumber,
+                                                    t("personal"),
+                                                    t(d.incident),
+                                                    d.date,
+                                                    d.location,
+                                                    t(d.stage),
+                                                    ...deadlines,
+                                                    d.note,
+                                                    ...tasks.map(
+                                                        (k) =>
+                                                            (d.checklist.includes(k) ? "[x] " : "[ ] ") +
+                                                            t(k === "receipt" ? "proof" : k),
+                                                    ),
+                                                    d.due,
+                                                    ...evidence.map(
+                                                        (file, i) =>
+                                                            String(i + (row?.hasFile ? 2 : 1)) + " · " + file.title,
+                                                    ),
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join("\n")}
+                                            />
+                                        )}
+                                        {row?.hasFile && <Attachment id={row.id} />}
+                                        <Form>
+                                            <Meta row={row} policyId={p.id} kind="claim" />
+                                            <Select
+                                                name="incident"
+                                                label="incident"
+                                                lang={lang}
+                                                options={incidents}
+                                                value={d?.incident}
+                                            />
+                                            <Field
+                                                name="date"
+                                                label={t("date")}
+                                                type="date"
+                                                max={v.today}
+                                                value={d?.date ?? v.today}
+                                                required
+                                            />
+                                            <Field
+                                                name="location"
+                                                label={t("location")}
+                                                value={d?.location}
+                                                required
+                                            />
+                                            <Select
+                                                name="stage"
+                                                label="stage"
+                                                lang={lang}
+                                                options={stages}
+                                                value={d?.stage}
+                                            />
+                                            <fieldset>
+                                                <legend>{t("checklist")}</legend>
+                                                {tasks.map((k) => (
+                                                    <Check
+                                                        key={k}
+                                                        name="checklist"
+                                                        value={k}
+                                                        on={d?.checklist.includes(k)}
+                                                        text={t(k === "receipt" ? "proof" : k)}
+                                                    />
+                                                ))}
+                                            </fieldset>
+                                            {v.permission.family && (
+                                                <>
+                                                    <Field
+                                                        name="due"
+                                                        label={t("due")}
+                                                        type="date"
+                                                        value={d?.due}
+                                                        min={v.today}
+                                                    />
+                                                    <p>{t("claimFiles")}</p>
+                                                </>
+                                            )}
+                                            <label className="block">
+                                                {t("log")}
+                                                <textarea
+                                                    name="note"
+                                                    maxLength={800}
+                                                    className={input}
+                                                    defaultValue={d?.note}
+                                                />
+                                            </label>
+                                            <Notes lang={lang} notes={false} attachment={v.permission.family} />
+                                        </Form>
+                                        {evidence.map(({ entry, title }) => (
+                                            <div key={entry.id} className="border-t py-2">
+                                                <p>{title}</p>
+                                                <Attachment id={entry.id} />
+                                                <Remove row={entry} lang={lang} />
+                                            </div>
+                                        ))}
+                                        {row && v.permission.family && evidence.length < 9 && (
+                                            <details>
+                                                <summary className="cursor-pointer py-3">{t("claimFile")}</summary>
+                                                <Form>
+                                                    <Meta policyId={p.id} kind="claimFile" />
+                                                    <input type="hidden" name="caseId" value={row.id} />
+                                                    <Field name="title" label={t("claimFile")} required />
+                                                    <Notes lang={lang} notes={false} attachment />
+                                                </Form>
+                                            </details>
+                                        )}
+                                        {row && <Remove row={row} lang={lang} />}
+                                    </details>
+                                )
+                            })}
+                    </article>
+                )
+            })}
+            {view !== "claim" && (
+                <Link href="/review?view=claim" className={link}>
+                    {t("claim")}
+                </Link>
+            )}
+            {!v.permission.paid && view !== "help" && <Upgrade lang={lang} />}
+        </>
+    )
+}

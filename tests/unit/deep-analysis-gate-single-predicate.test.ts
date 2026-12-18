@@ -46,6 +46,9 @@ export function tierComparisons(src: string): string[] {
  * `snippet` is matched as a substring of the normalised comparison.
  */
 const ALLOWED: Array<{ file: string; snippet: string; reason: string }> = [
+    { file: "lib/review/rules.ts", snippet: 'tier === "plus"', reason: "live policyholder review rights, independent of document analysis" },
+    { file: "lib/review/rules.ts", snippet: 'tier === "pro"', reason: "household calendar and claim attachments" },
+    { file: "lib/review/questions.ts", snippet: 'tier !== "plus"', reason: "owner-only scenario question allowance" },
     { file: "app/api/policies/extract/route.ts", snippet: 'tier === "free"', reason: "bulk extraction unavailable on the single-policy tier" },
     { file: "lib/services/analysis/policy-analysis-orchestrator.service.ts", snippet: 'tier === "free"', reason: "atomic claim for initial basic extraction only" },
     { file: "lib/subscription-entitlements.ts", snippet: 'tier === "free"', reason: "legacy Free plan capacity" },

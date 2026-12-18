@@ -71,6 +71,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Rehearse the same checksum-pinned migration and verify the resulting
+      # schema before Vercel receives this commit. This step only accepts dev.
+      - name: Apply and verify reviewed schema on development
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          EXPECTED_DB_PROJECT: lzqvtvjggylcujenlelh
+        run: node --import tsx scripts/release-prevention-schema.ts --apply
+
       # The GitHub DIRECT_URL belongs to dev. Production schema verification
       # runs inside Vercel's production build using its existing credentials:
       # vercel.json -> scripts/vercel-build.mjs -> release-prevention-schema.ts.

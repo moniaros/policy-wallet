@@ -28,6 +28,9 @@ export type B2cClaimKey =
     | "renewalEmail30"
     | "renewalLadder"
     | "interactiveQA"
+    | "personalReview"
+    | "reviewMonitoring"
+    | "householdReview"
     | "reportExport"
     | "advisorCollaboration"
     | "multiInsurerInsights"
@@ -123,6 +126,12 @@ export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier, limits?: En
             return l.notifications
         case "interactiveQA":
             return l.interactiveQA
+        case "personalReview":
+            return tierUnlocks(tier as PlanTier, FEATURE_GATES.insurance_review)
+        case "reviewMonitoring":
+            return l.notifications && tierUnlocks(tier as PlanTier, FEATURE_GATES.insurance_review)
+        case "householdReview":
+            return tierUnlocks(tier as PlanTier, FEATURE_GATES.household_review)
         case "reportExport":
             return Boolean(l.savingsReportExport)
         case "advisorCollaboration":

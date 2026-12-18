@@ -13,6 +13,7 @@
  * go stale.
  */
 
+import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { planClaim, UNSTATED, type ClaimKey } from "@/lib/marketing/plan-claims"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { CHECKOUT_UNAVAILABLE_COPY } from "@/lib/pricing/checkout-unavailable-copy"
@@ -162,7 +163,7 @@ export function buildPublicPricingContent(
             return [{ plan: withCheckoutAvailability(buildPlan(plan, cat), checkout), cat }]
         }).sort((a, b) => a.cat.sortOrder - b.cat.sortOrder)
         const plans = visible.map(({ plan }) => plan)
-        const comparisonRows = template.comparisonRows.map(row => ({
+        const comparisonRows = template.comparisonRows.filter(row => row.claim !== "reviewMonitoring" || preventionHubEnabled()).map(row => ({
             ...row,
             values: Object.fromEntries(visible.map(({ plan, cat }) => [
                 plan.key, row.claim ? comparisonValue(row.claim, cat) : row.values[plan.key],

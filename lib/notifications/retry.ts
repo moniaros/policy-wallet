@@ -161,6 +161,10 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
     })
 
     for (const row of due) {
+        if (row.eventType === "review_ready" && !await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now).catch(() => false)) {
+            await db.notificationEvent.update({ where: { id: row.id }, data: { status: "skipped", skipReason: "preference_off", nextAttemptAt: null, scheduledFor: null } })
+            continue
+        }
         const channel = row.channel as NotificationChannel
         if (!isTransportConfigured(channel)) {
             await db.notificationEvent.update({
@@ -240,6 +244,10 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
     })
 
     for (const row of retryEnabled ? dueRetries : []) {
+        if (row.eventType === "review_ready" && !await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now).catch(() => false)) {
+            await db.notificationEvent.update({ where: { id: row.id }, data: { status: "skipped", skipReason: "preference_off", nextAttemptAt: null, scheduledFor: null } })
+            continue
+        }
         // Effective rules, so an operator raising an event's retry ceiling
         // reaches rows that already exhausted the old one.
         const def = config.events[row.eventType] ?? getEventDefinition(row.eventType)

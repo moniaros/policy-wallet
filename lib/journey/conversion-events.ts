@@ -33,6 +33,7 @@ export type ConversionEventType =
     // needs layer's funnel is measurable without a consent cookie.
     | "protection_profile_completed"
     | "first_policy_uploaded"
+    | "review_activity"
     // The risk assessment (/protection, one area at a time) reached the end
     // of its questions. Emitted by app/(protected)/protection/assessment-actions.ts.
     | "risk_assessment_completed"

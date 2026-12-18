@@ -914,6 +914,17 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         emittedBy: "app/(protected)/renewals/actions.ts",
     },
 
+    review_ready: {
+        businessEvent: "An opted-in policyholder has an actionable insurance review",
+        copy: {
+            title: { en: "Your review is ready", el: "Η ανασκόπησή σας είναι έτοιμη" },
+            message: { en: "Sign in to see what needs your attention.", el: "Συνδεθείτε για να δείτε τι χρειάζεται την προσοχή σας." },
+        },
+        triggerCondition: "Daily checkup-reminder job, live subscription, explicit preferences and a relevant finding",
+        category: "engagement", priority: "low", channels: EMAIL_LED, recipients: ["owner"], transactional: false,
+        requiredAction: null, escalation: null, retry: STANDARD_RETRY, expiresAfterHours: 3 * DAY,
+        audit: "notification_event", status: "live", emittedBy: "lib/review/monitor.ts",
+    },
     prevention_reminder: {
         businessEvent: "The person explicitly scheduled a private prevention follow-up",
         copy: {
@@ -1967,6 +1978,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
     // customers as a notification and counted on their unread badge. The
     // `analytics` channel keeps the shared store without the lie.
 
+    conv_review_activity: analyticsEvent("An insurance review action was completed"),
     conv_checkout_started: analyticsEvent("Checkout was started"),
     conv_checkout_completed: analyticsEvent("Checkout completed"),
     conv_checkout_cancelled: analyticsEvent("Checkout was abandoned"),

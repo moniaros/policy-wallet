@@ -26,6 +26,7 @@ From `SURFACES.md`: 20 distinct B2C landing surfaces + 7 overlays. In §4.5 prio
 - [x] Ειδοποιήσεις `/notifications`
 - [x] Αρχική `/dashboard`
 - [x] Συστάσεις `/recommendations` (added 2026-09-07 — the recommendations block of `/protection` as its own page)
+- [x] Ανασκόπηση `/review` (policyholder agenda, receipt log, renewal report, claim preparation, household sharing, advisor packets)
 - [x] Ευεξία `/wellness` (added 2026-09-23 — spec v2 §9, the health check-up tracker and self-assessment)
 - [x] Οικογενειακό πορτοφόλι `/account/family` (added 2026-09-23 — spec v2 §13)
 - [x] Πορτοφόλι `/wallet`
@@ -56,6 +57,10 @@ CustomerRelationship — a member appears on no agent surface.
 | FW-02 | Invite a member by email (paid plans) | action | **KEEP** | the form; free tier sees the rule and a link to the plans, the section itself is never hidden (§21.2) | — |
 | FW-03 | Remove a member / leave a wallet | action | **KEEP** | either side, same write; the OTHER side is told (`family_member_left`) | — |
 | FW-04 | Rows from a family wallet on `/wallet` (`policy.familyOwner`) | fact | **KEEP** | the member's own wallet list, after their own rows | — |
+
+## Ανασκόπηση — `/review`
+
+Source in `app/(protected)/review` and `lib/review`. The user opens this from home, prevention or the wallet. Private forms use current subscription rights. Calendar invitations and advisor packets depend on explicit grants. Removal and revocation survive downgrade. See PRODUCT_FEATURE_GAP_MATRIX.md.
 
 ## Ευεξία — `/wellness`
 

@@ -1,3 +1,4 @@
+import { scanReviews } from "@/lib/review/monitor"
 import { requireApiUser } from "@/lib/api-auth"
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { withJobRun } from "@/lib/jobs/run-record"
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
         const { result, paused } = await withJobRun("checkup-reminder", async () => {
             const summary = await runCheckupReminderScan()
             const prevention = await runPreventionReminders()
-            return createApiResponse({ summary, prevention })
+            const reviews = await scanReviews()
+            return createApiResponse({ summary, prevention, reviews })
         })
         if (paused) return createApiResponse({ paused: true })
         return result!

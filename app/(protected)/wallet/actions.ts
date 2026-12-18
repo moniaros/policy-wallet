@@ -37,7 +37,8 @@ import { PolicyService } from "@/lib/services/policy.service"
 import { canUserUseTokens } from "@/lib/token-tracking"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { policyPlaceAvailable, PolicyCapacityError } from "@/lib/policy-quota"
-import { canUserAddPolicy, canUserUseFeature, getUserSubscription, SUBSCRIPTION_LIMITS } from "@/lib/subscription-limits"
+import { scenarioAllowance } from "@/lib/review/questions"
+import { canUserAddPolicy, canUserUseFeature } from "@/lib/subscription-limits"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { after } from 'next/server'
@@ -1776,7 +1777,7 @@ export async function getAIUsageStats() {
  * Ask a question about a policy document using AI
  * Uses Gemini 2.0 Flash for intelligent Q&A
  */
-export async function askPolicyQuestion(policyId: string, question: string) {
+export async function askPolicyQuestion(policyId: string, question: string, scenario = false) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
 
@@ -1848,7 +1849,11 @@ export async function askPolicyQuestion(policyId: string, question: string) {
     // Under the paid-aha-loop tier restructure the deep-AI Q&A is a paid
     // feature with no free allowance, so a free-tier ask is blocked outright.
     const isAllowed = await canUserUseFeature(authResult.dbUser.id, 'interactiveQA')
-    if (!isAllowed && !hasAnyRole(authResult.dbUser.roles, ['admin', 'agent'])) {
+    const qaPlan = await resolveUserEntitlements(authResult.dbUser.id)
+    const allowance = scenario === true && policy.status !== "deleted" && policy.acordData && policy.documents.some(d =>
+        !d.supersededById && (!d.validationStatus || d.validationStatus === "validated"))
+        ? scenarioAllowance(qaPlan, isOwner) : 0
+    if (!isAllowed && !allowance && !hasAnyRole(authResult.dbUser.roles, ['admin', 'agent'])) {
         await recordConversionEvent(authResult.dbUser.id, "limit_hit", { kind: "ai_question", source: "policy_qa" })
         await recordConversionEvent(authResult.dbUser.id, "free_ai_call_blocked", {
             kind: "ai_question",
@@ -1859,8 +1864,9 @@ export async function askPolicyQuestion(policyId: string, question: string) {
     }
 
     // Check Daily Limit
-    const { tier } = await getUserSubscription(authResult.dbUser.id)
-    const dailyLimit = SUBSCRIPTION_LIMITS[tier].questionsPerDay
+    const { tier } = qaPlan
+    const dailyLimit = allowance || qaPlan.limits.questionsPerDay
+    let scenarioSlot: string | undefined
 
     if (dailyLimit !== null && !hasAnyRole(authResult.dbUser.roles, ['admin'])) {
         // The reader's day, not the server's — see startOfAthensDay.
@@ -1874,6 +1880,7 @@ export async function askPolicyQuestion(policyId: string, question: string) {
             }
         })
 
+        if (allowance) scenarioSlot = "scenario-" + authResult.dbUser.id + "-" + today.getTime() + "-" + count
         if (count >= dailyLimit) {
             await recordConversionEvent(authResult.dbUser.id, "limit_hit", { kind: "ai_question", source: "policy_qa_daily" })
             return {
@@ -1911,6 +1918,16 @@ export async function askPolicyQuestion(policyId: string, question: string) {
         return { error: "AI service is not configured" }
     }
 
+    // Reserve the next Plus slot before a billable call. Simultaneous requests
+    // see the same daily count and compete for one unique activity id.
+    if (scenarioSlot) {
+        const reserved = await db.activityLog.createMany({
+            data: [{ id: scenarioSlot, adminUserId: authResult.dbUser.id, adminEmail: "",
+                actionType: "SCENARIO_PENDING", description: "Policy question" }],
+            skipDuplicates: true,
+        }).catch(() => null)
+        if (!reserved?.count) return { error: "LIMIT_REACHED" }
+    }
     try {
         const currentEnd = resolveCoverageEndDate(policy)
         const premium = termPremium(policy)
@@ -1948,6 +1965,7 @@ export async function askPolicyQuestion(policyId: string, question: string) {
                 userId: authResult.dbUser.id,
                 policyId: policy.id,
                 userTier: tier,
+                ...(allowance ? { maxOutputTokens: 700 } : {}),
                 structuredContext,
                 // Selects a LoB-scoped operator-guidance override when one exists.
                 lineOfBusiness: policy.lineOfBusiness,
@@ -1955,23 +1973,19 @@ export async function askPolicyQuestion(policyId: string, question: string) {
         )
 
 
-        // Log the interaction
-        try {
-            await (db as any).activityLog.create({
-                data: {
-                    adminUserId: authResult.dbUser.id,
-                    adminEmail: authResult.dbUser.email || "unknown",
-                    actionType: "POLICY_QUESTION_ASKED",
-                    description: `Asked question about policy ${policy.policyNumber}`,
-                    metadata: {
-                        policyId,
-                        question: safeQuestion.substring(0, 100),
-                        answerLength: answer.length
-                    }
-                }
-            })
-        } catch (e) { /* ignore logging errors */ }
+        const log = {
+            adminUserId: authResult.dbUser.id, adminEmail: "",
+            actionType: "POLICY_QUESTION_ASKED",
+            description: "Policy question",
+            metadata: { policyId, scenario: scenario === true, answerLength: answer.length },
+        }
+        if (scenarioSlot) {
+            await db.activityLog.update({ where: { id: scenarioSlot }, data: log })
+        } else {
+            await db.activityLog.create({ data: log }).catch(() => {})
+        }
 
+        await recordConversionEvent(authResult.dbUser.id,'review_activity',{kind:'question',source:'insurance_review'})
         logger('info', 'Policy question answered successfully', {
             policyId,
             answerLength: answer.length
@@ -1983,6 +1997,9 @@ export async function askPolicyQuestion(policyId: string, question: string) {
             question
         }
     } catch (error) {
+        if (scenarioSlot) await db.activityLog.deleteMany({
+            where: { id: scenarioSlot, adminUserId: authResult.dbUser.id, actionType: "SCENARIO_PENDING" },
+        }).catch(() => {})
         logger('error', 'Failed to answer policy question', {
             policyId,
             error: error instanceof Error ? error.message : String(error)

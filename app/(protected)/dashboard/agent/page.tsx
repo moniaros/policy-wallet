@@ -1,3 +1,5 @@
+import { Inbox } from "../../review/Packets"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { isAgentVerified } from "@/lib/agent/verification"
 export const runtime = "nodejs"
 
@@ -622,6 +624,8 @@ export default async function DashboardPage() {
     }
 
     return (
+        <>
+        <Inbox userId={dbUser.id} lang={resolveUserLanguage(dbUser.preferredLanguage)}/>
         <DashboardClient
             dashboardData={dashboardData}
             recentActivity={recentActivity}
@@ -631,5 +635,6 @@ export default async function DashboardPage() {
             userEmail={dbUser.email}
             checklistSignals={checklistSignals}
         />
+        </>
     )
 }

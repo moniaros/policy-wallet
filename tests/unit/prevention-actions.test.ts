@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 vi.mock('next/cache',()=>({revalidatePath:vi.fn()}))
 vi.mock('@/lib/auth-helpers',()=>({getAuthenticatedUser:vi.fn(async()=>({dbUser:{id:'owner',roles:'policyholder'}}))}))
 vi.mock('@/lib/policy-access',()=>({getPolicyAccess:vi.fn(async()=>({exists:true,isOwner:true}))}))
-vi.mock('@/lib/db',()=>({db:{policy:{findFirst:vi.fn()},preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress:{upsert:vi.fn(),deleteMany:vi.fn()},preventionCheckIn:{create:vi.fn(),deleteMany:vi.fn()},healthBenefitUsage:{findFirst:vi.fn(),upsert:vi.fn(),updateMany:vi.fn(),deleteMany:vi.fn()},healthRiskAssessment:{deleteMany:vi.fn()},healthShare:{updateMany:vi.fn()},$transaction:vi.fn(async a=> typeof a === "function" ? a(db) : Promise.all(a))}}))
+vi.mock('@/lib/db',()=>({db:{reviewEntry:{deleteMany:vi.fn()},policy:{findFirst:vi.fn()},preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress:{upsert:vi.fn(),deleteMany:vi.fn()},preventionCheckIn:{create:vi.fn(),deleteMany:vi.fn()},healthBenefitUsage:{findFirst:vi.fn(),upsert:vi.fn(),updateMany:vi.fn(),deleteMany:vi.fn()},healthRiskAssessment:{deleteMany:vi.fn()},healthShare:{updateMany:vi.fn()},$transaction:vi.fn(async a=> typeof a === "function" ? a(db) : Promise.all(a))}}))
 import { db } from '@/lib/db'
 import { getPolicyAccess } from '@/lib/policy-access'
 import { resolvePreventionPolicy } from '@/lib/prevention/benefits'

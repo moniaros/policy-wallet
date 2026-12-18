@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const count = (n = 0) => ({ count: n })
 
 const tx = {
+    reviewEntry: { deleteMany: vi.fn() },
     preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress: { deleteMany: vi.fn(async (_a?: any) => count()) },
     preventionCheckIn: { deleteMany: vi.fn(async (_a?: any) => count()) },
     agentReviewRevision: { deleteMany: vi.fn(async (_a?: any) => count()) },

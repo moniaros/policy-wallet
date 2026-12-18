@@ -208,6 +208,7 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
 
     return db.$transaction(
         async (tx) => {
+            await tx.reviewEntry.deleteMany({ where: { OR: [{ userId }, { recipientId: userId }] } })
             await tx.preventionBenefitUse.deleteMany({ where: { userId } })
             await tx.preventionProgress.deleteMany({ where: { userId } })
             await tx.preventionCheckIn.deleteMany({ where: { userId } })

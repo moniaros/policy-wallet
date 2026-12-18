@@ -101,7 +101,7 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
     "account", "activity", "admin", "agent", "benefits", "collaboration", "commissions",
     "consent", "coverage", "customers", "dashboard", "help", "home", "insights",
     "notifications", "opportunities", "protection", "questionnaires", "recommendations",
-    "renewals", "tasks", "team", "upgrade", "wallet", "wellness",
+    "renewals", "review", "tasks", "team", "upgrade", "wallet", "wellness",
     // other signed-in trees and private files
     "onboarding", "api", "api-docs", "uploads",
 ])

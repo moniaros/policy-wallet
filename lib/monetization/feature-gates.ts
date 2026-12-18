@@ -25,6 +25,8 @@ export type FeatureKey =
     | "pdf_preview"
     | "token_topup"
     | "partner_offers"
+    | "insurance_review"
+    | "household_review"
     | "protection_monitoring"
 
 /** Reasons understood by UpgradePrompt/LimitReachedModal (superset). */
@@ -161,6 +163,8 @@ export const FEATURE_GATES: Record<FeatureKey, FeatureGate> = {
     // The dashboard's standing watch (lapsing cover, movement, open serious
     // exposures, freshness). Server truth: entitlements.limits.advancedAnalytics,
     // pro-only — consistent with every other continuous/deep-AI gate.
+    insurance_review: { featureKey:"insurance_review", requiredPlan:"plus", upgradeReason:"feature_locked", lockedViewedEvent:"feature_locked_viewed" },
+    household_review: { featureKey:"household_review", requiredPlan:"pro", upgradeReason:"feature_locked", lockedViewedEvent:"feature_locked_viewed" },
     protection_monitoring: {
         featureKey: "protection_monitoring",
         requiredPlan: "pro",

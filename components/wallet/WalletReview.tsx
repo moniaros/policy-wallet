@@ -1,5 +1,6 @@
 "use client"
 
+import { translator } from "@/lib/i18n/review"
 import { useId, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck, X } from "lucide-react"
@@ -209,10 +210,12 @@ export function WalletReview({ review, compare, onFirstReview }: {
                     </div>
                 )}
                 <MonthlyReminder />
+                <Link prefetch={false} href="/review" className={action}>{translator(language)("title")}<ArrowUpRight size={16} aria-hidden /></Link>
             </div>
             <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 {options.map(({ key, icon: Icon, hint }) => <button key={key} type="button" aria-expanded={open === key}
                     aria-controls={panel} onClick={() => {
+                        if (key==="cost" && open!==key && pairs.length) void import("@/app/(protected)/review/actions").then(m=>m.interaction("overlap")).catch(()=>{})
                         setOpen(open === key ? null : key)
                         dismissHint()
                     }}
@@ -266,6 +269,7 @@ export function WalletReview({ review, compare, onFirstReview }: {
                         {compare && <button type="button" className={action} onClick={() => compare([rows[left].id, rows[right].id])}>{c.compare}</button>}
                     </div>)}
                     {!!pairs.length && <p className="mb-3">{c.caution}</p>}
+                    <Link prefetch={false} href="/review?view=cost" className={action}>{translator(language)("negotiation")}</Link>
                     {rows.some(row => row.premium) && <p className="mb-2 text-muted-foreground">{c.help}</p>}
                     {rows.map(row => <article key={row.id} className={item}>
                         <h3 className="mb-1 font-semibold">{row.label}</h3>
