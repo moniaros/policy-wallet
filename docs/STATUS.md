@@ -1,9 +1,10 @@
 # Status
 
 ## Current phase
-Policyholder reviews are live on NEW-UI at 697108af. Both databases have 89 verified migrations. Signup is live. Checkout stays paused and external delivery remains unverified.
+Policyholder reviews are live on NEW-UI at cb926528. Both databases have 89 verified migrations. Signup is live and checkout stays paused. Plus and Family inbox alerts and one opted-in Plus email reached the intended test accounts.
 
 ## Done
+- Dec 18 (paid review retest) — Fixed stale form selections, the alert window and the missing inbox link. Added Check now for the signed-in owner and scheduled job counts. Three QA accounts returned to Free. See [production evidence](../PRODUCT_QA_REPORT.md#paid-production-retest).
 - Dec 18 (policyholder review) — Daily checks, private alerts, household activities and premium reports shipped. Free tracking remains available. All 40 production screen checks passed on the synthetic Free account. See PRODUCT_QA_REPORT.md for scope and [deployment evidence](https://github.com/moniaros/policy-wallet/actions/runs/50275063442).
 - Dec 18 (policyholder prevention and history) — The plan brings together chosen reminders, benefits and home and vehicle tasks. The personal log distinguishes used, unused and unconfirmed benefits without inferring insurer allowances. The wallet shows dated premium history and compares consecutive matching periods, with manual comparison available. No changes to checkout or plans. Verified in Greek and English with synthetic data.
 - Dec 18 (monthly review) — The dashboard and wallet link to the relevant check-up and show when the plan is full. Manual records explain how to attach a document. The previous premium survives panel changes on the page. At the policy limit, the comparison shows the least expensive upgrade with room for another policy at the selected billing interval. Tested reminder consent, save, return and clear locally in Greek and English. Checkout remains paused.
