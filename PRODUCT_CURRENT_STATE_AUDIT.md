@@ -1,4 +1,8 @@
-# Product audit · 8a7089cc
+# Product audit · f1682656
+
+The reissued brief matches the release request. The live implementation at ea35f38d and its 120 recorded checks supersede the starting inventory below. Reopened the local app against synthetic accounts. The risk is now the second use, the next coverage period or a delayed delivery. The journal currently overwrites a period total, so a second appointment cannot have a distinct month, receipt and provider. A check-up can be completed without an item in the monthly digest. A separate reminder worker checks the document but skips the use log. Deferred deliveries also need the latest owner choice. A Family receipt edited on Plus can silently lose its member label. Reuse the journal, owner checks, prevention use tables and notification sweep. Keep live billing and notification settings unchanged.
+
+## Starting audit · 8a7089cc
 
 The review hub is already integrated. The previous f9f9f03e inventory predates the owner ledger, comparison report, calendar, scenario, claim and agent features. This pass checks what a customer can actually do after returning, changing a source, switching plans or withdrawing sharing.
 

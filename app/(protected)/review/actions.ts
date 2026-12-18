@@ -3,6 +3,7 @@
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
+import { additionalVisit, receiptKey, sameVisit } from "@/lib/review/receipts"
 import { checkReview } from "@/lib/review/monitor"
 import { revalidatePath } from "next/cache"
 import { currentUse, overview, rights, selectEntry } from "@/lib/review/service"
@@ -17,6 +18,7 @@ import { athensDate } from "@/lib/wellness/nudges"
 
 export type Result =
     | Awaited<ReturnType<typeof checkReview>>["status"]
+    | "duplicateVisit"
     | "checkLimited"
     | "saved"
     | "invalid"
@@ -203,14 +205,24 @@ async function write(userId: string, f: FormData): Promise<Result> {
             d.period !== (period?.key ?? today.slice(0, 4))
         )
             return "stale"
+        const base = receiptKey(d)
+        const extra = existing ? additionalVisit(existing, d) : f.has("additionalVisit")
+        if (existing && existing.key !== base && !extra) return "stale"
+        if (!existing && extra && (read("separate") !== "on" || !z.string().uuid().safeParse(read("token")).success))
+            return "invalid"
         if (
             (period && (d.date < period.start || d.date >= period.end)) ||
             (!period && !d.date.startsWith(today.slice(0, 4))) ||
-            (b.usedOn && d.date !== b.usedOn)
+            (!extra && b.usedOn && d.date !== b.usedOn)
         )
             return "invalid"
         if (d.member && !r.family) return "denied"
-        key = JSON.stringify([d.item, d.period, d.source])
+        if (existing && !r.family) {
+            const previous = recordSchema.safeParse(existing.details)
+            if (!previous.success || previous.data.kind !== "receipt") return "stale"
+            d.member = previous.data.member
+        }
+        key = existing?.key ?? (extra ? base + "|" + read("token") : base)
     }
     if (d.kind === "paid" || d.kind === "renewal") {
         if (d.end !== policy!.end) return "stale"
@@ -310,6 +322,19 @@ async function write(userId: string, f: FormData): Promise<Result> {
             if (old && (!existing || old.id !== id || old.updatedAt.toISOString() !== read("version"))) return false
             if (!old && existing) return false
             if (!old && (await tx.reviewEntry.count({ where: { userId, kind } })) >= 150) return false
+            if (d.kind === "receipt") {
+                const base = receiptKey(d)
+                const others = await tx.reviewEntry.findMany({
+                    where: { userId, kind, policyId, key: { startsWith: base }, ...(id ? { id: { not: id } } : {}) },
+                    select: { details: true },
+                })
+                if (!old && key !== base && !others.length) return false
+                for (const other of others) {
+                    const prior = recordSchema.safeParse(other.details)
+                    if (prior.success && prior.data.kind === "receipt" && sameVisit(prior.data, d))
+                        return "duplicateVisit" as const
+                }
+            }
             if (d.kind === "claimFile") {
                 const parent = await tx.reviewEntry.findFirst({
                     where: { userId, id: d.caseId, kind: "claim", policyId },
@@ -344,6 +369,7 @@ async function write(userId: string, f: FormData): Promise<Result> {
         },
         { isolationLevel: "Serializable" },
     )
+    if (result === "duplicateVisit") return result
     if (result) {
         if (d.kind === "claim" && !existing) await metric(userId, "claim")
         if (d.kind === "renewal" && confirmed(d) != null) await metric(userId, "saving")

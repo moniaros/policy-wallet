@@ -1,5 +1,13 @@
 # Release decision
 
+## Local candidate after f1682656
+
+Ready for staging review. The repeat-use, reporting, claim navigation and delivery changes have passed the [local checks](PRODUCT_QA_REPORT.md). Keep checkout paused. Release requires explicit approval. No schema migration, customer backfill, model call, extra job or new notification channel is required.
+
+Before promotion, test the hosted worker during quiet hours and confirm expiry and recovery with the actual email transport. Check distributed throttling, client disconnects and database latency. Preserve existing receipts and consent records. Earlier period totals cannot be split automatically. If rolling back after repeat visits are recorded, preserve all keys and use a reader that understands separate visits before enabling edits. A legacy reader shows only the first entry.
+
+Commercial launch remains a separate decision. Confirm claims and receipt retention, AI budgets, annual prices and conversion targets. The existing paid-tier and production gates below still apply.
+
 ## Production release ea35f38d
 Deployed on 18 December 2026 after explicit approval. See [production verification](PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d). Checkout stays paused. The existing journal, invitations and notification job are sufficient. Keep the 89 migrations in order. No new DDL or data rewrite is required. Review older clients before rollback. A writer that predates the optional claim log and preparation fields can drop them on save. Disable affected writes during rollback and preserve the journal. Calendar-only invitations are accepted inside the app. Older releases do not support that invite type. Cancel pending calendar invitations before reverting to a build without that guard.
 

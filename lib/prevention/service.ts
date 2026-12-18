@@ -36,7 +36,8 @@ export function buildHub(rows: Parameters<typeof resolvePreventionPolicy>[0][], 
     for (const policy of policies) for (const item of policy.items) {
         if (!item.legacyCheckup) continue
         const old = pickCheckupUsage(legacy, policy.id, year)
-        if (old) progressViews.push({ itemKey: item.id, status: old.status === 'completed' ? 'done' : old.intent === 'not_relevant' ? 'dismissed' : old.intent === 'later' ? 'later' : old.intent === 'considering' ? 'planned' : 'clear', remindAt: old.remindAt?.toISOString().slice(0, 10) ?? null, sourceVersion: null, barrier: null, helpful: null })
+        const completed = old?.status === 'completed' && legacy.find(row => row.policyKey === policy.id && row.year === year)?.completedAt
+        if (old) progressViews.push({ itemKey: item.id, completedOn: completed ? athensDate(completed) : null, status: old.status === 'completed' ? 'done' : old.intent === 'not_relevant' ? 'dismissed' : old.intent === 'later' ? 'later' : old.intent === 'considering' ? 'planned' : 'clear', remindAt: old.remindAt?.toISOString().slice(0, 10) ?? null, sourceVersion: null, barrier: null, helpful: null })
     }
     const uses: BenefitUseView[] = benefitUses.map(u => ({ itemKey: u.itemKey, periodKey: u.periodKey, sourceVersion: u.sourceVersion, status: u.status, usedOn: u.usedOn?.toISOString().slice(0,10) ?? null }))
     return { today: athensDate(now), personalized, uses, legacyUsageUnknown: personalized && legacy.length > 0, policies, actions: policies.flatMap(actionsForPolicy), progress: progressViews,

@@ -26,6 +26,35 @@ import { deliver, isTransportConfigured } from "./channels"
 import { cadenceSkipForStoredRow, type CadenceGate } from "./cadence"
 import type { NotificationChannel } from "./registry"
 
+async function readyToSend(
+    row: { id: string; status: string; userId: string; eventType: string; channel: string; relatedObjectId: string | null; dedupeKey: string | null },
+    now: Date,
+) {
+    let requested: boolean
+    try {
+        if (row.eventType === "review_ready")
+            requested = await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now)
+        else if (row.eventType === "prevention_reminder")
+            requested = await (await import("@/lib/prevention/reminders")).mayDeliverReminder(row, now)
+        else return true
+    } catch {
+        // An unavailable lookup is not an opt-out. Recheck next sweep, subject to normal expiry.
+        const later = new Date(now.getTime() + 5 * 60_000)
+        await db.notificationEvent.updateMany({
+            where: { id: row.id, status: row.status },
+            data: row.status === "queued" ? { scheduledFor: later } : { nextAttemptAt: later },
+        })
+        return false
+    }
+    if (!requested) {
+        await db.notificationEvent.updateMany({
+            where: { id: row.id, status: row.status },
+            data: { status: "skipped", skipReason: "preference_off", nextAttemptAt: null, scheduledFor: null },
+        })
+    }
+    return requested
+}
+
 export interface RetrySweepSummary {
     expired: number
     retried: number
@@ -161,10 +190,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
     })
 
     for (const row of due) {
-        if (row.eventType === "review_ready" && !await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now).catch(() => false)) {
-            await db.notificationEvent.update({ where: { id: row.id }, data: { status: "skipped", skipReason: "preference_off", nextAttemptAt: null, scheduledFor: null } })
-            continue
-        }
+        if (!(await readyToSend(row, now))) continue
         const channel = row.channel as NotificationChannel
         if (!isTransportConfigured(channel)) {
             await db.notificationEvent.update({
@@ -244,10 +270,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
     })
 
     for (const row of retryEnabled ? dueRetries : []) {
-        if (row.eventType === "review_ready" && !await (await import("@/lib/review/monitor")).mayRetryReview(row.userId, row.channel, now).catch(() => false)) {
-            await db.notificationEvent.update({ where: { id: row.id }, data: { status: "skipped", skipReason: "preference_off", nextAttemptAt: null, scheduledFor: null } })
-            continue
-        }
+        if (!(await readyToSend(row, now))) continue
         // Effective rules, so an operator raising an event's retry ceiling
         // reaches rows that already exhausted the old one.
         const def = config.events[row.eventType] ?? getEventDefinition(row.eventType)

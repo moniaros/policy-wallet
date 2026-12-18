@@ -48,6 +48,7 @@ export interface PreventionPolicy {
     sourceChanged?: boolean
 }
 export interface ProgressView {
+    completedOn?: string | null
     itemKey: string
     status: string
     remindAt: string | null

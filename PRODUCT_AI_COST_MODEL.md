@@ -1,7 +1,7 @@
 # Model spend and safety
 
 ## What runs
-Date checks, household and benefit calculations, the prevention agenda, score explanation, price differences, reports, contact lookup, claims, notification generation and scenario matching use stored structured evidence. Reuse the current extraction cache, never send journal files to a model. Scenario matching checks coverage descriptions and exclusions locally. Missing evidence stays unconfirmed. A grounded follow-up is optional and user initiated.
+Date checks, household and benefit calculations, the prevention agenda, score explanation, price differences, reports, contact lookup, claims, notification generation and scenario matching use stored structured evidence. Reuse the current extraction cache. Never send journal files to a model. Repeated visits and delayed reminder checks add no model calls. The reminder worker reads the current use when a period exists. Monitor database latency separately from AI spend. Scenario matching checks coverage descriptions and exclusions locally. Missing evidence stays unconfirmed. A grounded follow-up is optional and user initiated.
 
 | Plan | Incremental calls | Budget control |
 |---|---|---|

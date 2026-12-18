@@ -1,5 +1,14 @@
 # Implementation checklist
 
+## Local follow-up after f1682656
+| Phase | Status and implementation | Acceptance and evidence | Dependency |
+|---|---|---|---|
+| 1 and 3 | Implemented in lib/prevention/reminders.ts and lib/notifications/retry.ts | Use, cancellation and rescheduling suppress obsolete messages. A failed lookup defers delivery. See prevention-reminders and notification-retry-sweep tests. | Live worker timing |
+| 2 and 5 | Implemented in lib/review/receipts.ts, value.ts, signals.ts and review/Agenda.tsx and actions.ts | Two visits, distinct monthly amounts, duplicate rejection and preserved member after downgrade. See review-value and personal-review. | Confirm existing aggregate excludes a new visit |
+| 2 and 3 | Implemented in review/Value.tsx and lib/review/value.ts | Cleared prior use stays out of historical reports, verified with a €81.37 expired-term receipt in personal-review. | Historical use and annual records |
+| 4 and 7 | Implemented in review/Form.tsx and page.tsx | A follow-up opens its own claim. The owner journey and 120 responsive checks passed. See PRODUCT_QA_REPORT.md. | Explicit release approval |
+| 0 and 6 | Reassessed existing owner, agent and admin paths | Keep advisor handoffs scoped. No new grant or role. | External acceptance and commercial pilot remain separate |
+
 ## Follow-up released in ea35f38d
 
 The table records local acceptance. See [production verification](PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d) for the live test scope and remaining external checks.

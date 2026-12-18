@@ -1,9 +1,12 @@
 # Status
 
 ## Current phase
+Local follow-up to f1682656 covers repeat benefit visits, delayed reminders, monthly reporting, claim links and downgrade safety. See the [implementation checklist](../PRODUCT_EVOLUTION_ROADMAP.md). No production change in this pass.
+
 Policyholder reviews are live on NEW-UI at ea35f38d. Checkout remains paused. [Production verification](../PRODUCT_QA_REPORT.md#production-verification-of-ea35f38d) covers the three tiers, 120 responsive checks and temporary account cleanup.
 
 ## Done
+- Dec 18 (local review checks) — Retained separate benefit visits and protected historical totals. Rechecked scheduled reminders and claim links. 8,995 unit tests, 120 responsive checks, the optimized build and the local delivery rerun passed. [Evidence and remaining checks](../PRODUCT_QA_REPORT.md). Checkout remains paused.
 - Dec 18 (review follow-up) — Shipped the agenda, term checklist, period reports, claim history and calendar-only access. Verified Greek in-app delivery, duplicate suppression, claim downloads and access after downgrade. The three accounts used for this release are back on Free.
 - Dec 18 (paid review retest) — Fixed stale form selections, the alert window and the missing inbox link. Added Check now for the signed-in owner and scheduled job counts. Three QA accounts returned to Free. See [production evidence](../PRODUCT_QA_REPORT.md#paid-production-retest).
 - Dec 18 (policyholder review) — Daily checks, private alerts, household activities and premium reports shipped. Free tracking remains available. All 40 production screen checks passed on the synthetic Free account. See PRODUCT_QA_REPORT.md for scope and [deployment evidence](https://github.com/moniaros/policy-wallet/actions/runs/50275063442).

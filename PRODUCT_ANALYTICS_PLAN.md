@@ -1,5 +1,7 @@
 # Commercial measurement
 
+For repeat use, measure the share of paid owners with dated receipts in two separate months. Count each account once and exclude corrections and rejected duplicates. This is a proposed aggregate analysis. No new tracking event ships with it.
+
 Use the existing internal analytics channel and lifecycle records. No extra third-party pixel. Count the first occurrence per account and metric before joining cohorts. Exclude staff, automated fixtures, imports and complimentary grants from commercial cohorts. Use aggregated counts and restricted internal joins. Never export questions, member names, provider, incident data, policy numbers, files, raw user keys or claim values.
 
 | Milestone | Evidence |

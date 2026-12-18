@@ -4,7 +4,7 @@ Continue the baseline routes in POLICYHOLDER_USER_JOURNEYS.md. Onboarding leads 
 | Starting point | Action and result |
 |---|---|
 | First or incomplete policy | Open the wallet, add or correct a policy. The review links back to the source when information is missing. |
-| Unused benefit | Open the benefit, record use in prevention, then record a dated amount and optional receipt. Return to My value to see the period total. |
+| Unused benefit | Open the benefit, record use in prevention, then record a dated amount and optional receipt. For a repeat visit, check that the earlier amount excludes it, confirm a separate use and enter its date. Edit the existing entry for a correction. Return to My value to see the period total. |
 | Premium increase | Check the dated schedules and changed terms under Renewal review. Download questions, attach the renewal through the wallet and record the eventual decision. |
 | Ongoing monitoring | Choose cadence and lead time. Email starts unchecked. The generic link opens the current review. Turn checks off or remove the preference from retained records. |
 | Family appointment | Add a private adult or dependant label, create an activity and optionally select one accepted recipient. Complete, reopen or revoke it. The recipient only sees the chosen calendar fields. |

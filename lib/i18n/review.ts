@@ -46,7 +46,21 @@ export const labels = {
     },
     record: { en: "Record use in the tracker first", el: "Καταγράψτε πρώτα τη χρήση στις παροχές" },
     receipt: { en: "Add usage details", el: "Στοιχεία χρήσης" },
-    units: { en: "Total uses this period", el: "Σύνολο χρήσεων περιόδου" },
+    units: { en: "Uses on this record", el: "Χρήσεις σε αυτή την καταγραφή" },
+    anotherVisit: { en: "Add another use", el: "Καταγραφή νέας χρήσης" },
+    editVisit: { en: "Edit usage details", el: "Επεξεργασία στοιχείων χρήσης" },
+    separateUse: {
+        en: "This use is separate from the ones I already recorded.",
+        el: "Η χρήση αυτή δεν περιλαμβάνεται σε προηγούμενη καταγραφή μου.",
+    },
+    duplicateVisit: {
+        en: "These details match a saved use. Edit that record to change the number of uses.",
+        el: "Τα στοιχεία ταιριάζουν με υπάρχουσα καταγραφή. Αλλάξτε εκεί το πλήθος χρήσεων.",
+    },
+    reviewDate: {
+        en: "The date in your tracker changed. Save the corrected date to include this record in your totals.",
+        el: "Η ημερομηνία χρήσης άλλαξε. Αποθηκεύστε τη νέα ημερομηνία για να ενημερωθούν τα σύνολα.",
+    },
     amount: { en: "Value used, if known", el: "Αξία χρήσης, αν είναι γνωστή" },
     provider: { en: "Provider", el: "Πάροχος" },
     member: { en: "Member or dependant", el: "Μέλος ή εξαρτώμενο άτομο" },
@@ -128,8 +142,8 @@ export const labels = {
     todayTerms: { en: "As of today", el: "Σήμερα" },
     period: { en: "Review period", el: "Περίοδος ελέγχου" },
     benefitHint: {
-        en: "Keep one total per benefit period. Updating it replaces the previous total. Check eligibility with the provider.",
-        el: "Κρατήστε ένα σύνολο ανά περίοδο παροχής. Η ενημέρωση αντικαθιστά το προηγούμενο σύνολο. Επιβεβαιώστε τους όρους με τον πάροχο.",
+        en: "Enter only the value used on this date. Check eligibility with the provider.",
+        el: "Συμπληρώστε μόνο την αξία που αξιοποιήσατε τη συγκεκριμένη ημέρα. Επιβεβαιώστε τους όρους με τον πάροχο.",
     },
     due: { en: "Follow-up date", el: "Ημερομηνία επανελέγχου" },
     calendar: { en: "Shared activity", el: "Κοινή δραστηριότητα" },

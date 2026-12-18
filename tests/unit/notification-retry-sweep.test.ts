@@ -18,6 +18,9 @@ const emitMock = vi.fn(
         ({ written: 1, deduped: false, deferred: false })
 )
 
+const reminder = vi.fn()
+vi.mock("@/lib/prevention/reminders", () => ({ mayDeliverReminder: reminder }))
+const reminders: { id: string; status: string; eventType: string }[] = []
 const rows: any[] = []
 const dbMock = {
     notificationEvent: {
@@ -28,7 +31,7 @@ const dbMock = {
                 lastEscalationQuery = args
                 return rows
             }
-            return []
+            return reminders.filter((row) => row.status === args.where.status)
         }),
         update: vi.fn(async () => ({})),
     },
@@ -164,4 +167,28 @@ describe("the sweep's order is load-bearing", () => {
         expect(escalateAt).toBeGreaterThan(expireAt)
         expect(retryAt).toBeGreaterThan(escalateAt)
     })
+})
+
+it("defers queued and failed reminders on lookup errors and drops cancelled choices after recovery", async () => {
+    const now = new Date("2026-03-01T10:00Z")
+    const later = new Date("2026-03-01T10:05Z")
+    const updates = dbMock.notificationEvent.updateMany
+    updates.mockClear()
+    rows.length = 0
+    reminders.push(
+        { id: "q", status: "queued", eventType: "prevention_reminder" },
+        { id: "r", status: "failed", eventType: "prevention_reminder" },
+    )
+    try {
+        reminder.mockRejectedValue(new Error("offline"))
+        await sweep(now)
+        expect(updates).toHaveBeenCalledWith({ where: { id: "q", status: "queued" }, data: { scheduledFor: later } })
+        expect(updates).toHaveBeenCalledWith({ where: { id: "r", status: "failed" }, data: { nextAttemptAt: later } })
+        reminder.mockResolvedValue(false)
+        await sweep(later)
+        for (const { id, status } of reminders)
+            expect(updates).toHaveBeenCalledWith({ where: { id, status }, data: expect.objectContaining({ status: "skipped" }) })
+    } finally {
+        reminders.length = 0
+    }
 })

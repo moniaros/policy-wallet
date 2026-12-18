@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-const mocks=vi.hoisted(()=>({ claim:vi.fn(async()=>({count:1})), emit:vi.fn(async(_input?: any)=>({written:1,deduped:false})), findMany:vi.fn(),findFirst:vi.fn(),updateMany:vi.fn() }))
+const mocks=vi.hoisted(()=>({ usage:vi.fn(), choice:vi.fn(), claim:vi.fn(async()=>({count:1})), emit:vi.fn(async(_input?: any)=>({written:1,deduped:false})), findMany:vi.fn(),findFirst:vi.fn(),updateMany:vi.fn() }))
 vi.mock('@/lib/notifications/dispatch',()=>({emit:mocks.emit}))
-vi.mock('@/lib/db',()=>({db:{preventionProgress:{findMany:mocks.findMany,updateMany:mocks.updateMany},policy:{findFirst:mocks.findFirst},$transaction:vi.fn(async cb=>cb({preventionProgress:{updateMany:mocks.claim}}))}}))
-import { runPreventionReminders } from '@/lib/prevention/reminders'
+vi.mock('@/lib/db',()=>({db:{preventionBenefitUse:{findUnique:mocks.usage},preventionProgress:{findUnique:mocks.choice,findMany:mocks.findMany,updateMany:mocks.updateMany},policy:{findFirst:mocks.findFirst},$transaction:vi.fn(async cb=>cb({preventionProgress:{updateMany:mocks.claim}}))}}))
+import { mayDeliverReminder, runPreventionReminders } from '@/lib/prevention/reminders'
 import { resolvePreventionPolicy } from '@/lib/prevention/benefits'
 import { actionsForPolicy } from '@/lib/prevention/catalogue'
 const now=new Date('2026-10-02T10:00:00Z')
@@ -26,3 +26,29 @@ it.each(['expired','cancelled','removed','changed'])('cancels %s sources',async 
 it('owner query prevents reassigned policy access',async()=>{await runPreventionReminders(now);expect(mocks.findFirst.mock.calls[0][0].where).toMatchObject({id:'p',ownerUserId:'u'})})
 it('provider/bus failure is not marked as delivered',async()=>{mocks.emit.mockResolvedValue({written:0,deduped:false});expect(await runPreventionReminders(now)).toMatchObject({failed:1,reminded:0})})
 it('flag off does not even query progress',async()=>{vi.stubEnv('PREVENTION_HUB_ENABLED','0');await runPreventionReminders(now);expect(mocks.findMany).not.toHaveBeenCalled()})
+
+it('checks the matching period before dispatching a benefit reminder', async () => {
+    const source = { ...policy, startDate: '2026-03-01', acordData: { perksAndBenefits: [{ name: { en: 'Roadside support' } }] } }
+    const benefit = resolvePreventionPolicy(source, now).items[0]
+    const choice = { ...row, itemKey: benefit.id, sourceVersion: benefit.sourceVersion }
+    mocks.findMany.mockResolvedValue([choice])
+    mocks.findFirst.mockResolvedValue(source)
+    mocks.usage.mockResolvedValue({ status: 'used', sourceVersion: benefit.sourceVersion })
+    expect(await runPreventionReminders(now)).toMatchObject({ cancelled: 1, reminded: 0 })
+    expect(mocks.usage).toHaveBeenCalledWith(expect.objectContaining({
+        where: { userId_itemKey_periodKey: { userId: 'u', itemKey: benefit.id, periodKey: benefit.logPeriod!.key } },
+    }))
+    expect(mocks.emit).not.toHaveBeenCalled()
+    mocks.usage.mockResolvedValue({ status: 'not_used', sourceVersion: benefit.sourceVersion })
+    expect(await runPreventionReminders(now)).toMatchObject({ reminded: 1 })
+})
+it('rechecks consent and exact date before retrying delayed delivery', async () => {
+    const event = { userId: 'u', relatedObjectId: item.id, dedupeKey: 'prevention:r:2026-10-02' }
+    mocks.choice.mockResolvedValue({ ...row, status: 'planned', remindedAt: now })
+    expect(await mayDeliverReminder(event, now)).toBe(true)
+    expect(await mayDeliverReminder({ ...event, dedupeKey: 'prevention:r:2026-10-01' }, now)).toBe(false)
+    mocks.choice.mockResolvedValue({ ...row, status: 'done', remindedAt: now })
+    expect(await mayDeliverReminder(event, now)).toBe(false)
+    mocks.choice.mockResolvedValue(null)
+    expect(await mayDeliverReminder(event, now)).toBe(false)
+})

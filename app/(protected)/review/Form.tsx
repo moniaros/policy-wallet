@@ -124,6 +124,26 @@ export function UpgradeOptions({ family }: { family: boolean }) {
         </>
     )
 }
+// Only open an existing owner-rendered case. The URL alone cannot load a record.
+export function LinkedClaim() {
+    useEffect(() => {
+        function reveal() {
+            const id = window.location.hash.slice(1)
+            if (!id.startsWith("record-")) return
+            const target = document.getElementById(id)
+            if (!(target instanceof HTMLDetailsElement)) return
+            target.open = true
+            const heading = target.querySelector("summary")
+            heading?.focus({ preventScroll: true })
+            heading?.scrollIntoView({ block: "center" })
+        }
+        reveal()
+        window.addEventListener("hashchange", reveal)
+        return () => window.removeEventListener("hashchange", reveal)
+    }, [])
+    return null
+}
+
 export function Visit({ kind }: { kind: Parameters<typeof interaction>[0] }) {
     useEffect(() => {
         void interaction(kind).catch(() => {})

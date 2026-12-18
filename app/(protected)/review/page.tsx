@@ -5,7 +5,7 @@ import { Assistance } from "./Assistance"
 import { Family, Protection } from "./Family"
 import { Packets } from "./Packets"
 import { Records } from "./Records"
-import { Visit } from "./Form"
+import { Visit, LinkedClaim } from "./Form"
 import {
     ArrowUpRight,
     CalendarCheck,
@@ -83,6 +83,7 @@ export default async function Review({
     )
     return (
         <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 pb-32">
+            {view === "claim" && <LinkedClaim />}
             {params.digest === "1" && v.permission.monitor && <Visit kind="digest" />}
             {view === "benefits" &&
                 v.benefits.some(

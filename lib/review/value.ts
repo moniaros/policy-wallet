@@ -1,3 +1,4 @@
+import { matchesUsage, matchesUseLog, receiptIdentity } from "./receipts"
 import { confirmed } from "./rules"
 import type { Overview } from "./service"
 
@@ -15,22 +16,24 @@ export function periodLedger(
     v: Overview,
     invoices: { date: string; currency: string; cents: number }[],
     prefix: string,
+    checkups: { policyKey: string; year: number }[] = [],
 ) {
     const data = v.records.flatMap((r) => {
         const d = r.details
         if (!("date" in d) || !d.date.startsWith(prefix)) return []
         if (d.kind === "receipt") {
-            const b = v.benefits.find((b) => b.item.id === d.item)
-            if (
-                (!b && v.active.some((p) => p.id === r.policyId)) ||
-                (b &&
-                    (b.item.period?.key ?? b.item.logPeriod?.key ?? v.today.slice(0, 4)) === d.period &&
-                    (b.stale ||
-                        b.status !== "used" ||
-                        b.item.sourceVersion !== d.source ||
-                        (b.usedOn && b.usedOn !== d.date)))
-            )
-                return []
+            const b = v.benefits.find((b) => b.item.id === d.item && b.item.policyId === r.policyId)
+            if (!b && v.active.some((p) => p.id === r.policyId)) return []
+            if (b && receiptIdentity(b, v.today).period === d.period) {
+                if (!matchesUsage(b, r, d)) return []
+            } else if (/^\d{4}$/.test(d.period)) {
+                if (!checkups.some((c) => c.policyKey === r.policyId && c.year === Number(d.period)))
+                    return []
+            } else {
+                // A cleared period must not reappear after rollover or expiry.
+                const use = v.uses.find((u) => u.itemKey === d.item && u.periodKey === d.period)
+                if (!matchesUseLog(use, r, d)) return []
+            }
         }
         return [d]
     })
@@ -40,7 +43,9 @@ export function periodLedger(
             d.kind === "receipt" && d.cents != null ? [{ cents: d.cents, currency: d.currency }] : [],
         ),
         confirmed: data.flatMap((d) =>
-            d.kind === "renewal" && confirmed(d) != null ? [{ cents: confirmed(d)!, currency: d.currency }] : [],
+            d.kind === "renewal" && confirmed(d) != null
+                ? [{ cents: confirmed(d)!, currency: d.currency }]
+                : [],
         ),
         reported: data.flatMap((d) =>
             d.kind === "renewal" && d.cents != null && !confirmed(d)

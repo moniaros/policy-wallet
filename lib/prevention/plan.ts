@@ -20,7 +20,7 @@ export function preventionPlan(items: PreventionItem[], policies: PreventionPoli
         const deadline = policy.expires && end && policy.expires < end ? policy.expires : end
         const reminder = step?.remindAt ?? null
         const date = reminder ?? step?.plannedFor ?? null
-        return [{ item, policy, step, changed, dismissed: saved?.status === 'dismissed', status, completed, stale, deadline, date, reminder, usedOn: status === "used" ? use?.usedOn ?? null : null }]
+        return [{ item, policy, step, changed, dismissed: saved?.status === 'dismissed', status, completed, completedOn: completed ? step?.completedOn ?? null : null, stale, deadline, date, reminder, usedOn: status === "used" ? use?.usedOn ?? null : null }]
     })
     const byDeadline = (a: typeof rows[number], b: typeof rows[number]) =>
         (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")

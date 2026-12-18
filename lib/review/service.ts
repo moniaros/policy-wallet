@@ -108,7 +108,7 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
         })
         .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
     const { plan, benefits } = ownerPlan(hub, today)
-    return { userId, today, active, permission, plan, benefits, records }
+    return { userId, today, active, permission, plan, benefits, records, uses: hub?.uses ?? [] }
 }
 export type Overview = Awaited<ReturnType<typeof overview>>
 export function currentUse(v: Overview, item: string) {

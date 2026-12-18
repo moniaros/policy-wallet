@@ -1,5 +1,22 @@
 # Policyholder review verification
 
+## Local repeat-use and reminder checks · 18 December 2026
+
+Started from f1682656. All new checks used local synthetic accounts, loopback auth, PostgreSQL and a private mail sink. The production evidence below belongs to the previous release. No external email, deployment, payment or hosted data update was part of this pass.
+
+| Area | Observed result |
+|---|---|
+| Baseline | 48 page checks across new, Free, Plus, Family, agent and admin sessions. Greek and English, mobile and desktop. No horizontal overflow. |
+| Build and static checks | 8,995 tests passed in 803 files in a clean local copy. The optimized build, type checking, ESLint, API authentication audit, translation and UTF-8 checks passed. All 89 migrations matched the local database. No migration added. |
+| Browser regressions | Chromium passed 14 tests including setup across personal review, prevention, cross-tenant access and public pages. The separate money-free project passed 15 including setup with checkout paused. Repeated the owner journey on the final optimized build with the prior-period test added. |
+| Repeat visits | Entered €35.50, rejected a case and whitespace variant of the same visit, then saved a separate €35.50 visit. The report showed €71.00. Editing one to €40 on Plus retained the member label and updated the report to €75.50. |
+| Prior period | Reproduced an incorrect total in review-value.test.ts before fixing it. The final browser test showed an expired term’s €81.37 receipt in the preceding year and removed its value on withdrawal. Unit tests cover period rollover, annual completions by policy and year, stale evidence, separate months and one usage signal per benefit. |
+| Return visits | Verified sign-out and sign-in, a €575 to €632.50 comparison, replacement and deletion, an expanded linked claim, two saved calls, a calendar-only guest, denial of policy access, guest withdrawal and a private in-app digest with a working link. |
+| Matrix | Repeated 120 checks on the final optimized build. Ten destinations × three tiers × English at 390 and 1280 px and Greek at 320 and 1280 px. No horizontal overflow. The stale paid form could not update settings on Free. The earlier optimized pass also returned no axe violations on the ten scanned review views. |
+| Delivery | Ran the local checkup-reminder endpoint twice on each optimized build. The final pair returned HTTP 200, first writing four notifications and then zero. One Plus and one Family owner each received one private in-app alert and one mail sink message. Free, opted-out and out-of-window accounts received none. Unit tests cover changed dates, current usage, cancellations and transient lookup failures. |
+
+The initial Greek inventory check detected changed labels. Reviewed the exact delta, refreshed the inventory and reran the suite. A sandboxed migration check could not reach loopback. The run with local access passed. Rapid navigation still logged occasional closed response streams on the optimized server. In a separate instrumented rerun all 26 review POST responses completed with HTTP 200. The browser reported interrupted GETs only. Monitor server logs on staging. Shared rate limiting, real mail transport, independent assistive technology testing and live model quality remain outside this run.
+
 ## Production verification of ea35f38d
 
 On 18 December 2026 [CI](https://github.com/moniaros/policy-wallet/actions/runs/50299665641) and [production deployment](https://github.com/moniaros/policy-wallet/actions/runs/50301581091) passed on NEW-UI. Vercel served the new Greek and English headlines. CI skipped the optional money-path browser job. Pricing continued to report sandbox_in_production. The upgrade dialogs showed the paused state and an authenticated checkout request with no plan returned HTTP 503. No checkout session was created and no payment was attempted.

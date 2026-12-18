@@ -87,6 +87,7 @@ export async function setCheckupIntent(input: z.infer<typeof IntentInput>) {
     })
     revalidatePath("/wellness")
     revalidatePath("/dashboard")
+    revalidatePath("/review")
     return { ok: true as const, year }
 }
 

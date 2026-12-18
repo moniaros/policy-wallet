@@ -1,5 +1,10 @@
 # Product changes
 
+## Local follow-up · 18 December 2026
+- Paid owners can retain separate visits, providers, amounts and evidence within a benefit period. Existing totals remain intact. Duplicate submissions are rejected and a Plus edit preserves the Family label.
+- Summarise usage in the right month and include completed check-ups. Refresh the dashboard, prevention and review together. Open a linked claim at the selected case.
+- Check current benefit use before sending a reminder and recheck delayed deliveries. A failed eligibility lookup defers delivery until a later sweep. No plan, checkout or production changes.
+
 ## Policyholder reviews · production release ea35f38d
 - Connected the dashboard, scheduled actions and personal review. Missed follow-ups remain visible without generating duplicate notifications. Changed evidence no longer carries an old reminder into the new reading.
 - Improved insured-person and asset matching, signed decreases, repeated coverage terms and fee comparisons. Added a version-aware renewal checklist and adjacent calendar periods to the value report.

@@ -16,6 +16,12 @@ import { reminderWindow } from '@/lib/wellness/checkup-benefit'
 import { athensDate } from '@/lib/wellness/nudges'
 import { setCheckupIntent } from './actions'
 
+function refreshPrevention() {
+    revalidatePath('/dashboard')
+    revalidatePath('/review')
+    revalidatePath('/wellness')
+}
+
 export async function savePreventionProgress(input: unknown) {
     const { dbUser } = await getAuthenticatedUser()
     if (!preventionHubEnabled()) return { error: 'DISABLED' as const }
@@ -61,7 +67,7 @@ export async function savePreventionProgress(input: unknown) {
     }
     if(data.choice==='done')await metric(dbUser.id,'step_done')
     if(data.remindAt)await metric(dbUser.id,'reminder_on')
-    revalidatePath('/wellness')
+    refreshPrevention()
     return { ok: true as const }
 }
 export async function savePreventionCheckIn(input: unknown) {
@@ -70,7 +76,7 @@ export async function savePreventionCheckIn(input: unknown) {
     const parsed = CheckInInput.safeParse(input)
     if (!parsed.success) return { error: 'INVALID' as const }
     await db.preventionCheckIn.create({ data: { userId: dbUser.id, consentVersion: HEALTH_PROGRESS_CONSENT, answers: parsed.data.answers } })
-    revalidatePath('/wellness')
+    refreshPrevention()
     return { ok: true as const }
 }
 export async function deletePreventionData() {
@@ -84,7 +90,7 @@ export async function deletePreventionData() {
         db.healthRiskAssessment.deleteMany({ where: { userId: dbUser.id } }),
         db.healthShare.updateMany({ where: { userId: dbUser.id }, data: { status: 'revoked', snapshot: Prisma.DbNull, revokedAt: new Date() } }),
     ])
-    revalidatePath('/wellness')
+    refreshPrevention()
     return { ok: true as const }
 }
 
@@ -114,6 +120,6 @@ export async function savePreventionBenefitUse(input: unknown) {
         await db.preventionBenefitUse.upsert({ where: { userId_itemKey_periodKey: key }, create: { ...key, ...values }, update: values })
         if(data.status==="used")await metric(dbUser.id,"benefit_used")
     }
-    revalidatePath('/wellness')
+    refreshPrevention()
     return { ok: true as const }
 }

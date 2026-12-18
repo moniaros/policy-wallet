@@ -1,5 +1,20 @@
 # Capability audit and implementation checklist
 
+## Follow-up audit · f1682656
+
+| Capability | Current state | Existing implementation | Gap | Proposed change | Dependencies | Priority | Acceptance criteria |
+|---|---|---|---|---|---|---|---|
+| Reminders after use | Existing but disconnected | prevention/reminders and notifications/retry | Use recorded separately from scheduling | Check current use at dispatch and retry | Owner and current period | P0 | Suppress used, withdrawn and replaced reminders while preserving unrelated dates |
+| Benefit receipts | Existing but incomplete | review/Agenda and review/actions | One total loses visit history | Add separate records with explicit consent and replay protection | Paid tracker | P0 | Separate dates, providers and amounts survive refresh |
+| Digest and reporting | Existing but disconnected | review/value and signals | Legacy completions and dated receipts can be missing | Use the same evidence for usage and statements | Source version and current use | P0 | One usage signal per benefit with matching detail link, period totals by currency |
+| Family downgrade | Existing but broken | review/actions | Editing from Plus clears a saved label | Retain stored member on edit | Current entitlement | P1 | Editing cannot assign or erase a member on Plus |
+| Historical totals | Existing but broken | review/value and review/service | A cleared use can return after rollover | Check prior period logs even for expired policies | Owner history | P0 | A withdrawn €81.37 visit disappears from the previous statement |
+| Claim follow-up | Existing but incomplete | review/Form and page | Case remains collapsed on arrival | Open and focus the selected case | Existing rendered claim | P1 | The record link expands the matching claim |
+
+All six gaps above were addressed locally. See [test evidence](PRODUCT_QA_REPORT.md) and [release conditions](PRODUCT_RELEASE_READINESS.md).
+
+## Previous audit
+
 Local starting point 8a7089cc. The initial build in 697108af closed many earlier gaps. This table describes the subsequent audit. PRODUCT_EVOLUTION_ROADMAP.md tracks implementation and PRODUCT_QA_REPORT.md tracks new evidence separately.
 
 | Capability | Current state | Existing implementation | Gap | Proposed change | Dependencies | Priority | Acceptance criteria |

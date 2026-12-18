@@ -84,12 +84,110 @@ test("owner review survives sign-out, term replacement and a local plan change",
                             i === 7
                                 ? { extraction: { confidence: 0.1 } }
                                 : i === 2 || i === 3
-                                  ? { coverages: [{ name: "Private hospital", status: "included" }] }
+                                  ? {
+                                        coverages: [{ name: "Private hospital", status: "included" }],
+                                        perksAndBenefits:
+                                            i === 2 ? [{ name: { en: "Dental discount" } }] : [],
+                                    }
                                   : {},
                     },
                 }),
             ),
         )
+        const {
+            resolvePreventionPolicy,
+        }: typeof import("../lib/prevention/benefits") = require("../lib/prevention/benefits")
+        const health = policies[2]
+        const dental = resolvePreventionPolicy({ ...health, documents: [] }, now).items[0]
+        await db.preventionBenefitUse.create({
+            data: {
+                userId: id,
+                policyId: health.id,
+                itemKey: dental.id,
+                periodKey: dental.logPeriod!.key,
+                sourceVersion: dental.sourceVersion,
+                status: "used",
+                usedOn: new Date(year + "-01-01"),
+            },
+        })
+        await review("benefits")
+        const visits = page.locator("form").filter({ has: page.locator("[name=kind][value=receipt]") })
+        const addUse = async (provider: string, extra = false, date?: string) => {
+            const form = visits.last()
+            const details = form.locator("..")
+            if (!(await details.evaluate((el) => el.hasAttribute("open"))))
+                await details.locator("summary").click()
+            await form.locator("[name=cents]").fill("35.50")
+            await form.locator("[name=provider]").fill(provider)
+            await form.locator("[name=member]").fill("Alex")
+            if (extra) {
+                if (date) await form.locator("[name=date]").fill(date)
+                await form.locator("[name=separate]").check()
+            }
+            await form.locator("[name=consent]").check()
+            await form.locator("button[type=submit]").click()
+        }
+        await expect(visits).toHaveCount(1)
+        await addUse("Provider One")
+        await expect(visits).toHaveCount(2)
+        await addUse("provider   one", true, year + "-01-01")
+        await expect(page.getByText(/These details match a saved use/)).toBeVisible()
+        await addUse("Provider Two", true)
+        await expect(visits).toHaveCount(3)
+        await review("value")
+        await expect(page.locator("body")).toContainText(/71[.,]00/)
+        await db.subscription.update({ where: { id: grant.id }, data: { planId: "ph-plus" } })
+        await review("benefits")
+        const edit = visits.first()
+        await edit.locator("..").locator("summary").click()
+        await expect(edit.locator("[name=member]")).toBeHidden()
+        await edit.locator("[name=cents]").fill("40")
+        await edit.locator("[name=consent]").check()
+        await edit.locator("button[type=submit]").click()
+        await expect(page.getByText(/Alex.*40[.,]00/)).toBeVisible()
+        await db.subscription.update({ where: { id: grant.id }, data: { planId: "ph-pro" } })
+        await review("value")
+        await expect(page.locator("body")).toContainText(/75[.,]50/)
+        // A receipt can outlive its policy. The original use must still back the statement.
+        const expired = policies[6].id
+        const past = {
+            kind: "receipt",
+            item: "benefit:" + expired + ":travel",
+            period: "previous-term",
+            source: "prior-reading",
+            date: year - 1 + "-06-01",
+            units: 1,
+            cents: 8137,
+            currency: "EUR",
+            provider: "Travel service",
+            member: "",
+            note: "",
+        }
+        const previousUse = await db.preventionBenefitUse.create({
+            data: {
+                userId: id,
+                policyId: expired,
+                itemKey: past.item,
+                periodKey: past.period,
+                sourceVersion: past.source,
+                status: "used",
+                usedOn: new Date(past.date),
+            },
+        })
+        await db.reviewEntry.create({
+            data: {
+                userId: id,
+                policyId: expired,
+                kind: past.kind,
+                key: JSON.stringify([past.item, past.period, past.source]),
+                details: past,
+            },
+        })
+        await review("value&period=last")
+        await expect(page.locator("main")).toContainText(/81[.,]37/)
+        await db.preventionBenefitUse.delete({ where: { id: previousUse.id, userId: id } })
+        await page.reload()
+        await expect(page.locator("main")).not.toContainText(/81[.,]37/)
         const policyId = policies[0].id
         const schedule = (y: number, amount: number) =>
             db.policyDocument.create({
@@ -135,7 +233,10 @@ test("owner review survives sign-out, term replacement and a local plan change",
         await page.reload()
         await expect(checkPrice).toBeChecked()
         const replacement = await schedule(year, 600)
-        await db.policyDocument.update({ where: { id: current.id }, data: { supersededById: replacement.id } })
+        await db.policyDocument.update({
+            where: { id: current.id },
+            data: { supersededById: replacement.id },
+        })
         await page.reload()
         await expect(page.locator("body")).not.toContainText(/57[.,]50/)
         await expect(page.locator("body")).toContainText(/25[.,]00/)
@@ -164,6 +265,10 @@ test("owner review survives sign-out, term replacement and a local plan change",
                 .toBe(index + 1)
             await page.reload()
         }
+        const claim = await db.reviewEntry.findFirstOrThrow({ where: { userId: id, kind: "claim" } })
+        await review("review")
+        await review("claim#record-" + claim.id)
+        await expect(page.locator("#record-" + claim.id)).toHaveJSProperty("open", true)
         await expect(page.locator("main")).toContainText("First call")
         await expect(page.locator("main")).toContainText("Second call")
         await review("family")

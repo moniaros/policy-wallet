@@ -1,3 +1,4 @@
+import { receiptsFor } from "./receipts"
 import { premiumHistory } from "@/lib/wallet/premium-history"
 import { inDays, confirmed } from "./rules"
 import type { Overview } from "./service"
@@ -14,14 +15,22 @@ export function signals(v: Overview, lead = 90) {
         const resolved = decision?.kind === "renewal" && decision.outcome !== "considering"
         const href = "/review?view=cost#policy-" + p.id
         if (!resolved && p.end && within(p.end))
-            rows.push({ id: "end" + p.id + p.end, key: "expires", date: p.end, label: p.label, href, urgent: true })
+            rows.push({
+                id: "end" + p.id + p.end,
+                key: "expires",
+                date: p.end,
+                label: p.label,
+                href,
+                urgent: true,
+            })
         const h = premiumHistory(p.documents, p.policyNumber)
         if (!resolved && h.change?.amount) {
             const latest = h.entries[0]
             const document = p.documents.find((d) => d.id === latest.id)
             if (
                 document &&
-                (inDays(v.today, document.uploadedAt.toISOString().slice(0, 10)) <= 30 || (p.end && within(p.end)))
+                (inDays(v.today, document.uploadedAt.toISOString().slice(0, 10)) <= 30 ||
+                    (p.end && within(p.end)))
             )
                 rows.push({
                     id: "price" + latest.id,
@@ -74,16 +83,25 @@ export function signals(v: Overview, lead = 90) {
             urgent: true,
         })
     }
-    for (const b of v.benefits)
-        if (b.status === "used" && !b.stale && b.usedOn?.startsWith(month))
+    for (const b of v.benefits) {
+        if (b.status !== "used" || b.stale) continue
+        const recorded = receiptsFor(v, b)
+            .filter((r) => r.current)
+            .map((r) => r.details.date)
+        const date = [...recorded, b.usedOn, !recorded.length && !b.usedOn ? b.completedOn : null]
+            .filter((d): d is string => !!d && d.startsWith(month))
+            .sort()
+            .at(-1)
+        if (date)
             rows.push({
-                id: "used" + b.item.id + b.usedOn,
+                id: "used" + b.item.id + date,
                 key: "used",
-                date: b.usedOn,
+                date,
                 label: b.policy.label,
                 href: "/review?view=benefits#use-" + b.item.id,
                 urgent: false,
             })
+    }
     for (const { id, date, view, policyId } of followUps(v, lead)) {
         rows.push({
             id: id + date,
@@ -140,7 +158,8 @@ export function followUps(v: AgendaData, lead = 90, includeOverdue = false) {
             const date = d.kind === "calendar" && !d.done ? d.date : "due" in d ? d.due : null
             const view = d.kind === "renewal" ? "cost" : d.kind === "calendar" ? "family" : d.kind
 
-            if (!date || (!includeOverdue && inDays(date, v.today) < 0) || inDays(date, v.today) > lead) return []
+            if (!date || (!includeOverdue && inDays(date, v.today) < 0) || inDays(date, v.today) > lead)
+                return []
             return [{ date, view, id: r.id, policyId: r.policyId, details: d }]
         })
         .sort((a, b) => a.date.localeCompare(b.date))

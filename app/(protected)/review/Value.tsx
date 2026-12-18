@@ -13,6 +13,24 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
     const t = translator(lang)
     if (!v.permission.paid) return <Upgrade message="previewValue" lang={lang} />
     const [prefix, previous] = comparisonPeriods(v.today, period)
+    // The check-up tracker is keyed by policy and year, separate from ordinary period logs.
+    // Avoid loading historical health data for owners without any such receipts.
+    const checkupPolicies = v.records.flatMap(({ policyId, details: d }) =>
+        policyId && d.kind === "receipt" && /^\d{4}$/.test(d.period) ? [policyId] : [],
+    )
+    const year = Number(v.today.slice(0, 4))
+    const checkups = checkupPolicies.length
+        ? await db.healthBenefitUsage.findMany({
+              where: {
+                  userId: v.userId,
+                  policyKey: { in: [...new Set(checkupPolicies)] },
+                  benefit: "annual_checkup",
+                  status: "completed",
+                  year: { gte: year - 2, lte: year },
+              },
+              select: { policyKey: true, year: true },
+          })
+        : []
     const invoices = await db.invoice.findMany({
         where: {
             userId: v.userId,
@@ -66,7 +84,7 @@ export async function Value({ v, lang, period }: Props & { period?: string }) {
             : [],
     )
     const statements = [prefix, previous].map((date) => {
-        const ledger = periodLedger(v, billed, date)
+        const ledger = periodLedger(v, billed, date, checkups)
         const lines = (["paid", "usedValue", "confirmed", "reported", "subscription"] as const).map((key) =>
             line(key, ledger[key]),
         )
