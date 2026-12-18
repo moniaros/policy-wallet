@@ -27,10 +27,13 @@ export async function Assistance({
         <>
             {view === "scenario" && (
                 <>
-                    <nav className="flex flex-wrap gap-2">
+                    <nav aria-label={t("scenario")} className="grid gap-2 sm:grid-cols-2">
                         {scenarios.map((k) => (
                             <Link
-                                className={k === scenario ? "pw-primary-button" : "pw-soft-button"}
+                                aria-current={k === scenario ? "page" : undefined}
+                                className={`flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere] hover:underline ${
+                                    k === scenario ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                                }`}
                                 key={k}
                                 href={"/review?view=scenario&topic=" + k}
                             >

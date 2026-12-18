@@ -251,6 +251,30 @@ test("owner review survives sign-out, term replacement and a local plan change",
         await db.policyDocument.deleteMany({ where: { policyId, uploadedByUserId: id } })
         await page.reload()
         await expect(page.locator("body")).not.toContainText(/25[.,]00/)
+        await page.setViewportSize({ width: 320, height: 780 })
+        const language = async (value: string) => {
+            const response = await page.request.post("/api/user/language", { data: { language: value } })
+            expect(response.ok()).toBe(true)
+        }
+        await language("el")
+        await review("scenario")
+        const choices = page.locator('main nav a[href*="view=scenario&topic="]')
+        await expect(choices).toHaveCount(6)
+        const abroad = choices.filter({ hasText: "εξωτερικό" })
+        await expect(abroad).toBeVisible()
+        const fits = await choices.evaluateAll(links => links.every(link => {
+            const range = document.createRange()
+            range.selectNodeContents(link)
+            const text = range.getBoundingClientRect()
+            const box = link.getBoundingClientRect()
+            return text.left >= box.left && text.right <= box.right
+        }))
+        expect(fits).toBe(true)
+        await abroad.click()
+        await expect(abroad).toHaveAttribute("aria-current", "page")
+        await expect(page.locator('main nav a[aria-current="page"][href*="topic="]')).toHaveCount(1)
+        await language("en")
+        await page.setViewportSize({ width: 390, height: 844 })
         await review("claim")
         for (const [index, note] of ["First call", "Second call"].entries()) {
             const form = page
