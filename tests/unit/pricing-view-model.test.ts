@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 
 vi.mock('next/cache', () => ({
     unstable_cache: (fn: (...args: unknown[]) => unknown) => fn,
@@ -31,7 +31,19 @@ describe('formatEur', () => {
 })
 
 describe('buildPublicPricingContent', () => {
-    it('over the default catalog it reproduces the template EXACTLY (zero copy drift)', () => {
+    afterEach(() => { vi.unstubAllEnvs() })
+
+    it.each([undefined, '0'])('only omits the monitoring row when the prevention hub is unavailable (%s)', (flag) => {
+        vi.stubEnv('PREVENTION_HUB_ENABLED', flag)
+        const built = buildPublicPricingContent(synthetic(), CAN_CHARGE)
+        const rows = publicPricingContent.policyholder.comparisonRows
+        expect(rows.filter(row => row.claim === 'reviewMonitoring')).toHaveLength(1)
+        expect(built.policyholder.comparisonRows).toEqual(rows.filter(row => row.claim !== 'reviewMonitoring'))
+        expect(built.agent.comparisonRows).toEqual(publicPricingContent.agent.comparisonRows)
+    })
+
+    it('with monitoring enabled the default catalog reproduces the template EXACTLY (zero copy drift)', () => {
+        vi.stubEnv('PREVENTION_HUB_ENABLED', '1')
         const built = buildPublicPricingContent(synthetic(), CAN_CHARGE)
         // `trialDays` is the one field the view model ADDS: the plan row's trial length (PW-C02-D10),
         // set only where the row has a trial. Everything else is the template, untouched.
