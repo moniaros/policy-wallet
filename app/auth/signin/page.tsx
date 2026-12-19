@@ -1,7 +1,7 @@
 "use client"
 
 import { PasskeyAvailability } from "./PasskeyAvailability"
-import { Suspense, useContext, useId, useEffect, useRef, useState } from "react"
+import { Suspense, useContext, useId, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { KeyRound, AlertCircle, ArrowRight, Lock, Mail, Phone, ShieldCheck } from "lucide-react"
@@ -53,6 +53,19 @@ function rememberIdentifier(identifier: string) {
     }
 }
 
+// A redirect to sign-in inherits the email link's fragment in the browser.
+// The server never saw that fragment when it built callbackUrl.
+function subscribeToHashChange(update: () => void) {
+    window.addEventListener("hashchange", update)
+    return () => window.removeEventListener("hashchange", update)
+}
+
+function preventionFragment() {
+    const { hash } = window.location
+    // Carry only prevention anchors, never OAuth tokens or arbitrary fragments.
+    return /^#(?:benefit|(?:action|benefit)(?::|%3A)[a-z0-9_-]+(?::|%3A)[a-z0-9_-]+|checkup-[a-z0-9_-]+)$/i.test(hash) ? hash : ""
+}
+
 function SignInForm() {
     const passkeysEnabled = useContext(PasskeyAvailability)
     const router = useRouter()
@@ -60,7 +73,9 @@ function SignInForm() {
     const copy = t.auth.signInPage
     // Resolve notices at render time, even if language changed during a request.
     type Notice = keyof typeof copy
-    const callbackUrl = safeInternalPath(useSearchParams().get("callbackUrl"), "")
+    const destination = safeInternalPath(useSearchParams().get("callbackUrl"), "")
+    const fragment = useSyncExternalStore(subscribeToHashChange, preventionFragment, () => "")
+    const callbackUrl = destination === "/wellness" ? destination + fragment : destination
     const pwdRef = useRef<HTMLInputElement | null>(null)
     const identifierRef = useRef<HTMLInputElement | null>(null)
     // Same reason as signup: internal links must carry the pinned language.

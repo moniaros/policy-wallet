@@ -1,6 +1,6 @@
 # PolicyWallet implementation ledger
 
-The active brief ends at G01. Local verification covers tree-83650159b8729cd943e6. Production retest on ad9d68b9 covered Free, Plus and Family. Checkout remains paused.
+The active brief ends at G01. Local verification covers tree-80effacdc67e37c14505. Production retest on ad9d68b9 covered Free, Plus and Family. Checkout remains paused.
 
 Use this [objective](docs/audits/prevention-objective.md), the [verification record](docs/audits/prevention-assistant.md) and the [machine-readable ledger](docs/product-completion-ledger.json). The previous [nine-module release](PRODUCT_ACCEPTANCE_REPORT.md) is historical. Its ledger is available via `git show 3b055a60:PRODUCT_COMPLETION_LEDGER.md`.
 
@@ -197,7 +197,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -213,7 +213,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -229,7 +229,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -245,7 +245,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -261,7 +261,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -277,7 +277,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -293,7 +293,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -309,7 +309,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -325,7 +325,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -341,7 +341,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -357,7 +357,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -373,7 +373,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -389,7 +389,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -405,7 +405,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -421,7 +421,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -437,7 +437,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -453,7 +453,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -469,7 +469,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -485,7 +485,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -501,7 +501,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -517,7 +517,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -533,7 +533,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -549,7 +549,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en-family.png](docs/audits/prevention-images/en-family.png) · [el-family.png](docs/audits/prevention-images/el-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -565,7 +565,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en-family.png](docs/audits/prevention-images/en-family.png) · [el-family.png](docs/audits/prevention-images/el-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -581,7 +581,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en-family.png](docs/audits/prevention-images/en-family.png) · [el-family.png](docs/audits/prevention-images/el-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -597,7 +597,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en-family.png](docs/audits/prevention-images/en-family.png) · [el-family.png](docs/audits/prevention-images/el-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -613,7 +613,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en-family.png](docs/audits/prevention-images/en-family.png) · [el-family.png](docs/audits/prevention-images/el-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -629,7 +629,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -645,7 +645,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -661,7 +661,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -677,7 +677,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -693,7 +693,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -709,7 +709,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [suggestions.png](docs/audits/prevention-images/suggestions.png) · [condition.png](docs/audits/prevention-images/condition.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -725,7 +725,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -741,7 +741,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/prevention-personalization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [en-family.png](docs/audits/prevention-images/en-family.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -757,7 +757,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -773,7 +773,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -789,7 +789,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -805,7 +805,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -821,7 +821,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -837,7 +837,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -853,7 +853,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -869,7 +869,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -885,7 +885,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -901,7 +901,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -917,7 +917,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -933,7 +933,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [condition.png](docs/audits/prevention-images/condition.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -949,7 +949,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -965,7 +965,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -981,7 +981,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -997,7 +997,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1013,7 +1013,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1029,7 +1029,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1045,7 +1045,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1061,7 +1061,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1077,7 +1077,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1093,7 +1093,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1109,7 +1109,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts · Chromium and WebKit 320 and 1280 pixel navigation replay in docs/audits/prevention-assistant.md
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1125,7 +1125,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1141,7 +1141,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1157,7 +1157,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1173,7 +1173,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1189,7 +1189,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1205,7 +1205,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts · Open the dental benefit question from /wellness and inspect the editable draft, consent and plan gate on /agent.
 - **Visual**  [agent.png](docs/audits/prevention-images/agent.png) · [el-benefit-controls.png](docs/audits/prevention-images/el-benefit-controls.png) · [advisor.png](docs/audits/prevention-images/advisor.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1221,7 +1221,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1237,7 +1237,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1253,7 +1253,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1269,7 +1269,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1285,7 +1285,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1301,7 +1301,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1317,7 +1317,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1333,7 +1333,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1349,7 +1349,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1365,7 +1365,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1381,7 +1381,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1397,7 +1397,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1413,7 +1413,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1429,7 +1429,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1445,7 +1445,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1461,7 +1461,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1477,7 +1477,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1493,7 +1493,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1509,7 +1509,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1525,7 +1525,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1541,7 +1541,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1557,7 +1557,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1573,7 +1573,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1589,7 +1589,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1605,7 +1605,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1621,7 +1621,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1637,7 +1637,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1653,7 +1653,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1669,7 +1669,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1685,7 +1685,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1701,7 +1701,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1717,7 +1717,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1733,7 +1733,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1749,7 +1749,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1765,7 +1765,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1781,7 +1781,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1797,7 +1797,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1813,7 +1813,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1829,7 +1829,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1845,7 +1845,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1861,7 +1861,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1877,7 +1877,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1893,7 +1893,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1909,7 +1909,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1925,7 +1925,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1941,7 +1941,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1957,7 +1957,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1973,7 +1973,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -1989,7 +1989,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2005,7 +2005,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2021,7 +2021,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2037,7 +2037,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2053,7 +2053,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2069,7 +2069,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2085,7 +2085,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2101,7 +2101,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2117,7 +2117,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2133,7 +2133,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2149,7 +2149,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2165,7 +2165,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2181,7 +2181,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2197,7 +2197,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2213,7 +2213,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2229,7 +2229,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2245,7 +2245,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2261,7 +2261,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2277,7 +2277,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2293,7 +2293,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2309,7 +2309,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2325,7 +2325,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2341,7 +2341,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2357,7 +2357,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2373,7 +2373,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2389,7 +2389,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2405,7 +2405,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2421,7 +2421,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2437,7 +2437,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2453,7 +2453,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2469,7 +2469,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  The ledger is a file. The linked product proof comes from tests/prevention-assistant.spec.ts.
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2485,7 +2485,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2501,7 +2501,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2517,7 +2517,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2533,7 +2533,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2549,7 +2549,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2565,7 +2565,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2581,7 +2581,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · tests/cross-tenant-authorization.spec.ts
 - **Visual**  [en1280.png](docs/audits/prevention-images/en1280.png) · [el320.png](docs/audits/prevention-images/el320.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2597,7 +2597,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2613,7 +2613,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2629,7 +2629,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2645,7 +2645,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2661,7 +2661,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2677,7 +2677,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2693,7 +2693,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2709,7 +2709,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2725,7 +2725,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2741,7 +2741,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2757,7 +2757,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2773,7 +2773,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2789,7 +2789,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2805,7 +2805,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/personal-review.spec.ts · Rendered dashboard, protection, wallet and review in English and Greek · Open policy detail, the wallet comparison tools and the public homepage.
 - **Visual**  [home.png](docs/audits/prevention-images/home.png) · [review.png](docs/audits/prevention-images/review.png) · [en1280.png](docs/audits/prevention-images/en1280.png) · [policy.png](docs/audits/prevention-images/policy.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2821,7 +2821,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2837,7 +2837,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2853,7 +2853,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2869,7 +2869,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2885,7 +2885,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2901,7 +2901,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2917,7 +2917,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2933,7 +2933,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2949,7 +2949,7 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>
 
@@ -2965,6 +2965,6 @@ At continuation run `node scripts/verify-prevention-ledger.mjs`. Reopen stale ev
 - **Browser**  tests/prevention-assistant.spec.ts · tests/prevention-hub.spec.ts · tests/personal-review.spec.ts
 - **Visual**  [before390.png](docs/audits/prevention-images/before390.png) · [first1280.png](docs/audits/prevention-images/first1280.png) · [en320.png](docs/audits/prevention-images/en320.png) · [en1280.png](docs/audits/prevention-images/en1280.png)
 - **Dependencies**  None for local acceptance
-- **Revision**  tree-83650159b8729cd943e6
+- **Revision**  tree-80effacdc67e37c14505
 
 </details>

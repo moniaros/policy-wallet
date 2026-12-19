@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test"
 import { randomUUID } from "node:crypto"
 import { dismissCookieBanner } from "./helpers/ui"
+import { notificationActionPath } from "../lib/notifications/links"
 import { athensDate } from "../lib/wellness/nudges"
 
 test.use({ storageState: { cookies: [], origins: [] }, trace: "off", video: "off" })
-test("current terms, personal scheduling and family access on Free, Plus and Family", async ({ page, baseURL }, info) => {
+test("current terms, personal scheduling and family access on Free, Plus and Family", async ({ page, browser, baseURL }, info) => {
     const local = (url?: string) => !!url && ["localhost", "127.0.0.1"].includes(new URL(url).hostname)
     test.skip(process.env.REVIEW_LOCAL_FIXTURES !== "1" || !local(baseURL) ||
         !["DATABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "DIRECT_URL"].every(k => local(process.env[k])) ||
@@ -18,7 +19,8 @@ test("current terms, personal scheduling and family access on Free, Plus and Fam
     await page.goto("/auth/signup/policyholder?lang=en")
     await dismissCookieBanner(page)
     await page.fill("#signup-email", email)
-    await page.fill("#signup-password", randomUUID() + "Ab4!")
+    const password = randomUUID() + "Ab4!"
+    await page.fill("#signup-password", password)
     await page.check("#signup-terms")
     await page.click("form button[type=submit]")
     await page.waitForURL(/\/auth\/signup\/confirmation/)
@@ -91,6 +93,23 @@ test("current terms, personal scheduling and family access on Free, Plus and Fam
         await controls.click()
         await duty.evaluate(el => el.scrollIntoView({ block: "start" }))
         await screenshot("condition")
+
+        // Open the email destination in a new browser session. Its fragment is
+        // absent from the request intercepted by the authentication proxy.
+        const taskId = (await page.locator('article[id$=":vehicle-inspection"]').getAttribute("id"))!
+        const guest = await browser.newPage({ baseURL, storageState: { cookies: [], origins: [] } })
+        try {
+            await guest.goto(notificationActionPath("prevention", taskId)!)
+            await guest.waitForURL(/\/auth\/signin/)
+            await dismissCookieBanner(guest)
+            await guest.fill("#signin-email", email)
+            await guest.fill("#signin-password", password)
+            await guest.click("form button[type=submit]")
+            await guest.waitForURL(url => url.pathname === "/wellness" && decodeURIComponent(url.hash) === "#" + taskId, { timeout: 15000 })
+            await expect(guest.locator(`[id="${taskId}"]`)).toBeInViewport()
+        } finally {
+            await guest.close()
+        }
         for (const [label, status] of [["Not relevant", "dismissed"], ["I completed it", "done"]]) {
             await duty.getByRole("button", { name: label, exact: true }).click()
             await expect.poll(async () => (await saved())?.status).toBe(status)

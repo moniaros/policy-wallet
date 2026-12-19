@@ -95,3 +95,9 @@ The owner checks used daily monitoring on Plus and weekly monitoring on Family w
 After testing, removed the synthetic home policy, calendar entry, dependant, usage, progress and monitoring preferences. Expired both temporary non-renewing QA grants. The selected policy, plan, annual check-up, progress, usage and review fields matched the pre-test snapshots on all three accounts. The in-app alert and normal audit history remain. Pricing showed checkout paused and an empty authenticated checkout request returned HTTP 503 for each plan.
 
 Each account reported Free before sign-out. After sign-out the profile endpoint returned HTTP 307 to sign-in and the protected prevention page required authentication.
+
+## Signed-out reminder links · 19 December 2026 UTC
+
+On `ad9d68b9`, a prevention email destination opened the exact task in a signed-in session. The same address in a new browser session reached sign-in with the fragment intact, then lost the task when returning to the wallet. The sign-in page now retains recognised prevention fragments for the validated `/wellness` destination. Other callback destinations remain unchanged.
+
+On `tree-80effacdc67e37c14505`, added a fresh-session browser check for the encoded vehicle inspection link. The three-plan scenario passed with personalization enabled and disabled. Build, migration and CI checks, 9,048 unit tests, 19 related browser checks including setup, 64 accessibility scans and two local scheduler passes succeeded. The accessibility and browser runs were repeated separately after an expired session and an overlapping language change on a shared fixture.
