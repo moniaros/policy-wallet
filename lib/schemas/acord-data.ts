@@ -581,7 +581,7 @@ export const AcordDataSchema = z.object({
         terms: z.object({
             beneficiaries: z.string().optional(), frequency: z.string().optional(), cost: z.string().optional(),
             limit: z.string().optional(), network: z.string().optional(), waitingPeriod: z.string().optional(),
-            conditions: z.string().optional(), provider: z.string().optional(), tests: z.string().optional(),
+            procedure: z.string().optional(), conditions: z.string().optional(), provider: z.string().optional(), tests: z.string().optional(),
         }).optional().describe("Only terms explicitly stated for THIS benefit; preserve amounts, units and original wording. Never infer free from discount, beneficiaries from policyholder, or combine rights across benefits."),
         contactPhone: z.string().optional().describe("Direct phone number for the service"),
         contactUrl: z.string().optional(),

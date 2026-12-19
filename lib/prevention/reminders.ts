@@ -2,7 +2,7 @@ import { db } from '@/lib/db'
 import { emit } from '@/lib/notifications/dispatch'
 import { preventionHubEnabled } from './flag'
 import { athensDate } from '@/lib/wellness/nudges'
-import { resolvePreventionPolicy } from './benefits'
+import { currentUpload, renewalAlreadyDecided } from './service'
 import { actionsForPolicy } from './catalogue'
 import { PREVENTION_POLICY_SELECT } from './service'
 import { HEALTH_PROGRESS_CONSENT } from './types'
@@ -13,6 +13,7 @@ type Choice = {
     itemKey: string
     sourceVersion: string
     consentVersion: string | null
+    plannedFor?: Date | null
     periodKey: string | null
 }
 
@@ -23,13 +24,15 @@ async function stillDue(row: Choice, now: Date) {
         select: PREVENTION_POLICY_SELECT,
     })
     if (!source) return false
-    const policy = resolvePreventionPolicy(source, now)
-    if (policy.historical || policy.upcoming) return false
+    const policy = await currentUpload(row.userId, source, now)
+    if (!policy || policy.historical || policy.upcoming) return false
     const item = [...policy.items, ...actionsForPolicy(policy)].find(i => i.id === row.itemKey)
     if (!item || item.legacyCheckup || item.sourceVersion !== row.sourceVersion) return false
+    if (item.origin === 'renewal' && await renewalAlreadyDecided(row.userId, policy.id, policy.expires)) return false
     if (item.healthRelated && row.consentVersion !== HEALTH_PROGRESS_CONSENT) return false
     if (row.periodKey && row.periodKey !== item.period?.key) return false
     const today = athensDate(now)
+    if ((item.dueOn && today > item.dueOn) || (row.plannedFor && today > row.plannedFor.toISOString().slice(0, 10))) return false
     const period = item.period ?? item.logPeriod
     if (!period) return true
     if (today < period.start || today >= period.end) return false

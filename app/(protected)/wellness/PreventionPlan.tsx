@@ -25,14 +25,19 @@ export function PreventionPlan({ plan, benefits }: View) {
                 <ul className="mt-4 divide-y divide-current/20">
                     {(expanded ? plan : plan.slice(0, 3)).map((row, i) => <li key={row.item.id}>
                         <a className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline" href={"#" + row.item.id}
-                            aria-label={i === 0 ? c.viewStep : undefined}>
-                            <span className="min-w-0 flex-[1_1_10rem] [overflow-wrap:anywhere]">
+                            aria-label={i === 0 ? c.viewStep : undefined} aria-describedby={"plan-" + row.item.id}>
+                            <span id={"plan-" + row.item.id} className="min-w-0 flex-[1_1_10rem] [overflow-wrap:anywhere]">
                                 <span className="block font-semibold">{title(row)}</span>
                                 <span className="block text-caption opacity-90">{row.policy.label}</span>
                                 <span className="mt-1 inline-flex items-center gap-1 text-caption">
                                     {row.date && <CalendarDays aria-hidden size={14} />}
-                                    {row.date ? (row.reminder ? c.reminderDue : c.planned) + " · " + formatDate(row.date, language)
-                                        : row.item.kind === "benefit" ? c[row.item.state] : c.suggested}
+                                    {row.item.origin === "condition" ? row.item.state === "documented" ? c.condition : c.unconfirmedTerm :
+                                        row.item.kind === "benefit" ? c[row.item.state] : c.suggested}
+                                </span>
+                                <span className="block text-caption">
+                                    {row.date ? (row.date === row.reminder ? c.reminderDue : row.date === row.item.dueOn ? c.dueOn : c.appointment) + " · " + formatDate(row.date, language)
+                                        : row.item.kind === "benefit" && row.deadline ? (row.item.period ? c.deadline : c.policyEnds) + " · " + formatDate(row.deadline, language) :
+                                        row.item.origin === "condition" ? c.noDue : c.chooseDate}
                                 </span>
                                 {row.step?.status === "planned" && <span className="block text-caption">{c.reason.planned}</span>}
                             </span>
@@ -45,11 +50,11 @@ export function PreventionPlan({ plan, benefits }: View) {
                     onClick={() => setExpanded(!expanded)}>{expanded ? c.showLess : c.showPlan + " (" + plan.length + ")"}</button>}
             </div>
         </section>}
-        <section id="benefit-tracker" aria-labelledby="benefit-tracker-title" className="scroll-mt-24">
+        <section id="benefit-tracker" aria-labelledby="benefit-tracker-title" className="pw-card pw-pad min-w-0 scroll-mt-24 lg:row-span-2">
             <h2 id="benefit-tracker-title" className="text-title font-semibold">{c.tracker}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{benefits.length ? c.logHint : c.none}</p>
             {!!benefits.length && <>
-                <div className="my-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={c.tracker}>
+                <div className="my-4 grid grid-cols-2 gap-2" role="group" aria-label={c.tracker}>
                     {(["all","unused","unknown","used"] as const).map(key => <button key={key} type="button" aria-pressed={key === filter}
                         onClick={() => setFilter(key)} className="min-h-11 rounded-xl border border-border p-3 text-start text-caption font-medium [overflow-wrap:anywhere] aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary dark:aria-pressed:text-mint">
                         <span className="block text-xl font-semibold tabular-nums">{key === "all" ? benefits.length : benefits.filter(r => r.status === key).length}</span>{" "}
@@ -67,7 +72,7 @@ export function PreventionPlan({ plan, benefits }: View) {
                                 {row.completed ? c.recordedCheckup : row.stale ? c.usageReview : row.status === "unknown" ? c.noLog : c.useValues[row.status === "unused" ? "not_used" : "used"]}
                                 {row.usedOn && " · " + formatDate(row.usedOn, language)}
                             </span>
-                            {row.deadline && row.status !== "used" && <span className="block text-caption">{c.deadline} · {formatDate(row.deadline, language)}</span>}
+                            {row.deadline && row.status !== "used" && <span className="block text-caption">{row.item.period ? c.deadline : c.policyEnds} · {formatDate(row.deadline, language)}</span>}
                             {row.reminder && <span className="block text-caption">{c.reminderDue} · {formatDate(row.reminder, language)}</span>}
                             {row.item.state !== "documented" && <span className="block text-caption text-muted-foreground">{c[row.item.state]}</span>}
                         </span>

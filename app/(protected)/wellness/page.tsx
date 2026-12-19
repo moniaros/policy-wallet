@@ -11,6 +11,7 @@ import { pickCheckupUsage, reminderWindow, resolveCheckupBenefit } from "@/lib/w
 import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
 import { athensDate, nudgeForDate } from "@/lib/wellness/nudges"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
+import { householdPlan } from "./household"
 import { loadPreventionHub } from "@/lib/prevention/service"
 import { PreventionHubClient } from "./PreventionHubClient"
 import { WellnessClient, type BenefitView } from "./WellnessClient"
@@ -30,7 +31,8 @@ export default async function WellnessPage() {
             db.healthShare.findMany({ where: { userId: dbUser.id, status: "active" }, select: { id: true } }),
             db.userNotificationSettings.findUnique({ where: { userId: dbUser.id }, select: { dailyNudgeOptIn: true } }).catch(() => undefined),
         ])
-        return <PreventionHubClient {...hub} shares={shares} nudgePushOn={settings === undefined ? null : settings?.dailyNudgeOptIn ?? false} window={reminderWindow(now)} />
+        const household = await householdPlan(dbUser.id, hub.policies)
+        return <PreventionHubClient {...hub} household={household} shares={shares} nudgePushOn={settings === undefined ? null : settings?.dailyNudgeOptIn ?? false} window={reminderWindow(now)} />
     }
     const year = Number(athensDate(now).slice(0, 4))
 

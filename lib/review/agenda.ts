@@ -53,6 +53,7 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
     }
     const suggestions: Task[] = []
     for (const b of v.plan) {
+        if (b.item.origin === 'renewal' && !b.date && b.policy.expires && due(b.policy.expires)) continue
         const verify = b.stale || b.changed || b.item.activationUnconfirmed
         const review =
             !verify && b.item.kind === "benefit" && b.item.state === "documented" && b.deadline && due(b.deadline)
@@ -60,7 +61,7 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
                 : null
         const date = b.date || review
         if (date && !due(date)) continue
-        const reason = verify
+        const reason = b.item.origin === "condition" ? b.item.state === "documented" ? "duty" : "checkTerms" : verify
             ? "checkTerms"
             : b.date
               ? "planned"
@@ -73,9 +74,9 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
             date,
             id: b.item.id,
             href: "/wellness#" + b.item.id,
-            title: b.item.title[lang],
+            title: b.item.title[lang] || b.item.title.en || b.item.title.el,
             context: b.policy.label + " · " + t(reason),
-            priority: b.date ? 1 : 3,
+            priority: b.item.dueOn ? 0 : b.date ? 1 : 3,
         }
         if (date) tasks.push(task)
         else suggestions.push(task)

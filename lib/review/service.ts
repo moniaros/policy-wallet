@@ -10,7 +10,7 @@ import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCurrencyOf, selectPremiumBearingPolicies } from "@/lib/wallet/premium-footprint"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { athensDate } from "@/lib/wellness/nudges"
-import { access, recordSchema, day } from "./rules"
+import { access, recordSchema } from "./rules"
 
 export const selectEntry = {
     id: true,
@@ -100,7 +100,7 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
             const sections = extractPolicySections(p.acordData)
             return {
                 ...p,
-                ...agendaFacts(p, now),
+                ...agendaFacts(p, now, !!hub),
                 deadlines: deriveClaimDeadlines(sections.notableConditions),
                 currency: premiumCurrencyOf(p),
                 premium: termPremium(p),
@@ -133,17 +133,18 @@ export function agendaFacts(
     p: Parameters<typeof policyLabel>[0] &
         Parameters<typeof resolvePolicyLifecycle>[0] & { nickname?: string | null; acordData: unknown },
     now: Date,
+    managedConditions = false,
 ) {
     const lifecycle = resolvePolicyLifecycle(p, now)
     const conditions = (p.acordData as { conditions?: unknown } | null)?.conditions
     const duties = complianceObligations(
-        Array.isArray(conditions) ? conditions.filter((c) => c && typeof c.text === "string") : [],
+        !managedConditions && Array.isArray(conditions) ? conditions.filter((c) => c && typeof c.text === "string") : [],
     )
     return {
         label: p.nickname || policyLabel(p),
         days: lifecycle.daysUntilExpiry,
         end: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
-        duties: duties.map((d) => ({ ...d, dueBy: day.safeParse(d.dueBy).success ? d.dueBy : undefined })),
+        duties: duties.map((d) => ({ ...d, dueBy: undefined })),
     }
 }
 export function ownerPlan(hub: Awaited<ReturnType<typeof loadPreventionHub>> | null, today: string) {

@@ -10,8 +10,11 @@ export interface PreventionItem {
     id: string
     policyId: string
     kind: 'benefit' | 'action' | 'preparation'
+    origin?: 'condition' | 'renewal'
+    dueOn?: string
     title: Localized
     description: Localized
+    reason?: Localized
     domains: AttentionAreaId[]
     state: BenefitState
     sourceVersion: string
@@ -44,6 +47,7 @@ export interface PreventionPolicy {
     historical: boolean
     upcoming?: boolean
     expires?: string | null
+    requirements?: PreventionItem[]
     items: PreventionItem[]
     sourceChanged?: boolean
 }

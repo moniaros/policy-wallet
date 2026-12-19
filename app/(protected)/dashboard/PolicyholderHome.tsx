@@ -971,7 +971,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     })), progressState, now)
     const { plan: preventionTasks } = ownerPlan(hub, today)
     const currentBenefit = preventionTasks.find(b => b.item.kind === "benefit" && !b.item.legacyCheckup)?.item
-    const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now) }))
+    const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now, !!hub) }))
     const { next, describe } = agenda({
         today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks,
         active,

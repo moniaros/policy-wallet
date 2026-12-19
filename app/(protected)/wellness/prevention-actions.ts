@@ -6,12 +6,12 @@ import { getAuthenticatedUser } from '@/lib/auth-helpers'
 import { getPolicyAccess } from '@/lib/policy-access'
 import { db } from '@/lib/db'
 import { preventionHubEnabled, preventionPersonalizationEnabled } from '@/lib/prevention/flag'
-import { resolvePreventionPolicy } from '@/lib/prevention/benefits'
+import { currentUpload, renewalAlreadyDecided } from '@/lib/prevention/service'
 import { actionsForPolicy } from '@/lib/prevention/catalogue'
 import { PREVENTION_POLICY_SELECT } from '@/lib/prevention/service'
 import { ProgressInput, CheckInInput, BenefitUseInput, validReminderDate } from '@/lib/prevention/input'
 import { HEALTH_PROGRESS_CONSENT } from '@/lib/prevention/types'
-import { benefitWindow } from "@/lib/prevention/reminder-dates"
+import { benefitWindow, itemDeadline } from "@/lib/prevention/reminder-dates"
 import { reminderWindow } from '@/lib/wellness/checkup-benefit'
 import { athensDate } from '@/lib/wellness/nudges'
 import { setCheckupIntent } from './actions'
@@ -32,13 +32,15 @@ export async function savePreventionProgress(input: unknown) {
     if (!access.exists || !access.isOwner) return { error: 'NOT_FOUND' as const }
     const row = await db.policy.findFirst({ where: { id: data.policyId, ownerUserId: dbUser.id, status: { notIn: ['deleted', 'analyzing'] } }, select: PREVENTION_POLICY_SELECT })
     if (!row) return { error: 'NOT_FOUND' as const }
-    const policy = resolvePreventionPolicy(row)
+    const policy = await currentUpload(dbUser.id, row)
+    if (!policy) return { error: 'NOT_AVAILABLE' as const }
     const item = [...policy.items, ...actionsForPolicy(policy)].find(i => i.id === data.itemKey)
-    if (!item || policy.historical) return { error: 'NOT_AVAILABLE' as const }
+    if (!item || policy.historical || (item.origin === 'renewal' && await renewalAlreadyDecided(dbUser.id, policy.id, policy.expires))) return { error: 'NOT_AVAILABLE' as const }
     if (item.sourceVersion !== data.sourceVersion) return { error: 'SOURCE_CHANGED' as const }
     if (item.healthRelated && data.healthConsent !== true && data.choice !== 'clear') return { error: 'CONSENT_REQUIRED' as const }
     const scheduling = data.choice === 'later' || data.choice === 'planned'
-    const range = benefitWindow(reminderWindow(), policy.expires, item.period)
+    const range = benefitWindow(reminderWindow(), itemDeadline(policy.expires, item.dueOn), item.period)
+    if (scheduling && data.remindAt && data.plannedFor && data.remindAt > data.plannedFor) return { error: 'INVALID_DATE' as const }
     if (scheduling && [data.remindAt, data.plannedFor].some(date => date && !validReminderDate(date, range))) {
         return { error: 'INVALID_DATE' as const }
     }
@@ -104,7 +106,7 @@ export async function savePreventionBenefitUse(input: unknown) {
     if (!access.exists || !access.isOwner) return { error: 'NOT_FOUND' as const }
     const row = await db.policy.findFirst({ where: { id: data.policyId, ownerUserId: dbUser.id, status: { notIn: ['deleted', 'analyzing'] } }, select: PREVENTION_POLICY_SELECT })
     if (!row) return { error: 'NOT_FOUND' as const }
-    const item = resolvePreventionPolicy(row).items.find(i => i.id === data.itemKey)
+    const item = (await currentUpload(dbUser.id, row))?.items.find(i => i.id === data.itemKey)
     const currentPeriod = item?.period ?? item?.logPeriod
     if (!item || !currentPeriod || item.kind !== 'benefit' || item.state === 'historical') return { error: 'NOT_AVAILABLE' as const }
     const period = (item.periods?.length ? item.periods : [currentPeriod]).find(p => p.key === data.periodKey)

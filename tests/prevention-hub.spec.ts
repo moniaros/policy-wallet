@@ -12,10 +12,15 @@ test.beforeAll(async () => {
     if (!isLocal && !new URL(process.env.DIRECT_URL || '').username.includes('lzqvtvjggylcujenlelh')) throw new Error('Development fixtures only')
     const { db } = require('../lib/db')
     const owner = await db.user.findUniqueOrThrow({ where: { email: 'e2e-ph@policywallet.test' }, select: { id: true } }); ownerId = owner.id
+    const documentId = crypto.randomUUID()
     const data = { ownerUserId: ownerId, createdByUserId: ownerId, insurerName: 'Test insurer', policyNumber: 'E2E-CROSS-LINE-BENEFIT', nickname: 'Δοκιμή παροχής αυτοκινήτου', lineOfBusiness: 'motor', status: 'active', startDate: new Date('2026-01-01'), endDate: new Date('2027-12-31'),
-        acordData: { perksAndBenefits: [{ perkType: 'discount', name: { el: 'Έκπτωση αιματολογικών εξετάσεων', en: 'Blood test discount' }, description: { el: 'Έκπτωση για τον οδηγό σε συγκεκριμένο δίκτυο.', en: 'A discount for the driver within a specified network.' }, terms: { beneficiaries: 'Οδηγός', cost: '20% έκπτωση', network: 'Δίκτυο δοκιμής' } }], extraction: { documentId: 'fixture-document', analysisRunId: 'fixture-run', extractedAt: '2026-10-01', sources: { 'acordData.perksAndBenefits.0': { page: 2, snippet: 'Έκπτωση 20% για τον οδηγό.', verified: true } } } } }
+        acordData: { perksAndBenefits: [{ perkType: 'discount', name: { el: 'Έκπτωση αιματολογικών εξετάσεων', en: 'Blood test discount' }, description: { el: 'Έκπτωση για τον οδηγό σε συγκεκριμένο δίκτυο.', en: 'A discount for the driver within a specified network.' }, terms: { beneficiaries: 'Οδηγός', cost: '20% έκπτωση', network: 'Δίκτυο δοκιμής' } }], extraction: { documentId, analysisRunId: 'fixture-run', extractedAt: '2026-10-01', sources: { 'acordData.perksAndBenefits.0': { page: 2, snippet: 'Έκπτωση 20% για τον οδηγό.', verified: true } } } } }
     const existing = await db.policy.findFirst({ where: { ownerUserId: ownerId, policyNumber: data.policyNumber }, select: { id: true } })
     policyId = existing ? (await db.policy.update({ where: { id: existing.id }, data })).id : (await db.policy.create({ data })).id
+    await db.policyDocument.create({ data: {
+        id: documentId, policyId, fileUrl: 'fixture', fileName: 'schedule.pdf', fileSize: 1,
+        source: 'upload', uploadedByUserId: ownerId, documentKind: 'policy_schedule',
+    } })
     await db.preventionBenefitUse.deleteMany({ where: { userId: ownerId, policyId } })
     await db.preventionProgress.deleteMany({ where: { userId: ownerId, policyId } })
 })
@@ -25,6 +30,7 @@ test.beforeEach(async ({ page }) => {
 })
 test.afterAll(async () => {
     const { db } = require('../lib/db')
+    if (policyId) await db.policyDocument.deleteMany({ where: { policyId, uploadedByUserId: ownerId, fileUrl: 'fixture' } })
     if (policyId) await db.policy.deleteMany({ where: { id: policyId, ownerUserId: ownerId, policyNumber: 'E2E-CROSS-LINE-BENEFIT' } })
     await db.$disconnect()
 })
@@ -56,7 +62,7 @@ test('explicit health consent, persisted progress in both views, and clearing', 
     await page.reload(); await page.getByRole('button', { name: 'Ανά ασφαλιστήριο', exact: true }).click()
     await expect(card).toContainText('Το ολοκλήρωσα')
     await card.locator('summary').filter({ hasText: 'Υπενθύμιση ή δήλωση ολοκλήρωσης' }).click()
-    await card.getByRole('button', { name: 'Καθαρισμός επιλογής' }).click()
+    await card.getByRole('button', { name: 'Επαναφορά', exact: true }).click()
     await expect(page.getByText('Η επιλογή αποθηκεύτηκε', { exact: true })).toBeVisible()
 })
 test('English copy, keyboard disclosure, and no active score', async ({ page }) => {

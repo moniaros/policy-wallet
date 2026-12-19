@@ -1,3 +1,5 @@
+import { currentUpload, PREVENTION_POLICY_SELECT } from "@/lib/prevention/service"
+import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { db } from "@/lib/db"
 import { emit } from "@/lib/notifications/dispatch"
 import { logger } from "@/lib/logger"
@@ -9,9 +11,13 @@ async function checkupAvailable(row: { userId: string; policyKey: string }, now:
     if (!row.policyKey) return false
     const policy = await db.policy.findFirst({
         where: { id: row.policyKey, ownerUserId: row.userId },
-        select: { status: true, startDate: true, endDate: true, acordData: true },
+        select: PREVENTION_POLICY_SELECT,
     })
     if (!policy || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status)) return false
+    if (preventionHubEnabled()) {
+        const current = await currentUpload(row.userId, policy, now)
+        return !!current && !current.historical && current.items.some(item => item.legacyCheckup)
+    }
     const checkup = (policy.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health
     return checkup?.annualCheckupIncluded !== false &&
         !["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)

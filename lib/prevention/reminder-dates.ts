@@ -15,6 +15,10 @@ export function benefitWindow(window: Range, expires?: string | null, period?: P
     return { min, max }
 }
 
+export function itemDeadline(expires?: string | null, dueOn?: string) {
+    return dueOn && (!expires || dueOn < expires) ? dueOn : expires
+}
+
 export function throughExpiry(endDate: Date | null) {
     return endDate ? athensDate(endDate) : null
 }

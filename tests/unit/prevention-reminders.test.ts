@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 const mocks=vi.hoisted(()=>({ usage:vi.fn(), choice:vi.fn(), claim:vi.fn(async()=>({count:1})), emit:vi.fn(async(_input?: any)=>({written:1,deduped:false})), findMany:vi.fn(),findFirst:vi.fn(),updateMany:vi.fn() }))
 vi.mock('@/lib/notifications/dispatch',()=>({emit:mocks.emit}))
-vi.mock('@/lib/db',()=>({db:{preventionBenefitUse:{findUnique:mocks.usage},preventionProgress:{findUnique:mocks.choice,findMany:mocks.findMany,updateMany:mocks.updateMany},policy:{findFirst:mocks.findFirst},$transaction:vi.fn(async cb=>cb({preventionProgress:{updateMany:mocks.claim}}))}}))
+vi.mock('@/lib/db',()=>({db:{preventionBenefitUse:{findUnique:mocks.usage},preventionProgress:{findUnique:mocks.choice,findMany:mocks.findMany,updateMany:mocks.updateMany},policy:{findMany:vi.fn(async()=>[]),findFirst:mocks.findFirst},$transaction:vi.fn(async cb=>cb({preventionProgress:{updateMany:mocks.claim}}))}}))
 import { mayDeliverReminder, runPreventionReminders } from '@/lib/prevention/reminders'
 import { resolvePreventionPolicy } from '@/lib/prevention/benefits'
 import { actionsForPolicy } from '@/lib/prevention/catalogue'

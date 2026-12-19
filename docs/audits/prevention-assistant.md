@@ -1,0 +1,71 @@
+# Personalised prevention · local acceptance, 19 December 2026
+
+The [active objective](prevention-objective.md) ends at G01. The [ledger](../../PRODUCT_COMPLETION_LEDGER.md) maps each requirement to evidence. The earlier nine-module release and its production results belong to a different revision.
+
+## Runtime and scope
+
+| Question | Observed |
+|---|---|
+| Source | Branch `codex/policyholder-prod-check`, base `3b055a60`, local application and test fingerprint `tree-f57af92792c02e6d7aa3`. Reviewed recent changes `eb3ffcda` and `bebd3a98`. Preserved the existing billing review note in STATUS. |
+| Local build | Node 24.21.0, Next 16.3.6 production build, localhost port 3191. The isolated copy matched all 2,850 selected source, test, public asset and configuration files byte for byte. |
+| Data | Loopback PostgreSQL, local authentication and Mailpit. Prisma schema valid and 89 migrations current. Existing progress, usage, policy document, review entry and subscription tables suffice. No migration. |
+| Configuration | Both prevention flags set to 1 locally. Registration enabled for local fixtures. Checkout paused. No provider keys required for this pass. |
+| Deployment | Read-only GitHub lookup showed NEW-UI at `3b055a60`. This is a branch observation. No candidate deployment to staging or production, hosted account changes or verification of live flags. |
+| External dependencies | Synthetic extraction records, citations and document metadata exercised the application boundary. Live model accuracy, insurer eligibility, a real PDF download, internet mail and payment processing remain outside these results. Commercial launch remains a separate decision. |
+
+## What was broken
+
+- Conditions appeared in the review without manageable progress. The prevention plan now resolves the source, schedules the step and feeds the same identifier into the agenda and review signals. A quotation needs a document link, verification and matching text. A date must be valid, explicitly present and match the extracted date. Multiple dates, uncertain terms and recurring periods do not create calculated deadlines. Original-language excerpts stay in their source language.
+- The procedure field displayed by the interface could disappear during extraction. The schema, citation allowlist and term resolver now retain it. Network and eligibility evidence stays tied to the benefit. The owner can record use separately from preparation. Limits and personal records cannot establish an insurer balance.
+- Old or duplicate records could keep actions alive. The same owner, insurer and policy number select the current upload. Document removal, changed source, term expiry, completed renewal decisions and elapsed appointments are checked in the relevant read, write and delivery paths. Different beneficiaries and policies retain separate identities. An old dismissal can be reopened explicitly.
+- Reminders could fall after an appointment. Browser and server validation enforce the earlier boundary from appointment, clause, period and expiry. The user can set tomorrow, snooze by one day, move the appointment, cancel the reminder, dismiss, complete or reopen. Health choices require affirmative consent. A reminder is always a separate choice.
+- Household activity was disconnected. Family owners can see a dated appointment and inspect the associated policy's beneficiary wording. Calendar access is checked again for each recipient. Guest data excludes the person's private notes, dependant names and documents. Invitations and record editing stay in the existing family view.
+
+## Design review and retest
+
+| Finding | Change and evidence |
+|---|---|
+| The [old first screen](prevention-images/before390.png) gave three similarly weighted choices without a date or direct route to personal and household work. | The [new phone view](prevention-images/en390.png) leads with a dated clause and provides direct section links. The [desktop view](prevention-images/en1280.png) pairs the queue with the tracker. |
+| The [first revision](prevention-images/first1280.png) split the last letter of Unconfirmed. The subsequent four-link phone layout overflowed by 4 pixels at 320. | A two-column filter grid and wrapping navigation passed width checks in [English](prevention-images/en320.png) and [Greek](prevention-images/el320.png), including expanded states. |
+| The chronology error announced both a date range and a contradictory error. A lone condition left half the desktop blank. | The [condition editor](prevention-images/condition.png) puts dates alongside the source and announces one specific correction. The test verifies both the alert and disabled action, then saves a corrected date. |
+| One rationale for every suggestion was unhelpful. | Each [optional action](prevention-images/suggestions.png) now has a specific reason. Motor and home reminders use owner-selected dates. Assistance is phrased as a question if coverage is unknown. |
+| A family association could be mistaken for proof of coverage. | The [owner view](prevention-images/el-family.png) shows sourced wording or a clarification prompt. A separate account tested grant, access, policy denial and withdrawal. |
+
+The initial Greek clear-choice test targeted the old completion label. The corrected test locates the explicit reopen button, verifies persistence and clears the choice. The source fixture now creates its own document row. The Greek terminology guard caught three wording issues before the updated inventory was regenerated.
+
+## Customer decisions
+
+The [home check-up](prevention-images/home.png), [policy detail](prevention-images/policy.png), [review](prevention-images/review.png) and [benefit controls](prevention-images/el-benefit-controls.png) provide paths from cover to action. Wallet comparison, history and coverage tools stay available from the monthly review. The pricing and homepage checks showed paused paid registration. Basic tracking remained usable on Free. Plus retained paid renewal review and private monitoring. Family added coordination and access management.
+
+An owner could open an editable [advisor draft](prevention-images/advisor.png) from a dental benefit. Consent was unchecked and no message was sent. The [agent dashboard](prevention-images/agent.png) was inspected independently. No progress-sharing permission was introduced. Reusing the existing records and jobs avoids a second schedule or a page-load AI call. No conversion, retention, savings or clinical outcome has been measured.
+
+## Reproduction and results
+
+Use a disposable local stack only. Both prevention flags, loopback authentication, a local mail sink and the repository's synthetic setup are needed for the browser fixtures. Keep remote service keys and checkout disabled.
+
+| Evidence | Result |
+|---|---|
+| Production build, type-check, ESLint, changed-text and UTF-8 checks | Passed |
+| API auth inventory | 115 routes matched, zero findings |
+| Unit suite | 9,047 passed in 804 files, including all 44 catalogue branches with an explicit condition, optional contact preparation and no invented benefits |
+| Chromium Playwright | 19 distinct browser scenarios passed across two invocations, plus the authentication setup in each. No retries. Checked 320, 390, 430 and 1280 pixel views across the suite. |
+| Accessibility | 64 Chromium main-region scans covering 16 route and role pairs, two languages and two widths. Zero reported axe WCAG 2.0/2.1 A/AA violations, no horizontal overflow. Keyboard disclosure tested separately. This sample is not a conformance certification. |
+| Independent navigation replay | Two early stream closures appeared in the combined local server log. Replayed dashboard, review, prevention, family and direct suggestion navigation at 320 and 1280 in Chromium and WebKit. All 20 loads returned 200, with zero page errors, 5xx responses, overflows or additional stream closures. Cause unconfirmed. |
+| Scheduler | Two authenticated loopback calls to `/api/v1/jobs/checkup-reminder` returned 200. First pass wrote four review events and delivered one requested Free reminder. Two stale schedules were cancelled. Dismissal stayed silent. Second pass wrote zero and reminded zero. Mailpit and the event store showed exactly one email and one in-app review per eligible paid account. Free automatic monitoring, disabled cadence and outside-window cases stayed silent. Synthetic job fixtures were removed. |
+| Ledger | The JSON and Markdown matched. A disposable copy with a different tree was rejected. Reopening invalidated every stale verification in that copy. |
+
+```sh
+npm run verify:migrations
+npm run audit:api-auth
+npm run lint:i18n-changed
+npm run lint:utf8
+npm run type-check
+npm run lint
+npm run build
+npx vitest --run tests/unit
+REVIEW_LOCAL_FIXTURES=1 npx playwright test tests/prevention-assistant.spec.ts --project=chromium --workers=1 --retries=0
+REVIEW_LOCAL_FIXTURES=1 npx playwright test tests/prevention-hub.spec.ts tests/prevention-personalization.spec.ts tests/personal-review.spec.ts tests/cross-tenant-authorization.spec.ts --project=chromium --workers=1 --retries=0
+node scripts/verify-prevention-ledger.mjs
+```
+
+The scheduler and cross-engine replays were separate local probes. Playwright's mixed test creates a fresh synthetic identity and changes its local entitlement between phases. The broader personal review test uses another user and a separate recipient. All saved images use synthetic data.

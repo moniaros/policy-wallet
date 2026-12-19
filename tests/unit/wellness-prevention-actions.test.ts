@@ -114,6 +114,18 @@ describe("daily nudge opt-in and job", () => {
 })
 
 describe("check-up reminder scan — only what the person asked for", () => {
+    it("cancels the old reminder when its document is gone with the hub enabled", async () => {
+        vi.stubEnv("PREVENTION_HUB_ENABLED", "1")
+        try {
+            vi.mocked(db.healthBenefitUsage.findMany).mockResolvedValueOnce([{ id: "r1", userId: "u1", policyKey: "p1", remindAt: new Date("2026-09-24") }] as any)
+            vi.mocked(db.policy.findFirst).mockResolvedValueOnce({
+                id: "p1", status: "active", lineOfBusiness: "health", endDate: new Date("2027-01-01"), documents: [],
+                acordData: { health: { annualCheckupIncluded: true }, extraction: { documentId: "gone" } },
+            } as any)
+            expect((await runCheckupReminderScan(new Date("2026-09-24T06:00:00Z"))).reminded).toBe(0)
+            expect(emit).not.toHaveBeenCalled()
+        } finally { vi.unstubAllEnvs() }
+    })
     it("checks the original owner, date, current choice and policy again after quiet hours", async () => {
         const now = new Date("2026-09-24T06:00:00Z")
         const event = { userId: "u1", dedupeKey: "benefit_reminder:r1:2026-09-24" }

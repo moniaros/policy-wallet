@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4513
-# inline entries: 5463 across 258 files
+# bundle entries: 4542
+# inline entries: 5486 across 258 files
 # ternary entries: 300 across 51 files
 # call entries: 1067 across 80 files
 
@@ -2389,6 +2389,7 @@ bundle	prevention.activityDays	"Την προηγούμενη εβδομάδα, 
 bundle	prevention.activityMinutes	"Περίπου πόσα λεπτά συνολικά την εβδομάδα;"
 bundle	prevention.add	"Προσθήκη ασφαλιστηρίου"
 bundle	prevention.all	"Όλοι οι τομείς"
+bundle	prevention.appointment	"Προγραμματίστηκε για"
 bundle	prevention.ask	"Επιβεβαιώστε δικαιούχους, κόστος και διαδικασία με τον πάροχο πριν τη χρήση."
 bundle	prevention.assistance.access	"Ρωτήστε τον πάροχο για διαθέσιμα σημεία και τρόπους εξυπηρέτησης."
 bundle	prevention.assistance.clarification	"Συγκεντρώστε τις ερωτήσεις σας για τους όρους πριν τη χρήση."
@@ -2401,6 +2402,7 @@ bundle	prevention.barriers.clarification	"Διευκρίνιση όρων"
 bundle	prevention.barriers.cost	"Κόστος"
 bundle	prevention.barriers.information	"Ενημέρωση"
 bundle	prevention.barriers.time	"Χρόνος"
+bundle	prevention.beforePlan	"Ορίστε υπενθύμιση έως την ημερομηνία που επιλέξατε."
 bundle	prevention.benefit	"Παροχή ασφαλιστηρίου"
 bundle	prevention.benefits	"Παροχές από τα ασφαλιστήριά σας"
 bundle	prevention.bp	"Γνωρίζετε πότε μετρήθηκε τελευταία η πίεσή σας;"
@@ -2414,10 +2416,14 @@ bundle	prevention.checkin	"Η καθημερινότητά σας · προαι�
 bundle	prevention.checkinConsent	"Συναινώ στην αποθήκευση αυτών των προαιρετικών απαντήσεων υγείας. Είναι ιδιωτικές και δεν κοινοποιούνται αυτόματα στον ασφαλιστή."
 bundle	prevention.checkinNote	"Σύντομες ερωτήσεις για προσωπική παρακολούθηση. Δεν είναι διαγνωστικό ερωτηματολόγιο και δεν παράγουν σκορ υγείας."
 bundle	prevention.choose	"Επιλογή βήματος"
+bundle	prevention.chooseDate	"Επιλέξτε πότε θα το ελέγξετε"
 bundle	prevention.clarify	"Χρειάζεται διευκρίνιση"
 bundle	prevention.clear	"Καθαρισμός επιλογής"
 bundle	prevention.clearUse	"Διαγραφή δήλωσης χρήσης"
+bundle	prevention.condition	"Καταγεγραμμένος όρος ασφαλιστηρίου"
+bundle	prevention.conditionsHeading	"Όροι προς έλεγχο"
 bundle	prevention.confirm	"Τι χρειάζεται επιβεβαίωση"
+bundle	prevention.confirmMember	"Η σύνδεση του μέλους με το ασφαλιστήριο δεν επιβεβαιώνει δικαίωμα παροχής. Δείτε τους δικαιούχους και τους όρους πριν κλείσετε ραντεβού."
 bundle	prevention.conflicting	"Αντικρουόμενα στοιχεία"
 bundle	prevention.contact	"Στοιχεία παρόχου από το έγγραφο"
 bundle	prevention.cost.discount	"Έκπτωση · όχι δωρεάν υπηρεσία"
@@ -2427,10 +2433,12 @@ bundle	prevention.date	"Ημερομηνία υπενθύμισης"
 bundle	prevention.dateRange	"Επιλέξτε ημερομηνία από {from} έως και {to}."
 bundle	prevention.deadline	"Λήξη περιόδου"
 bundle	prevention.deleted	"Τα στοιχεία πρόληψης διαγράφηκαν."
+bundle	prevention.dependant	"Εξαρτώμενο μέλος"
 bundle	prevention.dismissed	"Δεν με αφορά"
 bundle	prevention.document	"Έγγραφο"
 bundle	prevention.documented	"Αναφέρεται στο έγγραφο"
 bundle	prevention.done	"Το ολοκλήρωσα"
+bundle	prevention.dueOn	"Ημερομηνία στον όρο"
 bundle	prevention.erase	"Διαγραφή στοιχείων πρόληψης"
 bundle	prevention.eraseConfirm	"Να διαγραφούν οι επιλογές, οι υπενθυμίσεις και οι απαντήσεις πρόληψης, μαζί με τις παλιές αξιολογήσεις και κοινοποιήσεις υγείας;"
 bundle	prevention.exclusiveUse	"Έχει δηλωθεί χρήση άλλης παροχής που συνδέεται με κοινό περιορισμό. Επιβεβαιώστε τους όρους με τον πάροχο."
@@ -2448,8 +2456,9 @@ bundle	prevention.healthReminders	"Καθημερινή υπενθύμιση σ�
 bundle	prevention.healthRemindersNote	"Η υπάρχουσα επιλογή αφορά μόνο την υγεία. Οι άλλες υπενθυμίσεις ορίζονται ξεχωριστά σε κάθε βήμα."
 bundle	prevention.helpful	"Σας ήταν χρήσιμο;"
 bundle	prevention.historical	"Ιστορική παροχή"
+bundle	prevention.household	"Οικογενειακό ημερολόγιο"
 bundle	prevention.inspect	"Έλεγχος ασφαλιστηρίου"
-bundle	prevention.intro	"Τι διαθέτετε ήδη, πώς το χρησιμοποιείτε και ποιο μικρό βήμα μπορείτε να κάνετε."
+bundle	prevention.intro	"Δείτε παροχές που δεν έχετε χρησιμοποιήσει, ελέγξτε τους όρους και ορίστε υπενθυμίσεις."
 bundle	prevention.issues.conflicting_terms	"Οι όροι διαφέρουν μεταξύ εγγράφων και χρειάζονται έλεγχο."
 bundle	prevention.issues.document_limit	"Δεν συμπεριλήφθηκαν όλα τα έγγραφα σε αυτή την ανάλυση."
 bundle	prevention.issues.identity_conflict	"Έγγραφα αναφέρουν διαφορετικά στοιχεία ασφάλισης ή ασφαλισμένου."
@@ -2472,6 +2481,7 @@ bundle	prevention.located	"Το απόσπασμα εντοπίστηκε στο
 bundle	prevention.logHint	"Με βάση τις δικές σας καταγραφές. Ελέγξτε τους όρους και τη διαθεσιμότητα με τον πάροχο."
 bundle	prevention.logWindow	"Περίοδος προσωπικής καταγραφής"
 bundle	prevention.manageBenefit	"Υπενθύμιση ή δήλωση ολοκλήρωσης"
+bundle	prevention.manageFamily	"Δραστηριότητες και πρόσβαση"
 bundle	prevention.medical	"Η διαθεσιμότητα εξετάσεων δεν σημαίνει ότι χρειάζονται. Συζητήστε την καταλληλότητά τους με γιατρό."
 bundle	prevention.missingTerms	"Όσα στοιχεία λείπουν χρειάζονται διευκρίνιση· δεν συμπληρώνονται από την εφαρμογή."
 bundle	prevention.next	"Ένα μικρό βήμα"
@@ -2479,22 +2489,28 @@ bundle	prevention.nextBody	"Ξεκινήστε από κάτι εφικτό αυ
 bundle	prevention.no	"Όχι"
 bundle	prevention.noActions	"Δεν υπάρχουν διαθέσιμα μικρά βήματα από τα τρέχοντα ασφαλιστήρια."
 bundle	prevention.noDates	"Δεν απομένει διαθέσιμη ημερομηνία υπενθύμισης για αυτή την περίοδο."
+bundle	prevention.noDue	"Χωρίς επιβεβαιωμένη προθεσμία"
 bundle	prevention.noLog	"Χωρίς καταγραφή χρήσης"
 bundle	prevention.noMatches	"Δεν υπάρχουν παροχές σε αυτή την κατηγορία."
 bundle	prevention.noPolicies	"Προσθέστε ένα ασφαλιστήριο για να δείτε τις παροχές που αναφέρει."
 bundle	prevention.noReminder	"Χωρίς αποστολή υπενθύμισης αν δεν την επιλέξετε."
 bundle	prevention.none	"Δεν εντοπίστηκε παροχή στην ανάλυση. Αυτό δεν σημαίνει ότι δεν υπάρχει στο ασφαλιστήριο."
 bundle	prevention.openDocument	"Άνοιγμα εγγράφου"
+bundle	prevention.ownDate	"Προαιρετικό · επιλέξτε ημερομηνία"
 bundle	prevention.page	"Σελίδα {n}"
 bundle	prevention.period	"Περίοδος παροχής"
+bundle	prevention.personalSteps	"Προτάσεις"
 bundle	prevention.planHeading	"Το πλάνο πρόληψής σας"
-bundle	prevention.planHint	"Οι υπενθυμίσεις σας και προτάσεις για τα ασφαλιστήριά σας. Επιλέξτε ό,τι σας αφορά."
+bundle	prevention.planHint	"Δείτε πρώτα τις ημερομηνίες. Επιλέξτε ποιες προτάσεις θα κρατήσετε."
 bundle	prevention.planNotReminder	"Ο προγραμματισμός δεν ενεργοποιεί υπενθύμιση."
 bundle	prevention.planned	"Θα το κάνω"
 bundle	prevention.plannedFor	"Πότε σας εξυπηρετεί το βήμα; (προαιρετικό)"
 bundle	prevention.policy	"Ασφαλιστήριο"
+bundle	prevention.policyEnds	"Λήξη ασφαλιστηρίου"
+bundle	prevention.postpone	"Μεταφορά υπενθύμισης κατά μία ημέρα"
 bundle	prevention.preparation	"Προετοιμασία για συμβάν"
 bundle	prevention.privacy	"Τα δεδομένα σας"
+bundle	prevention.privateDate	"Ιδιωτικό"
 bundle	prevention.reason.benefit	"Η παροχή αναφέρεται σε ασφαλιστήριο που έχετε προσθέσει."
 bundle	prevention.reason.changed	"Η πηγή άλλαξε μετά την επιλογή σας."
 bundle	prevention.reason.clarification	"Μια διευκρίνιση βοηθά να προχωρήσετε."
@@ -2505,14 +2521,19 @@ bundle	prevention.recordedCheckup	"Δηλώσατε ότι ολοκληρώσα�
 bundle	prevention.reference	"Τεκμηρίωση ενέργειας"
 bundle	prevention.reminder	"Θέλω υπενθύμιση"
 bundle	prevention.reminderDue	"Υπενθύμιση"
+bundle	prevention.reminderOnly	"Διατήρηση ραντεβού χωρίς υπενθύμιση"
 bundle	prevention.reminderSaved	"Η υπενθύμιση αποθηκεύτηκε για τις {date}."
+bundle	prevention.renewalLink	"Έλεγχος κόστους ανανέωσης"
+bundle	prevention.reopen	"Επαναφορά"
 bundle	prevention.retired	"Η παλιά βαθμολογία υγείας έχει αποσυρθεί. Οι παλιές εγγραφές παραμένουν διαθέσιμες για εξαγωγή και διαγραφή."
+bundle	prevention.reviewSource	"Έλεγχος αρχικών όρων"
 bundle	prevention.revoke	"Ανάκληση κοινοποίησης"
 bundle	prevention.run	"Ανάλυση"
 bundle	prevention.save	"Αποθήκευση απαντήσεων"
 bundle	prevention.saveReminder	"Αποθήκευση υπενθύμισης"
 bundle	prevention.saveUse	"Αποθήκευση χρήσης"
 bundle	prevention.selfReport	"Η ολοκλήρωση δηλώνεται από εσάς, χωρίς επιβεβαίωση παρόχου."
+bundle	prevention.sharedDate	"Σε κοινή χρήση"
 bundle	prevention.shares	"Διαχείριση παλιών κοινοποιήσεων"
 bundle	prevention.showLess	"Λιγότερα"
 bundle	prevention.showPlan	"Όλο το πλάνο"
@@ -2521,6 +2542,7 @@ bundle	prevention.smoking	"Καπνίζετε τώρα;"
 bundle	prevention.smokingValues.current	"Καπνίζω τώρα"
 bundle	prevention.smokingValues.former	"Κάπνιζα παλαιότερα"
 bundle	prevention.smokingValues.never	"Δεν έχω καπνίσει"
+bundle	prevention.snooze	"Υπενθύμιση αύριο"
 bundle	prevention.source	"Απόσπασμα εγγράφου · αρχική γλώσσα"
 bundle	prevention.sourceMissing	"Δεν έχει συνδεθεί επαρκής πηγή. Ελέγξτε το έγγραφο πριν χρησιμοποιήσετε την παροχή."
 bundle	prevention.sourceUnknown	"Δεν έχει καταγραφεί πλήρης προέλευση της εξαγωγής."
@@ -2534,6 +2556,7 @@ bundle	prevention.term.frequency	"Συχνότητα"
 bundle	prevention.term.limit	"Όριο"
 bundle	prevention.term.limitAmount	"Όριο"
 bundle	prevention.term.network	"Δίκτυο"
+bundle	prevention.term.procedure	"Διαδικασία"
 bundle	prevention.term.provider	"Πάροχος"
 bundle	prevention.term.tests	"Εξετάσεις"
 bundle	prevention.term.waitingPeriod	"Αναμονή"
@@ -2541,6 +2564,8 @@ bundle	prevention.term.waitingPeriodDays	"Αναμονή (ημέρες)"
 bundle	prevention.terms	"Όροι και προέλευση"
 bundle	prevention.title	"Πρόληψη & παροχές"
 bundle	prevention.tracker	"Χρήση παροχών"
+bundle	prevention.unconfirmedLimit	"Επιβεβαιώστε το διαθέσιμο υπόλοιπο με τον πάροχο. Η προσωπική καταγραφή δεν επιβεβαιώνει το υπόλοιπο."
+bundle	prevention.unconfirmedTerm	"Πιθανός όρος · ελέγξτε το πρωτότυπο"
 bundle	prevention.unverified	"Το απόσπασμα χρειάζεται έλεγχο στο έγγραφο."
 bundle	prevention.usage	"Χρήση παροχής στην περίοδο"
 bundle	prevention.usageFilters.all	"Όλες"
@@ -2555,8 +2580,12 @@ bundle	prevention.useValues.unknown	"Δεν γνωρίζω / δεν θυμάμα
 bundle	prevention.useValues.used	"Τη χρησιμοποίησα"
 bundle	prevention.usedOn	"Ημερομηνία χρήσης (αν τη γνωρίζετε)"
 bundle	prevention.usedStale	"Οι όροι άλλαξαν μετά τη δήλωσή σας. Ελέγξτε την περίοδο και την παροχή."
+bundle	prevention.usesLimit	"Χρήσεις ανά περίοδο βάσει εγγράφου"
+bundle	prevention.viewCalendar	"Άνοιγμα ημερολογίου"
 bundle	prevention.viewStep	"Δείτε το βήμα"
+bundle	prevention.whoQualifies	"Έλεγχος οικογενειακών παροχών"
 bundle	prevention.why	"Γιατί εμφανίζεται"
+bundle	prevention.whyBenefit	"Ελέγξτε αν δικαιούστε την παροχή και πώς κλείνετε ραντεβού πριν πληρώσετε."
 bundle	prevention.yes	"Ναι"
 bundle	protection.assessment.factors.age.noun	"την ηλικία σας"
 bundle	protection.assessment.factors.age.prompt	"Ποια χρονιά γεννηθήκατε;"
@@ -8625,11 +8654,17 @@ inline	lib/partner-offers/validation.ts	text(form.get("titleEl"))
 inline	lib/partner-offers/validation.ts	z.string().trim().min(1)
 inline	lib/policy-status.ts	{ active: 'Ενεργό', expiring_soon: 'Λήγει σύντομα', expired: 'Ληγμένο', unknown_duration: 'Άγνωστη διάρκεια', action_needed: 'Απαιτείται ενέργεια', cancelled: 'Ακυρωμένο', }
 inline	lib/prevention/benefits.ts	'Δείτε τι αναφέρει το ασφαλιστήριο και πώς ζητείται η παροχή.'
+inline	lib/prevention/benefits.ts	'Ελέγξτε με τον ασφαλιστή αν ο όρος ισχύει για εσάς και τι αποδεικτικό χρειάζεται. Η ολοκλήρωση είναι προσωπική σημείωση.'
 inline	lib/prevention/benefits.ts	'Παροχή check-up'
+inline	lib/prevention/benefits.ts	clause
 inline	lib/prevention/benefits.ts	text(v?.el)
 inline	lib/prevention/catalogue.ts	'Έλεγχος ανιχνευτή καπνού'
 inline	lib/prevention/catalogue.ts	'Έλεγχος για διαρροές νερού'
+inline	lib/prevention/catalogue.ts	'Έλεγχος οδικής βοήθειας'
 inline	lib/prevention/catalogue.ts	'Έλεγχος πίεσης ελαστικών'
+inline	lib/prevention/catalogue.ts	'Έτσι διατηρείτε ενημερωμένο το ιστορικό και έχετε χρόνο να κλείσετε ραντεβού.'
+inline	lib/prevention/catalogue.ts	'Έτσι θα ξέρετε πού να απευθυνθείτε αν προκύψει πρόβλημα.'
+inline	lib/prevention/catalogue.ts	'Έχετε χρόνο να συγκρίνετε προσφορές και να υπολογίσετε το κόστος.'
 inline	lib/prevention/catalogue.ts	'Αλλαγές στην κατοικία'
 inline	lib/prevention/catalogue.ts	'Αν κάνατε ανακαίνιση, ρωτήστε τον ασφαλιστή σας αν χρειάζεται ενημέρωση της ασφαλισμένης αξίας.'
 inline	lib/prevention/catalogue.ts	'Ανοίξτε τις ρυθμίσεις ασφάλειας ενός λογαριασμού και δείτε πώς ενεργοποιείται η επαλήθευση δύο παραγόντων.'
@@ -8638,17 +8673,34 @@ inline	lib/prevention/catalogue.ts	'Αντικατάσταση ελαστικώ�
 inline	lib/prevention/catalogue.ts	'Βρείτε τη διαδικασία επικοινωνίας'
 inline	lib/prevention/catalogue.ts	'Βρείτε τη σωστή πίεση στο εγχειρίδιο ή στην ετικέτα του οχήματος και επιλέξτε πότε θα ελέγξετε τα κρύα ελαστικά.'
 inline	lib/prevention/catalogue.ts	'Βρείτε την επόμενη ημερομηνία στο δελτίο ΚΤΕΟ και επιλέξτε πότε θέλετε να τη θυμηθείτε.'
+inline	lib/prevention/catalogue.ts	'Για να γνωρίζετε ποιον να καλέσετε σε βλάβη, ελέγξτε αν έχετε οδική βοήθεια και κρατήστε τον επιβεβαιωμένο αριθμό.'
+inline	lib/prevention/catalogue.ts	'Δείτε ποια οχήματα και ποιες περιοχές περιλαμβάνει η υπηρεσία.'
+inline	lib/prevention/catalogue.ts	'Δείτε τις εκκρεμότητες από την προηγούμενη εποχή και κλείστε εγκαίρως τις εργασίες που χρειάζονται.'
 inline	lib/prevention/catalogue.ts	'Ελέγξτε το βιβλίο συντήρησης ή ρωτήστε το συνεργείο για το επόμενο σέρβις. Ορίστε υπενθύμιση για να κλείσετε ραντεβού.'
 inline	lib/prevention/catalogue.ts	'Ελέγξτε το ειδοποιητήριο για το όχημά σας και επιλέξτε πότε θέλετε υπενθύμιση.'
 inline	lib/prevention/catalogue.ts	'Εντοπίστε τον ανιχνευτή και τις οδηγίες δοκιμής του κατασκευαστή. Σε κοινόχρηστο σύστημα, συνεννοηθείτε με τον υπεύθυνο.'
+inline	lib/prevention/catalogue.ts	'Επιλέξτε έναν σημαντικό λογαριασμό για να παρακολουθείτε την αλλαγή.'
 inline	lib/prevention/catalogue.ts	'Επιλέξτε μια μικρή δραστηριότητα που σας είναι άνετη και μια στιγμή της εβδομάδας για να την κάνετε.'
 inline	lib/prevention/catalogue.ts	'Εποχική συντήρηση θέρμανσης'
+inline	lib/prevention/catalogue.ts	'Εποχική συντήρηση κατοικίας'
 inline	lib/prevention/catalogue.ts	'Επόμενο σέρβις οχήματος'
+inline	lib/prevention/catalogue.ts	'Η ασφαλισμένη αξία μπορεί να έχει οριστεί πριν από τις εργασίες.'
+inline	lib/prevention/catalogue.ts	'Η ημερομηνία του ΚΤΕΟ μπορεί να διαφέρει από την ανανέωση του ασφαλιστηρίου.'
+inline	lib/prevention/catalogue.ts	'Η καταγραφή βοηθά να θυμάστε πότε είδατε τα πρώτα σημάδια.'
+inline	lib/prevention/catalogue.ts	'Η υπενθύμιση ξεχωρίζει τον έλεγχο πίεσης από την απόφαση για αντικατάσταση.'
+inline	lib/prevention/catalogue.ts	'Η ώρα που επιλέγετε βοηθά να εντάξετε τη δραστηριότητα στην καθημερινότητά σας.'
 inline	lib/prevention/catalogue.ts	'Ημερομηνία ελέγχου ΚΤΕΟ'
+inline	lib/prevention/catalogue.ts	'Κρατήστε την απόδειξη για να βρίσκετε εύκολα το ιστορικό συντήρησης.'
+inline	lib/prevention/catalogue.ts	'Με τον εποχικό έλεγχο μπορείτε να συνδυάσετε εργασίες σε λιγότερες επισκέψεις.'
+inline	lib/prevention/catalogue.ts	'Μια χαμηλότερη τιμή μπορεί να συνοδεύεται από διαφορετικούς όρους.'
+inline	lib/prevention/catalogue.ts	'Ξεχωρίστε την προθεσμία πληρωμής από τις δόσεις των ασφαλίστρων.'
 inline	lib/prevention/catalogue.ts	'Πριν από τον χειμώνα, ελέγξτε την τελευταία συντήρηση και επιλέξτε ημερομηνία για υπενθύμιση.'
+inline	lib/prevention/catalogue.ts	'Προετοιμασία ανανέωσης οχήματος'
 inline	lib/prevention/catalogue.ts	'Πρόσθετη ασφάλεια σε έναν λογαριασμό'
 inline	lib/prevention/catalogue.ts	'Σημειώστε τον επόμενο έλεγχο με το συνεργείο σας.'
 inline	lib/prevention/catalogue.ts	'Σημειώστε τυχόν ενδείξεις υγρασίας ή διαρροής και προγραμματίστε έλεγχο με τεχνικό, αν χρειάζεται.'
+inline	lib/prevention/catalogue.ts	'Συγκρίνετε ασφάλιστρα, απαλλαγές και οδηγούς με την τρέχουσα περίοδο για να εντοπίσετε αλλαγές πριν αποφασίσετε.'
+inline	lib/prevention/catalogue.ts	'Συμφωνήστε ποιος ελέγχει κάθε ανιχνευτή ώστε να μη μείνει κάποιος χωρίς έλεγχο.'
 inline	lib/prevention/catalogue.ts	'Τέλη κυκλοφορίας'
 inline	lib/prevention/catalogue.ts	'Χώρος για λίγη κίνηση'
 inline	lib/prevention/reminders.ts	'Ζητήσατε μια υπενθύμιση. Δείτε την επιλογή σας στην ενότητα Πρόληψη & παροχές.'

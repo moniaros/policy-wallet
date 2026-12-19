@@ -76,7 +76,7 @@ export function signals(v: Overview, lead = 90) {
             continue
         rows.push({
             id: "task" + b.item.id + b.item.sourceVersion + date,
-            key: b.status === "unused" ? "unused" : b.item.kind === "benefit" ? "benefits" : "next",
+            key: b.item.origin === "condition" ? "duty" : b.status === "unused" ? "unused" : b.item.kind === "benefit" ? "benefits" : "next",
             date,
             label: b.policy.label,
             href: "/wellness#" + b.item.id,

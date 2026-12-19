@@ -15,7 +15,7 @@ const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).di
 const text = (v: unknown): string => typeof v === 'string' && !containsUnreadableMarker(v) ? v.trim().slice(0, 1500) : ''
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const localized = (v: any): Localized => ({ el: text(v?.el), en: text(v?.en) })
-const TERM_KEYS = ['beneficiaries', 'frequency', 'cost', 'limit', 'network', 'waitingPeriod', 'conditions', 'provider', 'tests'] as const
+const TERM_KEYS = ['beneficiaries', 'frequency', 'cost', 'limit', 'network', 'waitingPeriod', 'conditions', 'procedure', 'provider', 'tests'] as const
 /** An explicit discount beats a model's free-service tag; unlocated free claims stay unresolved. */
 function benefitCost(perk: any, source?: ExtractionSource): PreventionItem['costType'] {
     const wording = fold([text(perk?.terms?.cost), text(perk?.description?.el), text(perk?.description?.en), source?.snippet || ''].join(' '))
@@ -58,7 +58,7 @@ function safeSource(v: any): ExtractionSource | undefined {
 export function benefitDomains(perk: any, fallback: AttentionAreaId): AttentionAreaId[] {
     const content = fold([perk?.name?.el, perk?.name?.en, perk?.description?.el, perk?.description?.en].filter(Boolean).join(' '))
     const found: AttentionAreaId[] = []
-    if (/blood|check up|checkup|medical|health|dental|vision care|οδοντ|οφθαλμ|αιματολογ|εξετασ|υγει|ιατρ/.test(content)) found.push('health')
+    if (/blood|check up|checkup|medical|health|dental|optical|οπτικ|vision care|οδοντ|οφθαλμ|αιματολογ|εξετασ|υγει|ιατρ/.test(content)) found.push('health')
     if (/leak|home|smoke|διαρρο|κατοικ|πυραν/.test(content)) found.push('residence')
     if (/roadside|vehicle|οδικ|οχημα/.test(content)) found.push('mobility')
     if (/cyber|digital|ψηφιακ|κυβερνο/.test(content)) found.push('lifestyle')
@@ -66,6 +66,45 @@ export function benefitDomains(perk: any, fallback: AttentionAreaId): AttentionA
     // Model tags can suggest placement, never eligibility, cost or an action.
     return [...new Set<AttentionAreaId>(found.length ? found : suggested.length ? suggested : [fallback])]
 }
+// A located quotation only supports the words it contains. In particular,
+// a recurring clause is never a basis for calculating a future due date.
+function policyRequirements(policy: PolicyInput, area: AttentionAreaId, today: string, expires: string | null) {
+    const data = policy.acordData as any
+    if (!Array.isArray(data?.conditions)) return []
+    const provenance = evidence(data)
+    const result = new Map<string, PreventionItem>()
+    for (const [index, condition] of data.conditions.slice(0, 100).entries()) {
+        const clause = text(condition?.text)
+        if (!fold(clause)) continue
+        const citation = safeSource(data.extraction?.sources?.['acordData.conditions.' + index])
+        const exact = !!provenance.documentId && citation?.verified && citation.snippet &&
+            citation.snippet.replace(/\s+/g, ' ') === clause.replace(/\s+/g, ' ')
+        const date = text(condition.dueBy)
+        const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
+            new Date(date).toISOString().slice(0, 10) === date
+        const [year, month, day] = date.split('-')
+        const printed = clause.match(/\b(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/g) ?? []
+        const dueOn = exact && valid && printed.length === 1 &&
+            (printed[0] === date || printed[0] === [day, month, year].join('/')) ? date : undefined
+        if (dueOn && (dueOn < today || (expires && dueOn > expires))) continue
+        const id = 'action:' + policy.id + ':condition-' + digest(fold(clause))
+        if (result.get(id)?.state === 'documented') continue
+        result.set(id, {
+            id, policyId: policy.id, kind: 'preparation', origin: 'condition',
+            title: { el: clause, en: clause },
+            description: {
+                el: 'Ελέγξτε με τον ασφαλιστή αν ο όρος ισχύει για εσάς και τι αποδεικτικό χρειάζεται. Η ολοκλήρωση είναι προσωπική σημείωση.',
+                en: 'Ask your insurer whether this term applies and what proof to keep. Marking it done only updates your personal record.',
+            },
+            dueOn, domains: [area], state: exact ? 'documented' : 'clarify',
+            sourceVersion: digest([provenance, clause, dueOn, citation, policy.endDate]),
+            healthRelated: area === 'health' || benefitDomains({ name: { en: clause } }, area).includes('health'),
+            terms: [], source: exact ? citation : undefined, ...provenance,
+        })
+    }
+    return [...result.values()]
+}
+
 export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): PreventionPolicy {
     const acord = policy.acordData as any
     const area = areaForLob(normalizeBranch(policy.lineOfBusiness).id)?.id ?? 'lifestyle'
@@ -84,7 +123,7 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
     // A removed, replaced or newly attached source requires explicit reanalysis, never a page-load model call.
     const live = policy.documents?.filter(d => !d.documentKind || ['policy_schedule', 'renewal_notice', 'certificate', 'terms_and_conditions'].includes(d.documentKind))
     const sourceChanged = !!composition && !!live && (live.length !== composition.documents.length || composition.documents.some(d => !live.some(l => l.id === d.id && l.documentHash === d.hash)))
-    if (sourceChanged) return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, domains: [area], items: [], sourceChanged: true }
+    if (sourceChanged || (!composition && provenance.documentId && policy.documents && !policy.documents.some(d => d.id === provenance.documentId))) return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, domains: [area], items: [], expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null, sourceChanged: true }
     const rawPerks = composition ? composition.benefits.map(b => b.perk) : acord?.perksAndBenefits
     const perks = Array.isArray(rawPerks) ? rawPerks.slice(0, 100) : []
     const items: PreventionItem[] = []
@@ -153,6 +192,7 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
             if (!item.legacyCheckup && from < end) item.logPeriod = { key: `log:${year}:${first}:${last}`, start: from, end }
         }
     }
-    return { id: policy.id, branch: branchFamilyId(policy.lineOfBusiness), label: policy.nickname || policyLabel(policy), historical, items, expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
+    const expires = lifecycle.endDate ? athensDate(lifecycle.endDate) : null
+    return { id: policy.id, branch: branchFamilyId(policy.lineOfBusiness), label: policy.nickname || policyLabel(policy), historical, items, requirements: historical ? [] : policyRequirements(policy, area, athensDate(now), expires), expires,
         domains: [...new Set<AttentionAreaId>([area, ...items.flatMap(i => i.domains)])] }
 }
