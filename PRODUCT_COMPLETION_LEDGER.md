@@ -1,6 +1,6 @@
 # PolicyWallet implementation ledger
 
-The active brief ends at G01. Local verification covers tree-83650159b8729cd943e6 after aa98300a. Checkout stayed paused. No staging, production or commercial approval is implied.
+The active brief ends at G01. Local verification covers tree-83650159b8729cd943e6. Production retest on ad9d68b9 covered Free, Plus and Family. Checkout remains paused.
 
 Use this [objective](docs/audits/prevention-objective.md), the [verification record](docs/audits/prevention-assistant.md) and the [machine-readable ledger](docs/product-completion-ledger.json). The previous [nine-module release](PRODUCT_ACCEPTANCE_REPORT.md) is historical. Its ledger is available via `git show 3b055a60:PRODUCT_COMPLETION_LEDGER.md`.
 

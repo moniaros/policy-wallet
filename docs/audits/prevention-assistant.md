@@ -1,8 +1,8 @@
-# Personalised prevention · local acceptance, 19 December 2026
+# Personalised prevention · production and local verification, 19 December 2026
 
 The [active objective](prevention-objective.md) ends at G01. The [ledger](../../PRODUCT_COMPLETION_LEDGER.md) maps each requirement to evidence. The earlier nine-module release and its production results belong to a different revision.
 
-## Runtime and scope
+## Initial local runtime and scope
 
 | Question | Observed |
 |---|---|
@@ -10,7 +10,7 @@ The [active objective](prevention-objective.md) ends at G01. The [ledger](../../
 | Local build | Node 24.21.0, Next 16.3.6 production build, localhost port 3191. The isolated copy matched all 2,850 selected source, test, public asset and configuration files byte for byte. |
 | Data | Loopback PostgreSQL, local authentication and Mailpit. Prisma schema valid and 89 migrations current. Existing progress, usage, policy document, review entry and subscription tables suffice. No migration. |
 | Configuration | Both prevention flags set to 1 locally. Registration enabled for local fixtures. Checkout paused. No provider keys required for this pass. |
-| Deployment | Read-only GitHub lookup showed NEW-UI at `3b055a60`. This is a branch observation. No candidate deployment to staging or production, hosted account changes or verification of live flags. |
+| Deployment | NEW-UI was at `3b055a60` during the initial local checks. See the production retest below for subsequent releases. |
 | External dependencies | Synthetic extraction records, citations and document metadata exercised the application boundary. Live model accuracy, insurer eligibility, a real PDF download, internet mail and payment processing remain outside these results. Commercial launch remains a separate decision. |
 
 ## What was broken
@@ -75,3 +75,23 @@ The scheduler and cross-engine replays were separate local probes. Playwright's 
 On the live site, all three synthetic accounts had the prevention hub with optional personalization off. The initial local tests had both enabled. This hid appointment dates on ordinary actions and the server would ignore the date even if submitted. Scheduling and clearing a date now work independently of personalized questions. The legacy annual check-up keeps its existing reminder workflow.
 
 On `tree-83650159b8729cd943e6`, the optimized local build, CI guardrails, migration verification and 9,048 tests across 804 files passed. Repeated the three-tier browser scenario with personalization enabled on port 3191 and disabled on port 3192. The related browser suite, 64 accessibility scans and two local scheduler passes succeeded. The delivery checks used Mailpit.
+
+## Production retest · 19 December 2026 UTC
+
+[Initial deployment](https://github.com/moniaros/policy-wallet/actions/runs/50477382119) shipped `aa98300a`. The [follow-up deployment](https://github.com/moniaros/policy-wallet/actions/runs/50479145779) shipped `ad9d68b9` after [CI passed](https://github.com/moniaros/policy-wallet/actions/runs/50476482166). Confirmed the commit in each deployment log. The live hub was available with optional personalization off throughout the test.
+
+Signed in to www.policywallet.gr with three isolated synthetic policyholders. Checked the account and plan before each run. Exercised the controls in mobile Chromium and checked navigation and overflow at 320, 390 and 1280 pixels on all three plans.
+
+| Plan | Live observations on the final release |
+|---|---|
+| Free · Greek | Health actions required consent. A movement reminder and a separate appointment survived reloads. Monitoring settings and the household editor were unavailable. |
+| Plus · English | Five home actions appeared. Two identical test terms produced one item with no verified deadline. Scheduling respected policy expiry. Annual check-up reminders, completion and reopening worked. Private Family data was unavailable. |
+| Family · English | All six motor steps were present and renewal opened the matching policy review. The vehicle inspection plan persisted. A private dependant appointment linked to the correct record. Changing its date, completing it and reopening it updated the household view. Eligibility required clarification. Roadside use moved through unused, used and unconfirmed filters. |
+
+For the Free health step, Plus leak check, Plus unverified term and Family vehicle inspection, saved tomorrow's reminder, postponed one day, rejected a reminder after the appointment, saved corrected dates, dismissed, completed, reopened and cleared. Verified appointment-only saves without a reminder. Each transition was checked after navigation or reload. The owner could access the Family policy. The other test accounts received HTTP 403 and no private appointment data.
+
+The owner checks used daily monitoring on Plus and weekly monitoring on Family with email off. One Plus in-app alert was recorded on the first release. Family reported no new alert. Repeat checks produced no duplicate. The inbox links opened the review. No production-wide scheduler run, invitation, external email, PDF upload, AI extraction or payment was attempted. Verified document provenance and shared calendar permissions with local fixtures only. The temporary production home policy used unverified synthetic terms.
+
+After testing, removed the synthetic home policy, calendar entry, dependant, usage, progress and monitoring preferences. Expired both temporary non-renewing QA grants. The selected policy, plan, annual check-up, progress, usage and review fields matched the pre-test snapshots on all three accounts. The in-app alert and normal audit history remain. Pricing showed checkout paused and an empty authenticated checkout request returned HTTP 503 for each plan.
+
+Each account reported Free before sign-out. After sign-out the profile endpoint returned HTTP 307 to sign-in and the protected prevention page required authentication.

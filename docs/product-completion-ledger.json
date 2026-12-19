@@ -7021,13 +7021,13 @@
       "lastVerified": "tree-83650159b8729cd943e6"
     }
   ],
-  "summary": "The active brief ends at G01. Local verification covers tree-83650159b8729cd943e6 after aa98300a. Checkout stayed paused. No staging, production or commercial approval is implied.",
+  "summary": "The active brief ends at G01. Local verification covers tree-83650159b8729cd943e6. Production retest on ad9d68b9 covered Free, Plus and Family. Checkout remains paused.",
   "revision": "tree-83650159b8729cd943e6",
   "release": {
     "local": "Built and exercised with synthetic records",
     "staging": "No run",
-    "production": "Appointment fix verified locally with live flag settings. Hosted results tracked in the verification record.",
-    "external": "Hosted mail, real PDFs, AI provider and Stripe were excluded",
+    "production": "ad9d68b9 verified with three synthetic policyholders. See the verification record for workflow coverage and limits.",
+    "external": "Live in-app alert and checkout pause verified. Hosted mail, real PDFs, AI extraction and payments were excluded.",
     "commercial": "No launch decision"
   }
 }

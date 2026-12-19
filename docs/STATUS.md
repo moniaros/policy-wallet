@@ -1,10 +1,10 @@
 # Status
 
 ## Current phase
-The [personalised prevention assistant](audits/prevention-assistant.md) passed local acceptance on `tree-f57af92792c02e6d7aa3`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks the active objective through G01. The [earlier production report](../PRODUCT_ACCEPTANCE_REPORT.md) covers a separate release. Checkout remains paused.
+The [prevention assistant](audits/prevention-assistant.md#production-retest--19-december-2026-utc) is live at `ad9d68b9`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
-- Dec 19 UTC — Unified policy terms, prevention actions, benefits and permitted household activity. Rechecked a production build on loopback with Free, Plus and Family fixtures, 9,047 unit tests, 19 browser scenarios and two scheduler passes. No hosted deployment.
+- Dec 19 UTC — Fixed missing appointment dates with personalization off. Retested Free, Plus and Family on production, including private calendar access, reminders and alerts. Restored all QA accounts to Free. All 9,048 local unit tests passed.
 - Dec 18 UTC — Verified separate visits and claim evidence in production. Two 120-check production matrices passed. Restored all QA accounts to Free. The local build, 8,998 unit tests and verification of all 89 migrations passed. See the [scorecard](../PRODUCT_QUALITY_SCORECARD.md).
 
 <details>
@@ -67,7 +67,7 @@ The [personalised prevention assistant](audits/prevention-assistant.md) passed l
 </details>
 
 ## In progress
-- Local acceptance is recorded. Revalidate the source fingerprint with `node scripts/verify-prevention-ledger.mjs` before using this evidence for a later revision.
+- Revalidate `tree-83650159b8729cd943e6` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
@@ -77,7 +77,7 @@ The [personalised prevention assistant](audits/prevention-assistant.md) passed l
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
 
 ## Top risks ranked
-- Check hosted feature flags and actual document provenance before rollout. Two local stream closures during the combined tests did not recur on independent browser replays.
+- Production has optional personalization off. The unverified-term fallback passed live. Verified citations, shared calendar grants and scheduled mail were exercised locally.
 
 <details>
 <summary>Billing, authentication, AI cost, consent and preview data boundaries</summary>
@@ -91,6 +91,6 @@ The [personalised prevention assistant](audits/prevention-assistant.md) passed l
 </details>
 
 ## Next 3 actions
-1. At release, recheck plan boundaries, document links and delivery on an authorized preview. Keep checkout paused.
+1. Verify sourced policy links and scheduled delivery on an authorized fixture before expanding personalization. Keep checkout paused.
 2. Owner decisions listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.
