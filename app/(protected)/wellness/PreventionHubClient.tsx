@@ -62,7 +62,8 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
             try {
                 const result = await savePreventionProgress({ policyId: item.policyId, itemKey: item.id, sourceVersion: item.sourceVersion,
                     choice, healthConsent: consent, ...(sendOn && scheduling ? { remindAt: sendOn } : {}),
-                    ...(personalized ? { knowsProcedure: knows === '' ? null : knows === 'true', ...(scheduling && plannedFor ? { plannedFor } : {}) } : {}),
+                    ...(scheduling && plannedFor && !item.legacyCheckup ? { plannedFor } : {}),
+                    ...(personalized ? { knowsProcedure: knows === '' ? null : knows === 'true' } : {}),
                     barrier: barrier || null, helpful: helpful === '' ? null : helpful === 'true' })
                 if ('error' in result) toast.error(result.error === 'SOURCE_CHANGED' ? copy.changed : result.error === 'INVALID_DATE' ? dateHint : copy.failed)
                 else {
@@ -84,11 +85,11 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
             {item.healthRelated && <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4 shrink-0" checked={consent} onChange={e => setConsent(e.target.checked)} />{copy.healthConsent}</label>}
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" disabled={!canSchedule && !reminder} checked={reminder} onChange={e => { setReminder(e.target.checked); setFeedback("") }} />{copy.reminder}</label>
             {reminder && <label className="block text-sm" htmlFor={`${uid}-date`}>{copy.date}<input id={`${uid}-date`} type="date" className={inputClass} aria-describedby={`${uid}-range`} aria-invalid={afterPlan || !validReminderDate(date, window)} value={date} min={window.min} max={plannedFor && plannedFor < window.max ? plannedFor : window.max} onChange={e => { setDate(e.target.value); setFeedback("") }} /></label>}
-            {personalized && !item.legacyCheckup && <div className="space-y-3">
-                {item.kind === 'benefit' && <label className="block text-sm">{copy.knowsProcedure}<select className={inputClass} value={knows} onChange={e => setKnows(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>}
+            {!item.legacyCheckup && <div className="space-y-3">
+                {personalized && item.kind === 'benefit' && <label className="block text-sm">{copy.knowsProcedure}<select className={inputClass} value={knows} onChange={e => setKnows(e.target.value)}><option value="">{copy.skip}</option><option value="true">{copy.yes}</option><option value="false">{copy.no}</option></select></label>}
                 <label className="block text-sm" htmlFor={`${uid}-plan`}>{copy.plannedFor}<input id={`${uid}-plan`} type="date" className={inputClass} min={window.min} max={window.max} aria-describedby={`${uid}-range`} disabled={!canSchedule && !plannedFor} aria-invalid={Boolean(plannedFor && !validReminderDate(plannedFor, window))} value={plannedFor} onChange={e => setPlannedFor(e.target.value)} /></label><p className="text-caption text-muted-foreground">{copy.planNotReminder}</p>
             </div>}
-            {(reminder || !canSchedule || (personalized && !item.legacyCheckup)) && (
+            {(reminder || !canSchedule || !item.legacyCheckup) && (
                 <p id={`${uid}-range`} role={invalid ? "alert" : undefined} className={invalid ? "text-sm text-status-danger" : "text-caption text-muted-foreground"}>{afterPlan ? copy.beforePlan : dateHint}</p>
             )}
             {feedback && <p role="status" className="text-sm font-semibold">{feedback}</p>}

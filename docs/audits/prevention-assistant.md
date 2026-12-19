@@ -69,3 +69,9 @@ node scripts/verify-prevention-ledger.mjs
 ```
 
 The scheduler and cross-engine replays were separate local probes. Playwright's mixed test creates a fresh synthetic identity and changes its local entitlement between phases. The broader personal review test uses another user and a separate recipient. All saved images use synthetic data.
+
+## Scheduling follow-up · 19 December 2026
+
+On the live site, all three synthetic accounts had the prevention hub with optional personalization off. The initial local tests had both enabled. This hid appointment dates on ordinary actions and the server would ignore the date even if submitted. Scheduling and clearing a date now work independently of personalized questions. The legacy annual check-up keeps its existing reminder workflow.
+
+On `tree-83650159b8729cd943e6`, the optimized local build, CI guardrails, migration verification and 9,048 tests across 804 files passed. Repeated the three-tier browser scenario with personalization enabled on port 3191 and disabled on port 3192. The related browser suite, 64 accessibility scans and two local scheduler passes succeeded. The delivery checks used Mailpit.

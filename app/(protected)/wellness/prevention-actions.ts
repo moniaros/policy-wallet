@@ -55,8 +55,9 @@ export async function savePreventionProgress(input: unknown) {
             consentVersion: item.healthRelated ? HEALTH_PROGRESS_CONSENT : null,
             remindAt: data.choice === 'later' || data.choice === 'planned' ? data.remindAt ? new Date(`${data.remindAt}T00:00:00Z`) : null : null,
             remindedAt: null, completedAt: data.choice === 'done' ? new Date() : null,
+            plannedFor: scheduling && data.plannedFor ? new Date(`${data.plannedFor}T00:00:00Z`) : null,
             barrier: data.barrier ?? null, helpful: data.helpful ?? null,
-            ...(preventionPersonalizationEnabled() ? { periodKey: item.period?.key ?? null, knowsProcedure: data.knowsProcedure ?? null, plannedFor: scheduling && data.plannedFor ? new Date(`${data.plannedFor}T00:00:00Z`) : null } : {}) }
+            ...(preventionPersonalizationEnabled() ? { periodKey: item.period?.key ?? null, knowsProcedure: data.knowsProcedure ?? null } : {}) }
         if (preventionPersonalizationEnabled() && item.rules?.code === 'annual_checkup') {
             // Explicitly choosing a new plan cancels the old emitter, but keeps its sent history.
             await db.$transaction(async tx => {

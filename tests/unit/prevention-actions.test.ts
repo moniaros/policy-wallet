@@ -57,6 +57,23 @@ it('the legacy action cannot start a second sender for an insurance-period check
  expect(db.healthBenefitUsage.upsert).not.toHaveBeenCalled()
 })
 
+it('saves and clears an appointment independently of personalization and reminder consent', async () => {
+    vi.stubEnv('PREVENTION_PERSONALIZATION_ENABLED', '0')
+    const { reminderWindow } = await import('@/lib/wellness/nudges')
+    const { min, max } = reminderWindow()
+    const plan = { ...input, plannedFor: min, knowsProcedure: true }
+    expect(await savePreventionProgress({ ...plan, remindAt: max })).toEqual({ error: 'INVALID_DATE' })
+    expect(db.preventionProgress.upsert).not.toHaveBeenCalled()
+    expect(await savePreventionProgress(plan)).toEqual({ ok: true })
+    const write = vi.mocked(db.preventionProgress.upsert).mock.calls[0][0]
+    for (const fields of [write.create, write.update]) {
+        expect(fields).toMatchObject({ plannedFor: new Date(min + 'T00:00:00Z'), remindAt: null })
+        expect(fields).not.toHaveProperty('knowsProcedure')
+    }
+    expect(await savePreventionProgress({ ...plan, choice: 'done' })).toEqual({ ok: true })
+    expect(vi.mocked(db.preventionProgress.upsert).mock.calls[1][0].update).toMatchObject({ plannedFor: null, remindAt: null })
+})
+
 it('rejects scheduling beyond the corrected policy term, while still allowing a clear', async () => {
     const { reminderWindow } = await import('@/lib/wellness/nudges')
     const { min, max } = reminderWindow()
