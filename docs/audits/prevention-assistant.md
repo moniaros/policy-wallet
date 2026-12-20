@@ -101,3 +101,21 @@ Each account reported Free before sign-out. After sign-out the profile endpoint 
 On `ad9d68b9`, a prevention email destination opened the exact task in a signed-in session. The same address in a new browser session reached sign-in with the fragment intact, then lost the task when returning to the wallet. The sign-in page now retains recognised prevention fragments for the validated `/wellness` destination. Other callback destinations remain unchanged.
 
 On `tree-80effacdc67e37c14505`, added a fresh-session browser check for the encoded vehicle inspection link. The three-plan scenario passed with personalization enabled and disabled. Build, migration and CI checks, 9,048 unit tests, 19 related browser checks including setup, 64 accessibility scans and two local scheduler passes succeeded. The accessibility and browser runs were repeated separately after an expired session and an overlapping language change on a shared fixture.
+
+## Scheduled prevention email in production
+
+[CI](https://github.com/moniaros/policy-wallet/actions/runs/50483433104) and the [production deployment](https://github.com/moniaros/policy-wallet/actions/runs/50485088163) succeeded for `d4868d3a`. Verified the deployed revision and the repaired signed-out path on each test account before the scheduled run.
+
+On 20 December 2026 the ordinary `checkup-reminder` cron started at 06:00:49 UTC and finished at 06:00:50 UTC. Three prevention reminders were due. All three succeeded with zero cancellations or failures. No manual production-wide scan was run.
+
+| Synthetic account | Scheduled through the live wallet | Gmail inbox | In-app inbox |
+|---|---|---|---|
+| Free | Movement step with consent | 1 | 1 |
+| Plus | Vehicle inspection | 1 | 1 |
+| Family | Road tax reminder ahead of the planned date | 1 | 1 |
+
+All three English emails arrived in the Gmail inbox at 06:00:50 UTC. The generic copy omitted the policy number and task details. Opened each delivered View details link with and without a signed-in session. All six visits and all three in-app links opened the exact task in view. No duplicate event or email was observed. This run covered explicit prevention steps. The separate annual check-up sender and other mail providers were outside this test.
+
+Cleared each test choice and removed the temporary Free policy. Confirmed no pending prevention entries remained. Previous QA review digests were turned off to isolate this run and left disabled. Both temporary non-billing grants expired. The three delivery records per channel and normal audit history remain.
+
+The wallet reported Free for all three accounts after cleanup. Pricing displayed the checkout pause and empty authenticated checkout requests returned HTTP 503. Verified sign-out and protected route redirects for each account.

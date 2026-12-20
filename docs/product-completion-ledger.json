@@ -7021,13 +7021,13 @@
       "lastVerified": "tree-80effacdc67e37c14505"
     }
   ],
-  "summary": "The active brief ends at G01. Local verification covers tree-80effacdc67e37c14505. Production retest on ad9d68b9 covered Free, Plus and Family. Checkout remains paused.",
+  "summary": "The active brief ends at G01. Local verification covers tree-80effacdc67e37c14505. Production retest on d4868d3a covered scheduled reminders for Free, Plus and Family. Checkout remains paused.",
   "revision": "tree-80effacdc67e37c14505",
   "release": {
     "local": "Built and exercised with synthetic records",
     "staging": "No run",
-    "production": "ad9d68b9 verified with three synthetic policyholders. See the verification record for workflow coverage and limits.",
-    "external": "Live in-app alert and checkout pause verified. Hosted mail, real PDFs, AI extraction and payments were excluded.",
+    "production": "d4868d3a verified with three synthetic policyholders. See the verification record for workflow coverage and limits.",
+    "external": "Live Gmail receipt, in-app delivery and checkout pause verified. Real PDFs, AI extraction and payments were excluded.",
     "commercial": "No launch decision"
   }
 }
