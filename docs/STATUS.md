@@ -1,10 +1,12 @@
 # Status
 
 ## Current phase
+PolicyWallet Intelligence adds bilingual public research and a private comparison workspace. Checkout, account access and research schedules are unchanged.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
+- Dec 22 — Added `/intelligence`, `/market-insights`, both English mirrors and [signed-in market tools](transformation/LEDGER.md#policywallet-intelligence--market-desk). The build and 9,278 tests passed. Browser checks covered public pages, the login callback and synthetic portfolio privacy. See [market evidence](content/CLAIMS.md#policywallet-intelligence).
 - Dec 22 — [Security scan](audits/security-scan-2026-12-22.md). Closed an account takeover through reset codes, sharing and team seats without a proven inbox, HTML in invitation emails, reset links in analytics, and an unpinned production deploy. **Owner: revoke the Firebase key beginning `7647dfa5b2`.**
 - Dec 22 — Whole-app review. Closed: access that outlived its proof, relationship or payment; paid explanations sent to the browser; an advisor reading unverified members' details; analysis runs overwriting each other; personal data in prompts and recordings. A new sign-in email needs the current password and takes effect only when its link is opened. Phone layouts, contrast, dead links and mixed languages fixed. [Findings, tests and what remains](audits/whole-app-review-2026-12-22.md).
 - Dec 20 UTC — Fixed the lost reminder destination after sign-in. The live scheduler delivered one Gmail message and one in-app alert per plan. Verified links for Free, Plus and Family and restored all test accounts to Free.
@@ -70,11 +72,13 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## In progress
+- Keep the market edition dated. Rebuild with `php scripts/market-edition.php <Market Desk directory>` only after reviewing new source files, reporting periods, forecast labels and test totals.
 - Revalidate `tree-80effacdc67e37c14505` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
+- Existing development agents require account claim. Private checks used synthetic portfolios and a mocked server session. Market Desk voice and Office exports require a separate login.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
@@ -82,6 +86,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 ## Top risks ranked
 - Row-level security is off on 86 of 97 tables. All access goes through the server, so this is a missing second layer, not an open door.
 - Production has optional personalization off. Verified citations and shared calendar grants still have only local coverage. Scheduled prevention email passed in production.
+- Market figures reflect a reviewed release. Keep annual insurer rankings separate from the interim EAEE survey when updating.
 
 <details>
 <summary>Billing, authentication, AI cost, consent and preview data boundaries</summary>
@@ -95,6 +100,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Verify sourced policy links and shared calendar grants on an authorized fixture before expanding personalization. Keep checkout paused.
+1. Verify the market workspace on a claimed agent fixture alongside sourced policy links and shared calendar grants. Keep checkout paused.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.
