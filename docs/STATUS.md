@@ -1,11 +1,12 @@
 # Status
 
 ## Current phase
-Insurance Intelligence has a bilingual public introduction for agents and brokers. The full report and portfolio comparison require the active agent role.
+Insurance Intelligence requires a separate paid seat for active agents. The public site and the locked app screen accept quote requests without advertising prices.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
+- Dec 22 — Prepared [named paid access](transformation/LEDGER.md#insurance-intelligence--market-desk) for production. The public page has three quote options. Only an authorized request receives the market edition. A temporary development agent saw only quotes before payment, after revocation and on expiry. A valid test seat opened the report. 9,296 tests and 89 migration checks passed. No live grants or billing changes.
 - Dec 22 — Replaced the header’s needs check with [Insurance Intelligence](https://www.policywallet.gr/intelligence). The needs form remains in the footer. The [agent workspace](transformation/LEDGER.md#insurance-intelligence--market-desk) checks database roles before rendering. Legacy market links lead there. Verified both menus, the sign-in flow, 9,280 tests and the build. [Market evidence](content/CLAIMS.md#insurance-intelligence).
 - Dec 22 — Sharing and invitations. Owners see and can cancel unanswered invitations. Invited people see who invited them, and signing up with Google keeps the invitation. A policy nobody has checked says so. Password sign-ins and resets now show in the security activity. A remembered email with a digit in it no longer lands in the phone field at sign-in. [What changed](audits/security-scan-2026-12-22.md#follow-up-the-same-day).
 - Dec 22 — [Security scan](audits/security-scan-2026-12-22.md). Closed an account takeover through reset codes, sharing and team seats without a proven inbox, HTML in invitation emails, reset links in analytics, and an unpinned production deploy. **Owner: revoke the Firebase key beginning `7647dfa5b2`.**
@@ -73,13 +74,14 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## In progress
+- Confirm terms with each subscriber before activation. Check redistribution rights for each third-party data source.
 - Keep the market edition dated. Rebuild with `php scripts/market-edition.php <Market Desk directory>` only after reviewing new source files, reporting periods, forecast labels and test totals.
 - Revalidate `tree-80effacdc67e37c14505` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- Existing development agents require account claim. Private checks used synthetic portfolios and a mocked server session. Market Desk voice and Office exports require a separate login.
+- Paid access requires manual receipt confirmation. No seats have been provisioned. Private checks used a temporary, claimed development agent and synthetic portfolios. Market Desk voice and Office exports require a separate login.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
@@ -101,6 +103,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Verify the market workspace on a claimed agent fixture alongside sourced policy links and shared calendar grants. Keep checkout paused.
+1. Verify quote handling and the first paid activation against its invoice. Keep checkout paused.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

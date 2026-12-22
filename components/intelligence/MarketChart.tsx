@@ -1,17 +1,20 @@
-import { edition, marketFormat, measures, type Locale, type Series } from "@/lib/intelligence/market"
+import { createMarket, type MarketEdition, type Locale, type Series } from "@/lib/intelligence/market"
 import styles from "./market.module.css"
 
 export function MarketChart({
+    edition,
     language,
     line,
     months,
     shift = 0,
 }: {
+    edition: MarketEdition
     language: Locale
     line: Series
     months: number
     shift?: number
 }) {
+    const { marketFormat, measures } = createMarket(edition)
     const { amount, t, month, title } = marketFormat(language)
     const series = edition.lines[line]
     const { annual, scenario } = measures(line, months, shift)

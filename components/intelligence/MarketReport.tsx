@@ -5,14 +5,11 @@ import { ArrowDownToLine, ArrowUpRight, Printer, ChevronRight } from "lucide-rea
 import {
     classes,
     deals,
-    edition,
-    exportRows,
+    createMarket,
+    type MarketEdition,
     growth,
-    marketFormat,
-    measures,
     rankLines,
     sectors,
-    watchlistLink,
     type Locale,
     type Ranking,
     type Series,
@@ -21,14 +18,17 @@ import { MarketChart } from "./MarketChart"
 import s from "./market.module.css"
 
 export function MarketReport({
+    edition,
     language,
     children,
     watchlist,
 }: {
+    edition: MarketEdition
     language: Locale
     children: ReactNode
     watchlist?: { table: Ranking; picked: string[] }
 }) {
+    const { marketFormat, measures, exportRows, watchlistLink } = createMarket(edition)
     const { t, title, pct, share, number, amount, month, period } = marketFormat(language)
     const [line, updateLine] = useState<Series>("total")
     const [months, setMonths] = useState(edition.through)
@@ -115,7 +115,7 @@ export function MarketReport({
                     <p>
                         {pct(selected.growth)} · {period(months, 2025)} {amount(selected.before)}
                     </p>
-                    <MarketChart language={language} line={line} months={months} shift={shift} />
+                    <MarketChart edition={edition} language={language} line={line} months={months} shift={shift} />
                     <p className={s.fine}>
                         {t(
                             "Η κάθετη γραμμή δείχνει τον επιλεγμένο μήνα. Η διακεκομμένη γραμμή δείχνει το σενάριο για το τελευταίο τρίμηνο.",

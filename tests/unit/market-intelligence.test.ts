@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest"
-import {
-    classes,
-    compareBook,
-    edition,
-    exportRows,
-    growth,
-    measures,
-    marketFormat,
-    readWatchlist,
-    sum,
-    watchlistLink,
-} from "@/lib/intelligence/market"
+import { classes, createMarket, growth, sum } from "@/lib/intelligence/market"
+import edition from "@/lib/intelligence/edition.json"
 import { portfolioTotals } from "@/lib/intelligence/portfolio"
+
+const { compareBook, exportRows, measures, marketFormat, readWatchlist, watchlistLink } = createMarket(edition)
 
 describe("PolicyWallet Intelligence public series", () => {
     it("reconciles all classes to the published totals for each matching period", () => {
