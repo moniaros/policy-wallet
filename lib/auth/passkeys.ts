@@ -31,6 +31,7 @@ import {
 
 import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 export const PASSKEY_CLAIM = "passkeys"
@@ -204,9 +205,9 @@ export async function removePasskey(user: { id: string; supabaseUserId: string }
 export async function loginOptionsForEmail(rawEmail: string): Promise<PublicKeyCredentialRequestOptionsJSON | null> {
     const email = normalizeEmail(rawEmail)
     if (!email) return null
-    const user = await db.user.findUnique({ where: { email }, select: { id: true } })
-    if (!user) return null
-    return authenticationOptions(user.id)
+    const user = await db.user.findUnique({ where: { email }, select: { id: true, termsVersionAccepted: true } })
+    if (!rowIsClaimed(user)) return null
+    return authenticationOptions(user!.id)
 }
 
 export async function verifyLoginForEmail(
@@ -214,8 +215,8 @@ export async function verifyLoginForEmail(
     response: AuthenticationResponseJSON
 ): Promise<{ ok: true; userId: string; email: string } | { ok: false; reason: string }> {
     const email = normalizeEmail(rawEmail)
-    const user = email ? await db.user.findUnique({ where: { email }, select: { id: true, email: true } }) : null
-    if (!user) return { ok: false, reason: "no_account" }
+    const user = email ? await db.user.findUnique({ where: { email }, select: { id: true, email: true, termsVersionAccepted: true } }) : null
+    if (!user || !rowIsClaimed(user)) return { ok: false, reason: "no_account" }
     const result = await verifyAuthentication(user.id, response)
     if (!result.ok) return result
     return { ok: true, userId: user.id, email: user.email }

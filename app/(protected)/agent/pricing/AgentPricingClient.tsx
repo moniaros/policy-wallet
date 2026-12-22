@@ -1,5 +1,6 @@
 "use client"
 
+import { CONTACT_ONLY_PLAN_IDS } from "@/lib/pricing/plan-defaults"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -175,7 +176,7 @@ export function AgentPricingClient({
     const handleUpgrade = async (planId: string) => {
         // Agency is a contact plan: the button says "Contact Sales" and must
         // do exactly that — this used to fire a real €99.99 Stripe checkout.
-        if (planId === "agent-agency") {
+        if (CONTACT_ONLY_PLAN_IDS.has(planId)) {
             router.push("/contact")
             return
         }

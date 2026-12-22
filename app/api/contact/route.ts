@@ -6,6 +6,7 @@ import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { createBrevoContact } from "@/lib/brevo"
 import { sendContactConfirmation, sendFormAdminAlert } from "@/lib/email/form-emails"
+import { mayAutoReply } from "@/lib/email/auto-reply-throttle"
 
 // PUBLIC_ENDPOINT_AUTH_STRATEGY: rate_limit + zod_payload_validation + honeypot + db_persist + brevo_alert + brevo_list_sink
 
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
 
     const submission = {
         name: payload.name,
-        email: payload.email,
+        email: payload.email.toLowerCase(),
         phone: payload.phone,
         subject: payload.subject,
         message: payload.message,
@@ -183,12 +184,14 @@ export async function POST(req: Request) {
     })
 
     // Best-effort courtesy email; never let it fail the submission.
-    const confirmation = await sendContactConfirmation({ to: submission.email, name: submission.name, language: "el" })
-    if (!confirmation.success) {
-        Sentry.captureMessage(`Contact form confirmation failed: ${confirmation.error}`, {
-            level: "warning",
-            tags: { context: "contact_form_confirmation", submission_id: submissionId },
-        })
+    if (await mayAutoReply("contact", submission.email, submissionId)) {
+        const confirmation = await sendContactConfirmation({ to: submission.email, language: "el" })
+        if (!confirmation.success) {
+            Sentry.captureMessage(`Contact form confirmation failed: ${confirmation.error}`, {
+                level: "warning",
+                tags: { context: "contact_form_confirmation", submission_id: submissionId },
+            })
+        }
     }
 
     return NextResponse.json({

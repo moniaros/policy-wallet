@@ -53,7 +53,7 @@ export default async function AdminActivityPage({
                 </p>
             </div>
 
-            <div className="rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 overflow-x-auto">
+            <div role="region" aria-label="Activity log" tabIndex={0} className="rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="text-left text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-700">

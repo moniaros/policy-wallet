@@ -3,7 +3,7 @@ import type { PlanTableRows } from "@/lib/admin/plan-table"
 
 export function PlanTable({ plans }: { plans: PlanTableRows }) {
     return (
-        <div className="bg-white dark:bg-stone-800 rounded-xl shadow-sm border border-stone-200 dark:border-stone-700 overflow-x-auto">
+        <div role="region" aria-label="Plans" tabIndex={0} className="bg-white dark:bg-stone-800 rounded-xl shadow-sm border border-stone-200 dark:border-stone-700 overflow-x-auto">
             <table className="w-full text-sm">
                 <thead>
                     <tr className="text-left text-stone-500 dark:text-stone-400 border-b border-stone-200 dark:border-stone-700">
@@ -28,7 +28,7 @@ export function PlanTable({ plans }: { plans: PlanTableRows }) {
                             <td className="px-4 py-3">{plan.planType}</td>
                             <td className="px-4 py-3">
                                 {plan.tierKey ?? (
-                                    <span className="text-stone-400" title="Resolved from the plan name (legacy row)">
+                                    <span className="text-stone-500 dark:text-stone-400" title="Resolved from the plan name (legacy row)">
                                         (by name)
                                     </span>
                                 )}

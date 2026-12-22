@@ -317,6 +317,20 @@ ${CLARITY_SCORING_RULES}`
 
 // ── Q&A ─────────────────────────────────────────────────────────────
 
+/**
+ * What the assistant may read of the stored record: every section the document
+ * filled — not only the policy's own line, because a section left out would be
+ * answered with "the document does not mention it" — and the clarity step's
+ * list of limits, deductibles and exclusions. The policyholder's name, e-mail,
+ * phone and tax number, and everyone else's name, stay here (acordContextFor).
+ */
+function qaContext(acordData: unknown): Record<string, unknown> | null {
+    if (!acordData || typeof acordData !== "object") return null
+    const { analysis } = acordData as { analysis?: { clarity?: { coverageSnapshot?: unknown } } }
+    const coverageSnapshot = analysis?.clarity?.coverageSnapshot
+    return { ...acordContextFor(acordData, []), ...(coverageSnapshot ? { coverageSnapshot } : {}) }
+}
+
 export function buildQaPrompt(
     metadata: PolicyMetadata,
     question: string,
@@ -327,8 +341,17 @@ export function buildQaPrompt(
     // printing a multi-KB acordData adds ~30-60% billed input tokens. Wrapped in
     // the untrusted-data envelope — this JSON is extracted from the document and
     // must not be able to instruct the model (poisoned-PDF channel).
-    const acordContext = acordData
-        ? `\n\n<untrusted_policy_data>\nDetailed Policy Data (ACORD):\n${JSON.stringify(sanitizeStructuredContext(acordData))}\n</untrusted_policy_data>`
+    const context = qaContext(acordData)
+    const acordContext = context
+        ? `\n\n<untrusted_policy_data>\nDetailed Policy Data (ACORD):\n${JSON.stringify(sanitizeStructuredContext(context))}\n</untrusted_policy_data>`
+        : ""
+    // Withheld is not absent: without this line the third ground rule would have
+    // the model tell someone their beneficiaries are not in their policy.
+    const withheldRule = context
+        ? `
+- The names, contact details and tax numbers of people are left out of this data
+  on purpose. If the question asks for one, say it was not given to you and that
+  the policy document shows it — never that the document does not mention it.`
         : ""
 
     // Framing matters twice over here.
@@ -361,7 +384,7 @@ Ground rules:
   change, cancel or claim. Describe what the document says and let them decide.
 - For anything the reader would act on, point them to the full policy wording or
   their insurer — the extracted data is a reading of the document, not the
-  contract.${formatOperatorGuidance(operatorGuidance)}
+  contract.${withheldRule}${formatOperatorGuidance(operatorGuidance)}
 
 ${UNTRUSTED_DATA_INSTRUCTION}
 

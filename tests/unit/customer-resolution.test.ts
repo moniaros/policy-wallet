@@ -1,10 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-// A-01: credential PRESENCE is a query now; these mocks carry no credential, so presence is false throughout.
-vi.mock("@/lib/services/credential-signals", () => ({
-    passwordPresence: async () => new Set<string>(),
-    hasPasswordCredential: async () => false,
-    withCredentialSignals: async (_db: unknown, rows: Array<Record<string, unknown>>) => rows.map((r) => ({ ...r, hasPassword: false })),
-}))
 
 // Resolution is scoped to the agent's own customers; mock the DB + visibility.
 const relFindMany = vi.fn()
@@ -27,6 +21,7 @@ const VALID_AFM = '123456783'
 const OTHER_AFM = '090000045' // also valid, different person
 
 const customer = (over: Record<string, unknown> = {}) => ({
+    agentUserId: 'agent-1',
     status: 'active',
     customer: {
         id: 'c1',
@@ -35,6 +30,7 @@ const customer = (over: Record<string, unknown> = {}) => ({
         phoneNumber: '+30 210 000 0000',
         taxId: null,
         policiesOwned: [{ id: 'p1' }],
+        customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }],
         ...over,
     },
 })
@@ -124,5 +120,33 @@ describe('resolveCustomerCandidates', () => {
         relFindMany.mockResolvedValue([customer({ id: 'c1', taxId: VALID_AFM, email: 'm@x.gr' })])
         const res = await service.resolveCustomerCandidates('agent-1', { email: 'm@x.gr' })
         expect(res.candidates[0].taxIdMasked).toBe('••••••783')
+    })
+})
+
+/**
+ * An agent makes a relationship by typing an email; nobody accepted anything.
+ * Resolution then handed back that member's name, phone and masked ΑΦΜ.
+ */
+describe('a person who never accepted the agent is not identified', () => {
+    const unaccepted = { ...customer({ termsVersionAccepted: "2026-01", taxId: VALID_AFM, policiesOwned: [] }), status: 'pending_activation', activationStatus: 'not_invited' }
+
+    it('matches on the email the agent already holds, and returns nothing else about them', async () => {
+        relFindMany.mockResolvedValue([unaccepted])
+        const { candidates } = await service.resolveCustomerCandidates('agent-1', { email: 'maria@example.gr', taxId: VALID_AFM })
+        expect(candidates).toHaveLength(1)
+        expect(candidates[0]).toMatchObject({ matchReason: 'email', name: null, phone: null, taxIdMasked: null })
+    })
+
+    it('does not confirm a guessed name, phone or ΑΦΜ', async () => {
+        relFindMany.mockResolvedValue([unaccepted])
+        for (const guess of [{ taxId: VALID_AFM }, { phone: '2100000000' }, { name: 'Maria Papadopoulou' }]) {
+            expect((await service.resolveCustomerCandidates('agent-1', guess)).candidates).toEqual([])
+        }
+    })
+
+    it('control: once accepted, the match is as before', async () => {
+        relFindMany.mockResolvedValue([{ ...unaccepted, activationStatus: 'activated' }])
+        const { exactMatch } = await service.resolveCustomerCandidates('agent-1', { taxId: VALID_AFM })
+        expect(exactMatch).toMatchObject({ name: 'Maria Papadopoulou', matchReason: 'vat' })
     })
 })

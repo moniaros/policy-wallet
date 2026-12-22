@@ -125,7 +125,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 {user.policiesOwned.length === 0 ? (
                     <p className="text-sm text-stone-500 dark:text-stone-400">No policies.</p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div role="region" aria-label="Recent policies" tabIndex={0} className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -153,7 +153,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 {user.invoices.length === 0 ? (
                     <p className="text-sm text-stone-500 dark:text-stone-400">No invoices.</p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div role="region" aria-label="Recent billing events" tabIndex={0} className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-stone-500 dark:text-stone-400">

@@ -59,6 +59,18 @@ describe('extractPolicySections', () => {
         expect(sections.perks).toHaveLength(1)
     })
 
+    it('keeps a perk link only when it is https — the value is read off an uploaded PDF', () => {
+        const perk = (contactUrl: unknown) => ({ perkType: 'assistance', name: { en: 'Roadside', el: 'Οδική' }, contactUrl })
+        const links = (values: unknown[]) =>
+            extractPolicySections({ perksAndBenefits: values.map(perk) }).perks.map((p) => p.contactUrl)
+        expect(links([' https://insurer.example/help ', 'HTTPS://insurer.example'])).toEqual([
+            'https://insurer.example/help',
+            'HTTPS://insurer.example',
+        ])
+        expect(links(['javascript:alert(1)', ' JavaScript:https://x', 'data:text/html,x', 'http://x.example', 'www.x.example', 7, null]))
+            .toEqual(Array(7).fill(undefined))
+    })
+
     it('defaults missing fine-print section to empty string and unknown riskLevel to info', () => {
         const sections = extractPolicySections({
             finePrintClauses: [{ clause: 'Art. 3', riskLevel: 'catastrophic', impactSummary: { en: 'x', el: 'χ' } }],

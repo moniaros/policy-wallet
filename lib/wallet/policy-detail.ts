@@ -124,13 +124,24 @@ export function formatPolicyDate(value: unknown, locale: string): string {
     // day for every viewer — pin Athens, not the runtime (UTC on SSR) or the
     // viewer's browser zone, which shifted the day at Athens midnight and could
     // disagree with the Athens-computed day counts shown alongside.
-    return parsed.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })
+    // Two-digit like formatDate: el-GR's own default is 3/9/2026, and the policy
+    // page printed that beside formatDate's 03/09/2026.
+    return parsed.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric" })
 }
 
 /** Resolve a bilingual {en, el} value for the active language, falling back across languages. */
 export function pickLang(value: Partial<Bilingual> | undefined | null, lang: "el" | "en"): string {
     if (!value || typeof value !== "object") return ""
     return value[lang] || value.en || value.el || ""
+}
+
+/**
+ * A contact link the model read off the document, if it may become a link:
+ * https only, so a `javascript:` or `data:` value in a crafted PDF never does.
+ */
+function safeContactUrl(value: unknown): string | undefined {
+    const url = typeof value === "string" ? value.trim() : ""
+    return /^https:\/\//i.test(url) ? url : undefined
 }
 
 /**
@@ -156,9 +167,9 @@ export function extractPolicySections(acord: unknown): PolicySections {
             riskLevel: RISK_LEVELS.includes(f.riskLevel) ? f.riskLevel : "info",
         }))
 
-    const perks = asArray<PolicyPerk>(data.perksAndBenefits).filter(
-        (p) => p && typeof p.perkType === "string" && p.name && typeof p.name === "object"
-    )
+    const perks = asArray<PolicyPerk>(data.perksAndBenefits)
+        .filter((p) => p && typeof p.perkType === "string" && p.name && typeof p.name === "object")
+        .map((p) => ({ ...p, contactUrl: safeContactUrl(p.contactUrl) }))
 
     return { exclusions, notableConditions, finePrintClauses, perks }
 }

@@ -10,6 +10,8 @@ import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { AppShell } from "@/components/shell"
 import { NotificationWatcher } from "@/components/notifications/NotificationWatcher"
 import { NeedsClaim } from "@/components/needs/NeedsClaim"
+import { SignInNotice } from "@/components/auth/SignInNotice"
+import { SIGN_IN_NOTICE_COOKIE, parseSignInNotice } from "@/lib/auth/sign-in-notice"
 import { PlanFactsProvider } from "@/components/monetization/PlanFactsProvider"
 import { TranslationsProvider } from "@/contexts/TranslationsProvider"
 import { LanguageProvider } from "@/contexts/LanguageContext"
@@ -240,6 +242,7 @@ export default async function ProtectedLayout({
                 authenticated render after signup, so nobody is asked the same
                 six questions twice. Policyholders only — the risk profile is a
                 household, and an agent's own is not what /needs described. */}
+            <SignInNotice notice={parseSignInNotice((await cookies()).get(SIGN_IN_NOTICE_COOKIE)?.value)} />
             {currentRole !== "agent" && <NeedsClaim />}
             <PlanFactsProvider facts={planFacts}>{children}</PlanFactsProvider>
         </AppShell>

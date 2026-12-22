@@ -48,7 +48,10 @@ describe("the AI factory refuses to fabricate analysis in production", () => {
 
     beforeEach(() => {
         for (const key of [...PROVIDER_KEYS, "NODE_ENV"]) saved[key] = process.env[key]
-        for (const key of PROVIDER_KEYS) delete process.env[key]
+        // Empty, not deleted: importing Prisma loads a developer's `.env`, which
+        // fills in only the names that are absent — so a deleted
+        // AI_SERVICE_TYPE came back as `mock` on any configured machine.
+        for (const key of PROVIDER_KEYS) process.env[key] = ""
         vi.resetModules()
     })
 

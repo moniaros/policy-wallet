@@ -1,4 +1,5 @@
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
+import { agentMaySeeCustomerIdentity, CUSTOMER_IDENTITY_SIGNAL } from "@/lib/agent-consent";
+import { rowIsClaimed, type ClaimSignal } from "@/lib/auth/account-claim";
 import { BaseService } from "./base.service";
 import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility";
 import { normalizeTaxId, isValidGreekAfm, maskTaxId } from "@/lib/identity/tax-id";
@@ -30,16 +31,11 @@ export type CandidateAiConsent = "granted" | "attestable" | "blocked";
 
 export function deriveAiConsentState(user: {
     aiProcessingConsentVersion: string | null;
-    /** Credential PRESENCE from lib/services/credential-signals.ts — never the hash (A-01). */
-    hasPassword: boolean;
-    emailVerified: Date | null;
-    lastActiveAt: Date | null;
-}): CandidateAiConsent {
+} & ClaimSignal): CandidateAiConsent {
     if (user.aiProcessingConsentVersion) return "granted";
-    // MUST match the canonical activation check in commitScannedPolicy: a user
-    // who has EVER been active is a live account and must be asked directly.
-    const unactivated = !user.hasPassword && !user.emailVerified && !user.lastActiveAt;
-    return unactivated ? "attestable" : "blocked";
+    // MUST match commitScannedPolicy: a claimed account has a person, and that
+    // person is asked directly.
+    return rowIsClaimed(user) ? "blocked" : "attestable";
 }
 
 export interface CustomerCandidate {
@@ -137,8 +133,7 @@ export class CustomerResolutionService extends BaseService {
                         // Whether an AI analysis can actually run for this
                         // customer — see deriveAiConsentState.
                         aiProcessingConsentVersion: true,
-                        emailVerified: true,
-                        lastActiveAt: true,
+                        ...CUSTOMER_IDENTITY_SIGNAL,
                         // Only agent-visible policies, mirroring getCustomers.
                         policiesOwned: { where: visibilityWhere, select: { id: true } },
                     },
@@ -147,25 +142,28 @@ export class CustomerResolutionService extends BaseService {
             take: 25,
         });
 
-        // Credential PRESENCE for the consent verdict — never the hash (A-01).
-        const credentialPresence = await passwordPresence(this.db, rels.map((r) => r.customer.id));
         const candidates: CustomerCandidate[] = [];
         for (const rel of rels) {
             const c = rel.customer;
+            // A relationship the customer never accepted is not consent to be
+            // identified. The email the agent already has may match; a name,
+            // phone or ΑΦΜ match would confirm what that person's account
+            // holds, so none is reported and none is returned.
+            const identityVisible = agentMaySeeCustomerIdentity(rel, c, c.policiesOwned.length);
             let matchReason: CustomerMatchReason | null = null;
             let score = 0;
 
             const candTax = normalizeTaxId(c.taxId);
-            if (canVatMatch && candTax && candTax === taxId) {
+            if (identityVisible && canVatMatch && candTax && candTax === taxId) {
                 matchReason = "vat";
                 score = 100;
             } else if (email && normalizeEmail(c.email) === email) {
                 matchReason = "email";
                 score = 90;
-            } else if (phone && phonesMatch(c.phoneNumber, phone)) {
+            } else if (identityVisible && phone && phonesMatch(c.phoneNumber, phone)) {
                 matchReason = "phone";
                 score = 60;
-            } else if (name && nameMatches(c.name, name)) {
+            } else if (identityVisible && name && nameMatches(c.name, name)) {
                 matchReason = "name";
                 score = 40;
             }
@@ -174,15 +172,15 @@ export class CustomerResolutionService extends BaseService {
 
             candidates.push({
                 id: c.id,
-                name: c.name,
+                name: identityVisible ? c.name : null,
                 email: c.email,
-                phone: c.phoneNumber,
-                taxIdMasked: maskTaxId(c.taxId),
+                phone: identityVisible ? c.phoneNumber : null,
+                taxIdMasked: identityVisible ? maskTaxId(c.taxId) : null,
                 policyCount: c.policiesOwned.length,
                 status: rel.status,
                 matchReason,
                 score,
-                aiConsent: deriveAiConsentState({ ...c, hasPassword: credentialPresence.has(c.id) }),
+                aiConsent: deriveAiConsentState(c),
             });
         }
 

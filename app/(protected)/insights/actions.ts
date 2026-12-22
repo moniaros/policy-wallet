@@ -18,6 +18,8 @@ import {
     renewalRate as renewalRateOf,
 } from "@/lib/agent/pipeline-metrics"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { resolveGapContent } from "@/lib/wallet/gap-report"
 
 export interface InsightsData {
     portfolioHealth: {
@@ -254,12 +256,22 @@ export async function getInsightsData(): Promise<InsightsData | null> {
                 select: {
                     policyNumber: true,
                     ownerUserId: true,
+                    lineOfBusiness: true,
                 }
             }
         },
         orderBy: { detectedAt: 'desc' },
         take: 10,
     })
+
+    // The title comes from the shared resolver, like every other surface that names
+    // a finding. A catalogue row's own `title` has one language, so an advisor
+    // reading in English met a Greek heading.
+    const language = resolveUserLanguage(authResult.dbUser.preferredLanguage)
+    const gapTitle = (gap: (typeof recentGaps)[number]): string => {
+        const content = resolveGapContent(gap.definition?.slug ?? "", { lineOfBusiness: gap.policy?.lineOfBusiness })
+        return language === "el" ? content.titleEl : content.titleEn
+    }
 
     // 7. Renewal metrics
     const monthStart = startOfAthensMonth(now)
@@ -314,7 +326,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
         recentGaps: recentGaps.map(g => ({
             slug: g.definition?.slug ?? null,
             id: g.id,
-            title: g.definition?.title || 'Coverage Gap',
+            title: gapTitle(g),
             severity: g.severity,
             customerName: g.policy ? customerMap.get(g.policy.ownerUserId) || 'Unknown' : 'Unknown',
             policyNumber: g.policy?.policyNumber || 'N/A',

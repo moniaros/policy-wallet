@@ -12,6 +12,7 @@ import type { CheckupBenefit } from "@/lib/wellness/checkup-benefit"
 import type { NudgeId } from "@/lib/wellness/nudges"
 import { TONE_CHIP } from "@/lib/wallet/policy-status-view"
 import { BenefitReminderCard } from "@/components/wellness/BenefitReminderCard"
+import { groupBenefits } from "@/lib/wellness/benefit-groups"
 import { DailyNudgeCard } from "@/components/wellness/DailyNudgeCard"
 import { HealthSharePanel } from "@/components/wellness/HealthSharePanel"
 import { deleteHealthAssessments } from "./actions"
@@ -49,7 +50,12 @@ export function WellnessClient({ year, day, nudgeId, nudgePushOn, hasPolicies, b
         <header><h1 className="text-h3 font-semibold tracking-tight">{t.prevention.title}</h1><p className="mt-2 text-sm text-muted-foreground">{t.prevention.fallback}</p></header>
         <section id="benefit" className="pw-card pw-pad scroll-mt-20" aria-labelledby="checkup-heading">
             <h2 id="checkup-heading" className="text-title font-semibold">{copy.benefit.title}</h2>
-            {!hasPolicies ? <div className="mt-3"><p className="text-sm text-muted-foreground">{t.prevention.noPolicies}</p><Link href="/wallet/add" className="pw-primary-button mt-3 inline-flex">{t.prevention.add}</Link></div> : benefits.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{t.prevention.none}</p> : <div className="mt-3 space-y-3">{benefits.map(b => <BenefitReminderCard key={b.policyId} {...b} window={window} year={year} locale={locale} copy={copy.benefit} />)}</div>}
+            {!hasPolicies ? <div className="mt-3"><p className="text-sm text-muted-foreground">{t.prevention.noPolicies}</p><Link href="/wallet/add" className="pw-primary-button mt-3 inline-flex">{t.prevention.add}</Link></div> : benefits.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{t.prevention.none}</p> : <div className="mt-3 space-y-3">{groupBenefits(benefits).map(row => row.kind !== null && row.items.length > 1
+                ? <article key={row.kind} className="pw-subcard p-4">
+                    <p className="text-sm font-semibold text-foreground">{copy.benefit[`${row.kind}Many`]}</p>
+                    <ul className="mt-2 space-y-1 text-sm text-foreground">{row.items.map(b => <li key={b.policyId} id={`checkup-${b.policyId}`} className="scroll-mt-24" data-fact="wellness.checkupBenefit" data-fact-subject={b.policyId} data-fact-value={b.benefit.state}>{b.label}</li>)}</ul>
+                </article>
+                : row.items.map(b => <BenefitReminderCard key={b.policyId} {...b} window={window} year={year} locale={locale} copy={copy.benefit} />))}</div>}
         </section>
         <DailyNudgeCard day={day} text={copy.nudges[nudgeId]} copy={copy.nudge} push={{ on: nudgePushOn }} />
         <section className="pw-card pw-pad"><p className="text-sm text-muted-foreground">{t.prevention.retired}</p><Link href="/account/privacy" className="pw-soft-button mt-3 inline-flex">{t.prevention.export}</Link>{assessmentCount > 0 && <button type="button" className="pw-soft-button mt-3" disabled={pending} onClick={() => { if (globalThis.confirm(t.policyholderExperience.deleteAssessmentsConfirm)) startTransition(async () => { await deleteHealthAssessments(); toast.success(copy.deleted) }) }}>{copy.deleteAll.replace("{n}", String(assessmentCount))}</button>}</section>

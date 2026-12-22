@@ -49,10 +49,6 @@ export function TokenAnalyticsDashboard({ language }: { language: 'el' | 'en' })
     const [loading, setLoading] = useState(true)
     const [dateRange, setDateRange] = useState(30) // days
 
-    useEffect(() => {
-        fetchAnalytics()
-    }, [dateRange])
-
     const fetchAnalytics = async () => {
         setLoading(true)
         try {
@@ -66,6 +62,10 @@ export function TokenAnalyticsDashboard({ language }: { language: 'el' | 'en' })
             setLoading(false)
         }
     }
+
+    useEffect(() => {
+        fetchAnalytics()
+    }, [dateRange])
 
     if (loading || !stats) {
         return (
@@ -91,12 +91,14 @@ export function TokenAnalyticsDashboard({ language }: { language: 'el' | 'en' })
         <div className="space-y-6">
             {/* Header */}
             <div className="flex justify-between items-center">
-                <h1 className="text-3xl font-black text-slate-900 dark:text-white">
+                {/* h2: /admin/tokens already names the page in its own <h1>. */}
+                <h2 className="text-3xl font-black text-slate-900 dark:text-white">
                     {copy.title[language]}
-                </h1>
+                </h2>
 
                 {/* Date Range Selector */}
                 <select
+                    aria-label="Date range"
                     value={dateRange}
                     onChange={(e) => setDateRange(parseInt(e.target.value))}
                     className="pw-input pw-input-sm"
@@ -242,7 +244,7 @@ export function TokenAnalyticsDashboard({ language }: { language: 'el' | 'en' })
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mb-4">
                     {copy.topUsers[language]}
                 </h3>
-                <div className="overflow-x-auto">
+                <div role="region" aria-label={copy.topUsers[language]} tabIndex={0} className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
                             <tr className="border-b-2 border-slate-200 dark:border-slate-700">

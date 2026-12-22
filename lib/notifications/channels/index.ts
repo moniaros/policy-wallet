@@ -93,7 +93,7 @@ const analyticsAdapter: ChannelAdapter = {
 const adapters: Record<NotificationChannel, () => Promise<ChannelAdapter> | ChannelAdapter> = {
     in_app: () => inAppAdapter,
     analytics: () => analyticsAdapter,
-    // Dynamic imports keep nodemailer and the crypto push stack out of the
+    // Dynamic imports keep the mail client and the crypto push stack out of the
     // bundle for callers that only ever write in-app rows.
     email: async () => (await import("./email")).emailAdapter,
     push: async () => (await import("./push")).pushAdapter,

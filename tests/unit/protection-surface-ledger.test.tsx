@@ -436,7 +436,7 @@ function surfaceProps(overrides: Partial<ProtectionSurfaceProps> = {}): Protecti
         gaps: {
             items: GAP_ITEMS,
             underReview: GAP_UNDER_REVIEW,
-            visibleLimit: 2,
+            lockedCount: 0,
             provenanceLine: { text: "Ευρήματα από την ανάλυση της 20 Αυγούστου 2026.", tone: "neutral", state: "current" },
             state: "findings",
             isDeepAnalysisLocked: false,
@@ -1053,8 +1053,8 @@ describe("PS-05: a finding is explained, not listed (A-10, A-15 re-homed)", () =
 })
 
 describe("PS-06 + A-20: the plan's cap is disclosed, never hidden", () => {
-    it("the free plan sees the first two and a counted door to the rest; a paid plan sees them all", () => {
-        const free = renderSurface(withGaps({ items: THREE_ITEMS, visibleLimit: 2 }))
+    it("what the server withheld is a counted door; a plan that shows them all has none", () => {
+        const free = renderSurface(withGaps({ items: THREE_ITEMS.slice(0, 2), lockedCount: 1 }))
         expect(free.container.querySelectorAll('#gaps ul[data-list="findings"] li[data-gap-id]').length).toBe(2)
         const locked = free.container.querySelector('#gaps a[data-count="gap.lockedCount"]')
         expect(locked).toBeTruthy()
@@ -1062,7 +1062,7 @@ describe("PS-06 + A-20: the plan's cap is disclosed, never hidden", () => {
         expect(textOf(locked)).toBe(t.protection.gaps.moreOne)
         expect(locked!.getAttribute("href")).toBe("/upgrade?reason=feature_locked")
         free.unmount()
-        const paid = renderSurface(withGaps({ items: THREE_ITEMS, visibleLimit: null }))
+        const paid = renderSurface(withGaps({ items: THREE_ITEMS, lockedCount: 0 }))
         expect(paid.container.querySelectorAll('#gaps ul[data-list="findings"] li[data-gap-id]').length).toBe(3)
         expect(paid.container.querySelector('#gaps [data-count="gap.lockedCount"]')).toBeNull()
     })

@@ -240,25 +240,6 @@
       }
     },
     {
-      "route": "auth/verify/route.ts",
-      "methods": [
-        "POST"
-      ],
-      "policy": {
-        "auth": {
-          "mode": "public"
-        },
-        "rateLimit": {
-          "required": true,
-          "profile": "auth-public"
-        },
-        "validation": {
-          "required": true,
-          "profile": "zod-or-guard"
-        }
-      }
-    },
-    {
       "route": "contact/route.ts",
       "methods": [
         "POST"
@@ -406,25 +387,6 @@
         "rateLimit": {
           "required": true,
           "profile": "ai-inference"
-        },
-        "validation": {
-          "required": false,
-          "profile": "optional"
-        }
-      }
-    },
-    {
-      "route": "stripe/checkout/route.ts",
-      "methods": [
-        "POST"
-      ],
-      "policy": {
-        "auth": {
-          "mode": "user"
-        },
-        "rateLimit": {
-          "required": true,
-          "profile": "billing-mutation"
         },
         "validation": {
           "required": false,
@@ -2245,25 +2207,6 @@
         "rateLimit": {
           "required": false,
           "profile": "none"
-        },
-        "validation": {
-          "required": false,
-          "profile": "optional"
-        }
-      }
-    },
-    {
-      "route": "v1/upload/route.ts",
-      "methods": [
-        "POST"
-      ],
-      "policy": {
-        "auth": {
-          "mode": "user"
-        },
-        "rateLimit": {
-          "required": true,
-          "profile": "upload"
         },
         "validation": {
           "required": false,

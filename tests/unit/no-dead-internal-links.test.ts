@@ -1,6 +1,12 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs"
 import { join } from "node:path"
+
+// proxy.ts imports lib/rate-limit → lib/env, whose schema wants production
+// secrets this test never touches; the ownership decision used below is pure.
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ success: true })) }))
+
+import { decideRoleRedirect } from "@/proxy"
 
 /**
  * No internal link points at a route that no longer exists.
@@ -227,10 +233,10 @@ export function deadLinks(sites: LinkSite[], routes: Set<string>): LinkSite[] {
  *   · agent-emails.ts — outbound agent emails link /agent/dashboard and
  *     /agent/onboarding; neither route exists (the agent home is
  *     /dashboard/agent). Agent surfaces are §12.4 out of scope.
- *   · timeline/build.ts — advisor_action history entries link a bare
- *     /collaboration; only /collaboration/threads/[id] exists, and the row
- *     does not carry a thread id for every kind, so the fix needs a
- *     per-kind destination decision.
+ *   (timeline/build.ts was a third entry: advisor_action history entries
+ *   linked a bare /collaboration, which is not a page. FIXED 2026-12-22: they
+ *   open /agent, the customer's own advisor page. The guard below on
+ *   customer-facing content keeps it that way.)
  *   (PolicyWalletClient's "share with agent" was a fourth entry: it pushed
  *   /wallet/[id]/share, a route that has never existed, so the control 404'd.
  *   FIXED rather than listed — sharing already had a working home in
@@ -241,7 +247,6 @@ export function deadLinks(sites: LinkSite[], routes: Set<string>): LinkSite[] {
 const KNOWN_DEAD: ReadonlyArray<readonly [file: string, target: string]> = [
     ["lib/email/templates/agent-emails.ts", "/agent/dashboard"],
     ["lib/email/templates/agent-emails.ts", "/agent/onboarding"],
-    ["lib/services/timeline/build.ts", "/collaboration"],
 ]
 
 const isKnownDead = (s: LinkSite) =>
@@ -281,6 +286,53 @@ describe("no internal link points at a route that does not exist", () => {
                 `${file} no longer links ${target} — delete its KNOWN_DEAD row`
             ).toBe(true)
         }
+    })
+})
+
+/**
+ * CONTENT WRITTEN FOR THE CUSTOMER LINKS WHERE THE CUSTOMER MAY GO.
+ *
+ * Existing is not enough. Nine branch bundles linked `/renewals`, which is a
+ * real page and the ADVISOR's: the proxy sent every customer who pressed
+ * «Συγκρίνετε βασικές καλύψεις πριν την ανανέωση» to /dashboard, so the check
+ * above was green over a control that did nothing. The universe is every source
+ * file under the two trees whose links only a policyholder meets — branch
+ * content and the life timeline — enumerated from the filesystem, and the
+ * verdict is the proxy's own decideRoleRedirect.
+ *
+ * Probe: tests/fixtures/guard-probes/customer-content-unreachable-link.ts.txt.
+ */
+const CUSTOMER_CONTENT_ROOTS = ["lib/insurance/content", "lib/services/timeline"]
+
+export function unreachableForCustomer(sites: LinkSite[], routes: Set<string>): string[] {
+    return [
+        ...new Set(
+            sites
+                .filter((s) => !routeExists(s.target, routes) || decideRoleRedirect(s.target.replace(/\*/g, "x"), "policyholder") !== null)
+                .map((s) => `${s.target}  ←  ${s.file}`)
+        ),
+    ].sort()
+}
+
+describe("content written for the customer links only to pages a customer can open", () => {
+    const routes = appRoutes()
+
+    it.each(CUSTOMER_CONTENT_ROOTS)("%s", (root) => {
+        const files: string[] = []
+        walkSources(root, files)
+        const sites = files.flatMap((f) => extractTargets(readFileSync(f, "utf-8"), f))
+        expect(sites.length, `${root} yields no links — the scan is broken`).toBeGreaterThan(5)
+        expect(
+            unreachableForCustomer(sites, routes),
+            "these links 404 or bounce a policyholder to /dashboard (proxy.ts ROUTE_OWNERSHIP)"
+        ).toEqual([])
+    })
+
+    it("probe: a page that does not exist and an advisor's page are both flagged; the customer's are not", () => {
+        const probe = "tests/fixtures/guard-probes/customer-content-unreachable-link.ts.txt"
+        const sites = extractTargets(readFileSync(probe, "utf-8"), probe)
+        expect(sites.map((s) => s.target).sort()).toEqual(["/collaboration", "/renewals", "/review", "/wallet/*"])
+        expect(unreachableForCustomer(sites, routes)).toEqual([`/collaboration  ←  ${probe}`, `/renewals  ←  ${probe}`])
     })
 })
 

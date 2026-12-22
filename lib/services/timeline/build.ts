@@ -353,7 +353,8 @@ export function buildTimeline(sources: TimelineSources, now: Date = new Date()):
             title: advisorTitle(action.kind),
             detail: action.subject ? { en: action.subject, el: action.subject } : null,
             cause: null,
-            href: "/collaboration",
+            // The customer's advisor page. There is no page at /collaboration itself.
+            href: "/agent",
         })
     }
 

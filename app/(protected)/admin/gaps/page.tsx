@@ -83,11 +83,11 @@ export default async function GapDefinitionsPage() {
                     <div className="p-4 border-b border-stone-200 dark:border-stone-700 flex items-center justify-between">
                         <h2 className="font-semibold text-stone-900 dark:text-stone-100">
                             {normalizeBranch(lob).label.en}
-                            <span className="ml-2 font-mono text-xs text-stone-400">{lob}</span>
+                            <span className="ml-2 font-mono text-xs text-stone-500 dark:text-stone-400">{lob}</span>
                         </h2>
                         <span className="text-xs text-stone-500 dark:text-stone-400">{defs.length} definitions</span>
                     </div>
-                    <div className="p-4 overflow-x-auto">
+                    <div role="region" aria-label={`${normalizeBranch(lob).label.en} gap definitions`} tabIndex={0} className="p-4 overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-stone-500 dark:text-stone-400">

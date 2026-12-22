@@ -14,6 +14,7 @@ import { toast } from "sonner"
 import { resendVerificationEmail } from "@/app/auth/actions"
 import { AlertCircle, CheckCircle, Loader2, X } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { describeActionError } from "@/lib/i18n/action-error"
 
 interface Props {
     dashboardData: AgentDashboardData
@@ -68,7 +69,7 @@ export function DashboardClient({
             }
             router.refresh()
         } else if ("error" in result && result.error) {
-            toast.error(result.error)
+            toast.error(describeActionError(t, result.error, null, result as Record<string, unknown>).message)
         }
     }
 

@@ -28,7 +28,7 @@ function renderList(items: AttentionItem[], totalCount = items.length, assessedC
     return render(
         <LanguageProvider>
             <TranslationsProvider>
-                <AttentionList items={items} totalCount={totalCount} assessedCount={assessedCount} language="en" labels={LABELS} />
+                <AttentionList items={items} totalCount={totalCount} assessedCount={assessedCount} openFindingCount={0} language="en" labels={LABELS} />
             </TranslationsProvider>
         </LanguageProvider>
     )

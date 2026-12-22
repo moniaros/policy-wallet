@@ -1,4 +1,5 @@
 import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
+import { lockUnpaidProse } from "@/lib/gaps/paid-report-lock"
 import { db } from "@/lib/db"
 import { z } from "zod"
 import { createApiResponse, createApiError } from "@/lib/api-utils"
@@ -63,6 +64,12 @@ export async function GET(
 
         if (!policy) return createApiError("NOT_FOUND", "Policy not found", 404)
 
+        const gaps = await lockUnpaidProse(policy.gapInstances, {
+            userId: authResult.dbUser.id,
+            isOwner: access.isOwner,
+            reportUnlockedAt: policy.reportUnlockedAt,
+        })
+
         const highlights = [
             `Policy Number: ${policy.policyNumber}`,
             `Insurer: ${policy.insurerName}`,
@@ -94,7 +101,7 @@ export async function GET(
             highlights,
             gaps: {
                 count: policy.gapInstances.length,
-                items: policy.gapInstances.map(gi => ({
+                items: gaps.map(gi => ({
                     id: gi.id,
                     gap_definition_id: gi.gapDefinitionId,
                     title: (gi.definition as any).title,

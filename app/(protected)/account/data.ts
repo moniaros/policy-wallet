@@ -1,3 +1,4 @@
+import { pendingEmailChange } from "@/lib/tokens"
 import "server-only"
 
 import type { WithdrawalDetails } from "@/lib/billing/withdrawal-copy"
@@ -31,6 +32,8 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 export interface ProfileData {
     name: string | null
     email: string
+    /** A new address waiting for its link to be opened. */
+    pendingEmail: string | null
     phone: string | null
     language: "el" | "en"
     roles: string
@@ -42,6 +45,7 @@ export async function getProfileData(): Promise<ProfileData> {
     return {
         name: dbUser.name,
         email: dbUser.email ?? "",
+        pendingEmail: await pendingEmailChange(dbUser.id),
         phone: dbUser.phoneNumber,
         language: resolveUserLanguage(dbUser.preferredLanguage),
         roles: dbUser.roles,
@@ -70,6 +74,8 @@ export interface PlanData {
         provider: string | null
         rate: SubscriptionRate | null
     } | null
+    /** The plan whose last charge failed: its features are paused until the card is updated. */
+    paymentFailedPlan: string | null
     /** Whether the payment provider has a customer record — no record, no portal. */
     hasBillingAccount: boolean
     withdrawal: WithdrawalDetails | null
@@ -97,7 +103,7 @@ export async function getPlanData(): Promise<PlanData> {
     // settings page load.
     await syncRevenueCatSubscription(dbUser.id)
 
-    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts] = await Promise.all([
+    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts, pastDue] = await Promise.all([
             resolveUserEntitlements(dbUser.id),
             db.subscription.findFirst({
                 where: { userId: dbUser.id, status: "active", plan: { planType: { not: "agent" } } },
@@ -120,6 +126,11 @@ export async function getPlanData(): Promise<PlanData> {
             where: { userId: dbUser.id, provider: "stripe", stripeSubscriptionId: { not: null }, plan: { planType: "policyholder" } },
             orderBy: { createdAt: "desc" },
             select: { id: true, createdAt: true, plan: { select: { displayName: true } } },
+        }),
+        db.subscription.findFirst({
+            where: { userId: dbUser.id, status: "past_due", plan: { planType: { not: "agent" } } },
+            orderBy: { createdAt: "desc" },
+            select: { plan: { select: { displayName: true } } },
         }),
     ])
 
@@ -160,6 +171,7 @@ export async function getPlanData(): Promise<PlanData> {
                   rate,
               }
             : null,
+        paymentFailedPlan: subscription ? null : (pastDue?.plan.displayName ?? null),
         hasBillingAccount: Boolean(dbUser.stripeCustomerId),
         withdrawal: contracts.length && dbUser.email ? {
             email: dbUser.email,

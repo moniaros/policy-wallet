@@ -3,7 +3,6 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { isAgentVerified } from "@/lib/agent/verification"
 export const runtime = "nodejs"
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { redirect } from "next/navigation"
 import { formatDate } from "@/lib/i18n/format"
 import { getActivityFeed } from "../../activity/actions"
@@ -23,7 +22,7 @@ import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getAgentPortalData } from "@/lib/services/agent-portal.service"
 import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
-import { presentCustomerIdentity } from "@/lib/agent-consent"
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem, AgentTaskItem } from "@/components/agent/types"
 import { calendarDaysUntil, startOfAthensDay, endOfAthensDay } from "@/lib/policy-status"
 import { excludeUnderReview } from "@/lib/gaps/provenance"
@@ -37,10 +36,6 @@ export default async function DashboardPage() {
         redirect(role === "admin" ? "/admin/dashboard" : "/dashboard")
     }
 
-    // getAuthenticatedUser() already redirected anonymous callers and the role
-    // is verified above, so the previous getDashboardData() auth/null gate was
-    // redundant — and it re-queried the whole book (summary + priorities) only
-    // to discard the result. Dropped it: two DB round-trips saved per load.
     const agentId = dbUser.id
 
     // Resolve agent tier
@@ -87,7 +82,7 @@ export default async function DashboardPage() {
         prisma.customerRelationship.findMany({
             where: { agentUserId: agentId },
             include: {
-                // password/emailVerified are consent signals for the identity
+                // termsVersionAccepted is the signal of the identity
                 // rule (lib/agent-consent) — never serialized to the client.
                 customer: {
                     select: {
@@ -95,7 +90,7 @@ export default async function DashboardPage() {
                         name: true,
                         email: true,
                         image: true,
-                        emailVerified: true,
+                        ...CUSTOMER_IDENTITY_SIGNAL,
                     },
                 },
             },
@@ -167,14 +162,12 @@ export default async function DashboardPage() {
         relationships.map((r) => r.policyholderUserId)
     )
     const relByCustomerId = new Map(relationships.map((r) => [r.customer.id, r]))
-    // Credential PRESENCE for the identity rule — never the hash (A-01).
-    const credentialPresence = await passwordPresence(prisma, relationships.map((r) => r.customer.id))
     const presentName = (customerId: string | null | undefined, fallback = "Client") => {
         const rel = customerId ? relByCustomerId.get(customerId) : undefined
         if (!rel) return fallback
         return presentCustomerIdentity(
             rel,
-            { ...rel.customer, hasPassword: credentialPresence.has(rel.customer.id) },
+            rel.customer,
             visiblePolicyCounts.get(rel.policyholderUserId) ?? 0
         ).name
     }
@@ -472,7 +465,7 @@ export default async function DashboardPage() {
         // shows its email (which the agent typed), never its real name/avatar.
         const identity = presentCustomerIdentity(
             rel,
-            { ...rel.customer, hasPassword: credentialPresence.has(rel.customer.id) },
+            rel.customer,
             visiblePolicyCounts.get(rel.policyholderUserId) ?? 0
         )
         const nameParts = identity.name.split(" ")
@@ -511,24 +504,19 @@ export default async function DashboardPage() {
 
     // ── Activity Feed ─────────────────────────────────────────────
     const feed = await getActivityFeed(10)
+    const lang = resolveUserLanguage(dbUser.preferredLanguage)
     const recentActivity = feed.map((f) => {
         let type = "policy_added"
         if (f.type.includes("join") || f.type.includes("invite") || f.type.includes("questionnaire")) type = "customer_invited"
         if (f.type.includes("renewal") || f.type.includes("updated")) type = "renewal_completed"
         if (f.type.includes("claim") || f.type.includes("won") || f.type.includes("lost")) type = "claim_filed"
-        const details =
-            typeof f.title === "string"
-                ? f.title
-                : typeof f.title === "object" && f.title
-                    ? (f.title as { en?: string; el?: string }).en || (f.title as { en?: string; el?: string }).el || "Action recorded"
-                    : "Action recorded"
 
         return {
             id: f.id,
             type,
-            customerName: f.customerName || "System",
+            customerName: f.customerName || "PolicyWallet",
             timestamp: f.timestamp.toISOString(),
-            details,
+            details: f.title[lang] || f.title.el,
         }
     })
 
@@ -625,7 +613,7 @@ export default async function DashboardPage() {
 
     return (
         <>
-        <Inbox userId={dbUser.id} lang={resolveUserLanguage(dbUser.preferredLanguage)}/>
+        <Inbox userId={dbUser.id} lang={lang}/>
         <DashboardClient
             dashboardData={dashboardData}
             recentActivity={recentActivity}

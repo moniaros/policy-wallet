@@ -1,0 +1,6 @@
+// Probe for the auth arm of the register guard: the first two lines are flagged,
+// the formal plural and the third-person sentence are not.
+export const minChars = { el: "Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες" }
+export const newLink = 'Ζήτα νέο σύνδεσμο'
+export const formal = "Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες"
+export const narrated = "Κάποιος χρησιμοποίησε αυτόν τον σύνδεσμο"

@@ -20,7 +20,7 @@ import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { emit } from "@/lib/notifications/dispatch"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
-import { Prisma } from "@prisma/client"
+import { endRelationshipWrites } from "@/lib/relationships/end-relationship"
 
 type TerminationResult = { success: true } | { success: false; error: string }
 
@@ -52,51 +52,7 @@ async function terminateRelationship(
 
     const { agentUserId, policyholderUserId } = relationship
 
-    await db.$transaction([
-        db.customerRelationship.update({
-            where: { id: relationship.id },
-            data: { status: "terminated" },
-        }),
-        // A second, outstanding email must not undo a decline or disconnect.
-        db.invite.updateMany({
-            where: {
-                consumedAt: null,
-                expiresAt: { gt: new Date() },
-                inviteType: { in: ["signup", "share", "policy_share", "access_grant"] },
-                OR: [
-                    { inviterUserId: policyholderUserId, inviteeEmail: { equals: relationship.agent.email, mode: "insensitive" } },
-                    { inviterUserId: agentUserId, inviteeEmail: { equals: relationship.customer.email, mode: "insensitive" } },
-                ],
-            },
-            data: { expiresAt: new Date() },
-        }),
-        // Access ends with the relationship, in both directions.
-        db.accessGrant.updateMany({
-            where: {
-                status: "active",
-                OR: [
-                    { granterUserId: policyholderUserId, granteeUserId: agentUserId },
-                    { granterUserId: agentUserId, granteeUserId: policyholderUserId },
-                ],
-            },
-            data: { status: "revoked", revokedAt: new Date() },
-        }),
-        // A health snapshot the customer shared dies with the relationship too
-        // (prevention brief P2) — revoked AND emptied, in the same transaction.
-        db.healthShare.updateMany({
-            where: { relationshipId: relationship.id, status: "active" },
-            data: { status: "revoked", snapshot: Prisma.DbNull, revokedAt: new Date() },
-        }),
-        db.activityLog.create({
-            data: {
-                adminUserId: actorUserId,
-                adminEmail: "security",
-                actionType: "RELATIONSHIP_TERMINATED",
-                description: `Relationship ${relationship.id} terminated by the ${actorSide}`,
-                metadata: { relationshipId: relationship.id, actorSide },
-            },
-        }),
-    ])
+    await db.$transaction(endRelationshipWrites(db, relationship, actorUserId, actorSide))
 
     logger("info", "Customer relationship terminated", {
         relationshipId: relationship.id,

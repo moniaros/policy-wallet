@@ -3,6 +3,7 @@
 import { db } from "@/lib/db"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { revalidatePath } from "next/cache"
+import { AGENT_VERIFICATION_STATUS, credentialsChanged, isAgentVerified } from "@/lib/agent/verification"
 import { z } from "zod"
 import { daysFromNow, INVITE_EXPIRY_DAYS } from "@/lib/constants/time"
 import { uploadFile, deleteFile } from "@/lib/storage"
@@ -12,10 +13,10 @@ import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 const AgentProfileSchema = z.object({
-    agencyName: z.string().optional(),
-    phone: z.string().optional(),
-    website: z.string().optional(),
-    brandColor: z.string().optional(),
+    agencyName: z.string().max(200).optional(),
+    phone: z.string().max(40).optional(),
+    website: z.string().max(300).optional(),
+    brandColor: z.string().max(40).optional(),
     // logoUrl would be handled separately after upload
 })
 
@@ -34,12 +35,13 @@ async function requireAgent() {
 export async function updateAgentProfile(data: z.infer<typeof AgentProfileSchema>) {
     try {
         const dbUser = await requireAgent()
+        // Parsed, not spread: the type is gone at runtime, and an extra
+        // `verificationStatus` in the call made its sender a verified advisor.
+        const fields = AgentProfileSchema.parse(data)
+        const current = await db.agentProfile.findUnique({ where: { userId: dbUser.id }, select: { agencyName: true, licenseNumber: true } })
         await db.agentProfile.update({
             where: { userId: dbUser.id },
-            data: {
-                ...data,
-                // If agencyName is updated, we might want to sync it to other places if needed
-            }
+            data: { ...fields, ...(credentialsChanged(current, fields) ? { verificationStatus: AGENT_VERIFICATION_STATUS.pending } : {}) },
         })
         return { success: true }
     } catch (error) {
@@ -51,16 +53,16 @@ export async function updateAgentProfile(data: z.infer<typeof AgentProfileSchema
 export async function completeOnboarding() {
     try {
         const dbUser = await requireAgent()
+        // Finishing (again) submits the profile for review, so a rejected one
+        // goes back in the queue. An approved one keeps its approval.
+        const current = await db.agentProfile.findUnique({ where: { userId: dbUser.id }, select: { verificationStatus: true } })
         await db.agentProfile.update({
             where: { userId: dbUser.id },
             data: {
                 onboardingCompletedAt: new Date(),
-                verificationStatus: "pending" // Or 'verified' if auto-verified
+                ...(isAgentVerified(current?.verificationStatus) ? {} : { verificationStatus: AGENT_VERIFICATION_STATUS.pending }),
             }
         })
-
-        // Also update User role/status if needed?
-        // Logic depends on requirements. For now, just marking profile as complete.
 
         revalidatePath('/agent')
         return { success: true }

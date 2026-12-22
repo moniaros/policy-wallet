@@ -115,7 +115,7 @@ export const motorContent: BranchContent = {
         {
             id: 'motor_renewal_compare',
             label: { el: 'Συγκρίνετε βασικές καλύψεις πριν την ανανέωση', en: 'Compare core coverages before renewal' },
-            href: '/renewals',
+            href: '/review?view=cost',
             ctaType: 'renewals',
         },
         {

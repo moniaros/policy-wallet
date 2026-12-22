@@ -101,7 +101,7 @@ export default function ExtractionFlagsClient({ items, summary }: ExtractionFlag
                 </div>
             ) : (
                 <div className="pw-card overflow-hidden rounded-2xl">
-                    <div className="overflow-x-auto">
+                    <div role="region" aria-label="Extraction flags" tabIndex={0} className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-black/10 text-micro font-bold uppercase tracking-wider text-black/55 dark:border-white/10 dark:text-white/50">
                                 <tr>

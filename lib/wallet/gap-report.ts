@@ -93,7 +93,7 @@ export interface GapReportItem {
  * order. Severity is not an input (PW-TRANSPARENCY-02 B1). Returns their ids so
  * the display keeps its grouping while the paywall hides the rest.
  */
-export function selectFreePreviewGapIds(items: GapReportItem[], count: number): Set<string> {
+export function selectFreePreviewGapIds(items: Array<Pick<GapReportItem, "id" | "slug" | "reportable">>, count: number): Set<string> {
     // F1: provenance class, then the catalogue's declared order — never row order.
     const ranked = orderByProvenance(items, (item) => item.slug)
         .sort((a, b) => Number(!!b.reportable) - Number(!!a.reportable)).map((item) => ({ id: item.id }))
@@ -1344,3 +1344,32 @@ export function computeReportUnlocked(input: {
 
 /** Gaps shown fully to a locked free-tier owner before the unlock boundary. */
 export const FREE_GAP_PREVIEW_COUNT = 3
+
+interface PaidProse {
+    aiExplanation: string | null
+    aiExplanationEl: string | null
+    aiSuggestion: string | null
+    aiSuggestionEl: string | null
+}
+
+/**
+ * The row ids whose explanation and proposal this viewer has not paid for —
+ * the locked findings and their collapsed duplicates. Empty when unlocked.
+ *
+ * Decided on the SERVER, before the rows leave it. The lock used to live in the
+ * browser: every explanation was in the page payload under a blur, and both
+ * policy APIs returned it to anyone who asked.
+ */
+export function lockedGapIds(
+    items: Array<Pick<GapReportItem, "id" | "slug" | "reportable" | "duplicateIds">>,
+    reportUnlocked: boolean
+): Set<string> {
+    if (reportUnlocked) return new Set()
+    const free = selectFreePreviewGapIds(items, FREE_GAP_PREVIEW_COUNT)
+    return new Set(items.filter((item) => !free.has(item.id)).flatMap((item) => [item.id, ...item.duplicateIds]))
+}
+
+/** The row without its paid prose. The finding itself — title, provenance, status — always stays. */
+export function withoutPaidProse<T extends PaidProse>(row: T): T {
+    return { ...row, aiExplanation: null, aiExplanationEl: null, aiSuggestion: null, aiSuggestionEl: null }
+}

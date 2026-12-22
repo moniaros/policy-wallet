@@ -1,4 +1,5 @@
 
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import { liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
 import { sendNotification } from "@/lib/notifications"
@@ -346,7 +347,7 @@ export async function transferCustomer(
     // Get the relationship
     const relationship = await db.customerRelationship.findUnique({
         where: { id: relationshipId },
-        include: { customer: { select: { name: true } } },
+        include: { customer: { select: { name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL } } },
     })
     if (!relationship) throw new Error("Relationship not found")
 
@@ -386,6 +387,11 @@ export async function transferCustomer(
             where: { userId: relationship.policyholderUserId, agentUserId: previousAgent, status: "active" },
             data: { status: "revoked", snapshot: Prisma.DbNull, revokedAt: new Date() },
         }),
+        // A participant row opens a conversation on its own, whoever the
+        // relationship now belongs to.
+        db.collaborationParticipant.deleteMany({
+            where: { userId: previousAgent, thread: { relationshipId } },
+        }),
         db.opportunity.updateMany({
             where: {
                 relationshipId,
@@ -405,14 +411,18 @@ export async function transferCustomer(
         }),
     ])
 
+    // The name only where the previous advisor could see it; otherwise the
+    // address an advisor typed (lib/agent-consent).
+    const { name: customerName } = presentCustomerIdentity(relationship, relationship.customer, 0)
+
     // Notify new agent
     await sendNotification({
         userId: newAgentUserId,
         eventType: "customer_transferred",
         title: { el: "Πελάτης μεταφέρθηκε σε εσάς", en: "Customer transferred to you" },
         message: {
-            el: `Ο πελάτης ${relationship.customer?.name || "ένας πελάτης"} μεταφέρθηκε σε εσάς`,
-            en: `${relationship.customer?.name || "A customer"} has been transferred to you`,
+            el: `Ο πελάτης ${customerName} μεταφέρθηκε σε εσάς`,
+            en: `${customerName} has been transferred to you`,
         },
     })
 
@@ -422,8 +432,8 @@ export async function transferCustomer(
         eventType: "customer_transferred",
         title: { el: "Μεταφορά πελάτη", en: "Customer transferred" },
         message: {
-            el: `Ο πελάτης ${relationship.customer?.name || "ένας πελάτης"} μεταφέρθηκε σε άλλον σύμβουλο`,
-            en: `${relationship.customer?.name || "A customer"} has been transferred to another agent`,
+            el: `Ο πελάτης ${customerName} μεταφέρθηκε σε άλλον σύμβουλο`,
+            en: `${customerName} has been transferred to another agent`,
         },
     })
 

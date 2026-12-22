@@ -62,7 +62,7 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                 setDescription('')
                 setDueDate('')
             } else {
-                toast.error(result.error || tt.createFailed)
+                toast.error(tt.createFailed)
             }
         } catch (error) {
             console.error(error)

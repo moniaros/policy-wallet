@@ -16,8 +16,9 @@
  *                  later step fails; tolerate resource_missing)
  *   2. Supabase auth — delete the auth identity (kills sessions/refresh
  *                  tokens, frees the email for re-signup; tolerate absent)
- *   3. Storage   — delete policy documents (rows still exist, so the file
- *                  list is re-derivable on retry)
+ *   3. Storage   — delete policy documents, files sent in answer to an
+ *                  advisor's request, and an advisor's own licence and logo
+ *                  (rows still exist, so the file list is re-derivable on retry)
  *   4. DB        — one transaction: deletes + field-level anonymization
  * Every step is idempotent; re-running a partially-failed erasure is safe.
  *
@@ -27,7 +28,9 @@
  *   (proof of consent) · Subscription/token/credit ledgers (financial
  *   metering, keyed to the anonymized row) · agent-authored B2B artifacts
  *   about the user (Opportunity notes, Proposal, DocumentRequest — the
- *   agent's own records; owner decision 2026-07-21, audit H1). The
+ *   agent's own records; owner decision 2026-07-21, audit H1). The FILE a
+ *   client sent in answer to a DocumentRequest is the client's, not the
+ *   agent's, and goes with the client. The
  *   CustomerRelationship row survives but is flipped to `terminated`.
  *
  * NOTHING NEW IS EXEMPT BY DEFAULT. Because this is anonymize-in-place, the
@@ -38,12 +41,15 @@
  * neither an erasure nor a documented exemption.
  */
 
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing"
 import { db } from "@/lib/db"
 import { Prisma } from "@prisma/client"
 import { stripe } from "@/lib/stripe"
 import { deleteFile } from "@/lib/storage"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { isOwnedStorageUrl, resolveSupabaseStorageObject } from "@/lib/supabase/storage-download"
 import { deleteBrevoContact } from "@/lib/brevo"
+import { emailChangePrefix, emailTokenIdentifiers } from "@/lib/tokens"
 import { logger } from "@/lib/logger"
 
 const ANONYMIZED_EMAIL_DOMAIN = "deleted.policywallet.local"
@@ -105,8 +111,9 @@ export type ErasureSummary = {
 /** Step 1 — stop the money. Local-only cancellation was the exact bug the
  *  account cancel flow already fixed once; never reintroduce it here. */
 async function cancelStripeSubscriptions(userId: string): Promise<number> {
+    // A past-due subscription is still being retried against the card.
     const activeSubs = await db.subscription.findMany({
-        where: { userId, status: "active" },
+        where: { userId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
         select: { stripeSubscriptionId: true },
     })
 
@@ -176,13 +183,54 @@ async function deleteSupabaseAuthUser(email: string): Promise<boolean> {
     return false
 }
 
-/** Step 3 — delete the policy PDFs (the most sensitive artifacts: health
+/**
+ * Whether `url` is an object our server stored under `prefix` in `uploads`.
+ * These columns have held links a client supplied, and an erasure must not
+ * delete a file that is somebody else's.
+ */
+function isStoredUnder(url: string, prefix: string): boolean {
+    const object = url.startsWith("/uploads/")
+        ? { bucket: "uploads", objectPath: url.slice("/uploads/".length) } // local dev
+        : isOwnedStorageUrl(url) ? resolveSupabaseStorageObject(url) : null
+    return object?.bucket === "uploads" && object.objectPath.startsWith(prefix) && !object.objectPath.includes("..")
+}
+
+/** Files in the `uploads` bucket: the client's answers to an advisor's document
+ *  requests, and an advisor's own licence and logo. */
+async function listUploadedFiles(userId: string): Promise<Array<{ id: string; fileUrl: string }>> {
+    const answered = await db.documentRequest.findMany({
+        where: { relationship: { policyholderUserId: userId }, uploadedDocumentUrl: { not: null } },
+        select: { id: true, uploadedDocumentUrl: true },
+    })
+    const profile = await db.agentProfile.findUnique({
+        where: { userId },
+        select: { logoUrl: true, documents: true },
+    })
+    const agentFiles = [
+        profile?.logoUrl,
+        ...(Array.isArray(profile?.documents) ? profile.documents.map((d) => (d as { url?: unknown } | null)?.url) : []),
+    ]
+
+    const files = [
+        ...answered.map((r) => ({ id: `request ${r.id}`, fileUrl: r.uploadedDocumentUrl, prefix: `requests/${r.id}/` })),
+        ...agentFiles.map((fileUrl, i) => ({ id: `advisor file ${i}`, fileUrl, prefix: `agent/${userId}/` })),
+    ]
+    return files.flatMap(({ id, fileUrl, prefix }) => {
+        if (typeof fileUrl !== "string" || !fileUrl) return []
+        if (isStoredUnder(fileUrl, prefix)) return [{ id, fileUrl }]
+        logger("warn", "GDPR erasure: stored link is not one of our uploads, clearing the reference only", { userId, id })
+        return []
+    })
+}
+
+/** Step 3 — delete the person's files, the policy PDFs above all (health
  *  data). Runs BEFORE the DB transaction so the file list survives a retry. */
-async function deleteOwnedPolicyFiles(userId: string): Promise<number> {
-    const documents = await db.policyDocument.findMany({
+async function deleteOwnedFiles(userId: string): Promise<number> {
+    const policyDocuments = await db.policyDocument.findMany({
         where: { policy: { ownerUserId: userId } },
         select: { id: true, fileUrl: true },
     })
+    const documents = [...policyDocuments, ...(await listUploadedFiles(userId))]
 
     let deleted = 0
     const failures: string[] = []
@@ -208,11 +256,34 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
 
     return db.$transaction(
         async (tx) => {
-            await tx.reviewEntry.deleteMany({ where: { OR: [{ userId }, { recipientId: userId }] } })
+            // A record this person was only the RECIPIENT of belongs to someone
+            // else — their note, their claim evidence, their appointment. It is
+            // detached, exactly as revoking the share detaches it. Deleting it
+            // let an advisor's or a relative's erasure destroy the owner's data.
+            // Their own reply on it is theirs, and goes.
+            const received = await tx.reviewEntry.findMany({
+                where: { recipientId: userId, userId: { not: userId } },
+                select: { id: true, details: true },
+            })
+            for (const { id, details } of received) {
+                const { reply: _reply, progress: _progress, ...kept } = (details ?? {}) as Prisma.JsonObject
+                await tx.reviewEntry.update({ where: { id }, data: { recipientId: null, details: kept } })
+            }
+            await tx.reviewEntry.deleteMany({ where: { userId } })
             await tx.preventionBenefitUse.deleteMany({ where: { userId } })
+            // Links and codes are stored under the address they were mailed to.
+            await tx.verificationToken.deleteMany({
+                where: { OR: [{ identifier: { in: emailTokenIdentifiers(originalEmail) } }, { identifier: { startsWith: emailChangePrefix(userId) } }] },
+            })
             await tx.preventionProgress.deleteMany({ where: { userId } })
             await tx.preventionCheckIn.deleteMany({ where: { userId } })
             await tx.agentReviewRevision.deleteMany({ where: { OR: [{ userId }, { policy: { ownerUserId: userId } }] } })
+            // The request is the advisor's record; the file was the client's,
+            // and step 3 has deleted it.
+            await tx.documentRequest.updateMany({
+                where: { relationship: { policyholderUserId: userId } },
+                data: { uploadedDocumentUrl: null },
+            })
             const [
                 deletedPolicies,
                 deletedActiveSessions,
@@ -566,7 +637,7 @@ export async function eraseUserData(userId: string): Promise<ErasureSummary> {
     // completed only through its inbox — and the retry finishes the erasure.
     await db.user.update({ where: { id: userId }, data: { termsVersionAccepted: null } })
     const authUserDeleted = await deleteSupabaseAuthUser(user.email)
-    const storageFilesDeleted = await deleteOwnedPolicyFiles(userId)
+    const storageFilesDeleted = await deleteOwnedFiles(userId)
     const dbSummary = await anonymizeDatabaseRecords(userId, user.email)
 
     logger("info", "GDPR erasure completed", {

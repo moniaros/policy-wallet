@@ -251,6 +251,13 @@ const BARE_ACTIVE_EXEMPTIONS: Record<string, { count: number; reason: string }> 
 }
 
 const UNFILTERED_OWNERSHIP_EXEMPTIONS: Record<string, { count: number; reason: string }> = {
+    // ── A lock, not a list ──────────────────────────────────────────────────
+    "lib/gaps/paid-report-lock.ts": {
+        count: 1,
+        reason:
+            "Which findings' paid text must be withheld. An archived policy's report is as " +
+            "unpaid as a live one's, so leaving it out of this set would unlock it.",
+    },
     // ── Must match a denominator the customer already sees ──────────────────
     "lib/services/customer.service.ts": {
         count: 1,

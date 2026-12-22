@@ -60,8 +60,11 @@ type IdentityLike = {
 /**
  * Does this session prove that the person holds `email`?
  *  - an emailed sign-in link or code established the session (`amr`), or
- *  - an OAuth identity on it carries the same address AND the provider says
- *    it verified that address (`identity_data.email_verified === true`).
+ *  - it was opened THROUGH a provider (`amr` says `oauth`), and an OAuth
+ *    identity carries the same address, which the provider says it verified
+ *    (`identity_data.email_verified === true`). The identity alone is not
+ *    enough: it stays on the account, so a password session opened by whoever
+ *    registered the address first would borrow the owner's proof.
  * Supabase's `email_confirmed_at` is NOT read: under autoconfirm it is
  * stamped on every identity, so it proves nothing (review M1).
  *
@@ -80,6 +83,7 @@ export function addressProvenBy(params: {
         ? params.amr.map((entry) => (typeof entry === "string" ? entry : (entry as { method?: unknown })?.method)).filter((m): m is string => typeof m === "string")
         : []
     if (methods.some((m) => EMAILED_METHODS.has(m))) return true
+    if (!methods.includes("oauth")) return false
 
     return (params.identities ?? []).some((identity) => {
         if (!identity || identity.provider === "email" || identity.provider === "phone") return false

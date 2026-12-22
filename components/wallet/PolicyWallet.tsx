@@ -322,9 +322,12 @@ export function PolicyWallet({
             )}
 
             {statusFilter !== 'all' && <button type="button" className="pw-soft-button mb-4" onClick={() => setStatusFilter('all')}>{t.policyholderExperience.allPolicies}</button>}
-            <div className="mb-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex w-full items-center gap-2 sm:max-w-lg">
+            {/* Two rows with one left edge: find and sort, then narrow. Everything in the
+                first row is 44px tall. On a phone the selects stack at full width; at 16px
+                (which keeps iOS from zooming) «Ημερομηνία λήξης» does not fit half of 390. */}
+            <div className="mb-4 space-y-3">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                    <div className="flex w-full min-w-0 items-center gap-2 md:flex-1">
                     <div className="relative min-w-0 flex-1">
                         <input
                             type="search"
@@ -333,7 +336,7 @@ export function PolicyWallet({
                             placeholder={t.wallet.searchPlaceholder}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pw-input pl-10 pr-4"
+                            className="pw-input h-11 py-0 pl-10 pr-4"
                         />
                         <svg className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -406,13 +409,13 @@ export function PolicyWallet({
                         )}
                     </div>}
                     </div>
-                    <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
+                    <div className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr md:flex md:shrink-0">
                         <label className="sr-only" htmlFor="wallet-sort">{t.common.sort}</label>
                         <select
                             id="wallet-sort"
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                            className="pw-input h-10 w-auto min-w-0 py-0 text-sm"
+                            className="pw-input h-11 min-w-0 px-4 py-0 md:w-48"
                         >
                             <option value="renewal">{t.wallet.sortByRenewal}</option>
                             <option value="insurer">{t.wallet.sortByInsurer}</option>
@@ -425,55 +428,57 @@ export function PolicyWallet({
                                     id="wallet-insurer"
                                     value={insurerFilter}
                                     onChange={(e) => setInsurerFilter(e.target.value)}
-                                    className="pw-input h-10 w-auto min-w-0 py-0 text-sm"
+                                    className="pw-input h-11 min-w-0 px-4 py-0 md:w-48"
                                 >
                                     <option value="all">{t.wallet.allInsurers}</option>
                                     {presentInsurers.map((name) => <option key={name} value={name}>{name}</option>)}
                                 </select>
                             </>
                         )}
-                        <div className="pw-segmented pw-scroll-strip min-w-0">
-                            {filters.map((filter) => (
-                                <button
-                                    key={filter}
-                                    type="button"
-                                    onClick={() => setActiveFilter(filter)}
-                                    aria-pressed={activeFilter === filter}
-                                    className="pw-segment"
-                                >
-                                    {filter === 'all' ? t.common.all : t.policyTypes?.[filter as keyof typeof t.policyTypes] || filter}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* xl:flex — the dense table only appears at xl (at lg the sidebar
-                            leaves ~736px and the actions column clipped), so below that a
-                            view toggle would be a no-op control. */}
-                        <div className={`pw-segmented hidden ${byThing ? '' : 'xl:flex'}`}>
+                    </div>
+                </div>
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                    <div className="pw-segmented pw-scroll-strip min-w-0">
+                        {filters.map((filter) => (
                             <button
+                                key={filter}
                                 type="button"
-                                onClick={() => {
-                                    setViewMode('grid')
-                                    localStorage.setItem('wallet_view_mode', 'grid')
-                                }}
-                                aria-pressed={viewMode === 'grid'}
-                                className="pw-segment grid h-10 w-10 place-items-center px-0"
-                                aria-label={roleCopy.walletDashboard.viewCard}
+                                onClick={() => setActiveFilter(filter)}
+                                aria-pressed={activeFilter === filter}
+                                className="pw-segment"
                             >
-                                <Grid3X3 className="w-4 h-4" />
+                                {filter === 'all' ? t.common.all : t.policyTypes?.[filter as keyof typeof t.policyTypes] || filter}
                             </button>
-                            <button
-                                onClick={() => {
-                                    setViewMode('list')
-                                    localStorage.setItem('wallet_view_mode', 'list')
-                                }}
-                                aria-pressed={viewMode === 'list'}
-                                className="pw-segment grid h-10 w-10 place-items-center px-0"
-                                aria-label={roleCopy.walletDashboard.viewList}
-                            >
-                                <List className="w-4 h-4" />
-                            </button>
-                        </div>
+                        ))}
+                    </div>
+
+                    {/* xl:flex — the dense table only appears at xl (at lg the sidebar
+                        leaves ~736px and the actions column clipped), so below that a
+                        view toggle would be a no-op control. */}
+                    <div className={`pw-segmented hidden ${byThing ? '' : 'xl:flex'}`}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setViewMode('grid')
+                                localStorage.setItem('wallet_view_mode', 'grid')
+                            }}
+                            aria-pressed={viewMode === 'grid'}
+                            className="pw-segment grid h-10 w-10 place-items-center px-0"
+                            aria-label={roleCopy.walletDashboard.viewCard}
+                        >
+                            <Grid3X3 className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={() => {
+                                setViewMode('list')
+                                localStorage.setItem('wallet_view_mode', 'list')
+                            }}
+                            aria-pressed={viewMode === 'list'}
+                            className="pw-segment grid h-10 w-10 place-items-center px-0"
+                            aria-label={roleCopy.walletDashboard.viewList}
+                        >
+                            <List className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
             </div>

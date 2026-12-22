@@ -50,7 +50,13 @@
   --color-neutral-200: #e2e8f0;
   --color-neutral-300: #cbd5e1;
   --color-neutral-400: #94a3b8;
-  --color-neutral-500: #64748b;
+  /* The two -500 greys are SECONDARY TEXT in ~900 places, and both were tuned
+     against white. On the app canvas (#F1F4F7 on a phone, #E7ECF1 above it) axe
+     measured slate-500 at 4.31 / 4.00 and Tailwind's stone-500, the admin
+     console's grey, at 4.33 / 4.03: under the 4.5:1 floor on every page that puts
+     a subtitle on the canvas. Fixed here once; the values are in :root/.dark. */
+  --color-neutral-500: var(--grey-text-neutral);
+  --color-stone-500: var(--grey-text-stone);
   --color-neutral-600: #475569;
   --color-neutral-700: #334155;
   --color-neutral-800: #1e293b;
@@ -336,6 +342,10 @@
      not pure white. This keeps headroom on both (5.54 on white, 5.31 tinted). */
   --muted-foreground: #5b6a7a;
   /* slate-500 */
+  /* text-neutral-500 / text-stone-500 on a light surface: 4.66 and 4.89 on the
+     darkest canvas, 5.54 and 5.82 on white (tests/unit/contrast-tokens.test.ts). */
+  --grey-text-neutral: #5b6a7a;
+  --grey-text-stone: #6b645e;
 
   /* Accent */
   --accent: #f8fafc;
@@ -397,6 +407,9 @@
   /* slate-800 */
   --muted-foreground: #94a3b8;
   /* slate-400 */
+  /* Unchanged on dark, where darker means less contrast, not more. */
+  --grey-text-neutral: #64748b;
+  --grey-text-stone: #79716b;
 
   /* Accent */
   --accent: #1e293b;
@@ -551,7 +564,10 @@ pre {
        selector it beat legitimate min-w-* utilities — the language toggle set
        min-w-[24px] for its pointer target and this silently clamped it back to
        21px. A safety net must never outrank an explicit intent. */
-    :where(.grid, .flex) > * {
+    /* Checkboxes and radios are exempt: this layer outranks their 24px floor in
+       @layer base, so without the exemption a long Greek label squeezed the
+       box beside it to a 2-13px sliver — including the health-data consent. */
+    :where(.grid, .flex) > *:not(:where(input[type='checkbox'], input[type='radio'])) {
       min-width: 0;
     }
   }

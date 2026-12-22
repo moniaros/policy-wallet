@@ -60,11 +60,6 @@ export async function getNotificationData(input: { before?: string; deliveries?:
     // 4. Fetch Customer Relationships (if agent)
     const customerRelationships = await db.customerRelationship.findMany({
         where: { agentUserId: userId, status: { notIn: ["inactive", "terminated"] } },
-        include: {
-            customer: {
-                select: { name: true }
-            }
-        }
     })
 
     // 5. Get User Info
@@ -148,8 +143,6 @@ export async function getNotificationData(input: { before?: string; deliveries?:
         message: presented.message,
         related_policy_id: (e.relatedObjectId && e.relatedObjectType === 'policy' ? e.relatedObjectId : null) as string | null,
         related_policy_name: null as string | null,
-        related_customer_relationship_id: (e.relatedObjectId && e.relatedObjectType === 'customer' && !e.eventType.startsWith('collaboration_') ? e.relatedObjectId : null) as string | null,
-        related_customer_name: null as string | null,
         sent_at: e.sentAt?.toISOString() || null,
         unread: g.unread && e.status === "sent",
         created_at: e.createdAt.toISOString()
@@ -172,10 +165,6 @@ export async function getNotificationData(input: { before?: string; deliveries?:
             } else {
                 e.related_policy_id = null
             }
-        }
-        if (e.related_customer_relationship_id) {
-            const r = customerRelationships.find(r => r.id === e.related_customer_relationship_id)
-            if (r) e.related_customer_name = r.customer.name
         }
     })
 

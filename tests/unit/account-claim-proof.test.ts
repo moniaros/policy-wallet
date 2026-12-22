@@ -26,14 +26,21 @@ describe("addressProvenBy", () => {
 
     it("an OAuth identity proves the address only when the provider verified THAT address", () => {
         const google = (data: Record<string, unknown>) => [{ provider: "google", identity_data: data }]
-        expect(addressProvenBy({ email, identities: google({ email: "maria@example.gr", email_verified: true }) })).toBe(true)
-        expect(addressProvenBy({ email, identities: google({ email: "maria@example.gr", email_verified: false }) })).toBe(false)
-        expect(addressProvenBy({ email, identities: google({ email: "maria@example.gr" }) })).toBe(false)
-        expect(addressProvenBy({ email, identities: google({ email: "someone@else.gr", email_verified: true }) })).toBe(false)
+        const amr = [{ method: "oauth", timestamp: 1 }]
+        expect(addressProvenBy({ email, amr, identities: google({ email: "maria@example.gr", email_verified: true }) })).toBe(true)
+        expect(addressProvenBy({ email, amr, identities: google({ email: "maria@example.gr", email_verified: false }) })).toBe(false)
+        expect(addressProvenBy({ email, amr, identities: google({ email: "maria@example.gr" }) })).toBe(false)
+        expect(addressProvenBy({ email, amr, identities: google({ email: "someone@else.gr", email_verified: true }) })).toBe(false)
+    })
+
+    it("a linked OAuth identity proves nothing for a session opened another way", () => {
+        const identities = [{ provider: "google", identity_data: { email: "maria@example.gr", email_verified: true } }]
+        expect(addressProvenBy({ email, identities, amr: [{ method: "password", timestamp: 1 }] })).toBe(false)
+        expect(addressProvenBy({ email, identities })).toBe(false)
     })
 
     it("the email/phone providers' own identity data is not a provider's word", () => {
-        expect(addressProvenBy({ email, identities: [{ provider: "email", identity_data: { email: "maria@example.gr", email_verified: true } }] })).toBe(false)
+        expect(addressProvenBy({ email, amr: ["oauth"], identities: [{ provider: "email", identity_data: { email: "maria@example.gr", email_verified: true } }] })).toBe(false)
     })
 })
 

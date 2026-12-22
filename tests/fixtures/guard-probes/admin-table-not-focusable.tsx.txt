@@ -1,0 +1,22 @@
+// Probe for tests/unit/admin-tables-keyboard-scroll.test.ts: the first box is
+// the defect (flagged), the second is the fix (not flagged), the third holds
+// no table (out of scope).
+export const Probe = () => (
+    <>
+        <section>
+            <div className="p-4 overflow-x-auto">
+                <table className="w-full" />
+            </div>
+        </section>
+        <section>
+            <div role="region" aria-label={`${branch(lob)} rules`} tabIndex={0} className="p-4 overflow-x-auto">
+                <table className="w-full" />
+            </div>
+        </section>
+        <section>
+            <div className="overflow-x-auto">
+                <pre />
+            </div>
+        </section>
+    </>
+)

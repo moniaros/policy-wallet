@@ -27,6 +27,8 @@ import { signupAllowedFor } from "@/lib/auth/registration-gate"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
+import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
+import { removeOrphanIdentity } from "@/lib/auth/orphan-identity"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
 import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
@@ -289,7 +291,7 @@ export async function registerUser(formData: FormData) {
             return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
         }
 
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+        const credentials = {
             email: authEmail,
             password,
             options: {
@@ -301,7 +303,13 @@ export async function registerUser(formData: FormData) {
                     ...(selectedBilling ? { selected_billing: selectedBilling } : {}),
                 },
             },
-        })
+        }
+        let { data: authData, error: authError } = await supabase.auth.signUp(credentials)
+        // «Already registered», though no account holds the address (checked
+        // above): an identity nobody can use is standing in the owner's way.
+        if (authError && signupErrorMessage(language, authError).code === "ACCOUNT_EXISTS" && (await removeOrphanIdentity(authEmail))) {
+            ({ data: authData, error: authError } = await supabase.auth.signUp(credentials))
+        }
 
         if (authError) {
             return { success: false, ...signupErrorMessage(language, authError) }
@@ -679,6 +687,10 @@ export async function claimAccountFromSession(input: { termsAccepted?: unknown; 
 
     if (input?.termsAccepted !== true) {
         return { success: false as const, code: "TERMS_REQUIRED" as const, error: getTranslations(language).auth.claim.termsRequired }
+    }
+    // Someone may have registered the address before its owner arrived.
+    if (!(await endEarlierAccess(supabase, row.id))) {
+        return { success: false as const, code: "FAILED" as const, error: getTranslations(language).auth.claim.sessionFailed }
     }
     await writeClaim({ userId: row.id, aiProcessingConsentVersion: row.aiProcessingConsentVersion, emailVerified: row.emailVerified, language, source: "session_claim", ...(await requestOrigin()) })
     return { success: true as const, redirectTo: getPostLoginRedirectByRole(getPrimaryRole(row.roles)) }

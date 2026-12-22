@@ -559,6 +559,8 @@ describe("outbound transports are invoked only where the §9.5 cadence gate can 
             "exempt — person-initiated invitations; recipients are usually not users yet, so no per-user gate exists",
         "app/auth/actions.ts": "exempt — verification and password mail; account security is transactional",
         "app/api/auth/reset-password/route.ts": "exempt — password reset; account security is transactional",
+        "lib/auth/email-change.ts":
+            "exempt — proves a new sign-in address and tells the old one; security mail to addresses the bus does not hold",
         "lib/auth/claim-email.ts":
             "exempt — the link that completes an account nobody has claimed yet; account security is transactional, and the recipient may not be a user",
         "app/(protected)/admin/actions.ts":

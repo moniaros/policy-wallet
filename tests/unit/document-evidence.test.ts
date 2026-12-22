@@ -94,6 +94,10 @@ describe("every decided gap carries an evidence state for every field its rule r
 
     const logic = { rules: [{ type: "acord_field_check", field: "property.earthquakeCoverageIncluded", operator: "is_false" }], operator: "AND" }
     const tx = (definitions: Array<{ id: string; detectionLogic: unknown }>) => ({
+        policyAnalysisRun: {
+            findUnique: vi.fn().mockResolvedValue({ createdAt: new Date() }),
+            findFirst: vi.fn().mockResolvedValue(null),
+        },
         gapInstance: {
             findMany: vi.fn().mockResolvedValue([]),
             updateMany: vi.fn(),

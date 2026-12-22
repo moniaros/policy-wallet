@@ -79,7 +79,7 @@ export default async function BillingReconciliationPage() {
                 <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                     <h2 className="font-semibold text-stone-900 dark:text-stone-100">Webhook Provider Breakdown</h2>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Webhook provider breakdown" tabIndex={0} className="p-4 overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -113,7 +113,7 @@ export default async function BillingReconciliationPage() {
                 <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                     <h2 className="font-semibold text-stone-900 dark:text-stone-100">Paid Subscriptions Without Recent Invoice</h2>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Paid subscriptions without recent invoice" tabIndex={0} className="p-4 overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -153,7 +153,7 @@ export default async function BillingReconciliationPage() {
                 <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                     <h2 className="font-semibold text-stone-900 dark:text-stone-100">Invoice/User Mismatches</h2>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Invoice/user mismatches" tabIndex={0} className="p-4 overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -189,7 +189,7 @@ export default async function BillingReconciliationPage() {
                 <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                     <h2 className="font-semibold text-stone-900 dark:text-stone-100">Failed Webhook Events</h2>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Failed webhook events" tabIndex={0} className="p-4 overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="text-left text-stone-500 dark:text-stone-400">

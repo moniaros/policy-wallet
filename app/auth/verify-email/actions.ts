@@ -6,6 +6,8 @@ import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase
 import { generatePasswordResetToken } from "@/lib/tokens"
 import { rowIsClaimed } from "@/lib/auth/account-claim"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
+import { applyEmailChange } from "@/lib/auth/email-change"
+import { getTranslations } from "@/lib/i18n"
 
 // Bilingual: these errors are shown VERBATIM on the verify-email page
 // (result.error), so on the Greek-default app they must be localised at source —
@@ -124,5 +126,38 @@ export async function verifyEmailToken(token: string, email: string, language: "
     } catch (error) {
         console.error("Email verification error:", error)
         return { success: false, error: vErr(language, "Παρουσιάστηκε μη αναμενόμενο σφάλμα κατά την επαλήθευση", "An unexpected error occurred during verification") }
+    }
+}
+
+/**
+ * The link mailed to a new sign-in address. It proves the inbox; the SESSION
+ * says whose address changes. Without one, or from another account, nothing is
+ * written, so opening somebody else's request does nothing for them.
+ */
+export async function confirmEmailChange(token: string, email: string, language: "el" | "en" = "el") {
+    if (language !== "en") language = "el"
+    const copy = getTranslations(language).auth.emailChange
+    if (typeof token !== "string" || typeof email !== "string" || token.length > 200 || email.length > 320 || !token || !email) {
+        return { success: false as const, error: copy.invalidLink }
+    }
+    try {
+        const session = await getAuthenticatedUserOrNull()
+        if (!session) {
+            const returnTo = `/auth/verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}&change=1${language === "en" ? "&lang=en" : ""}`
+            return { success: true as const, needsSession: true as const, signInPath: `/auth/signin?callbackUrl=${encodeURIComponent(returnTo)}` }
+        }
+        const { id, email: current, stripeCustomerId, emailVerified } = session.dbUser
+        const result = await applyEmailChange({
+            supabaseUserId: session.supabaseUser.id,
+            account: { id, email: current, stripeCustomerId, emailVerified },
+            newEmail: normalizeEmail(email),
+            token,
+            language,
+        })
+        if (result.success) return { success: true as const }
+        return { success: false as const, error: { INVALID_LINK: copy.invalidLink, EMAIL_IN_USE: copy.inUse, FAILED: copy.failed }[result.code] }
+    } catch (error) {
+        console.error("Email change confirmation failed:", error instanceof Error ? error.name : "unknown")
+        return { success: false as const, error: copy.failed }
     }
 }

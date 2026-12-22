@@ -3,8 +3,8 @@ import { sealScan, openScan } from "@/lib/services/analysis/scan-handoff"
 import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } from "@/lib/services/analysis/extraction-cache"
 
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
+import { AGENT_VERIFICATION_STATUS, credentialsChanged } from "@/lib/agent/verification"
 import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
@@ -44,7 +44,7 @@ import { hasAnyRole } from "@/lib/api-auth";
 import { validateUploadFile, sanitizeDisplayName, REJECTION_MESSAGES } from "@/lib/security/file-upload";
 import { buildCloseFields, recordStageTransition } from "@/lib/agent/opportunity-lifecycle";
 import { normalizeEmail } from "@/lib/identity/normalize-email";
-import { isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email";
+import { addressAsName, isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email";
 import { isPhantomCustomer } from "@/lib/agent-consent";
 import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility";
 import { AppError } from "@/lib/errors";
@@ -148,28 +148,6 @@ async function markPolicyAnalysisBlockedByQuota(policyId: string, reason: string
 }
 
 /**
- * AGENT DASHBOARD ACTIONS
- */
-
-export async function getDashboardData() {
-    const authResult = await getAuthenticatedUserOrNull()
-    if (!authResult) return null
-    if (!isAgentRole(authResult.dbUser.roles)) return null
-
-    const agentId = authResult.dbUser.id
-
-    const [stats, priorities] = await Promise.all([
-        customerService.getDashboardStats(agentId),
-        customerService.getAgentPriorities(agentId)
-    ]);
-
-    return {
-        summary: stats.summary,
-        priorities: priorities
-    }
-}
-
-/**
  * CUSTOMER MANAGEMENT
  */
 
@@ -188,7 +166,7 @@ export async function getCustomers(query?: string): Promise<Customer[]> {
     })
 
     return result.data.map((c: any) => {
-        const nameParts = (c.name || 'Unknown').split(' ')
+        const nameParts = (c.name || addressAsName(c.email)).split(' ')
         const firstName = nameParts[0]
         const lastName = nameParts.slice(1).join(' ') || ''
 
@@ -230,7 +208,7 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
     try {
         const profile = await customerService.getCustomerProfile(authResult.dbUser.id, customerId)
 
-        const nameParts = (profile.customer.name || 'Unknown').split(' ')
+        const nameParts = (profile.customer.name || addressAsName(profile.customer.email)).split(' ')
 
         // Build real interaction timeline from collaboration messages + invite events
         const [messages, invites] = await Promise.all([
@@ -453,12 +431,6 @@ async function loadOpportunityNotes(opportunityId: string, agentUserId: string) 
             policyId: true,
             medic: true,
             relationship: { select: { agentUserId: true, policyholderUserId: true } },
-            policy: {
-                select: {
-                    insurerName: true, policyNumber: true, lineOfBusiness: true,
-                    startDate: true, endDate: true, premiumAmount: true, coverageSummary: true,
-                },
-            },
         },
     })
     if (!opp || opp.relationship?.agentUserId !== agentUserId) return null
@@ -548,18 +520,18 @@ export async function suggestQualificationFromNotes(opportunityId: string) {
         return { error: "TOKEN_LIMIT_BLOCKED" }
     }
 
-    // Reuse the metered Q&A path. Metadata comes from the linked policy when
-    // present; placeholder metadata otherwise — the prompt is self-contained
-    // and instructs the model to ignore the Q&A framing.
-    const p = loaded.opp.policy
+    // Reuse the metered Q&A path. The prompt is self-contained and tells the
+    // model to ignore the Q&A framing, so the policy fields it expects stay
+    // empty: the consent checked above is the advisor's, and does not reach the
+    // customer's policy.
     const metadata = {
-        insurerName: p?.insurerName ?? "—",
-        policyNumber: p?.policyNumber ?? "—",
-        lineOfBusiness: p?.lineOfBusiness ?? "other",
-        startDate: p?.startDate ?? new Date(0),
-        endDate: p?.endDate ?? new Date(0),
-        premiumAmount: p?.premiumAmount ? Number(p.premiumAmount) : null,
-        coverageSummary: p?.coverageSummary ?? null,
+        insurerName: "—",
+        policyNumber: "—",
+        lineOfBusiness: "other",
+        startDate: new Date(0),
+        endDate: new Date(0),
+        premiumAmount: null,
+        coverageSummary: null,
     }
 
     let raw: string
@@ -1652,18 +1624,18 @@ export async function scanPolicyForResolution(formData: FormData) {
 
 /**
  * Backfill a customer's ΑΦΜ only when the record has none — never overwrite —
- * and only onto a PHANTOM (no password, never email-verified). An activated
- * account's tax id is the customer's to set; an agent who knows the email
- * must not be able to annotate it.
+ * and only onto a PHANTOM (a row no person has claimed) this agent prepared. A
+ * claimed account's tax id is the customer's to set, and another advisor's
+ * customer is theirs; knowing the email is not a right to annotate either.
  */
-async function backfillCustomerTaxId(customerId: string, rawTaxId?: string | null) {
+async function backfillCustomerTaxId(agentId: string, customerId: string, rawTaxId?: string | null) {
     const taxId = normalizeTaxId(rawTaxId)
     if (!taxId) return
     const user = await db.user.findUnique({
         where: { id: customerId },
-        select: { taxId: true, emailVerified: true },
+        select: { taxId: true, termsVersionAccepted: true },
     })
-    if (user && !user.taxId && isPhantomCustomer({ hasPassword: await hasPasswordCredential(db, customerId), emailVerified: user.emailVerified })) {
+    if (user && !user.taxId && isPhantomCustomer(user) && (await isPlaceholderCreator(db, agentId, customerId))) {
         await db.user.update({ where: { id: customerId }, data: { taxId } })
     }
 }
@@ -1776,7 +1748,7 @@ export async function commitScannedPolicy(
         // before the relationship gate ran. create_new already backfilled via
         // createCustomer, so this covers the attach path only.
         if (result?.success && input.mode === "attach") {
-            await backfillCustomerTaxId(customerId, input.taxId)
+            await backfillCustomerTaxId(agentId, customerId, input.taxId)
         }
 
         return { ...result, customerId, created }
@@ -1916,6 +1888,8 @@ export async function updateAgentProfile(data: {
         if (data.agencyName !== undefined) updateData.agencyName = data.agencyName
         if (data.licenseNumber !== undefined) updateData.licenseNumber = data.licenseNumber
         if (data.commissionRates !== undefined) updateData.commissionRates = data.commissionRates
+        const current = await db.agentProfile.findUnique({ where: { userId: agentId }, select: { agencyName: true, licenseNumber: true } })
+        if (credentialsChanged(current, data)) updateData.verificationStatus = AGENT_VERIFICATION_STATUS.pending
 
         await db.agentProfile.upsert({
             where: { userId: agentId },
@@ -2152,7 +2126,7 @@ export async function requestAiConsent(policyId: string) {
         where: { id: policy.ownerUserId },
         select: {
             id: true, email: true, contactEmailMissing: true, preferredLanguage: true,
-            emailVerified: true, lastActiveAt: true, aiProcessingConsentVersion: true,
+            termsVersionAccepted: true, aiProcessingConsentVersion: true,
         },
     })
     if (!owner) return { error: "POLICY_OWNER_NOT_FOUND" }
@@ -2168,8 +2142,7 @@ export async function requestAiConsent(policyId: string) {
     const t = getTranslations(language)
     const agentName = displayPersonName(authResult.dbUser.name) || authResult.dbUser.email || "PolicyWallet agent"
 
-    const hasAccount = Boolean(owner.emailVerified || owner.lastActiveAt)
-    if (hasAccount) {
+    if (rowIsClaimed(owner)) {
         // Both language arms, from the same translation bundle — the bus
         // resolves the recipient's language once, at the store/deliver seam.
         const tEl = getTranslations("el")

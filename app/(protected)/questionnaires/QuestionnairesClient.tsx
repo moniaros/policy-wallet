@@ -277,7 +277,7 @@ function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
             // dialog closed and the template stayed in the list unexplained.
             const result = await deleteTemplate(id)
             if (result && "error" in result && result.error) {
-                toast.error(String(result.error))
+                toast.error(t.deleteTemplateFailed)
                 return
             }
             setPendingDeleteId(null)
@@ -431,7 +431,7 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                 : await createTemplate({ name, lineOfBusiness: lob, questions: normalized })
 
             if (result.error) {
-                setError(result.error)
+                setError(t.saveTemplateFailed)
                 return
             }
             onClose()

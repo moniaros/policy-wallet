@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     received: vi.fn(),
     targets: vi.fn(),
     lookup: vi.fn(),
+    update: vi.fn(),
     transaction: vi.fn(),
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
@@ -18,7 +19,8 @@ vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }))
 vi.mock("@/lib/review/monitor", () => ({ checkReview: mocks.checkReview }))
 vi.mock("@/lib/db", () => ({
     db: {
-        reviewEntry: { findFirst: mocks.lookup },
+        reviewEntry: { findFirst: mocks.lookup, updateMany: mocks.update },
+        activityLog: { create: vi.fn() },
         jobSchedule: { findUnique: mocks.schedule },
         $transaction: mocks.transaction,
     },
@@ -119,4 +121,24 @@ it("rejects impossible dates and unrecognised channels in the case log", async (
     for (const patch of [{ contactDate: "2024-12-31" }, { contactDate: "2090-01-01" }, { channel: "submitted" }]) {
         expect(await submit({ ...c, ...patch })).toBe("invalid")
     }
+})
+
+it("an advisor's reply keeps the owner's attachment marker", async () => {
+    const updatedAt = new Date("2026-12-01T10:00:00Z")
+    // What `received()` returns has been through the schema, which strips `file`.
+    mocks.received.mockResolvedValue([{ id: "p", updatedAt, details: { kind: "packet", topic: "renewal", note: "n" } }])
+    mocks.lookup.mockResolvedValue({ details: { kind: "packet", topic: "renewal", note: "n", file: "pdf" } })
+    mocks.update.mockResolvedValue({ count: 1 })
+    expect(
+        await submit({ action: "reply", id: "p", reply: "Seen", progress: "finished", version: updatedAt.toISOString() }),
+    ).toBe("saved")
+    expect(mocks.update.mock.calls[0][0].data.details).toMatchObject({ file: "pdf", reply: "Seen", progress: "finished" })
+})
+
+it("the owner can still download evidence whose policy an agent deleted", async () => {
+    mocks.lookup.mockResolvedValueOnce({ id: "mine" }).mockResolvedValueOnce({ attachment: Buffer.from("%PDF-1.7") })
+    expect(await downloadRecord("mine")).toMatchObject({ ext: "pdf" })
+    const where = mocks.lookup.mock.calls[1][0].where
+    expect(where.userId).toBe("owner")
+    expect(where.OR).toContainEqual({ policyId: null })
 })

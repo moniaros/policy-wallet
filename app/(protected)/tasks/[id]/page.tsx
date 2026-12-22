@@ -4,6 +4,7 @@ import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { QuestionnaireForm } from "@/components/tasks/QuestionnaireForm"
@@ -48,6 +49,7 @@ export default async function TaskDetailPage({
             id: true,
             status: true,
             sentToUserId: true,
+            ...LIVE_SENDER_SELECT,
             sender: { select: { name: true } },
             template: { select: { id: true, isSystem: true, name: true, questions: true } },
         },
@@ -56,6 +58,8 @@ export default async function TaskDetailPage({
     // Only the intended recipient may answer their own questionnaire; anything
     // else (missing, or someone else's) is a 404.
     if (!instance || instance.sentToUserId !== dbUser.id) notFound()
+    // Nothing left to answer once its advisor is no longer theirs.
+    if (instance.status !== "completed" && !senderStillAdvises(instance)) notFound()
 
     const rawQuestions = Array.isArray(instance.template.questions)
         ? (instance.template.questions as unknown as TemplateQuestion[])

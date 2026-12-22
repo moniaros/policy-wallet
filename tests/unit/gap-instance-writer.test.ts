@@ -22,8 +22,18 @@ import { AUTHORED_GAP_DEFINITIONS } from "@/lib/gaps/authored-catalogue"
  *   - the attempted-rule plan is recorded from the catalogue before any
  *     evaluation, so it survives a run that later fails.
  */
-function txDouble(live: Array<{ id: string; status: string }>, definitions: Array<{ id: string; detectionLogic: unknown }> = []) {
+const RUN_CREATED_AT = new Date("2026-09-05T09:58:00.000Z")
+
+function txDouble(
+    live: Array<{ id: string; status: string }>,
+    definitions: Array<{ id: string; detectionLogic: unknown }> = [],
+    newerRun: { id: string } | null = null
+) {
     return {
+        policyAnalysisRun: {
+            findUnique: vi.fn().mockResolvedValue({ createdAt: RUN_CREATED_AT }),
+            findFirst: vi.fn().mockResolvedValue(newerRun),
+        },
         gapInstance: {
             findMany: vi.fn().mockResolvedValue(live),
             updateMany: vi.fn().mockImplementation(async ({ where }: any) => ({ count: where.id.in.length })),
@@ -124,6 +134,29 @@ describe("writeRuleDecidedGaps", () => {
             ])
         )
         expect(tx.gapInstance.createMany).not.toHaveBeenCalled()
+    })
+
+    it("refuses an older run once a newer one wrote its findings — nothing is superseded, nothing written", async () => {
+        const tx = txDouble([{ id: "row-newer", status: "open" }], [], { id: "run-9" })
+        await expect(
+            writeRuleDecidedGaps(tx as any, {
+                policyId: "pol-1",
+                runId: "run-8",
+                lineOfBusiness: "motor",
+                catalogueVersion: "x",
+                decided: [decided],
+            })
+        ).rejects.toThrow(/newer run/)
+        expect(tx.gapInstance.updateMany).not.toHaveBeenCalled()
+        expect(tx.gapInstance.createMany).not.toHaveBeenCalled()
+        // "Newer" is by creation, on this policy, and only a run that got as far
+        // as its findings — also one that found nothing and left no row.
+        expect(tx.policyAnalysisRun.findFirst.mock.calls[0][0].where).toEqual({
+            policyId: "pol-1",
+            id: { not: "run-8" },
+            createdAt: { gt: RUN_CREATED_AT },
+            attemptedRules: { path: ["phase"], equals: "evaluated" },
+        })
     })
 
     it("writes one row per definition even if the decision list repeats one", async () => {

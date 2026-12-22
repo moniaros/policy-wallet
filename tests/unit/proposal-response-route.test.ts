@@ -44,7 +44,7 @@ vi.mock('@/lib/agent/commission', () => ({ commissionOn: (_r: any, _l: any, p: a
 import { db } from '@/lib/db'
 import { notifyCounterparty } from '@/lib/notifications'
 import { recordConversionEvent } from '@/lib/journey/conversion-events'
-import { PATCH } from '@/app/api/v1/collaboration/proposals/[id]/route'
+import { GET, PATCH } from '@/app/api/v1/collaboration/proposals/[id]/route'
 
 const mockProposalFind = vi.mocked(db.proposal.findUnique)
 const mockOppFind = vi.mocked(db.opportunity.findFirst)
@@ -273,5 +273,24 @@ describe('PATCH proposal response — counter-offer', () => {
         expect(tx.proposal.update.mock.calls[0]![0].data).toMatchObject({
             counterOfferNotes: 'monthly payments?',
         })
+    })
+})
+
+describe('GET — reading one proposal', () => {
+    const read = (userId: string, status = 'active') => {
+        mockProposalFind.mockResolvedValue({ id: 'p1', relationship: { agentUserId: 'agent-1', policyholderUserId: 'cust-1', status } } as any)
+        return (GET as any)({ auth: { dbUser: { id: userId } }, params: { id: 'p1' } }) as Promise<Response>
+    }
+
+    it('never loads the conversation: the advisor\'s private notes live there', async () => {
+        await read('cust-1')
+        expect(mockProposalFind.mock.calls.at(-1)![0]!.include).not.toHaveProperty('thread')
+    })
+
+    it('closes for the advisor when the relationship ends, and stays open for the customer', async () => {
+        expect((await read('agent-1')).status).toBe(200)
+        expect((await read('agent-1', 'terminated')).status).toBe(403)
+        expect((await read('cust-1', 'terminated')).status).toBe(200)
+        expect((await read('stranger')).status).toBe(403)
     })
 })

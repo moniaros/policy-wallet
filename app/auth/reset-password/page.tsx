@@ -238,7 +238,7 @@ const COPY = {
     resetTitle: { el: "Επαναφορά κωδικού", en: "Reset your password" },
     retry: { el: "Δεν λάβαμε επιβεβαίωση. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.", en: "We didn’t receive confirmation. Check your connection and try again." },
     requestNewLink: { el: "Νέος σύνδεσμος", en: "Request a new link" },
-    passwordMinChars: { el: "Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες", en: "Use at least 8 characters" },
+    passwordMinChars: { el: "Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες", en: "Use at least 8 characters" },
     passwordsDoNotMatch: { el: "Οι κωδικοί δεν ταιριάζουν", en: "Passwords do not match" },
 } as const
 

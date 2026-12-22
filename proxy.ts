@@ -203,6 +203,13 @@ export function passkeysEnrolled(user: { app_metadata?: Record<string, unknown> 
     return Number.isFinite(n) && n > 0
 }
 
+/** The passkey routes that GRANT the proof (or start a session with one). Every other one manages credentials. */
+const STEP_UP_GRANTING_PATHS = ["/api/auth/passkeys/challenge", "/api/auth/passkeys/verify", "/api/auth/passkeys/login/"]
+export function apiPathNeedsStepUp(pathname: string): boolean {
+    if (!pathname.startsWith("/api/auth/")) return pathname.startsWith("/api/")
+    return pathname.startsWith("/api/auth/passkeys") && !STEP_UP_GRANTING_PATHS.some((path) => pathname.startsWith(path))
+}
+
 /**
  * True when the request must be sent to /auth/step-up: the flag is on, the
  * person has a passkey enrolled, and this browser carries no valid proof.
@@ -427,6 +434,18 @@ export async function proxy(request: NextRequest) {
         publicPrefixes.some((prefix) => nextUrl.pathname.startsWith(prefix))
 
     const isAuthRoute = nextUrl.pathname.startsWith("/auth")
+
+    // The second factor covers the API as well as the pages. A password alone
+    // used to be enough for the data export, and for removing the very passkeys
+    // that asked for the second factor. No redirect here: a fetch cannot follow
+    // one to a page, so it gets a code instead.
+    // The jobs are public for the scheduler, which has no session; an admin who
+    // starts one by hand does, and owes the same proof as on /admin.
+    const isJobRoute = nextUrl.pathname.startsWith("/api/v1/jobs/")
+    const apiNeedsStepUp = apiPathNeedsStepUp(nextUrl.pathname) && (isApiAuthRoute || isJobRoute || !isPublicRoute)
+    if (isLoggedIn && apiNeedsStepUp && await stepUpRequired(request, user)) {
+        return NextResponse.json({ error: { code: "STEP_UP_REQUIRED", message: "Passkey confirmation required" } }, { status: 403 })
+    }
 
     if (isApiAuthRoute) {
         return response

@@ -42,6 +42,9 @@ const POLICY_SCOPE_PREFIX = "policy:"
 
 /** Relationship states that end an agent's access. Mirrors computePolicyAccess. */
 export const ENDED_RELATIONSHIP_STATUSES = ["inactive", "terminated"] as const
+export function relationshipEnded(status: string): boolean {
+    return (ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(status)
+}
 
 export function liveAgentRelationshipsWhere(agentUserId: string) {
     return { agentUserId, status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] } }

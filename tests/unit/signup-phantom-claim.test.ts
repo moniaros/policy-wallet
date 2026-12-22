@@ -27,6 +27,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  *     token → a password the person chooses, with their own terms acceptance.
  */
 
+vi.mock("@/lib/stripe", () => ({ stripe: {} }))
 const supabaseMock = vi.hoisted(() => ({
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),
@@ -57,6 +58,7 @@ const dbMock = vi.hoisted(() => ({
     verificationFindFirst: vi.fn(),
     verificationDelete: vi.fn(),
     verificationDeleteMany: vi.fn(async (_query: unknown) => ({ count: 1 })),
+    passkeysDeleteMany: vi.fn(async (_query: unknown) => ({ count: 0 })),
 }))
 vi.mock("@/lib/db", () => ({
     db: {
@@ -73,6 +75,8 @@ vi.mock("@/lib/db", () => ({
             delete: (...a: unknown[]) => dbMock.verificationDelete(...a),
             deleteMany: dbMock.verificationDeleteMany,
         },
+        passkeyCredential: { deleteMany: dbMock.passkeysDeleteMany },
+        webAuthnChallenge: { deleteMany: vi.fn(async () => ({ count: 0 })) },
         $queryRaw: (...a: unknown[]) => dbMock.queryRaw(...a),
     },
 }))

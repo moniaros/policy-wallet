@@ -39,6 +39,20 @@ export function isAgentVerified(status: string | null | undefined): boolean {
     return status === "approved" || status === "verified"
 }
 
+/**
+ * An admin checks a licence number against an agency name, and customers read
+ * the mark next to that name. Changing either after a decision sends the
+ * profile back for review; everything else (rates, logo) leaves it alone.
+ */
+export function credentialsChanged(
+    current: { agencyName: string | null; licenseNumber: string | null } | null | undefined,
+    next: { agencyName?: string; licenseNumber?: string }
+): boolean {
+    if (!current) return false
+    const differs = (before: string | null, after: string | undefined) => after !== undefined && after.trim() !== (before ?? "").trim()
+    return differs(current.agencyName, next.agencyName) || differs(current.licenseNumber, next.licenseNumber)
+}
+
 /** Was the agent reviewed and NOT approved? (distinct from still-pending) */
 export function isAgentRejected(status: string | null | undefined): boolean {
     return status === "rejected"

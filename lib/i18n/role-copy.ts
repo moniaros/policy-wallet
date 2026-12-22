@@ -37,6 +37,7 @@ type RoleCopy = {
         rejectedLabel: string
         verifiedDescription: string
         underReviewDescription: string
+        reviewAgain: string
         rejectedDescription: string
         agencyName: string
         agencyNamePlaceholder: string
@@ -252,6 +253,7 @@ const roleCopy: Record<Language, RoleCopy> = {
             rejectedLabel: "Δεν εγκρίθηκε",
             verifiedDescription: "Τα επαγγελματικά σας στοιχεία έχουν επιβεβαιωθεί.",
             underReviewDescription: "Το προφίλ σας αξιολογείται από την ομάδα κανονιστικής συμμόρφωσης.",
+            reviewAgain: "Αν αλλάξετε επωνυμία ή αριθμό άδειας, θα τα ελέγξουμε ξανά.",
             rejectedDescription: "Η ομάδα κανονιστικής συμμόρφωσης δεν ενέκρινε τα στοιχεία σας. Επικοινωνήστε μαζί μας για τα επόμενα βήματα.",
             agencyName: "Επωνυμία πρακτορείου",
             agencyNamePlaceholder: "π.χ. Alpha Insurance Advisors",
@@ -470,6 +472,7 @@ const roleCopy: Record<Language, RoleCopy> = {
             rejectedLabel: "Not approved",
             verifiedDescription: "Your professional credentials have been verified.",
             underReviewDescription: "Your profile is currently under review by our compliance team.",
+            reviewAgain: "If you change your agency name or licence number, we will check them again.",
             rejectedDescription: "Our compliance team did not approve your credentials. Contact us for the next steps.",
             agencyName: "Agency name",
             agencyNamePlaceholder: "e.g. Acme Insurance Services",

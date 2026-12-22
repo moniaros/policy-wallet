@@ -161,6 +161,16 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         <>
             {showWithdrawal && withdrawal}
             <SettingsSection icon={CreditCard} title={copy.currentTitle} description={periodEnded && !willRenew ? copy.currentDescEnded : copy.currentDesc}>
+                {data.paymentFailedPlan && (
+                    <Alert variant="warning" title={copy.paymentFailedTitle} className="mb-4">
+                        <p>{copy.paymentFailedBody.replace("{plan}", data.paymentFailedPlan)}</p>
+                        {data.hasBillingAccount && (
+                            <button type="button" onClick={handlePortal} disabled={busy !== null} className="mt-2 min-h-11 font-semibold underline disabled:opacity-60">
+                                {copy.openPortal}
+                            </button>
+                        )}
+                    </Alert>
+                )}
                 <div className="pw-subcard p-4">
                     <p className="flex flex-wrap items-center gap-2 text-h3 font-semibold tracking-tight text-foreground">
                         {data.plan?.displayName ?? copy.free}

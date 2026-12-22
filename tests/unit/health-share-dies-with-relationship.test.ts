@@ -27,7 +27,7 @@ describe("a health share dies with the relationship, however it ends", () => {
 
     it("sees a real universe (the terminate and transfer paths are in it)", () => {
         const enders = files.filter((f) => ENDS_OR_REVOKES.test(f.text) && /customerRelationship\.update|accessGrant\.updateMany/.test(f.text)).map((f) => f.path)
-        expect(enders).toContain("app/(protected)/agent/relationship-actions.ts")
+        expect(enders).toContain("lib/relationships/end-relationship.ts")
         expect(enders).toContain("lib/services/team.service.ts")
     })
 

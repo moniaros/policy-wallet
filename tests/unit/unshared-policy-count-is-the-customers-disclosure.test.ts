@@ -113,13 +113,10 @@ vi.mock("@/lib/agent-visibility", () => ({
     isPolicyVisibleToAgent: () => true,
     ENDED_RELATIONSHIP_STATUSES: ["inactive", "terminated"],
 }))
-vi.mock("@/lib/services/credential-signals", () => ({
-    hasPasswordCredential: async () => true,
-    passwordPresence: () => "present",
-}))
 vi.mock("@/lib/agent-consent", () => ({
     agentMaySeeCustomerIdentity: () => true,
     isPhantomCustomer: () => false,
+    CUSTOMER_IDENTITY_SIGNAL: { termsVersionAccepted: true },
 }))
 
 import { db } from "@/lib/db"

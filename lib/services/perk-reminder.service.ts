@@ -13,23 +13,17 @@ import { db } from "@/lib/db"
 import { sendNotification } from "@/lib/notifications"
 import { logger } from "@/lib/logger"
 import type { AcordData } from "@/lib/schemas/acord-data"
-import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
-
-interface PerkToRemind {
-    userId: string
-    policyId: string
-    policyNumber: string
-    insurerName: string
-    perkName: { en: string; el: string }
-    perkDescription: { en: string; el: string }
-    perkType: string
-    contactPhone?: string
-}
+import { NOTIFICATION_EVENTS } from "@/lib/notifications/registry"
 
 /**
- * Find all active policies with perks that have reminderRecommended=true,
- * filter out users who already received a reminder for that perk within 90 days,
- * and send notification.
+ * Find all active policies with at least one perk that has
+ * reminderRecommended=true, skip those already reminded about within 90 days,
+ * and send ONE notification per policy.
+ *
+ * The notification is generic on purpose. It reaches a lock screen and an email
+ * preview, and it used to carry the insurer, the policy number, the perk's text
+ * and its phone — on a health policy, health information. The policy it links
+ * to names the perks. One per policy, because five perks were five emails.
  */
 export async function runPerkReminderScan(): Promise<{
     scanned: number
@@ -53,8 +47,6 @@ export async function runPerkReminderScan(): Promise<{
             },
             select: {
                 id: true,
-                policyNumber: true,
-                insurerName: true,
                 status: true,
                 startDate: true,
                 endDate: true,
@@ -65,7 +57,7 @@ export async function runPerkReminderScan(): Promise<{
 
         scanned = activePolicies.length
 
-        const perksToRemind: PerkToRemind[] = []
+        const policiesToRemind: { userId: string; policyId: string }[] = []
 
         for (const policy of activePolicies) {
             if (!policy.acordData || !policy.ownerUserId) continue
@@ -75,111 +67,44 @@ export async function runPerkReminderScan(): Promise<{
             if (status === "upcoming") continue
             if (daysLeft !== null && daysLeft < 0) continue
 
-            const acordData = policy.acordData as unknown as AcordData
-            const perks = acordData.perksAndBenefits
-
-            if (!perks || !Array.isArray(perks)) continue
-
-            for (const perk of perks) {
-                if (!perk.reminderRecommended) continue
-
-                perksToRemind.push({
-                    userId: policy.ownerUserId,
-                    policyId: policy.id,
-                    policyNumber: policy.policyNumber || "N/A",
-                    insurerName: policy.insurerName || "N/A",
-                    perkName: perk.name,
-                    perkDescription: perk.description,
-                    perkType: perk.perkType,
-                    contactPhone: perk.contactPhone,
-                })
-            }
+            const perks = (policy.acordData as unknown as AcordData).perksAndBenefits
+            if (!Array.isArray(perks) || !perks.some((perk) => perk.reminderRecommended)) continue
+            policiesToRemind.push({ userId: policy.ownerUserId, policyId: policy.id })
         }
 
-        // Filter out perks that were already reminded within the last 90 days
-        // Use the relatedObjectId + title pattern to deduplicate since NotificationEvent
-        // doesn't have a metadata column
         const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
-
         const recentReminders = await db.notificationEvent.findMany({
             where: {
                 eventType: "perk_reminder",
                 createdAt: { gt: ninetyDaysAgo },
-                userId: { in: [...new Set(perksToRemind.map((p) => p.userId))] },
+                userId: { in: [...new Set(policiesToRemind.map((p) => p.userId))] },
             },
-            select: {
-                userId: true,
-                relatedObjectId: true,
-                title: true,
-            },
+            select: { userId: true, relatedObjectId: true },
         })
+        const alreadyReminded = new Set(recentReminders.map((r) => `${r.userId}:${r.relatedObjectId}`))
+        const copy = NOTIFICATION_EVENTS.perk_reminder.copy!
 
-        // Build a set of "userId:policyId:perkType" using relatedObjectId + title prefix matching
-        const alreadyReminded = new Set<string>()
-        for (const reminder of recentReminders) {
-            if (reminder.relatedObjectId) {
-                // Use policyId + first 30 chars of title as dedup key
-                const titleKey = (reminder.title || "").slice(0, 30)
-                alreadyReminded.add(`${reminder.userId}:${reminder.relatedObjectId}:${titleKey}`)
-            }
-        }
-
-        // Send reminders for perks not yet reminded
-        for (const perk of perksToRemind) {
-            // Resolve user's preferred language
-            const user = await db.user.findUnique({
-                where: { id: perk.userId },
-                select: { preferredLanguage: true },
-            })
-            const lang = resolveUserLanguage(user?.preferredLanguage)
-
-            const localizedTitle = {
-                el: `💡 Μην ξεχάσετε: ${perk.perkName.el}`,
-                en: `💡 Don't forget: ${perk.perkName.en}`,
-            }
-            // The dedupe set below is built from STORED rows, whose title was
-            // resolved to the recipient's language at dispatch — so the key
-            // must use the same arm.
-            const title = localizedTitle[lang]
-
-            // Check if already reminded using title prefix + policyId
-            const dedupKey = `${perk.userId}:${perk.policyId}:${title.slice(0, 30)}`
-            if (alreadyReminded.has(dedupKey)) continue
-
+        for (const { userId, policyId } of policiesToRemind) {
+            if (alreadyReminded.has(`${userId}:${policyId}`)) continue
             try {
-                const phoneNote = perk.contactPhone ? ` ${perk.contactPhone}` : ""
-
-                const message = {
-                    el: `Το ασφαλιστήριο ${perk.insurerName} (${perk.policyNumber}) περιλαμβάνει: ${perk.perkDescription.el}${phoneNote}`,
-                    en: `Your ${perk.insurerName} policy (${perk.policyNumber}) includes: ${perk.perkDescription.en}${phoneNote}`,
-                }
-
                 await sendNotification({
-                    userId: perk.userId,
+                    userId,
                     eventType: "perk_reminder",
-                    title: localizedTitle,
-                    message,
+                    title: copy.title,
+                    message: copy.message,
                     relatedObjectType: "policy",
-                    relatedObjectId: perk.policyId,
+                    relatedObjectId: policyId,
                 })
-
                 remindersGenerated++
             } catch (err) {
                 errors++
                 logger("error", "Failed to send perk reminder", {
-                    userId: perk.userId,
-                    perkType: perk.perkType,
+                    userId,
+                    policyId,
                     error: err instanceof Error ? err.message : String(err),
                 })
             }
         }
-
-        logger("info", "Perk reminder scan completed", {
-            scanned,
-            perksFound: perksToRemind.length,
-            remindersGenerated,
-            errors,
-        })
     } catch (err) {
         logger("error", "Perk reminder scan failed", {
             error: err instanceof Error ? err.message : String(err),

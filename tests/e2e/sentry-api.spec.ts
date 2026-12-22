@@ -47,7 +47,7 @@ test.describe('API Route Error Capture', () => {
 
   test.describe('Auth API routes are not redirected by middleware', () => {
     test('/api/auth routes bypass the middleware redirect', async ({ request }) => {
-      const response = await request.get('/api/auth/verify', { maxRedirects: 0 })
+      const response = await request.get('/api/auth/reset-password', { maxRedirects: 0 })
       expect([301, 302, 307, 308]).not.toContain(response.status())
     })
   })
@@ -100,7 +100,7 @@ test.describe('API Route Error Capture', () => {
 
       const hasErrorHandler = await page.evaluate(async () => {
         try {
-          const res = await fetch('/api/auth/verify')
+          const res = await fetch('/api/auth/reset-password')
           const errorId = res.headers.get('X-Error-Id')
           return { status: res.status, hasErrorIdHeader: errorId !== null }
         } catch {

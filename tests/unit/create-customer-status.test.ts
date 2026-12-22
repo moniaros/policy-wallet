@@ -6,12 +6,6 @@
  * customer accepting (redeemInviteCode / invite signup) makes it 'active'.
  */
 import { describe, it, expect, vi } from 'vitest'
-// A-01: credential PRESENCE is a query now; these mocks carry no credential, so presence is false throughout.
-vi.mock("@/lib/services/credential-signals", () => ({
-    passwordPresence: async () => new Set<string>(),
-    hasPasswordCredential: async () => false,
-    withCredentialSignals: async (_db: unknown, rows: Array<Record<string, unknown>>) => rows.map((r) => ({ ...r, hasPassword: false })),
-}))
 import { CustomerService } from '@/lib/services/customer.service'
 
 const relCreate = () => vi.fn(async (args: any) => ({ id: 'rel-1', ...args.data }))
@@ -25,9 +19,7 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
                     id: 'cust-1',
                     email: 'real@x.com',
                     taxId: 'existing',
-                    password: null,
-                    emailVerified: new Date(),
-                    lastActiveAt: new Date(),
+                    termsVersionAccepted: '2026-01',
                 })),
                 update: vi.fn(),
             },
@@ -51,8 +43,7 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
                     id: 'phantom-1',
                     email: 'p@x.com',
                     taxId: null,
-                    password: null,
-                    emailVerified: null,
+                    termsVersionAccepted: null,
                 })),
                 update: vi.fn(),
             },
@@ -69,18 +60,22 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
 
 /**
  * The ΑΦΜ backfill runs BEFORE any relationship exists, so it must be limited
- * to phantoms the agent side owns. Otherwise anyone who knows an email can
+ * to phantoms THIS agent prepared. Otherwise anyone who knows an email can
  * write a tax id onto a stranger's activated account (reachable from
  * addCustomerManually and commitScannedPolicy).
  */
 describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', () => {
-    const baseDb = (user: Record<string, unknown>) => {
+    const baseDb = (user: Record<string, unknown>, preparedBy = 'agent-1') => {
         const update = vi.fn()
         return {
             update,
             db: {
                 user: { findUnique: vi.fn(async () => user), update },
-                customerRelationship: { findUnique: vi.fn(async () => null), create: relCreate() },
+                customerRelationship: {
+                    findUnique: vi.fn(async () => null),
+                    findFirst: vi.fn(async () => ({ agentUserId: preparedBy })),
+                    create: relCreate(),
+                },
                 activityLog: { create: vi.fn(async () => ({})) },
             },
         }
@@ -89,7 +84,7 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
     it('does not write taxId onto an activated account', async () => {
         const { db, update } = baseDb({
             id: 'cust-1', email: 'real@x.com', taxId: null,
-            password: null, emailVerified: new Date(), lastActiveAt: new Date(),
+            termsVersionAccepted: '2026-01',
         })
         const svc = new CustomerService(db as any)
 
@@ -99,9 +94,16 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
         expect(result.taxIdIgnored).toBe(true)
     })
 
+    it("does not write taxId onto another advisor's prepared customer", async () => {
+        const { db, update } = baseDb({ id: 'p-1', email: 'p@x.com', taxId: null, termsVersionAccepted: null }, 'agent-2')
+        const result = await new CustomerService(db as any).createCustomer('agent-1', { email: 'p@x.com', name: 'Phantom', taxId: '123456783' } as any)
+        expect(update).not.toHaveBeenCalled()
+        expect(result.taxIdIgnored).toBe(true)
+    })
+
     it('still backfills a phantom that has none', async () => {
         const { db, update } = baseDb({
-            id: 'p-1', email: 'p@x.com', taxId: null, password: null, emailVerified: null,
+            id: 'p-1', email: 'p@x.com', taxId: null, termsVersionAccepted: null,
         })
         const svc = new CustomerService(db as any)
 
@@ -113,7 +115,7 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
 
     it('never overwrites a taxId a phantom already has', async () => {
         const { db, update } = baseDb({
-            id: 'p-1', email: 'p@x.com', taxId: '999999999', password: null, emailVerified: null,
+            id: 'p-1', email: 'p@x.com', taxId: '999999999', termsVersionAccepted: null,
         })
         const svc = new CustomerService(db as any)
 

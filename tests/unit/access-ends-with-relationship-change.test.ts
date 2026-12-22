@@ -25,7 +25,8 @@ import { join } from "path"
  */
 
 const repoRoot = join(__dirname, "..", "..")
-const read = (p: string) => readFileSync(join(repoRoot, p), "utf8")
+// Comments out: a mention of the revoke is not the revoke.
+const read = (p: string) => readFileSync(join(repoRoot, p), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
 
 /** The body of a named exported function, up to the next top-level export. */
 function functionBody(source: string, name: string): string {
@@ -66,10 +67,24 @@ describe("an agent's access ends when the relationship does", () => {
         ).toBe(true)
     })
 
+    it("transferCustomer takes the previous agent out of the customer's conversations, in the same transaction", () => {
+        const body = functionBody(read("lib/services/team.service.ts"), "transferCustomer")
+        const leave = body.indexOf("collaborationParticipant.deleteMany")
+        expect(leave, "a participant row opens a thread whoever the relationship belongs to").toBeGreaterThan(body.indexOf("$transaction"))
+        expect(leave).toBeLessThan(body.indexOf("sendNotification("))
+    })
+
     it("terminateRelationship still revokes (the path that always did)", () => {
-        const source = read("app/(protected)/agent/relationship-actions.ts")
+        // The writes live in one list, used by every way a relationship ends by status.
+        const source = read("lib/relationships/end-relationship.ts")
         expect(/accessGrant\.updateMany/.test(source)).toBe(true)
         expect(/status:\s*["']revoked["']/.test(source)).toBe(true)
+        for (const ender of ["app/(protected)/agent/relationship-actions.ts", "lib/auth/email-change.ts"]) {
+            const calls = read(ender)
+            const tx = calls.indexOf("$transaction")
+            expect(tx, ender).toBeGreaterThan(-1)
+            expect(calls.indexOf("endRelationshipWrites(", tx), ender).toBeGreaterThan(tx)
+        }
     })
 
     /**

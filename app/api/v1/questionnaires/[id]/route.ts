@@ -1,3 +1,4 @@
+import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { db } from "@/lib/db"
 import { createApiResponse, createApiError } from "@/lib/api-utils"
 import { ensureOwnership } from "@/lib/security"
@@ -92,8 +93,9 @@ export async function POST(
 
         const instance = await db.questionnaireInstance.findUnique({
             where: { id },
-            select: { template: { select: { questions: true } } },
+            select: { template: { select: { questions: true } }, ...LIVE_SENDER_SELECT },
         })
+        if (!instance || !senderStillAdvises(instance)) return createApiError("NOT_FOUND", "Questionnaire not found", 404)
 
         // Map onto the risk profile the Protection Score reads. ensureOwnership
         // above guarantees the submitter is the recipient, so these are the

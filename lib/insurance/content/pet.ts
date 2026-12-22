@@ -114,7 +114,7 @@ export const petContent: BranchContent = {
         {
             id: 'pet_renewal_age',
             label: { el: 'Δείτε τι αλλάζει στην ανανέωση λόγω ηλικίας', en: 'See what changes at renewal because of age' },
-            href: '/renewals',
+            href: '/review?view=cost',
             ctaType: 'renewals',
         },
         {

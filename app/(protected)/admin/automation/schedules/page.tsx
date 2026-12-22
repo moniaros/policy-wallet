@@ -81,7 +81,7 @@ export default async function SchedulesPage() {
 
             <div className="space-y-3">
                 {rows.map((row) => (
-                    <article key={row.name} className={`${card} p-4 ${row.enabled ? "" : "opacity-70"}`}>
+                    <article key={row.name} className={`${card} p-4 ${row.enabled ? "" : "border-dashed"}`}>
                         <div className="flex items-start justify-between gap-3 flex-wrap">
                             <div className="min-w-0">
                                 <h2 className="font-mono text-sm font-semibold text-stone-900 dark:text-white break-all">

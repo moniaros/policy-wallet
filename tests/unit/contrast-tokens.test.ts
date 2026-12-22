@@ -46,6 +46,35 @@ describe('muted text tokens clear AA with headroom for tinted surfaces', () => {
 })
 
 /**
+ * `text-neutral-500` and `text-stone-500` are the product's other two secondary
+ * greys, and a subtitle usually sits on the CANVAS, not on a white card. Both
+ * canvases are read out of the stylesheet, so a darker one fails here.
+ */
+describe('the -500 greys clear AA on every light canvas', () => {
+    const light = css.slice(0, css.indexOf('.dark {'))
+    const canvases = [...css.matchAll(/--surface-canvas:\s*(#[0-9a-fA-F]{6})/g)].map((m) => m[1]).filter((hex) => lum(hex) > 0.5)
+
+    it('reads both light canvases', () => {
+        expect(canvases.length).toBeGreaterThanOrEqual(2)
+    })
+
+    it.each(['neutral', 'stone'])('text-%s-500', (family) => {
+        expect(css).toMatch(new RegExp(`--color-${family}-500: var\\(--grey-text-${family}\\)`))
+        const value = light.match(new RegExp(`--grey-text-${family}:\\s*(#[0-9a-fA-F]{6})`))![1]
+        for (const surface of ['#ffffff', ...canvases]) expect(ratio(value, surface), `${value} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('probe: the values these replaced fail the same check', () => {
+        for (const old of ['#64748b', '#79716b']) expect(canvases.some((surface) => ratio(old, surface) < 4.5), old).toBe(true)
+    })
+
+    it('has no light-mode text-stone-400 on an element that carries words', () => {
+        const sources = globSync('{components,app}/**/*.tsx').map((f) => [f, readFileSync(f, 'utf-8')] as const)
+        const offenders = sources.filter(([, s]) => /<(p|span|h[1-6]|td|th|label|code|div)\b[^>]*className="[^"]*(?<!dark:)\btext-stone-400\b/.test(s)).map(([f]) => f)
+        expect(offenders).toEqual([])
+    })
+})
+/**
  * The -400 grey ramps measured 2.4–2.6:1 — barely half the AA floor — on small
  * body text (text-micro is 11px, text-kicker 10px).
  */

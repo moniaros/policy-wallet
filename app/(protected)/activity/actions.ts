@@ -1,10 +1,9 @@
 'use server'
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import { opportunityStatusLabel } from '@/lib/opportunity/status-labels'
 import { db as prisma } from '@/lib/db'
-import { presentCustomerIdentity } from '@/lib/agent-consent'
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from '@/lib/agent-consent'
 import { getVisiblePolicyCountsByOwner } from '@/lib/agent-visibility'
 import { presentStoredNotification } from '@/lib/notifications/stored-content'
 
@@ -25,13 +24,13 @@ export interface ActivityEvent {
 }
 
 // Only the columns the feed needs — the old `include: { customer: true }`
-// dragged full User rows (taxId, phone, …) server-side, and password /
-// emailVerified are the consent signals for the identity rule.
+// dragged full User rows (taxId, phone, …) server-side, and the terms
+// acceptance is the identity rule's signal (lib/agent-consent).
 const CUSTOMER_IDENTITY_SELECT = {
     id: true,
     name: true,
     email: true,
-    emailVerified: true,
+    ...CUSTOMER_IDENTITY_SIGNAL,
 } as const
 
 export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
@@ -56,6 +55,8 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             where: { agentUserId: agentId },
             select: {
                 id: true,
+                agentUserId: true,
+                status: true,
                 activationStatus: true,
                 createdAt: true,
                 lastInteractionAt: true,
@@ -74,6 +75,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 updatedAt: true,
                 relationship: {
                     select: {
+                        agentUserId: true,
                         activationStatus: true,
                         policyholderUserId: true,
                         customer: { select: CUSTOMER_IDENTITY_SELECT },
@@ -90,7 +92,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 sentAt: true,
                 completedAt: true,
                 template: { select: { name: true } },
-                relationship: { select: { activationStatus: true, policyholderUserId: true } },
+                relationship: { select: { agentUserId: true, activationStatus: true, policyholderUserId: true } },
                 receiver: { select: CUSTOMER_IDENTITY_SELECT },
             },
             orderBy: { sentAt: 'desc' },
@@ -110,13 +112,11 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
         ]),
     ]
     const visibleCounts = await getVisiblePolicyCountsByOwner(agentId, customerOwnerIds)
-    // Credential PRESENCE for the identity rule — never the hash (A-01).
-    const credentialPresence = await passwordPresence(prisma, customerOwnerIds)
     const nameFor = (
-        rel: { activationStatus?: string | null } | null | undefined,
-        customer: { id: string; name: string | null; email: string; emailVerified: Date | null },
+        rel: Parameters<typeof presentCustomerIdentity>[0],
+        customer: Parameters<typeof presentCustomerIdentity>[1],
         ownerUserId: string
-    ) => presentCustomerIdentity(rel, { ...customer, hasPassword: credentialPresence.has(customer.id) }, visibleCounts.get(ownerUserId) ?? 0).name
+    ) => presentCustomerIdentity(rel, customer, visibleCounts.get(ownerUserId) ?? 0).name
 
     // 1. Notification Events
     for (const n of notifications) {
@@ -151,18 +151,21 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
         })
     }
 
-    // 2. Customer Relationships (New Activations)
+    // 2. Customer Relationships. The advisor's «add customer» creates the row;
+    // the person is connected only once they accept.
     for (const rel of relationships) {
         const label = nameFor(rel, rel.customer, rel.policyholderUserId)
+        const pending = rel.status === 'pending_activation'
         activities.push({
             id: `rel_${rel.id}_created`,
             type: 'customer_joined',
             category: 'customer',
-            title: { en: 'New Customer Connection', el: 'Νέα Σύνδεση Πελάτη' },
-            description: {
-                en: `${label} is now connected to your practice.`,
-                el: `Ο/Η ${label} συνδέθηκε στο γραφείο σας.`
-            },
+            title: pending
+                ? { en: 'Customer added', el: 'Προσθήκη πελάτη' }
+                : { en: 'New customer connection', el: 'Νέα σύνδεση πελάτη' },
+            description: pending
+                ? { en: `${label} was added to your customers.`, el: `Προσθέσατε στους πελάτες σας: ${label}.` }
+                : { en: `${label} is now connected to your practice.`, el: `Ο/Η ${label} συνδέθηκε στο γραφείο σας.` },
             timestamp: rel.createdAt,
             customerId: rel.customer.id,
             customerName: label,

@@ -28,6 +28,12 @@ export interface ProtectionSummaryCopy {
     status: Record<CoverageStatusId, string>
 }
 
+/**
+ * The category list renders only under the branch lens, so the door names that
+ * page. A bare `#categories` scrolled nowhere on `/protection?lens=risk`.
+ */
+const CATEGORY_LIST_HREF = "/protection#categories"
+
 const DOORS: ReadonlyArray<{ status: CoverageStatusId; field: "appearsCovered" | "finding" | "noPolicy" | "notChecked"; countKey: string }> = [
     { status: "appears_covered", field: "appearsCovered", countKey: "branch.coveredCount" },
     { status: "finding", field: "finding", countKey: "branch.findingCount" },
@@ -62,14 +68,17 @@ export function ProtectionSummary({
             <CardHead icon={Eye} title={copy.title} id="protection-summary-heading" />
             {/* The denominator, once, as a door to the whole list. Its first
                 numeral is the count the scan reads. */}
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                <Link href="#categories" data-count="branch.relevantCount" className="-my-2.5 inline-flex min-h-11 items-center hover:underline">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+                {/* A block link, so the sentence wraps as a sentence: as a flex row its
+                    three text runs became three columns, and «από τις» broke letter by
+                    letter at 320px. The padding, not a flex box, makes the tap area. */}
+                <Link href={CATEGORY_LIST_HREF} data-count="branch.relevantCount" className="block py-2.5 hover:underline">
                     {before}
-                    <span className="mx-1 font-semibold tabular-nums text-foreground">{summary.relevantCount}</span>
+                    <span className="font-semibold tabular-nums text-foreground">{summary.relevantCount}</span>
                     {after}
                 </Link>
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+            <ul className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-4">
                 {DOORS.map((door) => (
                     <li key={door.status} className="min-w-0">
                         <Link
@@ -95,7 +104,7 @@ export function ProtectionSummary({
                     )}
                     {summary.underReviewOnly > 0 && (
                         <p>
-                            <Link href="#categories" data-count="branch.underReviewOnlyCount" className="hover:underline">
+                            <Link href={CATEGORY_LIST_HREF} data-count="branch.underReviewOnlyCount" className="hover:underline">
                                 {underReview}
                             </Link>
                         </p>

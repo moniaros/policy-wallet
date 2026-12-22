@@ -39,8 +39,7 @@ interface CustomerRow {
  */
 type RowOutcomeStatus = 'imported' | 'skipped' | 'failed'
 type RowOutcomeCode =
-    | 'CREATED'
-    | 'LINKED'
+    | 'IMPORTED'
     | 'ALREADY_LINKED'
     | 'RELATIONSHIP_ENDED'
     | 'DUPLICATE_IN_FILE'
@@ -141,7 +140,7 @@ export function reconcileOutcomes(
                 server.status === 'imported' || server.status === 'skipped' || server.status === 'failed'
                     ? server.status
                     : 'failed'
-            const code = (server.code as RowOutcomeCode | undefined) ?? (status === 'imported' ? 'CREATED' : 'UNKNOWN')
+            const code = (server.code as RowOutcomeCode | undefined) ?? (status === 'imported' ? 'IMPORTED' : 'UNKNOWN')
             return { line: row.line, name, email: row.email, status, code }
         }
         if (outcomes) {
@@ -152,7 +151,7 @@ export function reconcileOutcomes(
         // Legacy response: everything not named in `errors` was imported.
         return legacyFailed.has(row.email.trim().toLowerCase())
             ? { line: row.line, name, email: row.email, status: 'failed', code: 'WRITE_FAILED' }
-            : { line: row.line, name, email: row.email, status: 'imported', code: 'CREATED' }
+            : { line: row.line, name, email: row.email, status: 'imported', code: 'IMPORTED' }
     })
 }
 
@@ -318,8 +317,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
     // One dictionary line per outcome code; the code never reaches the DOM.
     const outcomeLabel = (o: RowOutcome): string => {
         switch (o.code) {
-            case 'CREATED': return tt.rowImported
-            case 'LINKED': return tt.rowLinked
+            case 'IMPORTED': return tt.rowImported
             case 'ALREADY_LINKED': return tt.rowAlreadyLinked
             case 'RELATIONSHIP_ENDED': return tt.rowRelationshipEnded
             case 'DUPLICATE_IN_FILE': return tt.rowDuplicateInFile

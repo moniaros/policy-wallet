@@ -1,7 +1,12 @@
 "use server"
 
+import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { verifyCurrentPassword } from "@/lib/auth/verify-current-password"
+import { sendEmailChangeLink } from "@/lib/auth/email-change"
+import { clearEmailChange } from "@/lib/tokens"
+import { rateLimit } from "@/lib/rate-limit"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { logger } from "@/lib/logger"
@@ -273,47 +278,52 @@ export async function updateProfile({ name, phone }: { name?: string; phone?: st
     return { success: true }
 }
 
-export async function updateEmail(newEmail: string) {
+/**
+ * Ask to change the sign-in address. Nothing moves until the link mailed to the
+ * NEW address is opened from this account (confirmEmailChange): moving first
+ * left whoever mistyped an address locked out of their own wallet, and put
+ * other people's addresses on accounts that had never seen their inbox.
+ *
+ * It asks for the password, as changing the password does: whoever holds the
+ * sign-in address can reset the password, so an open tab must not be enough to
+ * move it. An account that has only ever used Google or LinkedIn sets one first
+ * through «Ξεχάσατε τον κωδικό» — it will need it, because that provider
+ * vouches for the old address.
+ */
+export async function updateEmail(newEmail: string, currentPassword: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
+    const { dbUser } = authResult
 
-    const email = String(newEmail || "").trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
-    if (email === (authResult.dbUser.email || "").toLowerCase()) return { success: true }
-
-    // The app resolves the DB user FROM the Supabase auth email, so the two must
-    // change together. The old code wrote only the DB column → on the next
-    // request the auth email no longer matched any row and the user was locked
-    // out. Update Supabase auth (the source of truth) first, then mirror to the
-    // DB. A verified-change email flow is a further enhancement; this at least
-    // never desyncs.
-    const admin = createAdminClient()
-    const { error } = await admin.auth.admin.updateUserById(authResult.supabaseUser.id, {
-        email,
-        email_confirm: true,
-    })
-    if (error) {
-        return { error: /already|exists|registered/i.test(error.message) ? "EMAIL_IN_USE" : "EMAIL_UPDATE_FAILED" }
+    const email = normalizeEmail(String(newEmail || ""))
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
+    if (email === normalizeEmail(dbUser.email || "")) {
+        await clearEmailChange(dbUser.id)
+        return { success: true }
     }
 
-    await db.user.update({
-        where: { id: authResult.dbUser.id },
-        data: { email },
-    })
+    if (typeof currentPassword !== "string" || !currentPassword) return { error: "WRONG_PASSWORD" }
+    const check = await verifyCurrentPassword({ id: dbUser.id, email: dbUser.email }, currentPassword)
+    if (check !== "ok") return { error: check }
 
-    await db.securityEvent.create({
-        data: {
-            userId: authResult.dbUser.id,
-            eventType: 'email_change',
-            ipAddress: 'unknown',
-            userAgent: 'account-settings',
-        }
-    })
+    // Each request mails an address the caller names.
+    const [byAccount, byAddress] = await Promise.all([
+        rateLimit(`account:email-change:${dbUser.id}`, 5, 60 * 60 * 1000),
+        rateLimit(`account:email-change-mail:${email}`, 3, 15 * 60 * 1000),
+    ])
+    if (!byAccount.success || !byAddress.success) return { error: "EMAIL_UPDATE_FAILED" }
 
+    // The answer signup gives for ANY address with a row. A different one for a
+    // wallet an advisor prepared would tell whoever types an address, by
+    // comparing the two, that an advisor holds this person as a client.
+    if (await db.user.findUnique({ where: { email }, select: { id: true } })) return { error: "EMAIL_IN_USE" }
+
+    if (!(await sendEmailChangeLink(dbUser.id, email, resolveUserLanguage(dbUser.preferredLanguage)))) {
+        return { error: "EMAIL_UPDATE_FAILED" }
+    }
     revalidatePath("/account")
-    return { success: true }
+    return { success: true, pendingEmail: email }
 }
-
 
 /**
  * Switch one notification stream on or off — across EVERY channel that

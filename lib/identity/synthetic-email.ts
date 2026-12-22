@@ -25,6 +25,12 @@ export function syntheticNoEmailAddress(afm: string): string {
     return `${LOCAL_PREFIX}${digits}@${SYNTHETIC_NO_EMAIL_DOMAIN}`
 }
 
+/** What stands in for a customer's name: the address, or for a synthetic one the ΑΦΜ inside it. */
+export function addressAsName(email: string): string {
+    if (!isSyntheticNoEmailAddress(email)) return email
+    return `ΑΦΜ ${email.trim().slice(LOCAL_PREFIX.length).split("@")[0]}`
+}
+
 /** True for any address on the synthetic domain, whatever its case or spacing. */
 export function isSyntheticNoEmailAddress(email: string | null | undefined): boolean {
     if (typeof email !== "string") return false

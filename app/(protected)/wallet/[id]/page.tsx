@@ -25,6 +25,8 @@ import { resolveGlossaryHint, resolvePolicyGlossaryHints } from "@/lib/glossary/
 import { canReportFinding } from "@/lib/gaps/gap-rows"
 import {
     computeReportUnlocked,
+    lockedGapIds,
+    withoutPaidProse,
     dedupeGaps,
     resolveGapContent,
     type GapReportItem,
@@ -214,7 +216,7 @@ export default async function PolicyDetailPage({
     // titles + grouping dimensions server-side (unknown slugs are Sentry-
     // reported here, ad-blocker-proof). The pipeline's raw English titles
     // never reach the client.
-    const gapReportItems: GapReportItem[] = dedupeGaps(policy.gapInstances).map((gap) => ({
+    const allGapReportItems: GapReportItem[] = dedupeGaps(policy.gapInstances).map((gap) => ({
         id: gap.id,
         slug: gap.normalizedSlug,
         reportable: canReportFinding(gap),
@@ -235,7 +237,7 @@ export default async function PolicyDetailPage({
         aiSuggestion: scrubProse(gap.aiSuggestion),
         aiSuggestionEl: scrubProse(gap.aiSuggestionEl),
     }))
-    const reportConcepts = new Set(gapReportItems.map((item) => item.content.concept))
+    const reportConcepts = new Set(allGapReportItems.map((item) => item.content.concept))
 
     // Free-tier owners see the first gaps only until the €3 unlock or an
     // upgrade; agents/viewers always get the full report (unchanged).
@@ -244,6 +246,9 @@ export default async function PolicyDetailPage({
         tier: entitlements.tier,
         reportUnlockedAt: policy.reportUnlockedAt,
     })
+    // What has not been paid for never reaches the page payload.
+    const lockedIds = lockedGapIds(allGapReportItems, reportUnlocked)
+    const gapReportItems = allGapReportItems.map((item) => (lockedIds.has(item.id) ? withoutPaidProse(item) : item))
 
     // A duplicate of this policy was uploaded by the other party (agent vs
     // policyholder). Merging needs this viewer's consent — never silent.
@@ -448,7 +453,7 @@ export default async function PolicyDetailPage({
             effectiveFrom: d.effectiveFrom?.toISOString() ?? null,
             effectiveTo: d.effectiveTo?.toISOString() ?? null
         })),
-        gapInstances: policy.gapInstances.map(g => ({
+        gapInstances: policy.gapInstances.map(g => lockedIds.has(g.id) ? withoutPaidProse(g) : g).map(g => ({
             ...g,
             detectedAt: g.detectedAt.toISOString(),
             resolvedAt: g.resolvedAt?.toISOString() || null,

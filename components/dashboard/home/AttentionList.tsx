@@ -5,6 +5,7 @@ import { ArrowRight, ShieldCheck, TriangleAlert } from "lucide-react"
 
 import type { Language } from "@/lib/i18n"
 import { CardHead } from "./CardHead"
+import { isShownInGreek, ShownInGreekNote } from "@/components/ui/ShownInGreekNote"
 
 export interface AttentionItem {
     id: string
@@ -57,8 +58,9 @@ export interface AttentionItem {
  *
  * Direction A: the card takes the reference's "score" slot, so the severity
  * tally (CoverageGapsWidget, embedded) renders between the head and the
- * rows — a segmented bar of COUNTS, never a score. `language` is accepted for
- * API stability; every string arrives pre-resolved.
+ * rows — a segmented bar of COUNTS, never a score. Every string arrives
+ * pre-resolved; `language` is read only to say so when a reason's stored text
+ * is Greek on an English page.
  */
 export function AttentionList({
     items,
@@ -66,9 +68,11 @@ export function AttentionList({
     tally,
     lead = null,
     cta = null,
+    language,
     labels,
     headingAs = "h2",
     assessedCount,
+    openFindingCount,
     policyCount,
 }: {
     /**
@@ -78,6 +82,14 @@ export function AttentionList({
      * unknown, and unknown earns no all-clear.
      */
     assessedCount?: number
+    /**
+     * Live findings on record, whatever their provenance — those still under
+     * review included. `items` are RECOMMENDATIONS, a different list: a wallet
+     * with an open finding and no recommendation printed «δεν βρήκαμε κάτι
+     * ανοιχτό» directly under the tally counting that finding. Absent means
+     * unknown, and unknown earns no all-clear.
+     */
+    openFindingCount?: number
     /** Policies held. Zero hides the card: there is nothing to pay attention to, and nothing was looked at. */
     policyCount?: number
     /** "p" inside a marketing sample: keeps app h2s out of the public outline (SEO review 2026-10 S4). */
@@ -119,6 +131,7 @@ export function AttentionList({
 }) {
     if (policyCount === 0) return null
     const assessed = typeof assessedCount === "number" && assessedCount > 0 ? assessedCount : 0
+    const allClear = assessed > 0 && openFindingCount === 0
     const emptyTitle =
         assessed === 1 && labels.emptyTitleOne
             ? labels.emptyTitleOne
@@ -143,9 +156,9 @@ export function AttentionList({
             {tally && <div className={lead ? "mt-3" : "mt-4"}>{tally}</div>}
             <div className="mt-4">
                 {items.length === 0 ? (
-                    // Nothing assessed → nothing to reassure about: the tally
-                    // above already says nothing was checked.
-                    assessed > 0 ? (
+                    // Nothing assessed, or something found → nothing to reassure
+                    // about: the tally above already says which.
+                    allClear ? (
                         <div className="pw-subcard flex items-start gap-3 p-3.5" data-attention-empty="assessed">
                             <span className="pw-card-chip">
                                 <ShieldCheck className="h-4 w-4" aria-hidden />
@@ -179,6 +192,7 @@ export function AttentionList({
                                                 {item.reason}
                                             </span>
                                         )}
+                                        {isShownInGreek(language, item.reason) && <ShownInGreekNote />}
                                         {item.citation && (
                                             <span data-fact="gap.citation" className="mt-0.5 block text-caption leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                                                 {item.citation}

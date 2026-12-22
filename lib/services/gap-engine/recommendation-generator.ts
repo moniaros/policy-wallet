@@ -11,6 +11,7 @@ import { areaForLob } from "@/lib/protection/domains"
 import { displayInsurerName } from "@/lib/wallet/policy-identity"
 import { resolveGapConcept, resolveGapContent } from "@/lib/wallet/gap-report"
 import { classifiedRecommendations, recommendationCitation } from "@/lib/gaps/gap-rows"
+import { ownerLockedGapIds } from "@/lib/gaps/paid-report-lock"
 import type { ProvenanceCitation } from "@/lib/gaps/provenance"
 import type { ProfileGap, GapSeverity } from "./profile-gap-rules"
 import { lobProtectionWeight } from "./protection-score"
@@ -391,10 +392,10 @@ export function policyGapsToRecommendations(
                 // dispatch). A placeholder degrades to naming no insurer at all.
                 en: gi.aiSuggestion || (insurer
                     ? `Review your ${insurer} policy for this coverage gap.`
-                    : `Review this policy for this coverage gap.`),
+                    : REVIEW_THIS_POLICY.en),
                 el: gi.aiSuggestionEl || (insurer
                     ? `Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.`
-                    : `Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.`),
+                    : REVIEW_THIS_POLICY.el),
             },
         }
     })
@@ -402,6 +403,12 @@ export function policyGapsToRecommendations(
     // Two policies can carry the same gap, and one policy can carry the same
     // finding under two slugs — either way the user wants to read it once.
     return dedupeRecommendationInputs(recs)
+}
+
+/** What a finding's recommendation says when there is no explanation to give. */
+const REVIEW_THIS_POLICY = {
+    en: "Review this policy for this coverage gap.",
+    el: "Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.",
 }
 
 /**
@@ -925,12 +932,18 @@ export async function getActiveRecommendations(
         return true
     })
 
+    // These rows carry a copy of the finding's explanation, so the policy
+    // report's lock applies here too: the finding stays, its paid text does not.
+    const locked = unique.some((r) => r.gapInstanceId) ? await ownerLockedGapIds(userId) : new Set<string>()
+    const paidText = (r: (typeof unique)[number], text: unknown) =>
+        (r.gapInstanceId && locked.has(r.gapInstanceId) ? REVIEW_THIS_POLICY : text) as { en: string; el: string }
+
     return unique.map((r) => ({
         id: r.id,
         lineOfBusiness: r.lineOfBusiness,
         ruleId: r.ruleId,
         title: r.title as { en: string; el: string },
-        description: r.description as { en: string; el: string },
+        description: paidText(r, r.description),
         urgency: r.urgency as GapSeverity,
         // One expression, both names — see the deprecation note on `urgency`.
         priority: r.urgency as GapSeverity,
@@ -943,7 +956,7 @@ export async function getActiveRecommendations(
         customerBenefit: null,
         cause: null,
         estimatedCostEur: r.estimatedCostEur ? Number(r.estimatedCostEur) : null,
-        personalReason: r.personalReason as { en: string; el: string },
+        personalReason: paidText(r, r.personalReason),
         status: r.status,
         createdAt: r.createdAt,
         gapValidationState: r.gapInstance?.validationState ?? null,

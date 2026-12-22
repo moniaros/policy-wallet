@@ -154,7 +154,7 @@ describe('policy-identity — the primitive', () => {
         // no identity column is read downstream, so only a scrub at composition catches
         // it (PW-BRIDGE-01 follow-up, owner decision 2026-09-07: placeholders only).
         const points = [
-            ['app/(protected)/protection/page.tsx', /meaning:\s*scrubProse\(/],
+            ['app/(protected)/protection/page.tsx', /const meaning = lockedGaps\.has\(g\.id\) \? null : scrubProse\(/],
             ['app/(protected)/wallet/[id]/page.tsx', /aiSuggestionEl:\s*scrubProse\(gap\.aiSuggestionEl\)/],
             ['components/wallet/PolicyDetailsClientView.tsx', /aiSuggestionEl:\s*gap\.aiSuggestionEl \? scrubRenderableText\(gap\.aiSuggestionEl\)/],
         ] as const

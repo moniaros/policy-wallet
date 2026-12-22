@@ -32,6 +32,8 @@ const dbMock = vi.hoisted(() => ({
     opportunity: { deleteMany: vi.fn() },
     activityLog: { create: vi.fn() },
     accessGrant: { findFirst: vi.fn(), update: vi.fn() },
+    reviewEntry: { updateMany: vi.fn() },
+    $transaction: vi.fn(async (steps: unknown[]) => Promise.all(steps)),
 }))
 vi.mock("@/lib/db", () => ({ db: dbMock }))
 
@@ -41,8 +43,9 @@ vi.mock("@/lib/storage", () => ({ uploadFile: vi.fn(), deleteFile: (...a: unknow
 const emit = vi.hoisted(() => vi.fn(async (..._a: unknown[]) => ({})))
 vi.mock("@/lib/notifications/dispatch", () => ({ emit: (...a: unknown[]) => emit(...a), emitToMany: vi.fn() }))
 vi.mock("@/lib/events/publishers", () => ({ publishPolicyDeleted: vi.fn() }))
+const access = vi.hoisted(() => ({ isOwner: true }))
 vi.mock("@/lib/policy-access", () => ({
-    getPolicyAccess: vi.fn(async () => ({ exists: true, canRead: true, canDelete: true, isOwner: true })),
+    getPolicyAccess: vi.fn(async () => ({ exists: true, canRead: true, canDelete: true, isOwner: access.isOwner })),
 }))
 vi.mock("@/lib/agent-visibility", () => ({
     getPolicyGranteeUserIds: vi.fn(async () => []),
@@ -132,6 +135,41 @@ describe("deletePolicy keeps the row when storage refuses (A13)", () => {
         // Still says WHICH policy: its branch and the day it was added.
         expect(ownerNotice.message.el).toMatch(/αυτοκινήτου/)
         expect(ownerNotice.message.el).toMatch(/03\/11\/2026/)
+    })
+})
+
+describe("a managing agent's delete leaves the owner's private review records", () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        dbMock.policy.findUnique.mockResolvedValue(PLACEHOLDER_POLICY)
+        deleteFile.mockResolvedValue(true)
+        access.isOwner = true
+    })
+
+    it("detaches the owner's records in the delete's own transaction", async () => {
+        access.isOwner = false
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({
+            dbUser: { id: "agent-1", email: "agent@example.com", name: "Agent", roles: "agent", preferredLanguage: "el" },
+        })
+        await deletePolicy("p1")
+        // The share with THIS agent ends; one with a relative is not the agent's to end.
+        expect(dbMock.reviewEntry.updateMany.mock.calls).toEqual([
+            [{ where: { policyId: "p1", userId: "owner-1", recipientId: "agent-1" }, data: { recipientId: null } }],
+            [{ where: { policyId: "p1", userId: "owner-1" }, data: { policyId: null } }],
+        ])
+        expect(dbMock.$transaction.mock.calls[0][0]).toHaveLength(3)
+        expect(dbMock.reviewEntry.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+            dbMock.policy.delete.mock.invocationCallOrder[0]
+        )
+    })
+
+    it("the owner's own delete still removes them with the policy", async () => {
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({
+            dbUser: { id: "owner-1", email: "owner@example.com", name: "Owner", roles: "policyholder", preferredLanguage: "el" },
+        })
+        await deletePolicy("p1")
+        expect(dbMock.reviewEntry.updateMany).not.toHaveBeenCalled()
+        expect(dbMock.policy.delete).toHaveBeenCalled()
     })
 })
 

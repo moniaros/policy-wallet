@@ -5,6 +5,7 @@ import { getPolicyAccess } from "@/lib/policy-access"
 import { describeSeverityForDefinition } from "@/lib/gaps/severity-display"
 import { orderByProvenance, provenanceOf } from "@/lib/gaps/provenance"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
+import { lockUnpaidProse } from "@/lib/gaps/paid-report-lock"
 
 export async function GET(
     req: Request,
@@ -33,9 +34,17 @@ export async function GET(
             )
         }
 
-        const gaps = await readLiveGapRows({ scope: "disclosed",
-            where: { policyId: id },
-            include: { definition: true }
+        const [liveGaps, policy] = await Promise.all([
+            readLiveGapRows({ scope: "disclosed",
+                where: { policyId: id },
+                include: { definition: true }
+            }),
+            db.policy.findUnique({ where: { id }, select: { reportUnlockedAt: true } }),
+        ])
+        const gaps = await lockUnpaidProse(liveGaps, {
+            userId: authResult.dbUser.id,
+            isOwner: access.isOwner,
+            reportUnlockedAt: policy?.reportUnlockedAt ?? null,
         })
         const slugOf = (g: { definition: unknown }) => (g.definition as { slug?: string } | null)?.slug
         const ordered = orderByProvenance(gaps, slugOf)

@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { db } from "@/lib/db"
 import { cookies, headers } from "next/headers"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
+import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
+import { SIGN_IN_NOTICE_COOKIE, SIGN_IN_NOTICE_MAX_AGE_SECONDS, type SignInNoticeKind } from "@/lib/auth/sign-in-notice"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
@@ -69,6 +71,7 @@ export async function GET(request: Request) {
     let isNewAccount = false
     let roleMismatch = false
     let claimPending = false
+    let accessReset = false
 
     // Did THIS sign-in prove the inbox? An emailed link, or a provider that
     // verified the address (lib/auth/account-claim.ts). Supabase's
@@ -93,6 +96,15 @@ export async function GET(request: Request) {
             if (!(await registrationsOpen()) && !(await hasOpenInvite(email))) {
                 await supabase.auth.signOut()
                 return NextResponse.redirect(`${origin}/auth/signup`)
+            }
+
+            // No row does not mean nobody got here first: anyone can register
+            // the address at Supabase directly, and a provider sign-in joins
+            // THAT identity. Its password and sessions end before the account
+            // exists, or its first holder shares it from day one.
+            if (addressProven && !(await endEarlierAccess(supabase, null))) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
             }
 
             // ── First OAuth arrival: the row is born here ──
@@ -171,6 +183,16 @@ export async function GET(request: Request) {
                 return NextResponse.redirect(`${origin}/auth/auth-code-error`)
             }
 
+            // The address is proven for the first time on this row. Whoever
+            // registered it earlier loses their way in before it is marked so.
+            // (A claim still waiting for its terms does this at /auth/claim.)
+            const claimsNow = !rowIsClaimed(dbUser) && Boolean(intent?.termsVersion)
+            const provesNow = rowIsClaimed(dbUser) && !dbUser.emailVerified
+            if ((claimsNow || provesNow) && !(await endEarlierAccess(supabase, dbUser.id))) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
+            }
+
             if (!rowIsClaimed(dbUser)) {
                 // An advisor-created row, and the inbox owner is here. The terms
                 // line under the social buttons rides in the signed intent; with
@@ -191,6 +213,8 @@ export async function GET(request: Request) {
                 }
             } else if (!dbUser.emailVerified) {
                 await db.user.update({ where: { id: dbUser.id }, data: { emailVerified: new Date() } })
+                // They may have chosen that password themselves: say it is gone.
+                accessReset = true
             }
             await db.verificationToken.deleteMany({ where: { identifier: email } }).catch(() => null)
 
@@ -265,12 +289,18 @@ export async function GET(request: Request) {
     const roleRoute = getPostLoginRedirectByRole(dbUser?.roles || String(user.user_metadata?.role || ""))
     if (roleMismatch) {
         // Explain without re-roling: the account keeps its own home.
-        return NextResponse.redirect(`${origin}${roleRoute}?notice=oauth_role_mismatch`)
+        return withNotice(NextResponse.redirect(`${origin}${roleRoute}`), "role_mismatch")
     }
     // One open-redirect guard for every auth path (lib/auth/safe-redirect.ts):
     // the hand-rolled prefix check this replaced let `/\evil.example` through
     // (security review 2026-11-25, M4).
-    return NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
+    const response = NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
+    return accessReset ? withNotice(response, "access_reset") : response
+}
+
+function withNotice(response: NextResponse, notice: SignInNoticeKind): NextResponse {
+    response.cookies.set(SIGN_IN_NOTICE_COOKIE, notice, { path: "/", maxAge: SIGN_IN_NOTICE_MAX_AGE_SECONDS, sameSite: "lax" })
+    return response
 }
 
 /**

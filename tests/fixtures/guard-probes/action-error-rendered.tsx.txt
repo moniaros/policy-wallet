@@ -1,0 +1,7 @@
+// Probe for tests/unit/action-errors-are-translated.test.ts — each line must be caught.
+toast.error(result.error)
+setError(String(res.error))
+setError(("error" in result && result.error) || copy.failed)
+toast.error(json?.error || copy.failed)
+setError(localise(t, res.errorCode, res.error || copy.failed))
+const message = res.ok ? null : (json?.error || copy.failed)
