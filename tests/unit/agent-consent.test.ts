@@ -6,9 +6,10 @@ import {
     presentCustomerIdentity,
 } from "@/lib/agent-consent"
 
-const phantom = { hasPassword: false, emailVerified: null }
-const realWithPassword = { hasPassword: true, emailVerified: null }
-const realVerified = { hasPassword: false, emailVerified: new Date("2026-01-01") }
+const phantom = { termsVersionAccepted: null }
+// Whether the owner ever clicked the verification link plays no part: an
+// unverified account used to pass for a phantom and be shown to any advisor.
+const claimedUnverified = { termsVersionAccepted: "2026-01", emailVerified: null }
 
 describe("isConsentedRelationship", () => {
     it("true only when activationStatus is 'activated' (the redeemInvite state)", () => {
@@ -23,28 +24,27 @@ describe("isConsentedRelationship", () => {
 })
 
 describe("isPhantomCustomer", () => {
-    it("true only with no password and no verified email", () => {
+    it("true only while no person has claimed the row", () => {
         expect(isPhantomCustomer(phantom)).toBe(true)
-        expect(isPhantomCustomer(realWithPassword)).toBe(false)
-        expect(isPhantomCustomer(realVerified)).toBe(false)
+        expect(isPhantomCustomer(claimedUnverified)).toBe(false)
     })
 })
 
 describe("agentMaySeeCustomerIdentity", () => {
     it("consented real customer → visible", () => {
-        expect(agentMaySeeCustomerIdentity({ activationStatus: "activated" }, realWithPassword, 0)).toBe(true)
+        expect(agentMaySeeCustomerIdentity({ activationStatus: "activated" }, claimedUnverified, 0)).toBe(true)
     })
     it("agent-created phantom → visible even without consent", () => {
         expect(agentMaySeeCustomerIdentity({ activationStatus: "no_policies" }, phantom, 0)).toBe(true)
     })
     it("has ≥1 visible policy → visible (legitimately managed)", () => {
-        expect(agentMaySeeCustomerIdentity({ activationStatus: "invited" }, realWithPassword, 1)).toBe(true)
+        expect(agentMaySeeCustomerIdentity({ activationStatus: "invited" }, claimedUnverified, 1)).toBe(true)
     })
     it("LEAK CASE — unconsented real user, no visible policy → hidden", () => {
         // agent typed a stranger's email → invited relationship, real account,
         // no policy the agent may see: identity must stay masked.
-        expect(agentMaySeeCustomerIdentity({ activationStatus: "invited" }, realWithPassword, 0)).toBe(false)
-        expect(agentMaySeeCustomerIdentity({ activationStatus: "no_policies" }, realVerified, 0)).toBe(false)
+        expect(agentMaySeeCustomerIdentity({ activationStatus: "invited" }, claimedUnverified, 0)).toBe(false)
+        expect(agentMaySeeCustomerIdentity({ activationStatus: "no_policies" }, claimedUnverified, 0)).toBe(false)
     })
 })
 
@@ -53,7 +53,7 @@ describe("presentCustomerIdentity — the ONE serialization path", () => {
         name: "Γιώργος Παπαδόπουλος",
         email: "gp@example.com",
         image: "https://cdn/avatar.png",
-        ...realWithPassword,
+        ...claimedUnverified,
     }
 
     it("consented → real name and avatar", () => {

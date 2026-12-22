@@ -1,10 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-// A-01: credential PRESENCE is a query now; these mocks carry no credential, so presence is false throughout.
-vi.mock("@/lib/services/credential-signals", () => ({
-    passwordPresence: async () => new Set<string>(),
-    hasPasswordCredential: async () => false,
-    withCredentialSignals: async (_db: unknown, rows: Array<Record<string, unknown>>) => rows.map((r) => ({ ...r, hasPassword: false })),
-}))
 
 // Resolution is scoped to the agent's own customers; mock the DB + visibility.
 const relFindMany = vi.fn()
@@ -132,7 +126,7 @@ describe('resolveCustomerCandidates', () => {
  * Resolution then handed back that member's name, phone and masked ΑΦΜ.
  */
 describe('a person who never accepted the agent is not identified', () => {
-    const unaccepted = { ...customer({ emailVerified: new Date(), taxId: VALID_AFM, policiesOwned: [] }), status: 'pending_activation', activationStatus: 'not_invited' }
+    const unaccepted = { ...customer({ termsVersionAccepted: "2026-01", taxId: VALID_AFM, policiesOwned: [] }), status: 'pending_activation', activationStatus: 'not_invited' }
 
     it('matches on the email the agent already holds, and returns nothing else about them', async () => {
         relFindMany.mockResolvedValue([unaccepted])

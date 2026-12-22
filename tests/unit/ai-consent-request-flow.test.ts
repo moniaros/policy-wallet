@@ -80,7 +80,7 @@ describe('requestAiConsent — agent asks the policy owner instead of being dead
     it('sends an in-app notification + email when the owner has a usable account', async () => {
         mockUserFind.mockResolvedValue({
             id: 'owner-1', email: 'o@x.gr', preferredLanguage: 'el',
-            emailVerified: new Date(), lastActiveAt: new Date(), aiProcessingConsentVersion: null,
+            termsVersionAccepted: "2026-01", aiProcessingConsentVersion: null,
         } as any)
 
         const res = await requestAiConsent('pol-1')
@@ -104,7 +104,7 @@ describe('requestAiConsent — agent asks the policy owner instead of being dead
     it('sends a typed signup invite when the customer has no usable account', async () => {
         mockUserFind.mockResolvedValue({
             id: 'owner-1', email: 'placeholder@x.gr', preferredLanguage: 'el',
-            emailVerified: null, lastActiveAt: null, aiProcessingConsentVersion: null,
+            termsVersionAccepted: null, aiProcessingConsentVersion: null,
         } as any)
 
         const res = await requestAiConsent('pol-1')

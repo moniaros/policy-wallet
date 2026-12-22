@@ -28,9 +28,7 @@ vi.mock("@/app/(protected)/agent/actions", () => ({
 
 const base = {
     aiProcessingConsentVersion: null,
-    hasPassword: false,
-    emailVerified: null,
-    lastActiveAt: null,
+    termsVersionAccepted: null,
 }
 
 describe("deriveAiConsentState", () => {
@@ -53,24 +51,11 @@ describe("deriveAiConsentState", () => {
         expect(deriveAiConsentState(base)).toBe("attestable")
     })
 
-    // Activation parity with commitScannedPolicy. Any of these three signals
-    // means a real person has used the account, and only they may consent —
-    // letting an advisor attest here would run AI over a live user's policy
-    // without genuine consent (GDPR).
-    it("is blocked once the account has a password", () => {
-        expect(deriveAiConsentState({ ...base, hasPassword: true })).toBe("blocked")
-    })
-
-    it("is blocked once the email is verified", () => {
-        expect(
-            deriveAiConsentState({ ...base, emailVerified: new Date("2026-01-01") })
-        ).toBe("blocked")
-    })
-
-    it("is blocked once the user has ever been active", () => {
-        expect(
-            deriveAiConsentState({ ...base, lastActiveAt: new Date("2026-01-01") })
-        ).toBe("blocked")
+    // Parity with commitScannedPolicy. Once a person has claimed the account
+    // only they may consent — letting an advisor attest here would run AI over
+    // a live user's policy without genuine consent (GDPR).
+    it("is blocked once a person has claimed the account", () => {
+        expect(deriveAiConsentState({ ...base, termsVersionAccepted: "2026-01" })).toBe("blocked")
     })
 
     it("prefers granted over blocked when a live account HAS consented", () => {
@@ -78,8 +63,7 @@ describe("deriveAiConsentState", () => {
             deriveAiConsentState({
                 ...base,
                 aiProcessingConsentVersion: "v2",
-                lastActiveAt: new Date("2026-01-01"),
-                emailVerified: new Date("2026-01-01"),
+                termsVersionAccepted: "2026-01",
             })
         ).toBe("granted")
     })

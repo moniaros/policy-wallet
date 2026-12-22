@@ -1,10 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-// A-01: credential PRESENCE is a query now; these mocks carry no credential, so presence is false throughout.
-vi.mock("@/lib/services/credential-signals", () => ({
-    passwordPresence: async () => new Set<string>(),
-    hasPasswordCredential: async () => false,
-    withCredentialSignals: async (_db: unknown, rows: Array<Record<string, unknown>>) => rows.map((r) => ({ ...r, hasPassword: false })),
-}))
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -180,11 +174,11 @@ describe('POST /api/v1/customers/bulk-import', () => {
     it('backfills an existing PHANTOM without one, but never an activated account', async () => {
         userFindMany.mockResolvedValue([
             // Phantom (no password, never verified), no ΑΦΜ yet → written.
-            { id: 'u-phantom', email: 'phantom@x.gr', password: null, emailVerified: null, taxId: null },
+            { id: 'u-phantom', email: 'phantom@x.gr', termsVersionAccepted: null, taxId: null },
             // Activated (verified) → the customer's to set; ignored.
-            { id: 'u-live', email: 'live@x.gr', password: null, emailVerified: new Date('2026-01-01'), taxId: null },
+            { id: 'u-live', email: 'live@x.gr', termsVersionAccepted: '2026-01', taxId: null },
             // Phantom that already has one → never overwritten.
-            { id: 'u-has', email: 'has@x.gr', password: null, emailVerified: null, taxId: '999999999' },
+            { id: 'u-has', email: 'has@x.gr', termsVersionAccepted: null, taxId: '999999999' },
         ])
 
         const res = await POST(request({ customers: [
@@ -269,7 +263,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
 
     it('two agents importing the same no-email customer converge on one row', async () => {
         // The second agent's import finds the phantom the first one created.
-        userFindMany.mockResolvedValue([{ id: 'u-shared', email: 'noemail+123456783@customers.policywallet.invalid', password: null, emailVerified: null, taxId: '123456783' }])
+        userFindMany.mockResolvedValue([{ id: 'u-shared', email: 'noemail+123456783@customers.policywallet.invalid', termsVersionAccepted: null, taxId: '123456783' }])
         const res = await POST(request({ customers: [{ name: 'Kostas', email: '', taxId: '123456783', phone: '6912345678' }] }))
         const body = await res.json()
         expect(body.data.outcomes[0]).toMatchObject({ status: 'imported', code: 'IMPORTED' })

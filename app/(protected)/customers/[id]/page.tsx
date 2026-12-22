@@ -1,6 +1,5 @@
 export const runtime = 'nodejs'
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { getCustomerProfile } from "../../agent/actions"
 import { CustomerProfileClient } from "./CustomerProfileClient"
 import { SharedHealthPanel } from "./SharedHealthPanel"
@@ -36,18 +35,18 @@ export default async function CustomerProfilePage({ params }: Props) {
     // now — the SAME derivation the resolution path applies per candidate
     // (deriveAiConsentState), so the per-customer upload renders the same
     // three states (granted / attestable / blocked) instead of an attestation
-    // checkbox that the server correctly ignores for a live account. Four
+    // checkbox that the server correctly ignores for a live account. Two
     // columns, read after getCustomerProfile has already established the
     // relationship; nothing else about the account is loaded. Unknown is
     // treated as blocked: an advisor never attests on an account we could not
     // classify.
     const consentSubject = await db.user.findUnique({
         where: { id: customer.id },
-        select: { aiProcessingConsentVersion: true, emailVerified: true, lastActiveAt: true },
+        select: { aiProcessingConsentVersion: true, termsVersionAccepted: true },
     })
     const hideConsent = customer.relationshipStatus !== "active" && Boolean(consentSubject?.aiProcessingConsentVersion)
     const customerAiConsent: CandidateAiConsent = consentSubject && !hideConsent
-        ? deriveAiConsentState({ ...consentSubject, hasPassword: await hasPasswordCredential(db, customer.id) })
+        ? deriveAiConsentState(consentSubject)
         : "blocked"
 
     return (

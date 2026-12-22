@@ -124,7 +124,7 @@ export async function getTeamPipeline() {
             owner: { select: { id: true, name: true, image: true } },
             relationship: {
                 include: {
-                    customer: { select: { id: true, name: true, email: true, emailVerified: true } },
+                    customer: { select: { id: true, name: true, email: true, termsVersionAccepted: true } },
                 },
             },
         },
@@ -136,14 +136,10 @@ export async function getTeamPipeline() {
     // person who never accepted them shows as the email that advisor typed.
     const { getVisiblePolicyCountsByOwner } = await import("@/lib/agent-visibility")
     const { presentCustomerIdentity } = await import("@/lib/agent-consent")
-    const { passwordPresence } = await import("@/lib/services/credential-signals")
     const customerIds = [...new Set(opportunities.map((o) => o.relationship.customer.id))]
-    const [withPassword, visibleByAgent] = await Promise.all([
-        passwordPresence(db, customerIds),
-        Promise.all([...new Set(opportunities.map((o) => o.ownerAgentUserId))].map(
-            async (agentId) => [agentId, await getVisiblePolicyCountsByOwner(agentId, customerIds)] as const
-        )).then((entries) => new Map(entries)),
-    ])
+    const visibleByAgent = new Map(await Promise.all([...new Set(opportunities.map((o) => o.ownerAgentUserId))].map(
+        async (agentId) => [agentId, await getVisiblePolicyCountsByOwner(agentId, customerIds)] as const
+    )))
 
     return opportunities.map((o) => ({
         id: o.id,
@@ -153,7 +149,7 @@ export async function getTeamPipeline() {
         wonPremium: o.wonPremium ? Number(o.wonPremium) : null,
         customerName: presentCustomerIdentity(
             o.relationship,
-            { ...o.relationship.customer, hasPassword: withPassword.has(o.relationship.customer.id) },
+            o.relationship.customer,
             visibleByAgent.get(o.ownerAgentUserId)?.get(o.relationship.customer.id) ?? 0
         ).name,
         agentName: o.owner.name || "Unknown",

@@ -1,4 +1,3 @@
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { requireApiUser } from '@/lib/api-auth'
 import { db } from '@/lib/db'
 import * as Sentry from '@sentry/nextjs'
@@ -116,20 +115,19 @@ export async function POST(req: Request) {
         })
         const emails = [...new Set(rows.map((r) => r.email))]
 
-        // password / emailVerified / taxId decide whether an ΑΦΜ in the file
+        // termsVersionAccepted / taxId decide whether an ΑΦΜ in the file
         // may be written onto an EXISTING account — same rule as
-        // customer.service createCustomer: only onto a phantom (no password,
-        // never verified) that has none. An activated account's tax id is the
+        // customer.service createCustomer: only onto a phantom (a row no
+        // person has claimed) that has none. A claimed account's tax id is the
         // customer's to set.
         const existingUsers = await db.user.findMany({
             where: { email: { in: emails } },
-            select: { id: true, email: true, emailVerified: true, taxId: true },
+            select: { id: true, email: true, termsVersionAccepted: true, taxId: true },
         })
         const userIdByEmail = new Map(existingUsers.map((u) => [normalizeEmail(u.email), u.id]))
-        const credentialPresence = await passwordPresence(db, existingUsers.map((u) => u.id))
         const taxIdBackfillable = new Set(
             existingUsers
-                .filter((u) => !u.taxId && isPhantomCustomer({ hasPassword: credentialPresence.has(u.id), emailVerified: u.emailVerified ?? null }))
+                .filter((u) => !u.taxId && isPhantomCustomer(u))
                 .map((u) => u.id)
         )
 

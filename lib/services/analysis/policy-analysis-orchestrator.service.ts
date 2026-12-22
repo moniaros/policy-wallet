@@ -236,7 +236,7 @@ function isExecutableRunStatus(status: string): boolean {
  * (docs/audits/round2-security-review-2026-11-25.md, H-1).
  */
 export const NEVER_STARTED_RUN_GRACE_MS = 30 * 60 * 1000
-export const NEVER_STARTED_QUEUED_GRACE_MS = 24 * 60 * 60 * 1000
+export const NEVER_STARTED_QUEUED_GRACE_MS = 48 * NEVER_STARTED_RUN_GRACE_MS
 
 /**
  * Whether a failed pipeline attempt earns another WHOLE run attempt.

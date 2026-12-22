@@ -6,12 +6,6 @@
  * customer accepting (redeemInviteCode / invite signup) makes it 'active'.
  */
 import { describe, it, expect, vi } from 'vitest'
-// A-01: credential PRESENCE is a query now; these mocks carry no credential, so presence is false throughout.
-vi.mock("@/lib/services/credential-signals", () => ({
-    passwordPresence: async () => new Set<string>(),
-    hasPasswordCredential: async () => false,
-    withCredentialSignals: async (_db: unknown, rows: Array<Record<string, unknown>>) => rows.map((r) => ({ ...r, hasPassword: false })),
-}))
 import { CustomerService } from '@/lib/services/customer.service'
 
 const relCreate = () => vi.fn(async (args: any) => ({ id: 'rel-1', ...args.data }))
@@ -25,9 +19,7 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
                     id: 'cust-1',
                     email: 'real@x.com',
                     taxId: 'existing',
-                    password: null,
-                    emailVerified: new Date(),
-                    lastActiveAt: new Date(),
+                    termsVersionAccepted: '2026-01',
                 })),
                 update: vi.fn(),
             },
@@ -51,8 +43,7 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
                     id: 'phantom-1',
                     email: 'p@x.com',
                     taxId: null,
-                    password: null,
-                    emailVerified: null,
+                    termsVersionAccepted: null,
                 })),
                 update: vi.fn(),
             },
@@ -89,7 +80,7 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
     it('does not write taxId onto an activated account', async () => {
         const { db, update } = baseDb({
             id: 'cust-1', email: 'real@x.com', taxId: null,
-            password: null, emailVerified: new Date(), lastActiveAt: new Date(),
+            termsVersionAccepted: '2026-01',
         })
         const svc = new CustomerService(db as any)
 
@@ -101,7 +92,7 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
 
     it('still backfills a phantom that has none', async () => {
         const { db, update } = baseDb({
-            id: 'p-1', email: 'p@x.com', taxId: null, password: null, emailVerified: null,
+            id: 'p-1', email: 'p@x.com', taxId: null, termsVersionAccepted: null,
         })
         const svc = new CustomerService(db as any)
 
@@ -113,7 +104,7 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
 
     it('never overwrites a taxId a phantom already has', async () => {
         const { db, update } = baseDb({
-            id: 'p-1', email: 'p@x.com', taxId: '999999999', password: null, emailVerified: null,
+            id: 'p-1', email: 'p@x.com', taxId: '999999999', termsVersionAccepted: null,
         })
         const svc = new CustomerService(db as any)
 

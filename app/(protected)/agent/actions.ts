@@ -3,7 +3,6 @@ import { sealScan, openScan } from "@/lib/services/analysis/scan-handoff"
 import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } from "@/lib/services/analysis/extraction-cache"
 
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
 import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
@@ -1646,7 +1645,7 @@ export async function scanPolicyForResolution(formData: FormData) {
 
 /**
  * Backfill a customer's ΑΦΜ only when the record has none — never overwrite —
- * and only onto a PHANTOM (no password, never email-verified). An activated
+ * and only onto a PHANTOM (a row no person has claimed). A claimed
  * account's tax id is the customer's to set; an agent who knows the email
  * must not be able to annotate it.
  */
@@ -1655,9 +1654,9 @@ async function backfillCustomerTaxId(customerId: string, rawTaxId?: string | nul
     if (!taxId) return
     const user = await db.user.findUnique({
         where: { id: customerId },
-        select: { taxId: true, emailVerified: true },
+        select: { taxId: true, termsVersionAccepted: true },
     })
-    if (user && !user.taxId && isPhantomCustomer({ hasPassword: await hasPasswordCredential(db, customerId), emailVerified: user.emailVerified })) {
+    if (user && !user.taxId && isPhantomCustomer(user)) {
         await db.user.update({ where: { id: customerId }, data: { taxId } })
     }
 }
@@ -2146,7 +2145,7 @@ export async function requestAiConsent(policyId: string) {
         where: { id: policy.ownerUserId },
         select: {
             id: true, email: true, contactEmailMissing: true, preferredLanguage: true,
-            emailVerified: true, lastActiveAt: true, aiProcessingConsentVersion: true,
+            termsVersionAccepted: true, aiProcessingConsentVersion: true,
         },
     })
     if (!owner) return { error: "POLICY_OWNER_NOT_FOUND" }
@@ -2162,8 +2161,7 @@ export async function requestAiConsent(policyId: string) {
     const t = getTranslations(language)
     const agentName = displayPersonName(authResult.dbUser.name) || authResult.dbUser.email || "PolicyWallet agent"
 
-    const hasAccount = Boolean(owner.emailVerified || owner.lastActiveAt)
-    if (hasAccount) {
+    if (rowIsClaimed(owner)) {
         // Both language arms, from the same translation bundle — the bus
         // resolves the recipient's language once, at the store/deliver seam.
         const tEl = getTranslations("el")

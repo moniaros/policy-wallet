@@ -1,3 +1,5 @@
+import { rowIsClaimed, type ClaimSignal } from "@/lib/auth/account-claim"
+
 /**
  * Whether an agent may see a customer's IDENTITY (name / phone / image).
  *
@@ -11,8 +13,8 @@
  * Identity is shown only when one of these is true:
  *   1. the customer explicitly accepted the invite (`activationStatus:"activated"`,
  *      the state only `redeemInvite` sets), or
- *   2. the customer is a phantom the agent created (no independent account:
- *      no password, never email-verified — nobody to consent), or
+ *   2. the customer is a phantom the agent created (no person has claimed the
+ *      row — lib/auth/account-claim.ts — so there is nobody to consent), or
  *   3. the agent already has ≥1 visible policy for them (they legitimately
  *      manage a policy, so the identity is already theirs to see).
  */
@@ -27,20 +29,19 @@ export function isConsentedRelationship(
 }
 
 /**
- * The credential signals the identity rule reads. `hasPassword` is PRESENCE,
- * computed by `lib/services/credential-signals.ts` from `password IS NOT NULL`;
- * the hash itself never reaches this module or anything that calls it
- * (PW-BRIDGE-01 A-01 — eleven callers used to select the column to test it for null).
+ * A row an advisor prepared that no person has claimed. The one marker is the
+ * person's own acceptance of the terms. The rule used to read "no password and
+ * email not verified", and with both held by Supabase that came out as "email
+ * not verified": every account whose owner never clicked the link had its name,
+ * phone and ΑΦΜ shown to any advisor who typed the address.
  */
-export type CredentialSignals = { hasPassword: boolean; emailVerified: Date | null }
-
-export function isPhantomCustomer(customer: CredentialSignals): boolean {
-    return !customer.hasPassword && customer.emailVerified == null
+export function isPhantomCustomer(customer: ClaimSignal): boolean {
+    return !rowIsClaimed(customer)
 }
 
 export function agentMaySeeCustomerIdentity(
     rel: { activationStatus?: string | null } | null | undefined,
-    customer: CredentialSignals,
+    customer: ClaimSignal,
     visiblePolicyCount: number
 ): boolean {
     return (
@@ -66,9 +67,7 @@ export function presentCustomerIdentity(
         name: string | null
         email: string
         image?: string | null
-        hasPassword: boolean
-        emailVerified: Date | null
-    },
+    } & ClaimSignal,
     visiblePolicyCount: number
 ): { identityVisible: boolean; name: string; image: string | null } {
     const identityVisible = agentMaySeeCustomerIdentity(rel, customer, visiblePolicyCount)
