@@ -1,5 +1,6 @@
 "use server"
 
+import { alertPasswordChanged } from "@/lib/auth/password-changed-alert"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
@@ -119,6 +120,7 @@ export async function changePassword(
             userAgent: "account-settings",
         },
     })
+    await alertPasswordChanged(authResult.dbUser.id)
 
     revalidatePath("/account/security")
     return { success: true }

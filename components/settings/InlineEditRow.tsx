@@ -34,6 +34,8 @@ interface InlineEditRowProps {
     onSave: (value: string) => Promise<string | void>
     /** Generic "couldn't save" message for a thrown/unknown failure. */
     serverErrorLabel: string
+    /** What just happened, when it is not "saved" — e.g. a link was sent. */
+    savedLabel?: string
     disabled?: boolean
     disabledReason?: string
 }
@@ -62,6 +64,7 @@ export function InlineEditRow({
     confirm,
     onSave,
     serverErrorLabel,
+    savedLabel,
     disabled = false,
     disabledReason,
 }: InlineEditRowProps) {
@@ -169,7 +172,7 @@ export function InlineEditRow({
                             className="inline-flex items-center gap-1 text-caption font-semibold text-primary dark:text-mint"
                         >
                             <Check aria-hidden="true" className="h-3.5 w-3.5" />
-                            {t.settings.savedLabel}
+                            {savedLabel ?? t.settings.savedLabel}
                         </span>
                     )}
                     <button

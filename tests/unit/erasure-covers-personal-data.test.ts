@@ -243,6 +243,7 @@ describe("what we erase, we also disclose", () => {
         ActiveSession: "session token",
         PasskeyCredential: "authenticator credential",
         WebAuthnChallenge: "ephemeral challenge nonce",
+        VerificationToken: "live sign-in, reset and address-change links",
         Account: "OAuth refresh tokens",
         PaymentMethod: "card token held by Stripe",
         // Disclosed through a richer shape elsewhere in the payload.

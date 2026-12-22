@@ -49,6 +49,7 @@ import { deleteFile } from "@/lib/storage"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isOwnedStorageUrl, resolveSupabaseStorageObject } from "@/lib/supabase/storage-download"
 import { deleteBrevoContact } from "@/lib/brevo"
+import { emailChangePrefix, emailTokenIdentifiers } from "@/lib/tokens"
 import { logger } from "@/lib/logger"
 
 const ANONYMIZED_EMAIL_DOMAIN = "deleted.policywallet.local"
@@ -270,6 +271,10 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
             }
             await tx.reviewEntry.deleteMany({ where: { userId } })
             await tx.preventionBenefitUse.deleteMany({ where: { userId } })
+            // Links and codes are stored under the address they were mailed to.
+            await tx.verificationToken.deleteMany({
+                where: { OR: [{ identifier: { in: emailTokenIdentifiers(originalEmail) } }, { identifier: { startsWith: emailChangePrefix(userId) } }] },
+            })
             await tx.preventionProgress.deleteMany({ where: { userId } })
             await tx.preventionCheckIn.deleteMany({ where: { userId } })
             await tx.agentReviewRevision.deleteMany({ where: { OR: [{ userId }, { policy: { ownerUserId: userId } }] } })

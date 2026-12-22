@@ -20,6 +20,7 @@ const tx = {
     activeSession: { deleteMany: vi.fn(async (_a?: any) => count()) },
     passkeyCredential: { deleteMany: vi.fn(async (_a?: any) => count()) },
     webAuthnChallenge: { deleteMany: vi.fn(async (_a?: any) => count()) },
+    verificationToken: { deleteMany: vi.fn(async (_a?: any) => count()) },
     notificationPreference: { deleteMany: vi.fn(async (_a?: any) => count()) },
     notificationEvent: { deleteMany: vi.fn(async (_a?: any) => count()) },
     securityEvent: { deleteMany: vi.fn(async (_a?: any) => count()) },

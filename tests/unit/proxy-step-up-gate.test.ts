@@ -79,7 +79,7 @@ describe("the step-up gate covers every route the ownership table names", () => 
 describe("the step-up gate covers the signed-in API", () => {
     const GRANTS_PROOF = ["auth/passkeys/challenge/route.ts", "auth/passkeys/verify/route.ts"]
     const userRoutes = (inventory as { routes: { route: string; policy: { auth: { mode: string } } }[] }).routes
-        .filter((r) => ["user", "role"].includes(r.policy.auth.mode) && !GRANTS_PROOF.includes(r.route) && !r.route.startsWith("v1/jobs/"))
+        .filter((r) => ["user", "role"].includes(r.policy.auth.mode) && !GRANTS_PROOF.includes(r.route))
         .map((r) => "/api/" + r.route.replace(/\/route\.ts$/, "").replace(/\[[^\]]+\]/g, "x"))
 
     it("enumerates a non-trivial universe, the credential routes included", () => {

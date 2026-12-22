@@ -439,7 +439,10 @@ export async function proxy(request: NextRequest) {
     // used to be enough for the data export, and for removing the very passkeys
     // that asked for the second factor. No redirect here: a fetch cannot follow
     // one to a page, so it gets a code instead.
-    const apiNeedsStepUp = apiPathNeedsStepUp(nextUrl.pathname) && (isApiAuthRoute || !isPublicRoute)
+    // The jobs are public for the scheduler, which has no session; an admin who
+    // starts one by hand does, and owes the same proof as on /admin.
+    const isJobRoute = nextUrl.pathname.startsWith("/api/v1/jobs/")
+    const apiNeedsStepUp = apiPathNeedsStepUp(nextUrl.pathname) && (isApiAuthRoute || isJobRoute || !isPublicRoute)
     if (isLoggedIn && apiNeedsStepUp && await stepUpRequired(request, user)) {
         return NextResponse.json({ error: { code: "STEP_UP_REQUIRED", message: "Passkey confirmation required" } }, { status: 403 })
     }

@@ -197,6 +197,7 @@ describe('handleSubscriptionSuccess', () => {
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
+            latest_invoice: { amount_paid: 1200 },
             cancel_at_period_end: false,
             current_period_start: nowSec,
             current_period_end: nowSec + 30 * 24 * 60 * 60,
@@ -215,6 +216,21 @@ describe('handleSubscriptionSuccess', () => {
         expect(stripeSubCancel.mock.invocationCallOrder[0]).toBeGreaterThan(
             subCreate.mock.invocationCallOrder[0]
         )
+    })
+
+    it.each([
+        ['a trial', { status: 'trialing', latest_invoice: { amount_paid: 0 } }],
+        ['a period a promotion made free', { status: 'active', latest_invoice: { amount_paid: 0 } }],
+    ])('ends %s with no credit: nothing was paid for it', async (_name, old) => {
+        planFindUnique.mockResolvedValue(plan)
+        subFindUnique.mockResolvedValue(null)
+        subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'active', stripeSubscriptionId: 'sub_old' }])
+        stripeSubRetrieve.mockImplementation(async (id: string) => id === 'sub_old' ? old : { customer: 'cus_1', status: 'active', cancel_at_period_end: false, current_period_start: nowSec, current_period_end: nowSec + 86400 })
+
+        await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_new')
+
+        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old')
+        stripeSubRetrieve.mockReset()
     })
 
     it('replaces a past-due plan too, without crediting a period nobody paid for', async () => {
@@ -236,6 +252,7 @@ describe('handleSubscriptionSuccess', () => {
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
+            latest_invoice: { amount_paid: 1200 },
             cancel_at_period_end: false,
             current_period_start: nowSec,
             current_period_end: nowSec + 30 * 24 * 60 * 60,
@@ -276,6 +293,7 @@ describe('handleSubscriptionSuccess', () => {
         planFindUnique.mockResolvedValue(plan)
         subFindUnique.mockResolvedValue(grant)
         subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'active', stripeSubscriptionId: 'sub_old' }])
+        stripeSubRetrieve.mockResolvedValue({ status: 'active', latest_invoice: { amount_paid: 1200 } })
         stripeSubCancel.mockResolvedValue({})
 
         await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_dup', 'cus_x')
@@ -324,6 +342,7 @@ describe('fulfillCheckoutSession (shared webhook fulfillment)', () => {
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
+            latest_invoice: { amount_paid: 1200 },
             cancel_at_period_end: false,
             current_period_start: nowSec,
             current_period_end: nowSec + 30 * 24 * 60 * 60,
@@ -341,6 +360,7 @@ describe('fulfillCheckoutSession (shared webhook fulfillment)', () => {
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
+            latest_invoice: { amount_paid: 1200 },
             cancel_at_period_end: false,
             current_period_start: nowSec,
             current_period_end: nowSec + 30 * 24 * 60 * 60,

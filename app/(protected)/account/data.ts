@@ -1,3 +1,4 @@
+import { pendingEmailChange } from "@/lib/tokens"
 import "server-only"
 
 import type { WithdrawalDetails } from "@/lib/billing/withdrawal-copy"
@@ -31,6 +32,8 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 export interface ProfileData {
     name: string | null
     email: string
+    /** A new address waiting for its link to be opened. */
+    pendingEmail: string | null
     phone: string | null
     language: "el" | "en"
     roles: string
@@ -42,6 +45,7 @@ export async function getProfileData(): Promise<ProfileData> {
     return {
         name: dbUser.name,
         email: dbUser.email ?? "",
+        pendingEmail: await pendingEmailChange(dbUser.id),
         phone: dbUser.phoneNumber,
         language: resolveUserLanguage(dbUser.preferredLanguage),
         roles: dbUser.roles,

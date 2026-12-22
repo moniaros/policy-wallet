@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { sendEmail } from "@/lib/email/email-service"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
-import { getPasswordResetOtpIdentifier } from "@/lib/tokens"
+import { getOtpFailureIdentifier, getPasswordResetOtpIdentifier } from "@/lib/tokens"
 import { rowIsClaimed } from "@/lib/auth/account-claim"
 import { sendClaimLink } from "@/lib/auth/claim-email"
 import { existingIdentityFor, passwordFitsAuthProvider, resetClaimedAccountPassword, RESET_ROW_SELECT } from "@/lib/auth/password-reset"
@@ -37,7 +37,6 @@ const bodySchema = z.union([requestOtpSchema, resetWithOtpSchema])
  * so a spread of IPs could walk the 10^6 space. Five wrong guesses in the
  * window clear every live code for the address.
  */
-const OTP_FAILURE_PREFIX = "password_reset_otp_failure:"
 const OTP_MAX_WRONG_GUESSES = 5
 const OTP_FAILURE_WINDOW_MS = 15 * 60 * 1000
 
@@ -58,13 +57,13 @@ function generateOtpCode() {
 async function recordGuess(email: string): Promise<number> {
     await db.verificationToken.create({
         data: {
-            identifier: `${OTP_FAILURE_PREFIX}${email}`,
-            token: `${OTP_FAILURE_PREFIX}${randomUUID()}`,
+            identifier: getOtpFailureIdentifier(email),
+            token: getOtpFailureIdentifier(randomUUID()),
             expires: new Date(Date.now() + OTP_FAILURE_WINDOW_MS),
         },
     })
     return db.verificationToken.count({
-        where: { identifier: `${OTP_FAILURE_PREFIX}${email}`, expires: { gt: new Date() } },
+        where: { identifier: getOtpFailureIdentifier(email), expires: { gt: new Date() } },
     })
 }
 
@@ -242,7 +241,7 @@ export async function POST(req: Request) {
         )
     }
 
-    await db.verificationToken.deleteMany({ where: { identifier: { in: [identifier, `${OTP_FAILURE_PREFIX}${parsedBody.email}`] } } }).catch(() => { })
+    await db.verificationToken.deleteMany({ where: { identifier: { in: [identifier, getOtpFailureIdentifier(parsedBody.email)] } } }).catch(() => { })
 
     return NextResponse.json({
         success: true,

@@ -466,11 +466,19 @@ async function reconcileExistingGrant(userId: string, planId: string, planType: 
     return true
 }
 
+/** Whether money was actually taken for the period the subscription is in. */
+async function currentPeriodWasPaid(stripeSubscriptionId: string): Promise<boolean> {
+    const sub = await stripe.subscriptions.retrieve(stripeSubscriptionId, { expand: ["latest_invoice"] })
+    const invoice = sub.latest_invoice
+    return sub.status === "active" && typeof invoice === "object" && (invoice?.amount_paid ?? 0) > 0
+}
+
 /**
  * Stop the replaced plans at Stripe. The unused part of a PAID period goes back
  * to the customer as credit on their next invoice; ending it with a plain
  * cancel kept the money for days they could no longer use. A past-due period
- * was never paid, so it earns none.
+ * was never paid, so it earns none, and neither does a trial or a period a
+ * promotion made free: a credit there would hand out money nobody paid.
  */
 async function cancelPriorStripeSubscriptions(
     priors: Array<{ status: string; stripeSubscriptionId: string | null }>
@@ -478,7 +486,9 @@ async function cancelPriorStripeSubscriptions(
     for (const prior of priors) {
         if (!prior.stripeSubscriptionId) continue
         try {
-            await (prior.status === "active"
+            // Unreadable right now: credit, as the customer is the one who loses otherwise.
+            const paid = prior.status === "active" && await currentPeriodWasPaid(prior.stripeSubscriptionId).catch(() => true)
+            await (paid
                 ? stripe.subscriptions.cancel(prior.stripeSubscriptionId, { prorate: true, invoice_now: true })
                 : stripe.subscriptions.cancel(prior.stripeSubscriptionId))
         } catch (error) {

@@ -11,6 +11,7 @@
  * (lib/auth/account-claim.ts) — completing one needs the person's own terms.
  */
 
+import { alertPasswordChanged } from "@/lib/auth/password-changed-alert"
 import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { getPrimaryRole } from "@/lib/auth/role-routing"
@@ -124,6 +125,7 @@ export async function resetClaimedAccountPassword(params: {
         const replaced = await replaceIdentity({ row, email, password, language, existingIdentityId })
         if (!replaced.success) return replaced
         await db.user.update({ where: { id: row.id }, data: { emailVerified: new Date() } })
+        await alertPasswordChanged(row.id)
         return { success: true }
     }
     const { error } = await createAdminClient().auth.admin.updateUserById(existingIdentityId, { password })
@@ -133,5 +135,6 @@ export async function resetClaimedAccountPassword(params: {
         console.error("[password-reset] password update failed", { code: error.code, status: error.status })
         return { success: false, code: "UPDATE_FAILED" }
     }
+    await alertPasswordChanged(row.id)
     return { success: true }
 }

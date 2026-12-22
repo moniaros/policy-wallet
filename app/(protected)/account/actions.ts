@@ -3,8 +3,9 @@
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { resendVerificationEmail } from "@/app/auth/actions"
-import { emailTokenIdentifiers } from "@/lib/tokens"
+import { rowIsClaimed } from "@/lib/auth/account-claim"
+import { sendEmailChangeLink } from "@/lib/auth/email-change"
+import { clearEmailChange } from "@/lib/tokens"
 import { rateLimit } from "@/lib/rate-limit"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -277,74 +278,43 @@ export async function updateProfile({ name, phone }: { name?: string; phone?: st
     return { success: true }
 }
 
+/**
+ * Ask to change the sign-in address. Nothing moves until the link mailed to the
+ * NEW address is opened from this account (confirmEmailChange): moving first
+ * left whoever mistyped an address locked out of their own wallet, and put
+ * other people's addresses on accounts that had never seen their inbox.
+ */
 export async function updateEmail(newEmail: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
+    const { dbUser } = authResult
 
     const email = normalizeEmail(String(newEmail || ""))
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
-    if (email === normalizeEmail(authResult.dbUser.email || "")) return { success: true }
-
-    // Each change mails a stranger's address if the caller names one.
-    const changes = await rateLimit(`account:email-change:${authResult.dbUser.id}`, 5, 60 * 60 * 1000)
-    if (!changes.success) return { error: "EMAIL_UPDATE_FAILED" }
-
-    // An account — or a wallet an advisor prepared — already sits on this
-    // address. Asked before Supabase, which knows nothing of prepared rows:
-    // changing it there first left the caller signed in to neither.
-    const taken = await db.user.findUnique({ where: { email }, select: { id: true } })
-    if (taken) return { error: "EMAIL_IN_USE" }
-
-    // The app resolves the DB user FROM the Supabase auth email, so the two must
-    // change together: Supabase auth (the source of truth) first, then the row.
-    const oldEmail = authResult.dbUser.email
-    const admin = createAdminClient()
-    const { error } = await admin.auth.admin.updateUserById(authResult.supabaseUser.id, {
-        email,
-        email_confirm: true,
-    })
-    if (error) {
-        return { error: /already|exists|registered/i.test(error.message) ? "EMAIL_IN_USE" : "EMAIL_UPDATE_FAILED" }
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
+    if (email === normalizeEmail(dbUser.email || "")) {
+        await clearEmailChange(dbUser.id)
+        return { success: true }
     }
 
-    // Nobody has proven the new inbox yet. Keeping the old proof let anyone put
-    // another person's address on a verified account, and receive what that
-    // address is sent: calendar invitations, an advisor's documents. Links and
-    // codes mailed for either address stop working with the change.
-    try {
-        await db.$transaction([
-            db.user.update({ where: { id: authResult.dbUser.id }, data: { email, emailVerified: null } }),
-            db.verificationToken.deleteMany({ where: { identifier: { in: [oldEmail, email].flatMap(emailTokenIdentifiers) } } }),
-        ])
-    } catch (dbError) {
-        logger("error", "email change: the row did not follow; restoring the sign-in address", {
-            userId: authResult.dbUser.id,
-            error: dbError instanceof Error ? dbError.name : "unknown",
-        })
-        await admin.auth.admin.updateUserById(authResult.supabaseUser.id, { email: oldEmail, email_confirm: true })
+    // Each request mails an address the caller names.
+    const [byAccount, byAddress] = await Promise.all([
+        rateLimit(`account:email-change:${dbUser.id}`, 5, 60 * 60 * 1000),
+        rateLimit(`account:email-change-mail:${email}`, 3, 15 * 60 * 1000),
+    ])
+    if (!byAccount.success || !byAddress.success) return { error: "EMAIL_UPDATE_FAILED" }
+
+    // Signup already says when a person holds an account on an address. That an
+    // ADVISOR prepared one there is nobody's to learn by typing it, so it is
+    // told only to whoever opens the link.
+    const holder = await db.user.findUnique({ where: { email }, select: { termsVersionAccepted: true } })
+    if (holder && rowIsClaimed(holder)) return { error: "EMAIL_IN_USE" }
+
+    if (!(await sendEmailChangeLink(dbUser.id, email, resolveUserLanguage(dbUser.preferredLanguage)))) {
         return { error: "EMAIL_UPDATE_FAILED" }
     }
-    // Checkout and receipts use the Stripe customer's own address.
-    if (authResult.dbUser.stripeCustomerId) {
-        await stripe.customers.update(authResult.dbUser.stripeCustomerId, { email }).catch(() => {
-            logger("warn", "email change: Stripe customer not updated", { userId: authResult.dbUser.id })
-        })
-    }
-    await resendVerificationEmail(email, resolveUserLanguage(authResult.dbUser.preferredLanguage))
-
-    await db.securityEvent.create({
-        data: {
-            userId: authResult.dbUser.id,
-            eventType: 'email_change',
-            ipAddress: 'unknown',
-            userAgent: 'account-settings',
-        }
-    })
-
     revalidatePath("/account")
-    return { success: true }
+    return { success: true, pendingEmail: email }
 }
-
 
 /**
  * Switch one notification stream on or off — across EVERY channel that
