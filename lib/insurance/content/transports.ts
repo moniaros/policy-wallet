@@ -68,7 +68,7 @@ export const transportsContent: BranchContent = {
             en: 'Tell your customers that carrier’s liability does not replace cargo insurance; the difference is usually discovered after a loss.',
         },
         {
-            el: 'Καθιερώστε κανόνα στάθμευσης σύμφωνο με τους όρους και κατάγραψέ τον, ώστε ο οδηγός να ξέρει τι επιτρέπεται πριν χρειαστεί να το αποφασίσει στον δρόμο.',
+            el: 'Καθιερώστε κανόνα στάθμευσης σύμφωνο με τους όρους και καταγράψτε τον, ώστε ο οδηγός να ξέρει τι επιτρέπεται πριν χρειαστεί να το αποφασίσει στον δρόμο.',
             en: 'Set a parking rule that matches the conditions and write it down, so the driver knows what is allowed before having to decide it on the road.',
         },
         {

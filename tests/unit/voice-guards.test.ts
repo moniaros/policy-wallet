@@ -115,10 +115,17 @@ describe('voice guards (PW-VOICE-01 §7)', () => {
         // («Τι σε έφερε εδώ;») is NOT guardable this way and was found by walking
         // the flow in a browser. See LEXICON, "Accent-blind matching".
         const CLITIC = /(?<!\p{L})σε\s+\p{L}+(?:ουμε|ετε|ουν)(?!\p{L})/u
-        const bad = offenders((l) => {
-            const text = l.text.split('Δεν είμαι σίγουρος/η').join('')
-            return (SINGULAR.test(text) || CLITIC.test(text)) && !/^\s*\/\//.test(l.text)
-        })
+        // The endings, added 2026-12-22 after 33 lines of the insurance guidance read
+        // «ζητήστε προέγκριση πριν μπεις — αποφεύγεις εκπλήξεις»: half converted, and
+        // invisible to a word list. «-εις» is also a plural noun («κινήσεις»), so it is
+        // evidence only behind a particle no noun can follow; the passive endings and an
+        // imperative carrying its object («δήλωσέ το») have no other reading.
+        const ENDING = /(?<!\p{L})(?:να|θα|δεν|μην|αν|μόλις|όταν|πριν|ό,τι)\s+(?:(?:το|τον|τη|την|τα|τις|τους|μας)\s+)?\p{Ll}*(?:εις|είς)(?!\p{L})|(?<!\p{L})\p{Ll}+(?:εσαι|άσαι|ύσου|έψου)(?!\p{L})|(?<!\p{L})\p{Ll}+(?:σέ|ξέ|ψέ)\s+(?:το|τον|τη|την|τα|τις|τους)(?!\p{L})/iu
+        const singular = (text: string) => SINGULAR.test(text) || CLITIC.test(text) || ENDING.test(text)
+        const bad = offenders((l) => singular(l.text.split('Δεν είμαι σίγουρος/η').join('')) && !/^\s*\/\//.test(l.text))
+        const probe = readFileSync('tests/fixtures/guard-probes/voice-register-endings.ts.txt', 'utf-8').split('\n')
+        expect(probe.filter((l) => l.startsWith('    bad') && !ENDING.test(l)), 'endings probe').toEqual([])
+        expect(probe.filter((l) => l.startsWith('    ok') && ENDING.test(l)), 'endings probe, correct lines').toEqual([])
         const filtered = bad
         expect(filtered, `singular register outside onboarding (V4):\n${filtered.join('\n')}`).toEqual([])
     })

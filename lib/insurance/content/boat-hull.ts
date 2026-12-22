@@ -70,7 +70,7 @@ export const boatHullContent: BranchContent = {
             en: 'Keep the engine service records with the policy. In a machinery claim the first question is nearly always when the last service happened and to what specification.',
         },
         {
-            el: 'Δώστε αναλυτική κατάσταση εξοπλισμού και προσωπικών αντικειμένων με φωτογραφίες και αριθμούς σειράς, και ανανέωσέ την όταν προσθέτετε ηλεκτρονικά.',
+            el: 'Δώστε αναλυτική κατάσταση εξοπλισμού και προσωπικών αντικειμένων με φωτογραφίες και αριθμούς σειράς, και ανανεώστε την όταν προσθέτετε ηλεκτρονικά.',
             en: 'Provide an itemised list of equipment and personal effects with photos and serial numbers, and refresh it whenever you add electronics.',
         },
         {

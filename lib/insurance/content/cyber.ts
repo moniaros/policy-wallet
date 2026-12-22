@@ -48,7 +48,7 @@ export const cyberContent: BranchContent = {
             en: 'Keep screenshots and emails of any suspicious transaction — they are the core evidence of the file.',
         },
         {
-            el: 'Αν το ασφαλιστήριο προσφέρει τεχνική υποστήριξη, χρησιμοποίησέ την και προληπτικά — όχι μόνο μετά από συμβάν.',
+            el: 'Αν το ασφαλιστήριο προσφέρει τεχνική υποστήριξη, χρησιμοποιήστε την και προληπτικά — όχι μόνο μετά από συμβάν.',
             en: 'If the policy offers technical support, use it preventively too — not only after an incident.',
         },
     ],

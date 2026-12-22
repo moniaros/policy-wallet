@@ -175,7 +175,7 @@ export const marineCrewContent: BranchContent = {
             en: 'Gather the articles, the employment agreement and competency certificates — the injured person’s status is settled first.',
         },
         {
-            el: 'Αν εμπλέκονται περισσότερα μέλη του πληρώματος, δήλωσέ τα ως ένα περιστατικό· η κατανομή γίνεται μέσα στο όριο, όχι με χωριστές δηλώσετε.',
+            el: 'Αν εμπλέκονται περισσότερα μέλη του πληρώματος, δηλώστε τα ως ένα περιστατικό· η κατανομή γίνεται μέσα στο όριο, όχι με χωριστές δηλώσεις.',
             en: 'If several crew members are involved, report them as one incident; the allocation happens inside the cap, not through separate notices.',
         },
     ],

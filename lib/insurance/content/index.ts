@@ -118,7 +118,7 @@ export function buildGenericContent(branch: InsuranceBranch): BranchContent {
                 en: 'Most claim disputes start from terms nobody had read — exclusions and deductibles matter as much as the covers.',
             },
             {
-                el: 'Ξέροντας τι ισχύει από πριν, μπορείτε να ρωτήσεις τον ασφαλιστή ή τον σύμβουλό σας τις σωστές ερωτήσεις, την ώρα που έχει σημασία.',
+                el: 'Ξέροντας τι ισχύει από πριν, μπορείτε να ρωτήσετε τον ασφαλιστή ή τον σύμβουλό σας τις σωστές ερωτήσεις, την ώρα που έχει σημασία.',
                 en: 'Knowing what applies in advance lets you ask your insurer or advisor the right questions, when it matters.',
             },
         ],
