@@ -23,7 +23,7 @@ import { FormError } from "@/components/auth/FormError"
 import { Button } from "@/src/design-system"
 import { cn } from "@/lib/utils"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
-import { resolveAuthEmailIdentifier } from "@/lib/auth/phone-auth"
+import { isLikelyEmail, resolveAuthEmailIdentifier } from "@/lib/auth/phone-auth"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { safeInternalPath } from "@/lib/auth/safe-redirect"
 import { useDialog } from "@/hooks/useDialog"
@@ -31,11 +31,6 @@ import { authHref, localizeHref } from "@/lib/seo/locale-links"
 
 type Tab = "email" | "phone"
 type ResetStep = "request" | "verify" | "success"
-
-function isPhoneLike(value: string) {
-    const normalized = value.replace(/[^\d+]/g, "")
-    return normalized.startsWith("+") || /^\d+$/.test(normalized)
-}
 
 export default function SignInPage() {
     return (
@@ -208,12 +203,12 @@ function SignInForm() {
             return
         }
         if (!saved) return
-        if (isPhoneLike(saved)) {
-            setTab("phone")
-            setPhone(saved)
-        } else {
+        if (isLikelyEmail(saved)) {
             setTab("email")
             setEmail(saved)
+        } else {
+            setTab("phone")
+            setPhone(saved)
         }
     }, [])
 
