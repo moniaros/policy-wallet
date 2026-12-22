@@ -37,6 +37,8 @@ export type MarketingPageKey =
     | "product-liability"
     | "product-legal-expenses"
     | "product-group-life"
+    | "intelligence"
+    | "market-insights"
     | "guides"
     | "lexiko"
     | "privacy"
@@ -412,6 +414,30 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
             description:
                 "A life and disability benefit for every employee, alongside group health and pension. See your plan benefits per person in one clear, organized picture.",
             breadcrumb: "Group Life",
+        },
+    },
+    intelligence: {
+        path: "/intelligence",
+        title: "Ανάλυση της ελληνικής ασφαλιστικής αγοράς",
+        description: "Δημόσιες πηγές για την ελληνική ασφαλιστική αγορά, τάσεις ανά κλάδο και εργαλεία σύγκρισης για ασφαλιστικούς διαμεσολαβητές και ομάδες στρατηγικής.",
+        keywords: ["ασφαλιστική αγορά", "ασφάλιστρα"],
+        breadcrumb: "Αγορά",
+        en: {
+            title: "Greek insurance market intelligence",
+            description: "Explore public research on Greek insurers and business lines. Compare your portfolio growth with the market and test year-end scenarios with source data.",
+            breadcrumb: "Market",
+        },
+    },
+    "market-insights": {
+        path: "/market-insights",
+        title: "Ασφάλιστρα και κατάταξη ασφαλιστικών",
+        description: "Δείτε τα ασφάλιστρα του εννεαμήνου 2026 ανά κλάδο, την κατάταξη ασφαλιστικών για το 2025 και σενάρια για το τέλος του έτους με τις αντίστοιχες πηγές.",
+        keywords: ["παραγωγή ασφαλίστρων", "κατάταξη ασφαλιστικών"],
+        breadcrumb: "Έρευνα",
+        en: {
+            title: "Greek insurance premiums and insurer rankings",
+            description: "Compare nine months of 2026 EAEE figures, FY 2025 insurer rankings and business-line growth. Test full-year scenarios and download data with sources.",
+            breadcrumb: "Research",
         },
     },
     guides: {

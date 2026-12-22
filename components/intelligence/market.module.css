@@ -1,0 +1,524 @@
+.public {
+    padding-top: clamp(78px, 7vw, 104px);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--primary) 5%, var(--background)), var(--background) 48%);
+    color: var(--foreground);
+}
+.wrap {
+    max-width: 1260px;
+    width: 100%;
+    margin: auto;
+    padding: clamp(22px, 3vw, 44px) clamp(16px, 3vw, 42px) 72px;
+    min-width: 0;
+    color: var(--foreground);
+    --soft: color-mix(in srgb, var(--primary) 8%, var(--card));
+    --muted-text: color-mix(in srgb, var(--foreground) 76%, var(--card));
+}
+.wrap :is(section, article, div, figure) {
+    min-width: 0;
+}
+.wrap :is(section, details) {
+    scroll-margin-top: 104px;
+}
+.wrap :is(h1, h2, p, figure) {
+    margin: 0;
+}
+.wrap h1,
+.wrap h2 {
+    color: inherit;
+    line-height: 1.13;
+    text-wrap: balance;
+    font-weight: 650;
+    letter-spacing: -0.034em;
+}
+.wrap h1 {
+    font-size: clamp(1.95rem, 3.8vw, 3.25rem);
+}
+.wrap h2 {
+    font-size: clamp(1.25rem, 2.1vw, 1.8rem);
+}
+.wrap p,
+.wrap label,
+.wrap a {
+    line-height: 1.55;
+}
+.wrap p {
+    color: var(--muted-text);
+    font-size: 0.98rem;
+}
+.wrap a:focus-visible,
+.wrap button:focus-visible,
+.wrap summary:focus-visible,
+.wrap select:focus-visible,
+.wrap input:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+.wrap .kicker,
+.wrap .eyebrow {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.085em;
+    text-transform: uppercase;
+    color: var(--primary);
+}
+.intro,
+.bands,
+.split,
+.audiences,
+.metrics,
+.fields {
+    display: grid;
+    gap: clamp(14px, 2vw, 26px);
+}
+.intro,
+.bands,
+.split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.intro {
+    align-items: center;
+    gap: clamp(32px, 5vw, 84px);
+    padding: 16px 0 52px;
+}
+.intro h1 {
+    font-size: clamp(2.4rem, 4.7vw, 4.1rem);
+    margin: 18px 0;
+}
+.intro .lead {
+    font-size: clamp(1rem, 1.35vw, 1.18rem);
+    margin-bottom: 26px;
+}
+.actions,
+.heading,
+.banner,
+.topic,
+.legend,
+.tabs,
+.textLink {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.actions :is(a, button),
+.banner a {
+    font-size: 0.94rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+.wrap button:not(:disabled),
+.wrap summary {
+    cursor: pointer;
+}
+.wrap button:disabled {
+    opacity: 0.52;
+}
+.wrap .textLink {
+    display: inline-flex;
+    gap: 6px;
+    color: var(--primary);
+    font-weight: 620;
+    font-size: 0.93rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.panel,
+.forest,
+.banner {
+    border-radius: 22px;
+    padding: clamp(19px, 2.5vw, 34px);
+}
+.forest {
+    background: linear-gradient(135deg, #103e36, #17594d);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    --plot: #a3f4ca;
+    --project: #ffd591;
+    --plot-bg: #164e43;
+}
+.forest p,
+.forest .textLink {
+    color: #e4f9ef;
+}
+.forest .eyebrow {
+    color: #b4edcf;
+}
+.forest .big {
+    display: block;
+    font-size: clamp(2.25rem, 4.5vw, 4rem);
+    font-weight: 650;
+    line-height: 1.13;
+    letter-spacing: -0.04em;
+}
+.forest .fine,
+.wrap .note {
+    font-size: 0.86rem;
+}
+.wrap .chart {
+    margin: 12px 0 8px;
+    padding-top: 16px;
+    border-top: 1px solid #ffffff36;
+}
+.chart figcaption {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+.chart svg {
+    width: 100%;
+    display: block;
+    max-height: 230px;
+}
+.legend {
+    font-size: 0.8rem;
+    margin-top: 8px;
+    gap: 10px 18px;
+}
+.legend span:before {
+    content: "";
+    display: inline-block;
+    width: 19px;
+    border-top: 3px solid #90a5bb;
+    margin: 0 6px 3px 0;
+}
+.legend span:nth-child(2):before {
+    border-color: var(--plot);
+}
+.legend span:last-child:before {
+    border-color: var(--project);
+    border-top-style: dashed;
+}
+.audiences {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px #173a3205;
+}
+.panel:not(details),
+.panel[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: flex-start;
+}
+.panel > div,
+.panel > label,
+.panel > p {
+    width: 100%;
+}
+.audiences .panel > a {
+    margin-top: auto;
+}
+.audiences .panel > svg {
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+.bands {
+    padding: clamp(40px, 6vw, 80px) 0;
+}
+.bands .kicker {
+    margin: 12px 0;
+}
+.bands h2 {
+    font-size: clamp(1.8rem, 3vw, 3rem);
+}
+.topic,
+.banner,
+.heading {
+    justify-content: space-between;
+}
+.topic {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--foreground);
+    font-size: 1.08rem;
+    font-weight: 550;
+    flex-wrap: nowrap;
+}
+.topic:hover {
+    color: var(--primary);
+}
+.topic svg {
+    flex: none;
+}
+.banner {
+    background: var(--soft);
+    gap: 22px;
+}
+.banner div {
+    max-width: 740px;
+}
+.banner p,
+.heading p:not(.kicker) {
+    margin-top: 8px;
+}
+.report,
+.private {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 21px;
+}
+.heading .kicker {
+    margin-bottom: 7px;
+}
+.tabs {
+    gap: 4px 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+}
+.tabs a {
+    color: var(--primary);
+    font-size: 0.92rem;
+    font-weight: 640;
+    padding: 10px 12px;
+    border-radius: 10px;
+}
+.tabs a:hover,
+.tabs a:focus {
+    background: var(--soft);
+}
+.report :is(label, summary) {
+    color: inherit;
+    font-weight: 600;
+    font-size: 0.93rem;
+}
+.report summary {
+    font-size: 1rem;
+}
+.report :is(select, input:not([type="checkbox"])) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin-top: 7px;
+    accent-color: var(--primary);
+}
+.report select,
+.report input[inputmode] {
+    height: 46px;
+    background: var(--background);
+    border: 1px solid color-mix(in srgb, var(--foreground) 28%, var(--card));
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 16px;
+    color: var(--foreground);
+    font-weight: 450;
+}
+.report input[type="range"] {
+    height: 28px;
+    cursor: pointer;
+}
+.metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+}
+.metrics div {
+    display: grid;
+    align-content: space-between;
+    gap: 5px;
+    border-radius: 13px;
+    background: var(--soft);
+    padding: 16px;
+}
+.metrics span {
+    font-size: 0.87rem;
+    color: var(--muted-text);
+}
+.metrics b {
+    font-size: clamp(1.15rem, 1.65vw, 1.6rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.025em;
+}
+.fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+.scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.report table {
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.93rem;
+}
+.report :is(td, th) {
+    text-align: right;
+    padding: 13px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.report tr th:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--card);
+    white-space: normal;
+    min-width: 8rem;
+}
+.report tr:has(:checked) :is(td, th) {
+    background: var(--soft);
+}
+.report thead th {
+    color: var(--muted-text);
+    font-size: 0.84rem;
+}
+.report table label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+.report input[type="checkbox"] {
+    accent-color: var(--primary);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+.observatory button {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr minmax(9rem, auto) 6rem 16px;
+    align-items: center;
+    text-align: right;
+    gap: 16px;
+    border-top: 1px solid var(--border);
+    padding: 16px 4px;
+    font-variant-numeric: tabular-nums;
+}
+.observatory button:hover {
+    background: var(--soft);
+}
+.observatory button span:first-child {
+    text-align: left;
+}
+.observatory button svg {
+    color: var(--primary);
+}
+@media (max-width: 880px) {
+    .intro,
+    .bands,
+    .split,
+    .audiences {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .intro {
+        padding-top: 0;
+    }
+    .intro h1 {
+        max-width: 680px;
+    }
+    .audiences .panel > svg {
+        margin-bottom: 0;
+    }
+    .intro .lead {
+        max-width: 680px;
+    }
+}
+@media (max-width: 580px) {
+    .wrap .fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .wrap .heading label {
+        max-width: 100%;
+    }
+    .tabs {
+        gap: 2px 6px;
+    }
+    .tabs a {
+        padding: 9px 5px;
+    }
+    .observatory button {
+        grid-template-columns: 1fr auto 16px;
+        gap: 4px 10px;
+    }
+    .observatory button span:first-child {
+        grid-column: span 2;
+    }
+    .observatory button b {
+        text-align: left;
+        grid-row: 2;
+    }
+    .observatory button span:nth-child(3) {
+        grid-row: 2;
+    }
+    .observatory button svg {
+        grid-row: span 2;
+    }
+    .report :is(td, th) {
+        padding: 10px 7px;
+        font-size: 0.87rem;
+    }
+    .report table label {
+        max-width: 128px;
+        font-size: 0.85rem;
+    }
+    .report tr th:first-child {
+        width: 125px;
+    }
+    .wrap .legend {
+        font-size: 0.75rem;
+        gap: 6px;
+    }
+    .actions {
+        gap: 10px;
+    }
+}
+@media print {
+    .private,
+    .tools,
+    .tabs,
+    .actions,
+    .report button:not(.observatory button),
+    .report input,
+    .public :global(header:not(.heading)),
+    .public :global(footer) {
+        display: none !important;
+    }
+    .report,
+    .report .panel,
+    .split {
+        display: block;
+    }
+    .panel,
+    .forest {
+        break-inside: avoid;
+        box-shadow: none;
+        padding: 12px;
+        color: #102b26;
+        background: white;
+    }
+    .forest p,
+    .forest .eyebrow {
+        color: #102b26;
+    }
+    .forest {
+        --plot: #166a54;
+        --project: #b26c12;
+    }
+    .wrap {
+        padding: 0;
+    }
+    .scroll {
+        overflow: visible;
+    }
+    .report :is(td, th) {
+        font-size: 10pt;
+        padding: 5px;
+    }
+    .wrap a[href^="https"]:after {
+        content: " (" attr(href) ")";
+        overflow-wrap: anywhere;
+        font-size: 8pt;
+    }
+}

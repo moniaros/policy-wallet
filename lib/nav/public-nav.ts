@@ -41,6 +41,7 @@ export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
     // one does something for the visitor before they have decided anything,
     // which is why it sits in the primary nav rather than the footer.
     { key: "needs", kind: "link", href: "/needs", label: { el: "Έλεγχος αναγκών", en: "Needs check" } },
+    { key: "intelligence", kind: "link", href: "/intelligence", label: { el: "Αγορά", en: "Market" } },
     { key: "guides", kind: "link", href: "/guides", label: { el: "Οδηγοί", en: "Guides" } },
     // "Τιμολόγηση" is the accountant's word for it. "Τιμές" is the word a
     // person uses when they want to know what something costs.

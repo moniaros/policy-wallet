@@ -141,6 +141,7 @@ export default async function ProtectedLayout({
         navigation.push({
             title: t.nav.groupSupport,
             items: [
+                { label: t.nav.marketDesk, href: "/market-desk", icon: <Activity className="w-5 h-5" /> },
                 { label: t.nav.myAgent, href: "/agent", icon: <Users className="w-5 h-5" /> },
                 { label: t.nav.reminders, href: "/notifications", icon: <Bell className="w-5 h-5" />, badge: unreadNotificationCount || undefined },
             ]
@@ -165,6 +166,7 @@ export default async function ProtectedLayout({
                 { label: t.nav.commissions, href: "/commissions", icon: <Euro className="w-5 h-5" /> },
                 { label: t.nav.questionnaires, href: "/questionnaires", icon: <FileQuestion className="w-5 h-5" /> },
                 { label: t.tasks.actionCenter, href: "/tasks", icon: <ClipboardList className="w-5 h-5" /> },
+                { label: t.nav.marketDesk, href: "/market-desk", icon: <Activity className="w-5 h-5" /> },
                 { label: t.nav.insights, href: "/insights", icon: <PieChart className="w-5 h-5" /> },
                 { label: t.nav.team, href: "/team", icon: <UsersRound className="w-5 h-5" /> },
                 { label: t.nav.notifications, href: "/notifications", icon: <Bell className="w-5 h-5" />, badge: unreadNotificationCount || undefined },

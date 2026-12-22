@@ -247,6 +247,7 @@ export const el = {
         myAgent: 'Ο σύμβουλός μου',
         agentShort: 'Σύμβουλος',
         coverage: 'Κάλυψη',
+        marketDesk: 'Ασφαλιστική αγορά',
         advisorBook: 'Το χαρτοφυλάκιό σας',
         notifications: 'Ειδοποιήσεις',
         openMenu: 'Άνοιγμα μενού',

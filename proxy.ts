@@ -82,6 +82,7 @@ export const ROUTE_OWNERSHIP: ReadonlyArray<readonly [pattern: string, owner: Ro
     // its content lives at /protection?lens=risk.)
     ["/insights", "agent"],
     ["/team", "agent"],
+    ["/market-desk", "shared"],
     ["/admin", "admin"],
 ]
 
@@ -99,7 +100,7 @@ export const ROUTE_OWNERSHIP: ReadonlyArray<readonly [pattern: string, owner: Ro
 export const APP_SEGMENTS: ReadonlySet<string> = new Set([
     // app/(protected)/*
     "account", "activity", "admin", "agent", "benefits", "collaboration", "commissions",
-    "consent", "coverage", "customers", "dashboard", "help", "home", "insights",
+    "consent", "coverage", "customers", "dashboard", "help", "home", "insights", "market-desk",
     "notifications", "opportunities", "protection", "questionnaires", "recommendations",
     "renewals", "review", "tasks", "team", "upgrade", "wallet", "wellness",
     // other signed-in trees and private files
@@ -325,6 +326,8 @@ export async function proxy(request: NextRequest) {
         "/_vercel",
         "/product",
         "/solutions",
+        "/intelligence",
+        "/market-insights",
         "/guides",
         // Insurance glossary hub + term pages (/lexiko, /lexiko/<term>) — public
         // AEO content; without this the proxy 307s crawlers to signin.
