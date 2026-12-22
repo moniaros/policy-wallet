@@ -20,7 +20,7 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4574
-# inline entries: 5489 across 259 files
+# inline entries: 5491 across 259 files
 # ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
 
@@ -4604,13 +4604,15 @@ inline	app/(protected)/account/family/actions.ts	`${actorName || "Ο κάτοχ�
 inline	app/(protected)/activity/actions.ts	'Αλληλεπίδραση Πελάτη'
 inline	app/(protected)/activity/actions.ts	'Αποστολή Ερωτηματολογίου'
 inline	app/(protected)/activity/actions.ts	'Νέα Ευκαιρία'
-inline	app/(protected)/activity/actions.ts	'Νέα Σύνδεση Πελάτη'
+inline	app/(protected)/activity/actions.ts	'Νέα σύνδεση πελάτη'
 inline	app/(protected)/activity/actions.ts	'Ολοκλήρωση Ερωτηματολογίου'
+inline	app/(protected)/activity/actions.ts	'Προσθήκη πελάτη'
 inline	app/(protected)/activity/actions.ts	`Αναγνωρίστηκε νέα ευκαιρία για τον/την ${label}.`
 inline	app/(protected)/activity/actions.ts	`Η ευκαιρία για τον/την ${label} ενημερώθηκε σε ${opportunityStatusLabel(opp.status).el}.`
 inline	app/(protected)/activity/actions.ts	`Καταγράφηκε αλληλεπίδραση με τον/την ${label}.`
 inline	app/(protected)/activity/actions.ts	`Ο/Η ${label} ολοκλήρωσε το ερωτηματολόγιο "${q.template.name}".`
 inline	app/(protected)/activity/actions.ts	`Ο/Η ${label} συνδέθηκε στο γραφείο σας.`
+inline	app/(protected)/activity/actions.ts	`Προσθέσατε στους πελάτες σας: ${label}.`
 inline	app/(protected)/activity/actions.ts	`Στάλθηκε το ερωτηματολόγιο "${q.template.name}" στον/στην ${label}.`
 inline	app/(protected)/activity/actions.ts	opp.status === 'won' ? 'Επιτυχής Ευκαιρία!' : `Ενημέρωση Ευκαιρίας: ${opportunityStatusLabel(opp.status).el}`
 inline	app/(protected)/admin/notifications/actions.ts	`[ΔΟΚΙΜΗ] ${def.copy?.title.el ?? eventType}`

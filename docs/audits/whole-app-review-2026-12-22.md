@@ -75,6 +75,8 @@
 | Greek text appeared unannounced on English pages; dates were written three ways on one page | Marked «Shown in Greek»; one date format |
 | A person signed in to an account with another role was never told | A notice says so |
 | Advisors saw «Unknown» for a customer whose name is not theirs to see, and some errors in English or as codes | The email or ΑΦΜ they typed stands in; the messages are in the reader's language |
+| The advisor's activity list was always in English, and said a customer had connected as soon as the advisor added them | In the reader's language; «Προσθήκη πελάτη» until the customer accepts |
+| On a phone the bottom bar covered the message under an open settings field | It scrolls into view |
 | Switched-off automations in the admin area were faded below readable contrast | Marked with a dashed outline |
 
 ## Part C: what remains, and why

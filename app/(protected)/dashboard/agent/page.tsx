@@ -504,24 +504,19 @@ export default async function DashboardPage() {
 
     // ── Activity Feed ─────────────────────────────────────────────
     const feed = await getActivityFeed(10)
+    const lang = resolveUserLanguage(dbUser.preferredLanguage)
     const recentActivity = feed.map((f) => {
         let type = "policy_added"
         if (f.type.includes("join") || f.type.includes("invite") || f.type.includes("questionnaire")) type = "customer_invited"
         if (f.type.includes("renewal") || f.type.includes("updated")) type = "renewal_completed"
         if (f.type.includes("claim") || f.type.includes("won") || f.type.includes("lost")) type = "claim_filed"
-        const details =
-            typeof f.title === "string"
-                ? f.title
-                : typeof f.title === "object" && f.title
-                    ? (f.title as { en?: string; el?: string }).en || (f.title as { en?: string; el?: string }).el || "Action recorded"
-                    : "Action recorded"
 
         return {
             id: f.id,
             type,
-            customerName: f.customerName || "System",
+            customerName: f.customerName || "PolicyWallet",
             timestamp: f.timestamp.toISOString(),
-            details,
+            details: f.title[lang] || f.title.el,
         }
     })
 
@@ -618,7 +613,7 @@ export default async function DashboardPage() {
 
     return (
         <>
-        <Inbox userId={dbUser.id} lang={resolveUserLanguage(dbUser.preferredLanguage)}/>
+        <Inbox userId={dbUser.id} lang={lang}/>
         <DashboardClient
             dashboardData={dashboardData}
             recentActivity={recentActivity}

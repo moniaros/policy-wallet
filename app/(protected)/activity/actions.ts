@@ -56,6 +56,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             select: {
                 id: true,
                 agentUserId: true,
+                status: true,
                 activationStatus: true,
                 createdAt: true,
                 lastInteractionAt: true,
@@ -150,18 +151,21 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
         })
     }
 
-    // 2. Customer Relationships (New Activations)
+    // 2. Customer Relationships. The advisor's «add customer» creates the row;
+    // the person is connected only once they accept.
     for (const rel of relationships) {
         const label = nameFor(rel, rel.customer, rel.policyholderUserId)
+        const pending = rel.status === 'pending_activation'
         activities.push({
             id: `rel_${rel.id}_created`,
             type: 'customer_joined',
             category: 'customer',
-            title: { en: 'New Customer Connection', el: 'Νέα Σύνδεση Πελάτη' },
-            description: {
-                en: `${label} is now connected to your practice.`,
-                el: `Ο/Η ${label} συνδέθηκε στο γραφείο σας.`
-            },
+            title: pending
+                ? { en: 'Customer added', el: 'Προσθήκη πελάτη' }
+                : { en: 'New customer connection', el: 'Νέα σύνδεση πελάτη' },
+            description: pending
+                ? { en: `${label} was added to your customers.`, el: `Προσθέσατε στους πελάτες σας: ${label}.` }
+                : { en: `${label} is now connected to your practice.`, el: `Ο/Η ${label} συνδέθηκε στο γραφείο σας.` },
             timestamp: rel.createdAt,
             customerId: rel.customer.id,
             customerName: label,

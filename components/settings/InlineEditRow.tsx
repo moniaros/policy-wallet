@@ -77,6 +77,7 @@ export function InlineEditRow({
     const [draft, setDraft] = useState(value ?? "")
     const [error, setError] = useState<string | null>(null)
     const inputRef = useRef<HTMLInputElement>(null)
+    const messageRef = useRef<HTMLParagraphElement>(null)
 
     // The stored value can change under us (another tab, a server revalidate).
     // Only adopt it when we are not mid-edit, or the user's typing is stolen.
@@ -87,6 +88,12 @@ export function InlineEditRow({
     useEffect(() => {
         if (status === "editing") inputRef.current?.focus()
     }, [status])
+
+    // Focus brings the input into view, and on a phone the fixed bottom bar can
+    // still cover the line under it: what went wrong, or what saving will do.
+    useEffect(() => {
+        if (status === "editing") messageRef.current?.scrollIntoView?.({ block: "nearest" })
+    }, [status, error])
 
     // "Saved" is a confirmation, not a state to live in.
     useEffect(() => {
@@ -246,11 +253,11 @@ export function InlineEditRow({
             </div>
 
             {error ? (
-                <p id={errorId} role="alert" className="mt-2 text-caption font-semibold text-status-danger">
+                <p ref={messageRef} id={errorId} role="alert" className="mt-2 scroll-mb-28 text-caption font-semibold text-status-danger">
                     {error}
                 </p>
             ) : editHint ? (
-                <p id={hintId} className="mt-2 text-caption leading-snug text-muted-foreground">
+                <p ref={messageRef} id={hintId} className="mt-2 scroll-mb-28 text-caption leading-snug text-muted-foreground">
                     {editHint}
                 </p>
             ) : null}
