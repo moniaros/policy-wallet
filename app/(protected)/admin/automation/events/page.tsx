@@ -69,7 +69,7 @@ export default async function BusinessEventsPage() {
                             return (
                                 <article
                                     key={key}
-                                    className={`${card} p-3 sm:p-4 ${enabled && !planned ? "" : "opacity-70"}`}
+                                    className={`${card} p-3 sm:p-4 ${enabled && !planned ? "" : "border-dashed"}`}
                                 >
                                     <div className="flex items-start justify-between gap-3 flex-wrap">
                                         <div className="min-w-0">
