@@ -65,8 +65,8 @@ export interface GapListProps {
     underReview: GapItemView[]
     /** W2-02: below the definition's evidence floor — the document did not confirm the value the rule fired on. */
     unverified?: GapItemView[]
-    /** How many classified items the plan lets a reader see; null = all. */
-    visibleLimit: number | null
+    /** Findings the plan does not show. The server leaves them out of `items`. */
+    lockedCount: number
     provenanceLine: ProvenanceLine | null
     state: "no_policies" | "not_analysed" | "clear" | "findings"
     isDeepAnalysisLocked: boolean
@@ -76,11 +76,9 @@ export interface GapListProps {
     copy: GapListCopy
 }
 
-export function GapList({ items, underReview, unverified = [], visibleLimit, provenanceLine, state, isDeepAnalysisLocked, assessedCount, excludedCount, excludedExpired, copy }: GapListProps) {
+export function GapList({ items, underReview, unverified = [], lockedCount, provenanceLine, state, isDeepAnalysisLocked, assessedCount, excludedCount, excludedExpired, copy }: GapListProps) {
     const [hidden, setHidden] = useState<Set<string>>(new Set())
-    const live = items.filter((i) => !hidden.has(i.id))
-    const visible = visibleLimit === null ? live : live.slice(0, visibleLimit)
-    const lockedCount = live.length - visible.length
+    const visible = items.filter((i) => !hidden.has(i.id))
 
     async function dismiss(id: string) {
         setHidden((prev) => new Set(prev).add(id))

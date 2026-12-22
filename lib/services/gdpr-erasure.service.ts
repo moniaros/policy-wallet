@@ -214,10 +214,15 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
             // else — their note, their claim evidence, their appointment. It is
             // detached, exactly as revoking the share detaches it. Deleting it
             // let an advisor's or a relative's erasure destroy the owner's data.
-            await tx.reviewEntry.updateMany({
+            // Their own reply on it is theirs, and goes.
+            const received = await tx.reviewEntry.findMany({
                 where: { recipientId: userId, userId: { not: userId } },
-                data: { recipientId: null },
+                select: { id: true, details: true },
             })
+            for (const { id, details } of received) {
+                const { reply: _reply, progress: _progress, ...kept } = (details ?? {}) as Prisma.JsonObject
+                await tx.reviewEntry.update({ where: { id }, data: { recipientId: null, details: kept } })
+            }
             await tx.reviewEntry.deleteMany({ where: { userId } })
             await tx.preventionBenefitUse.deleteMany({ where: { userId } })
             await tx.preventionProgress.deleteMany({ where: { userId } })

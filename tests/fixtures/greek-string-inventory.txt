@@ -20,8 +20,8 @@
 #           ??/|| fallbacks, Greek outside these roots.
 #
 # bundle entries: 4543
-# inline entries: 5485 across 258 files
-# ternary entries: 300 across 51 files
+# inline entries: 5486 across 258 files
+# ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -9260,12 +9260,13 @@ inline	lib/services/gap-engine/recommendation-context.ts	"Τα βήματα στ
 inline	lib/services/gap-engine/recommendation-context.ts	"Το αν η κάλυψη είναι διαθέσιμη με κανονικούς όρους είναι ζήτημα ανάληψης κινδύνου, που η ανάλυση αυτή δεν μπορεί να κρίνει. Ένας σύμβουλος μπορεί να ελέγξει την αγορά πριν υποβάλετε αίτηση, ώστε να μην καταγραφεί απόρριψη στο ιστορικό σας."
 inline	lib/services/gap-engine/recommendation-context.ts	"Το ασφαλιστήριο που κάλυπτε αυτόν τον κίνδυνο έχει λήξει, οπότε η έκθεση είναι ανοιχτή αυτή τη στιγμή."
 inline	lib/services/gap-engine/recommendation-context.ts	`Βρίσκεστε στην ηλικιακή ζώνη όπου οι όροι σε αυτόν τον κλάδο στενεύουν, και πολλές ελληνικές ασφαλιστικές σταματούν να δέχονται νέες αιτήσεις γύρω στα ${window.to}. Μια αίτηση νωρίτερα συνήθως κοστίζει λιγότερο και γίνεται πιο εύκολα δεκτή.`
+inline	lib/services/gap-engine/recommendation-generator.ts	"Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης."
 inline	lib/services/gap-engine/recommendation-generator.ts	"Με βάση όσα ξέρουμε για τη ζωή σας και τα ασφαλιστήριά σας."
 inline	lib/services/gap-engine/recommendation-generator.ts	"Νέα πρόταση για εσάς"
 inline	lib/services/gap-engine/recommendation-generator.ts	`${created} νέες προτάσεις για εσάς`
 inline	lib/services/gap-engine/recommendation-generator.ts	content.titleEl
 inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiExplanationEl || gi.definition.description || content.titleEl
-inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiSuggestionEl || (insurer ? `Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.` : `Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.`)
+inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiSuggestionEl || (insurer ? `Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.` : REVIEW_THIS_POLICY.el)
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν απαιτείται ενέργεια."
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν καταγράφεται έκθεση."
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν μπορούμε να το υπολογίσουμε μέχρι να μάθουμε περισσότερα για την κατάστασή σας."
@@ -10237,7 +10238,6 @@ ternary	lib/services/gap-engine/profile-gap-rules.ts	"ελεύθερος επα�
 ternary	lib/services/gap-engine/profile-gap-rules.ts	"εργαζόμενος"
 ternary	lib/services/gap-engine/profile-gap-rules.ts	"ιδιοκτήτης ακινήτου"
 ternary	lib/services/gap-engine/recommendation-generator.ts	`Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.`
-ternary	lib/services/gap-engine/recommendation-generator.ts	`Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.`
 ternary	lib/services/gap-engine/risk-catalog.ts	" και "
 ternary	lib/services/gap-engine/risk-catalog.ts	"Ένας πελάτης που ισχυρίζεται ότι η εργασία σας του προκάλεσε ζημιά σας ενάγει προσωπικά. Τα έξοδα υπεράσπισης τρέχουν πολύ πριν κριθεί η ευθύνη."
 ternary	lib/services/gap-engine/risk-catalog.ts	"Έχετε επιχείρηση, οπότε αξιώσεις από τη δραστηριότητά της μπορούν να σας φτάσουν."

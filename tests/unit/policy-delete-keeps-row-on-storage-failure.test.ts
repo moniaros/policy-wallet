@@ -152,11 +152,12 @@ describe("a managing agent's delete leaves the owner's private review records", 
             dbUser: { id: "agent-1", email: "agent@example.com", name: "Agent", roles: "agent", preferredLanguage: "el" },
         })
         await deletePolicy("p1")
-        expect(dbMock.reviewEntry.updateMany).toHaveBeenCalledWith({
-            where: { policyId: "p1", userId: "owner-1" },
-            data: { policyId: null, recipientId: null },
-        })
-        expect(dbMock.$transaction.mock.calls[0][0]).toHaveLength(2)
+        // The share with THIS agent ends; one with a relative is not the agent's to end.
+        expect(dbMock.reviewEntry.updateMany.mock.calls).toEqual([
+            [{ where: { policyId: "p1", userId: "owner-1", recipientId: "agent-1" }, data: { recipientId: null } }],
+            [{ where: { policyId: "p1", userId: "owner-1" }, data: { policyId: null } }],
+        ])
+        expect(dbMock.$transaction.mock.calls[0][0]).toHaveLength(3)
         expect(dbMock.reviewEntry.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
             dbMock.policy.delete.mock.invocationCallOrder[0]
         )

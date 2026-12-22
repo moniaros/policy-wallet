@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const count = (n = 0) => ({ count: n })
 
 const tx = {
-    reviewEntry: { deleteMany: vi.fn(async (_a?: any) => count()), updateMany: vi.fn(async (_a?: any) => count()) },
+    reviewEntry: { deleteMany: vi.fn(async (_a?: any) => count()), findMany: vi.fn(async (_a?: any): Promise<any[]> => []), update: vi.fn(async (_a?: any) => ({})) },
     preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress: { deleteMany: vi.fn(async (_a?: any) => count()) },
     preventionCheckIn: { deleteMany: vi.fn(async (_a?: any) => count()) },
     agentReviewRevision: { deleteMany: vi.fn(async (_a?: any) => count()) },
@@ -197,12 +197,18 @@ describe('eraseUserData — DB coverage', () => {
 })
 
 describe('eraseUserData — records other people shared with this person', () => {
-    it('detaches them and deletes only the rows this person owns', async () => {
+    it('detaches them, takes this person\'s reply off them, and deletes only the rows this person owns', async () => {
+        tx.reviewEntry.findMany.mockResolvedValueOnce([
+            { id: 'packet-1', details: { kind: 'packet', note: 'the owner\'s words', file: 'kept', reply: 'their words', progress: 'discuss' } },
+        ])
         await eraseUserData('user-1')
-        expect(tx.reviewEntry.updateMany).toHaveBeenCalledWith({
+        expect(tx.reviewEntry.findMany).toHaveBeenCalledWith(expect.objectContaining({
             where: { recipientId: 'user-1', userId: { not: 'user-1' } },
-            data: { recipientId: null },
-        })
+        }))
+        expect(tx.reviewEntry.update.mock.calls).toEqual([[{
+            where: { id: 'packet-1' },
+            data: { recipientId: null, details: { kind: 'packet', note: 'the owner\'s words', file: 'kept' } },
+        }]])
         expect(tx.reviewEntry.deleteMany.mock.calls).toEqual([[{ where: { userId: 'user-1' } }]])
     })
 })
