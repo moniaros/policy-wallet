@@ -31,7 +31,7 @@ export default async function PerksPage() {
         <div className="min-h-screen bg-white dark:bg-slate-950">
             <PublicHeader locale="el" />
             <main id={SKIP_LINK_TARGET_ID} tabIndex={-1} className="pt-28">
-                <PartnerPerksSection offers={offers} isGreek={true} />
+                <PartnerPerksSection offers={offers} isGreek={true} headingAs="h1" />
                 <div className="pb-16 text-center">
                     <Link
                         href="/pricing"

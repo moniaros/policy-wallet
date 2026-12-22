@@ -106,7 +106,7 @@ export function toIsoDateString(date: Date | null): string | null {
 /** Convenience: parse + format for display, null-safe (never "Invalid Date"). */
 export function formatDocumentDate(raw: unknown, locale: string): string | null {
     const parsed = parseDocumentDate(raw)
-    return parsed ? parsed.toLocaleDateString(locale, { timeZone: "UTC" }) : null
+    return parsed ? parsed.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }) : null
 }
 
 /** Two document dates refer to the same calendar day. */

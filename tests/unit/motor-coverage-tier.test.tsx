@@ -117,8 +117,8 @@ describe('the Green Card expiry is read as a Greek document date', () => {
             />
         )
         // 3 January 2027 — NOT 1 March.
-        expect(container.textContent).toContain('3/1/2027')
-        expect(container.textContent).not.toContain('1/3/2027')
+        expect(container.textContent).toContain('03/01/2027')
+        expect(container.textContent).not.toContain('01/03/2027')
     })
 
     it('reads a Greek month name instead of crashing the page', () => {
@@ -130,7 +130,7 @@ describe('the Green Card expiry is read as a Greek document date', () => {
                 language="el"
             />
         )
-        expect(container.textContent).toContain('1/3/2027')
+        expect(container.textContent).toContain('01/03/2027')
         expect(container.textContent).not.toContain('Invalid Date')
     })
 
@@ -150,7 +150,7 @@ describe('the Green Card expiry is read as a Greek document date', () => {
         const { container } = render(
             <MotorCoverageDetails acordData={{ vehicle: { greenCardExpiryDate: '2027-03-01' } } as any} language="el" />
         )
-        expect(container.textContent).toContain('1/3/2027')
+        expect(container.textContent).toContain('01/03/2027')
     })
 })
 
@@ -165,7 +165,7 @@ describe('waiting-period end dates are read the same way', () => {
             health: { waitingPeriods: [{ condition: 'Μαιευτικά', endDate: '03-01-2027' }] },
         }
         const { container } = render(<HealthCoverageDetails acordData={acord} language="el" />)
-        expect(container.textContent).toContain('3/1/2027')
-        expect(container.textContent).not.toContain('1/3/2027')
+        expect(container.textContent).toContain('03/01/2027')
+        expect(container.textContent).not.toContain('01/03/2027')
     })
 })

@@ -164,7 +164,7 @@ export default function UsersClient({
 
             {/* Users Table */}
             <div className="bg-white dark:bg-stone-800 rounded-lg border border-stone-200 dark:border-stone-700 overflow-hidden">
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Users" tabIndex={0} className="overflow-x-auto">
                     <table className="w-full">
                         <thead className="bg-stone-50 dark:bg-stone-900 border-b border-stone-200 dark:border-stone-700">
                             <tr>

@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
+import { ShownInGreekNote } from "@/components/ui/ShownInGreekNote"
 import { updateGapStatus } from "@/app/(protected)/protection/actions"
 import type { ProvenanceLine } from "@/lib/gaps/findings-provenance"
 
@@ -25,6 +26,8 @@ export interface GapItemView {
     policyId: string | null
     title: string
     meaning: string | null
+    /** The reader's language is English and this text is stored in Greek. */
+    meaningShownInGreek?: boolean
     why: string
     provenanceLabel: string
     area: string | null
@@ -176,6 +179,7 @@ export function GapList({ items, underReview, unverified = [], visibleLimit, pro
                                 <div className="mt-3">
                                     <p className="text-caption font-semibold text-foreground">{copy.meaning}</p>
                                     <p className="mt-0.5 text-sm leading-relaxed text-foreground/85">{item.meaning}</p>
+                                    {item.meaningShownInGreek && <ShownInGreekNote language="en" />}
                                 </div>
                             )}
                             <div className="mt-3">

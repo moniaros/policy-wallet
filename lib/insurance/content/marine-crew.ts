@@ -144,7 +144,7 @@ export const marineCrewContent: BranchContent = {
         {
             id: 'marine_crew_review_dates',
             label: { el: 'Συγχρονίστε με τις ημερομηνίες ναυτολόγησης', en: 'Align with the sign-on dates' },
-            href: '/renewals',
+            href: '/review',
             ctaType: 'renewals',
         },
         {

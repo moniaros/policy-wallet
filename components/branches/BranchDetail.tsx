@@ -1,3 +1,4 @@
+import { createElement } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowRight, CalendarClock, CircleAlert, Gift, Lightbulb, MessageCircle, Search, Sparkles, Users } from "lucide-react"
@@ -89,7 +90,6 @@ export async function BranchDetail({ branchParam }: { branchParam: string }) {
     const lang: 'el' | 'en' = resolveUserLanguage(dbUser.preferredLanguage)
     const t = getTranslations(lang)
     const content = getBranchContent(branch.id)
-    const BranchIcon = getBranchIcon(branch.id)
     const policyTypeLabels = t.policyTypes as Record<string, string>
     const branchTitle = policyTypeLabels[branch.id] || branch.label[lang]
 
@@ -170,10 +170,10 @@ export async function BranchDetail({ branchParam }: { branchParam: string }) {
     return (
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
             {/* Header */}
-            <nav className="mb-4 text-xs font-bold text-black/60 dark:text-white/55">
+            <nav className="mb-1 text-xs font-bold text-black/60 dark:text-white/55">
                 <Link
                     href="/protection"
-                    className="hover:text-primary dark:hover:text-mint"
+                    className="inline-flex min-h-11 items-center hover:text-primary dark:hover:text-mint"
                 >
                     {t.protection.title}
                 </Link>
@@ -182,7 +182,7 @@ export async function BranchDetail({ branchParam }: { branchParam: string }) {
             </nav>
             <header className="mb-8 flex items-start gap-4">
                 <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-mint/10 dark:text-mint">
-                    <BranchIcon className="h-7 w-7" aria-hidden />
+                    {createElement(getBranchIcon(branch.id), { className: "h-7 w-7", "aria-hidden": true })}
                 </div>
                 <div>
                     <h1 className="text-2xl font-black text-black dark:text-white sm:text-3xl">{branchTitle}</h1>

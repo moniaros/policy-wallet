@@ -421,5 +421,20 @@
   "inline:lib/pricing/public-pricing-content.ts::Καθημερινός έλεγχος και προαιρετικές ειδοποιήσεις",
   "inline:lib/pricing/public-pricing-content.ts::Κοινό ημερολόγιο πρόληψης",
   "inline:lib/marketing/positioning.ts::Πληρώνετε ήδη για την ασφάλισή σας.",
-  "inline:lib/marketing/positioning.ts::Αξιοποιήστε την περισσότερο."
+  "inline:lib/marketing/positioning.ts::Αξιοποιήστε την περισσότερο.",
+  "bundle:help.agent.customersDesc::Ασφαλιστήρια, έγγραφα και συνομιλίες ανά πελάτη.",
+  "bundle:help.agent.customersLabel::Οι πελάτες σας",
+  "bundle:help.agent.openCustomers::Άνοιγμα πελατών",
+  "bundle:help.agent.profileDesc::Γραφείο, αριθμός άδειας και στοιχεία επικοινωνίας.",
+  "bundle:help.agent.profileLabel::Επαγγελματικό προφίλ",
+  "bundle:help.agent.renewalsDesc::Ποια ασφαλιστήρια λήγουν και πότε.",
+  "bundle:help.agent.renewalsLabel::Ανανεώσεις",
+  "bundle:help.agent.todaySubtitle::Βρείτε οδηγούς για τα ασφαλιστήρια των πελατών σας, τις κοινοποιήσεις και τον λογαριασμό σας.",
+  "bundle:composition.prePlanAfterProvenance::Η ανάλυση αυτή προηγείται του σχεδίου ελέγχων, οπότε δεν μπορεί να δηλωθεί τι ακριβώς ελέγχθηκε — τα ευρήματα δεν αποτελούν πλήρη αξιολόγηση.",
+  "bundle:wellness.benefit.expiredMany::Τα παρακάτω ασφαλιστήρια έχουν λήξει. Ο έλεγχος που ανέφεραν ίσχυε για την περίοδο κάλυψης.",
+  "bundle:wellness.benefit.notRecordedMany::Δεν καταγράφηκε αν τα παρακάτω ασφαλιστήρια περιλαμβάνουν ετήσιο έλεγχο. Αυτό δεν σημαίνει ότι δεν καλύπτεται.",
+  "bundle:wellness.benefit.statedNotIncludedMany::Τα παρακάτω ασφαλιστήρια αναφέρουν ότι δεν περιλαμβάνουν ετήσιο έλεγχο.",
+  "bundle:wellness.benefit.unverifiedFalseMany::Δεν είναι σαφές αν τα παρακάτω ασφαλιστήρια περιλαμβάνουν ετήσιο έλεγχο. Χρειάζεται επιβεβαίωση από τους όρους ή τον ασφαλιστή σας.",
+  "inline:app/auth/reset-password/page.tsx::Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες",
+  "inline:lib/insurance/content/marine-cargo.ts::Η κάλυψη αφορά ένα συγκεκριμένο ταξίδι ή μια χρονική περίοδο;"
 ]

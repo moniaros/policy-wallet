@@ -1,0 +1,9 @@
+// Probe for tests/unit/no-dead-internal-links.test.ts («content written for the
+// customer…»). The first two are the defects found 2026-12-22 and must be
+// flagged; the last two are pages a policyholder can open and must not be.
+export const actions = [
+    { id: "motor_renewal_compare", label: { el: "Σύγκριση", en: "Compare" }, href: '/renewals', ctaType: 'renewals' },
+    { id: "advisor_action", href: "/collaboration" },
+    { id: "review", href: '/review?view=cost' },
+    { id: "policy", href: `/wallet/${policy.id}` },
+]

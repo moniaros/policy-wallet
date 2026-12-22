@@ -19,6 +19,8 @@ export interface CompositionCopy {
     /** V3: «Ευρήματα από την ανάλυση της {date}. … δεν μπορεί να δηλωθεί τι ακριβώς ελέγχθηκε.» */
     prePlan: string
     prePlanNoDate: string
+    /** The same state directly under a FindingsProvenanceLine, which has just named the run and its date. */
+    prePlanAfterProvenance: string
     reviewFraming: string
 }
 
@@ -39,14 +41,29 @@ function fill(template: string, vars: Record<string, string | number>): string {
  * unrelated changed). Nothing here is a verdict adjective; the closing
  * sentence frames the lines as a prompt to review.
  */
-export function CoverageComposition({ composition, copy, className = "" }: { composition: Composition; copy: CompositionCopy; className?: string }) {
+export function CoverageComposition({
+    composition,
+    copy,
+    className = "",
+    afterProvenance = false,
+}: {
+    composition: Composition
+    copy: CompositionCopy
+    className?: string
+    /** True when a FindingsProvenanceLine renders directly above: «Ευρήματα από την ανάλυση της {date}.» is said once. */
+    afterProvenance?: boolean
+}) {
     if (composition.kind === "no_run" || composition.kind === "unauthored") return null
 
     // V3: findings from a run that predates the plan — dated, never a composition, never a zero.
     if (composition.kind === "pre_plan") {
         return (
             <p data-fact="composition.prePlan" data-composition-state="pre_plan" className={`text-sm text-muted-foreground ${className}`}>
-                {composition.runDateLabel ? fill(copy.prePlan, { date: composition.runDateLabel }) : copy.prePlanNoDate}
+                {afterProvenance
+                    ? copy.prePlanAfterProvenance
+                    : composition.runDateLabel
+                      ? fill(copy.prePlan, { date: composition.runDateLabel })
+                      : copy.prePlanNoDate}
             </p>
         )
     }

@@ -146,7 +146,7 @@ export const professionalLiabilityContent: BranchContent = {
         {
             id: 'professional_liability_review_continuity',
             label: { el: 'Ελέγξτε τη συνέχεια της κάλυψης στον χρόνο', en: 'Check the continuity of cover over time' },
-            href: '/renewals',
+            href: '/review?view=cost',
             ctaType: 'renewals',
         },
         {

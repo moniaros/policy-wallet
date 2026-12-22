@@ -144,7 +144,7 @@ export const marineHullContent: BranchContent = {
         {
             id: 'marine_hull_review_certificates',
             label: { el: 'Οργανώστε τις ημερομηνίες πιστοποιητικών', en: 'Organise the certificate dates' },
-            href: '/renewals',
+            href: '/review',
             ctaType: 'renewals',
         },
         {

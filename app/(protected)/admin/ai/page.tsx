@@ -114,7 +114,7 @@ export default async function AiPerformancePage() {
                     </div>
                     <Link href="/admin/ai/settings" className="text-sm text-primary dark:text-mint hover:underline">Edit →</Link>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Active configuration" tabIndex={0} className="p-4 overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -154,7 +154,7 @@ export default async function AiPerformancePage() {
                         </div>
                         <Link href="/admin/ai/prompts" className="text-sm text-primary dark:text-mint hover:underline">Edit →</Link>
                     </div>
-                    <div className="p-4 overflow-x-auto">
+                    <div role="region" aria-label="Prompt overrides" tabIndex={0} className="p-4 overflow-x-auto">
                         {s.promptOverrides.length === 0 ? (
                             <p className="text-sm text-stone-500 dark:text-stone-400">None — every prompt runs with its built-in rules only.</p>
                         ) : (
@@ -187,7 +187,7 @@ export default async function AiPerformancePage() {
                         <h2 className="font-semibold text-stone-900 dark:text-stone-100">Usage by line of business</h2>
                         <p className="text-xs text-stone-500 dark:text-stone-400">Policy-linked usage only (rows without a policy are excluded)</p>
                     </div>
-                    <div className="p-4 overflow-x-auto">
+                    <div role="region" aria-label="Usage by line of business" tabIndex={0} className="p-4 overflow-x-auto">
                         {s.usageByLineOfBusiness.length === 0 ? (
                             <p className="text-sm text-stone-500 dark:text-stone-400">No policy-linked AI usage in this window.</p>
                         ) : (
@@ -246,7 +246,7 @@ export default async function AiPerformancePage() {
                     <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                         <h2 className="font-semibold text-stone-900 dark:text-stone-100">Cost per operation</h2>
                     </div>
-                    <div className="p-4 overflow-x-auto">
+                    <div role="region" aria-label="Cost per operation" tabIndex={0} className="p-4 overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -281,7 +281,7 @@ export default async function AiPerformancePage() {
                     <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                         <h2 className="font-semibold text-stone-900 dark:text-stone-100">Step latency (p50 / p95)</h2>
                     </div>
-                    <div className="p-4 overflow-x-auto">
+                    <div role="region" aria-label="Step latency" tabIndex={0} className="p-4 overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-left text-stone-500 dark:text-stone-400">
@@ -337,7 +337,7 @@ export default async function AiPerformancePage() {
                                 <ul className="mt-1 space-y-1">
                                     {s.remediation.map((r) => (
                                         <li key={`${r.remediationType}:${r.provider}`} className="flex justify-between text-sm">
-                                            <span className="text-stone-700 dark:text-stone-300">{r.remediationType} <span className="text-stone-400">({r.provider})</span></span>
+                                            <span className="text-stone-700 dark:text-stone-300">{r.remediationType} <span className="text-stone-500 dark:text-stone-400">({r.provider})</span></span>
                                             <span className="text-stone-500 dark:text-stone-400">{fmtInt(r.count)}</span>
                                         </li>
                                     ))}

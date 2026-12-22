@@ -898,7 +898,7 @@ export function AnalysisCard({
                 )}
                 {recordStatus && <RecordStatusLabel result={recordStatus} copy={t.recordStatus} className="mb-3" />}
                 {findingsProvenance && <FindingsProvenanceLine line={findingsProvenance} className="mb-4" />}
-                {composition && <CoverageComposition composition={composition} copy={t.composition} className="mb-4" />}
+                {composition && <CoverageComposition composition={composition} copy={t.composition} className="mb-4" afterProvenance={Boolean(findingsProvenance)} />}
                 {report && report.items.length > 0 ? (
                     <>
                         <GapReportList

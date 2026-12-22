@@ -77,7 +77,7 @@ export default async function AiPromptOverridesPage({
                 <div className="p-4 border-b border-stone-200 dark:border-stone-700">
                     <h2 className="font-semibold text-stone-900 dark:text-stone-100">Configured overrides</h2>
                 </div>
-                <div className="p-4 overflow-x-auto">
+                <div role="region" aria-label="Configured overrides" tabIndex={0} className="p-4 overflow-x-auto">
                     {overrides.length === 0 ? (
                         <p className="text-sm text-stone-500 dark:text-stone-400">
                             No overrides yet — every prompt runs with its built-in rules only.

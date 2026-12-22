@@ -19,22 +19,26 @@ export function PartnerPerksSection({
     offers,
     isGreek,
     id = "perks",
+    headingAs: Heading = "h2",
 }: {
     offers: PartnerOfferView[]
     isGreek: boolean
     id?: string
+    /** `h1` where this section IS the page (/perks); a section heading elsewhere. */
+    headingAs?: "h1" | "h2"
 }) {
     if (offers.length === 0) return null
     const t = (el: string, en: string) => (isGreek ? el : en)
     const lang = isGreek ? "el" : "en"
+    const OfferHeading = Heading === "h1" ? "h2" : "h3"
 
     return (
         <section id={id} className="px-6 py-20 lg:px-12">
             <div className="mx-auto max-w-page">
                 <div className="mb-10 text-center">
-                    <h2 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-4xl">
+                    <Heading className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-4xl">
                         {t("Περισσότερα από ένα πορτοφόλι", "More than a wallet")}
-                    </h2>
+                    </Heading>
                     <p className="mx-auto mt-3 max-w-2xl text-neutral-600 dark:text-slate-400">
                         {t(
                             "Τα πληρωμένα πλάνα περιλαμβάνουν υπηρεσίες πρόληψης και προνόμια από επιλεγμένους συνεργάτες.",
@@ -53,9 +57,9 @@ export function PartnerPerksSection({
                                     {(OFFER_TYPE_LABEL[offer.offerType] ?? OFFER_TYPE_LABEL.free_service)[lang]}
                                 </span>
                             </div>
-                            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
+                            <OfferHeading className="text-base font-semibold text-neutral-900 dark:text-white">
                                 {offer.title[lang]}
-                            </h3>
+                            </OfferHeading>
                             <p className="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
                                 {offer.description[lang]}
                             </p>

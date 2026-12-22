@@ -25,6 +25,7 @@ import { deriveCoverageStatus, type CoverageStatusId } from "@/lib/protection/co
 import { parseFamilyFilter, parseStatusFilter } from "@/lib/protection/coverage-families"
 import { chooseProtectionNextStep } from "@/lib/protection/next-step"
 import { partitionByAssessment } from "@/lib/gaps/assessment-coverage"
+import { isShownInGreek } from "@/components/ui/ShownInGreekNote"
 import { attemptedRuleCountOf, describeFindingsProvenance, findingsProvenanceLine, formatProvenanceDate } from "@/lib/gaps/findings-provenance"
 import { orderByProvenance } from "@/lib/gaps/provenance"
 import { provenanceLabelWithCitation } from "@/components/gaps/provenance-label"
@@ -307,19 +308,21 @@ export default async function ProtectionPage({
         // deduplicated by concept; a slug the map has not learned gets a
         // generic heading and a Sentry tag, never the model's prose.
         const content = resolveGapContent(g.definition.slug, { lineOfBusiness: lob })
+        // Rules decide a gap; the model only describes one. The description
+        // is the model's, marked as such at the point of use (the list's
+        // inline AI disclaimer), and absent rather than English when the
+        // model wrote none in Greek.
+        // Through the prose scrub: the model's sentence can carry a stored
+        // placeholder («Unknown Insurer», «PENDING-…») verbatim, and nothing
+        // downstream reads the identity columns to catch it. Real extracted
+        // names pass untouched (owner decision 2026-09-07).
+        const meaning = scrubProse(lang === 'el' ? g.aiSuggestionEl || null : g.definition.description || g.aiSuggestion || null)
         return {
             id: g.id,
             policyId: g.policyId ?? g.policy?.id ?? null,
             title: lang === 'el' ? content.titleEl : content.titleEn,
-            // Rules decide a gap; the model only describes one. The description
-            // is the model's, marked as such at the point of use (the list's
-            // inline AI disclaimer), and absent rather than English when the
-            // model wrote none in Greek.
-            // Through the prose scrub: the model's sentence can carry a stored
-            // placeholder («Unknown Insurer», «PENDING-…») verbatim, and nothing
-            // downstream reads the identity columns to catch it. Real extracted
-            // names pass untouched (owner decision 2026-09-07).
-            meaning: scrubProse(lang === 'el' ? g.aiSuggestionEl || null : g.definition.description || g.aiSuggestion || null),
+            meaning,
+            meaningShownInGreek: isShownInGreek(lang, meaning),
             why: t.protection.why[g.provenance],
             provenanceLabel: provenanceLabelWithCitation(g.definition.slug, lang, t.provenance),
             area: areaForLob(lob)?.label[lang] ?? null,

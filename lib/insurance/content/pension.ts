@@ -107,7 +107,7 @@ export const pensionContent: BranchContent = {
         {
             id: 'pension_check_dates',
             label: { el: 'Σημειώστε ημερομηνίες καταβολών και ωρίμανσης', en: 'Note contribution and maturity dates' },
-            href: '/renewals',
+            href: '/review',
             ctaType: 'renewals',
         },
         {

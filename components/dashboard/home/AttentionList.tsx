@@ -5,6 +5,7 @@ import { ArrowRight, ShieldCheck, TriangleAlert } from "lucide-react"
 
 import type { Language } from "@/lib/i18n"
 import { CardHead } from "./CardHead"
+import { isShownInGreek, ShownInGreekNote } from "@/components/ui/ShownInGreekNote"
 
 export interface AttentionItem {
     id: string
@@ -57,8 +58,9 @@ export interface AttentionItem {
  *
  * Direction A: the card takes the reference's "score" slot, so the severity
  * tally (CoverageGapsWidget, embedded) renders between the head and the
- * rows — a segmented bar of COUNTS, never a score. `language` is accepted for
- * API stability; every string arrives pre-resolved.
+ * rows — a segmented bar of COUNTS, never a score. Every string arrives
+ * pre-resolved; `language` is read only to say so when a reason's stored text
+ * is Greek on an English page.
  */
 export function AttentionList({
     items,
@@ -66,6 +68,7 @@ export function AttentionList({
     tally,
     lead = null,
     cta = null,
+    language,
     labels,
     headingAs = "h2",
     assessedCount,
@@ -189,6 +192,7 @@ export function AttentionList({
                                                 {item.reason}
                                             </span>
                                         )}
+                                        {isShownInGreek(language, item.reason) && <ShownInGreekNote language={language} />}
                                         {item.citation && (
                                             <span data-fact="gap.citation" className="mt-0.5 block text-caption leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                                                 {item.citation}

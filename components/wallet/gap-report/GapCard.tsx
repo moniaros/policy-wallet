@@ -68,9 +68,11 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                 type="button"
                 onClick={() => setExpanded(!expanded)}
                 aria-expanded={expanded}
-                className="flex w-full items-start gap-3 p-4 text-left"
+                /* The control sits UNDER the text on a phone: beside it, «Περισσότερα»
+                   took a third of a 320px card and the title wrapped one word a line. */
+                className="flex w-full flex-col gap-2 p-4 text-left sm:flex-row sm:items-start sm:gap-3"
             >
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-sm font-bold text-black dark:text-white">{title}</h4>
                         <span className="rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60">
@@ -101,7 +103,7 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                         </p>
                     )}
                 </div>
-                <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-primary dark:text-mint">
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary dark:text-mint">
                     {expanded ? copy.collapse : copy.expand}
                     {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </span>
