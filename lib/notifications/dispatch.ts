@@ -41,6 +41,7 @@ import {
     isChannelEnabled,
 } from "./config"
 import { redactPolicyPlaceholders } from "@/lib/wallet/policy-identity"
+import { buildNotificationEmail } from "@/lib/mail-templates"
 import { renderTemplate, type TemplateVars } from "./templates"
 import { settingValue } from "./settings"
 import {
@@ -371,9 +372,17 @@ async function emitOne(params: EmitParams): Promise<EmitResult> {
                 rendered?.subject && channel === "email"
                     ? {
                           ...params.content,
+                          // Through the shell, which escapes: a template carries
+                          // names and insurers somebody typed.
                           email: params.content?.email ?? {
+                              ...buildNotificationEmail({
+                                  title: channelTitle,
+                                  message: channelMessage,
+                                  relatedObjectType: params.relatedObjectType,
+                                  relatedObjectId: params.relatedObjectId,
+                                  language,
+                              }),
                               subject: redactPolicyPlaceholders(rendered.subject),
-                              html: channelMessage,
                           },
                       }
                     : params.content

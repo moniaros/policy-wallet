@@ -8,6 +8,7 @@ import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
 import { db } from "@/lib/db"
 import { formatDate } from "@/lib/i18n/format"
+import { athensDate } from "@/lib/wellness/nudges"
 import { notifyCounterparty } from "@/lib/notifications"
 import { calendarDaysUntil, startOfAthensDay } from "@/lib/policy-status"
 
@@ -303,22 +304,22 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     const { sendNotification } = await import("@/lib/notifications")
 
     let sent = 0
-    for (const id of renewalIds) {
-        const renewal = await db.policyRenewal.findFirst({
-            where: { id, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
-            include: {
-                policy: {
-                    select: {
-                        id: true,
-                        policyNumber: true,
-                        insurerName: true,
-                        owner: { select: { id: true, preferredLanguage: true } },
-                    },
+    // Each renewal once per call, and once per day per customer: the list comes
+    // from the caller, and a repeated id was a repeated email.
+    const renewals = await db.policyRenewal.findMany({
+        where: { id: { in: [...new Set(renewalIds)] }, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
+        include: {
+            policy: {
+                select: {
+                    id: true,
+                    policyNumber: true,
+                    insurerName: true,
+                    owner: { select: { id: true, preferredLanguage: true } },
                 },
             },
-        })
-        if (!renewal) continue
-
+        },
+    })
+    for (const renewal of renewals) {
         const isEl = renewal.policy.owner.preferredLanguage === "el"
         // Athens-zone, like the automated policy_expiring reminder in
         // renewal.service.ts (and the wallet). A bare toLocaleDateString renders
@@ -339,7 +340,7 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
             en: `Your policy ${renewal.policy.policyNumber} expires on ${formatDate(renewal.policyEndDate, "en")}. Your insurance advisor would like to discuss renewal options.`,
         }
 
-        await sendNotification({
+        const outcome = await sendNotification({
             userId: renewal.policy.owner.id,
             eventType: "policy_expiring",
             title,
@@ -347,8 +348,9 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
             channels: ["email"],
             relatedObjectType: "policy",
             relatedObjectId: renewal.policy.id,
+            dedupeKey: `renewal-reminder:${renewal.id}:${athensDate()}`,
         })
-        sent++
+        if (!outcome?.deduped) sent++
     }
 
     return { success: true, sent }

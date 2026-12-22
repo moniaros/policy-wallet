@@ -22,6 +22,13 @@ export async function verifyEmailToken(token: string, email: string, language: "
         if (typeof token !== "string" || typeof email !== "string" || token.length > 200 || email.length > 320 || !token || !email) {
             return { success: false, error: vErr(language, "Λείπει ο κωδικός ή το email", "Missing token or email") }
         }
+        const invalidLink = { success: false as const, error: vErr(language, "Μη έγκυρος ή ληγμένος σύνδεσμος επαλήθευσης", "Invalid or expired verification link") }
+
+        // Sign-up links are stored under the bare address; reset codes and links
+        // share the table under `<kind>:<address>` (lib/tokens.ts). The caller
+        // names the identifier, so without this line a stranger could try every
+        // six-digit reset code here, uncounted, and take the account over.
+        if (email.includes(":")) return invalidLink
 
         // 1. Verify token exists in our database and is valid
         const verificationToken = await db.verificationToken.findFirst({
@@ -32,7 +39,7 @@ export async function verifyEmailToken(token: string, email: string, language: "
         })
 
         if (!verificationToken) {
-            return { success: false, error: vErr(language, "Μη έγκυρος ή ληγμένος σύνδεσμος επαλήθευσης", "Invalid or expired verification link") }
+            return invalidLink
         }
 
         if (new Date() > verificationToken.expires) {
@@ -53,9 +60,8 @@ export async function verifyEmailToken(token: string, email: string, language: "
             where: { email: normalizeEmail(verificationToken.identifier) }
         })
 
-        if (!dbUser) {
-            return { success: false, error: vErr(language, "Ο χρήστης δεν βρέθηκε", "User not found") }
-        }
+        // The same answer as a bad link: a different one says the token was right.
+        if (!dbUser) return invalidLink
 
         // A claimed account whose address was never proven: the link proves the
         // INBOX, not whoever holds the account. Someone who registered the

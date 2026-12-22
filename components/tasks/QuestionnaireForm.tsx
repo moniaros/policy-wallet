@@ -1,5 +1,6 @@
 "use client"
 
+import { QUESTIONNAIRE_DRAFT_PREFIX } from "@/lib/wallet/offline-cache"
 import { useState, useEffect } from "react"
 import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import Link from "next/link"
@@ -26,7 +27,7 @@ interface QuestionnaireFormProps {
 
 export function QuestionnaireForm({ instanceId, templateName, questions }: QuestionnaireFormProps) {
     const { t } = useLanguage()
-    const draftKey = `pw-questionnaire-draft-${instanceId}`
+    const draftKey = `${QUESTIONNAIRE_DRAFT_PREFIX}${instanceId}`
     const [answers, setAnswers] = useState<Record<string, any>>({})
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [isSuccess, setIsSuccess] = useState(false)

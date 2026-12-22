@@ -1,19 +1,11 @@
 import { sendEmail } from "@/lib/email/email-service"
+import { escapeHtml } from "@/lib/email/escape-html"
 import { LEGAL_ENTITY } from "@/lib/legal/entity-placeholders"
 import { getBaseTemplate } from "@/lib/mail-templates"
 import { absoluteUrl } from "@/lib/seo/site"
 import { displayPolicyNumber } from "@/lib/wallet/policy-identity"
 
 type Language = "el" | "en"
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
-}
 
 /**
  * GDPR Art. 14 — information to a data subject whose personal data was NOT
@@ -52,10 +44,13 @@ export function article14Notice(language: Language): string {
     )
 }
 
+/** One line, name-sized: it also reaches the subject, and strangers' inboxes. */
+function shownName(name: string | null | undefined) {
+    return name?.replace(/\s+/g, " ").trim().slice(0, 80).trim()
+}
+
 function sanitizeName(name: string | null | undefined, language: Language) {
-    const trimmed = name?.trim()
-    if (trimmed) return trimmed
-    return language === "el" ? "Ο σύμβουλός σας" : "Your advisor"
+    return shownName(name) || (language === "el" ? "Ο σύμβουλός σας" : "Your advisor")
 }
 
 function policyLabel(policyNumber: string | null | undefined, language: Language) {
@@ -164,8 +159,7 @@ export async function sendAdvisorInviteEmail(params: {
     const language: Language = params.language === "el" ? "el" : "en"
     // The inviter here is the POLICYHOLDER (client), not an advisor — use their
     // real name, falling back to a neutral "A PolicyWallet member".
-    const trimmed = params.inviterName?.trim()
-    const inviter = trimmed || (language === "el" ? "Ένα μέλος του PolicyWallet" : "A PolicyWallet member")
+    const inviter = shownName(params.inviterName) || (language === "el" ? "Ένα μέλος του PolicyWallet" : "A PolicyWallet member")
     const inviteUrl = absoluteUrl(`/invite/${params.token}`)
 
     const copy = language === "el"

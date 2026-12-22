@@ -18,7 +18,7 @@ const appMenuRoutes = [
     { name: 'Home', path: '/home', apis: ['GET /api/v1/policies', 'GET /api/v1/gaps/[id]/acknowledge'] },
     { name: 'MyWallet', path: '/wallet', apis: ['POST /api/policies/extract', 'POST /api/policies/batch-create', 'GET /api/v1/policies/[id]'] },
     { name: 'AIInsights', path: '/protection', apis: ['GET /api/v1/policies/[id]/gaps', 'POST /api/v1/gaps/[id]/acknowledge'] },
-    { name: 'Agent', path: '/agent', apis: ['GET /api/v1/access-grants', 'POST /api/v1/policies/share'] },
+    { name: 'Agent', path: '/agent', apis: ['GET /api/v1/access-grants'] },
     { name: 'Settings', path: '/account', apis: ['GET /api/v1/me', 'GET /api/v1/me/subscription', 'POST /api/v1/notifications/preferences'] },
 ]
 

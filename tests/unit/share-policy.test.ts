@@ -13,7 +13,7 @@ vi.mock('@/lib/db', () => {
         policy: { findUnique: vi.fn() },
         user: { findUnique: vi.fn() },
         accessGrant: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
-        invite: { create: vi.fn() },
+        invite: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
         customerRelationship: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
         notificationEvent: { create: vi.fn() },
         activityLog: { create: vi.fn() },
@@ -39,6 +39,9 @@ vi.mock('@/lib/email/invite-emails', () => ({
 vi.mock('@/lib/services/collaboration.service', () => ({
     collaborationService: { ensureAutomationThread: vi.fn() },
 }))
+
+const mockRateLimit = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: mockRateLimit }))
 
 vi.mock('@/lib/logger', () => ({ logger: vi.fn() }))
 vi.mock('@/lib/notifications/dispatch', () => ({ emit: vi.fn(), emitToMany: vi.fn() }))
@@ -72,6 +75,8 @@ vi.mock('@google/generative-ai', () => ({ GoogleGenerativeAI: vi.fn() }))
 import { resolveUserEntitlements } from '@/lib/subscription-entitlements'
 import { sharePolicy, revokeShare, getPolicyShares } from '@/app/(protected)/wallet/actions'
 import { db } from '@/lib/db'
+import { emit } from '@/lib/notifications/dispatch'
+import { sendPolicyInviteEmail } from '@/lib/email/invite-emails'
 
 const OWNER_ID = 'owner-1'
 const AGENT_EMAIL = 'agent@example.com'
@@ -91,6 +96,7 @@ describe('sharePolicy ownership gate', () => {
 
     beforeEach(() => {
         vi.mocked(resolveUserEntitlements).mockResolvedValue({ limits: { agentCollaboration: true } } as any)
+        mockRateLimit.mockResolvedValue({ success: true })
     })
 
     it.each([
@@ -127,7 +133,7 @@ describe('sharePolicy ownership gate', () => {
             insurerName: 'Test Insurer',
             lineOfBusiness: 'motor',
         } as any)
-        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL } as any)
+        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL, emailVerified: new Date() } as any)
         // Existing relationship so we skip the create branch.
         vi.mocked(db.customerRelationship.findUnique).mockResolvedValue({ id: 'rel-1' } as any)
 
@@ -150,7 +156,7 @@ describe('sharePolicy ownership gate', () => {
     // constraint, and computePolicyAccess reads a grant ALONE.
     it('re-sharing to the same advisor updates the existing grant instead of adding a second row', async () => {
         vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID, policyNumber: 'P-1', insurerName: 'X', lineOfBusiness: 'motor' } as any)
-        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL } as any)
+        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL, emailVerified: new Date() } as any)
         vi.mocked(db.customerRelationship.findUnique).mockResolvedValue({ id: 'rel-1', status: 'active' } as any)
         vi.mocked(db.accessGrant.findFirst).mockResolvedValue({ id: 'grant-1' } as any)
 
@@ -162,7 +168,7 @@ describe('sharePolicy ownership gate', () => {
 
     it('sharing to an advisor whose relationship ended revives the relationship with the grant', async () => {
         vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID, policyNumber: 'P-1', insurerName: 'X', lineOfBusiness: 'motor' } as any)
-        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL } as any)
+        vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'agent-1', email: AGENT_EMAIL, emailVerified: new Date() } as any)
         vi.mocked(db.customerRelationship.findUnique).mockResolvedValue({ id: 'rel-1', status: 'terminated' } as any)
         vi.mocked(db.customerRelationship.update).mockResolvedValue({ id: 'rel-1' } as any)
         vi.mocked(db.accessGrant.findFirst).mockResolvedValue(null as any)
@@ -174,6 +180,62 @@ describe('sharePolicy ownership gate', () => {
         expect(db.customerRelationship.update).toHaveBeenCalledWith(
             expect.objectContaining({ where: { id: 'rel-1' }, data: { status: 'active', activationStatus: 'active' } })
         )
+    })
+
+    // Security scan 2026-12-22: registering an address takes no proof of its
+    // inbox, so an active grant to whoever holds the row was a grant to anyone
+    // who had typed the advisor's address first.
+    describe('an account whose inbox nobody has proven', () => {
+        beforeEach(() => {
+            vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID, policyNumber: 'P-1', insurerName: 'X', lineOfBusiness: 'motor' } as any)
+            vi.mocked(db.user.findUnique).mockResolvedValue({ id: 'squatter-1', email: AGENT_EMAIL, emailVerified: null } as any)
+            vi.mocked(db.invite.findFirst).mockResolvedValue(null as any)
+            vi.mocked(db.invite.create).mockResolvedValue({ token: 'tok-1' } as any)
+            vi.mocked(db.invite.update).mockResolvedValue({ token: 'tok-1' } as any)
+            vi.mocked(sendPolicyInviteEmail).mockResolvedValue({ success: true } as any)
+        })
+
+        it('gets no access, no relationship and no notice; the invitation goes to the inbox', async () => {
+            const result = await sharePolicy('policy-1', AGENT_EMAIL, 'edit')
+
+            expect(result).toMatchObject({ success: true, emailDelivered: true })
+            expect(db.accessGrant.create).not.toHaveBeenCalled()
+            expect(db.accessGrant.update).not.toHaveBeenCalled()
+            expect(db.customerRelationship.create).not.toHaveBeenCalled()
+            expect(db.customerRelationship.update).not.toHaveBeenCalled()
+            expect(emit).not.toHaveBeenCalled()
+            expect(sendPolicyInviteEmail).toHaveBeenCalledWith(expect.objectContaining({ to: AGENT_EMAIL, token: 'tok-1' }))
+            expect(db.invite.create).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({ inviteeEmail: AGENT_EMAIL, scope: 'policy:policy-1', requestedPermissions: 'edit' }),
+            }))
+        })
+
+        it('looks the same to the sharer as an address nobody has registered', async () => {
+            const unproven = await sharePolicy('policy-1', AGENT_EMAIL, 'view')
+            vi.mocked(db.user.findUnique).mockResolvedValue(null as any)
+            expect(await sharePolicy('policy-1', AGENT_EMAIL, 'view')).toEqual(unproven)
+        })
+
+        it('a repeat share renews the open invitation instead of leaving two live links', async () => {
+            vi.mocked(db.invite.findFirst).mockResolvedValue({ id: 'inv-1' } as any)
+
+            await sharePolicy('policy-1', AGENT_EMAIL, 'view')
+
+            expect(db.invite.create).not.toHaveBeenCalled()
+            expect(db.invite.update).toHaveBeenCalledWith(expect.objectContaining({
+                where: { id: 'inv-1' },
+                data: { requestedPermissions: 'view', expiresAt: expect.any(Date) },
+            }))
+        })
+    })
+
+    it('stops sending once the hourly allowance is spent', async () => {
+        vi.mocked(db.policy.findUnique).mockResolvedValue({ ownerUserId: OWNER_ID } as any)
+        mockRateLimit.mockResolvedValue({ success: false })
+
+        expect(await sharePolicy('policy-1', AGENT_EMAIL, 'view')).toEqual({ error: 'RATE_LIMITED' })
+        expect(db.user.findUnique).not.toHaveBeenCalled()
+        expect(db.invite.create).not.toHaveBeenCalled()
     })
 
     it('rejects a non-owner and creates no grant or invite', async () => {

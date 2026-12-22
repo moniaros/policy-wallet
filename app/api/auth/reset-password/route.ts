@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { NextResponse, after } from "next/server"
-import { createHash, randomInt, randomUUID } from "crypto"
+import { createHmac, randomInt, randomUUID } from "crypto"
 import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { sendEmail } from "@/lib/email/email-service"
@@ -43,10 +43,14 @@ const OTP_FAILURE_WINDOW_MS = 15 * 60 * 1000
 /**
  * Salted with the address: the token column is unique across ALL rows, so a
  * bare hash of a 6-digit code collided whenever two addresses drew the same
- * code — and a hash shared across addresses is a lookup table.
+ * code — and a hash shared across addresses is a lookup table. Keyed with the
+ * server's secret: six digits are few enough that anyone could compute every
+ * unkeyed hash and look for a match (security scan 2026-12-22).
  */
 function hashOtp(identifier: string, otp: string): string {
-    return createHash("sha256").update(`${identifier}:${otp}`).digest("hex")
+    const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+    if (!secret) throw new Error("AUTH_SECRET/NEXTAUTH_SECRET is required to store reset codes")
+    return createHmac("sha256", secret).update(`${identifier}:${otp}`).digest("hex")
 }
 
 function generateOtpCode() {

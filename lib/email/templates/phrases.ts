@@ -1,4 +1,5 @@
 import { displayPersonName } from '@/lib/wallet/policy-identity'
+import { escapeHtml } from '@/lib/email/escape-html'
 
 /**
  * Counted phrases for outbound email.
@@ -41,7 +42,8 @@ export function daysToExpiryPhrase(days: number, isGreek: boolean): string {
 export function greeting(name: string | undefined, isGreek: boolean): string {
     // A stored name can be synthetic ("E2E Policyholder", "Policyholder 1234")
     // — greet a real person by name, everyone else impersonally.
-    const safeName = displayPersonName(name)
+    // The name may have been typed by an advisor, and this line goes into HTML.
+    const safeName = escapeHtml(displayPersonName(name) ?? '')
     if (isGreek) return safeName ? `Αγαπητέ/ή ${safeName},` : 'Καλησπέρα σας,'
     return safeName ? `Dear ${safeName},` : 'Hello,'
 }

@@ -1,4 +1,5 @@
 import { sendEmail } from "@/lib/email/email-service"
+import { escapeHtml } from "@/lib/email/escape-html"
 
 /**
  * Internal ops alerts sent to the PolicyWallet admin inbox. Greek-only on
@@ -13,15 +14,6 @@ export function resolveAdminNotificationEmail(): string {
 
 function getBaseUrl() {
     return process.env.NEXTAUTH_URL || "http://localhost:3000"
-}
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
 }
 
 const ROLE_LABELS: Record<string, string> = {

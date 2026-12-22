@@ -1232,26 +1232,50 @@ export async function sharePolicy(policyId: string, agentEmail: string, permissi
         const { limits } = await resolveUserEntitlements(authResult.dbUser.id)
         if (!limits.agentCollaboration) return { error: "UPGRADE_REQUIRED" }
     }
+    // Every share sends an email to an address the caller types.
+    const { rateLimit } = await import("@/lib/rate-limit")
+    const sendLimit = await rateLimit(`policy-share:${authResult.dbUser.id}`, 20, 60 * 60 * 1000)
+    if (!sendLimit.success) return { error: "RATE_LIMITED" }
+
     const agent = await db.user.findUnique({
         where: { email: agentEmail },
         // id for the grant and the relationship, name/email for the notice (A-01b).
-        select: { id: true, name: true, email: true },
+        select: { id: true, name: true, email: true, emailVerified: true },
     })
 
-    if (!agent) {
-        // Create Invite for non-existing user
-        const invite = await db.invite.create({
-            data: {
+    // Anyone can register an address they do not own, and the owner shares with
+    // the ADDRESS, not with whoever got there first. Until its inbox has been
+    // proven the account gets no access: the invitation goes to the inbox, as it
+    // does for an address nobody has registered.
+    if (!agent?.emailVerified) {
+        // A repeat share to someone who has not answered yet renews the link they
+        // already hold; it must not leave several live links to one policy.
+        const pending = await db.invite.findFirst({
+            where: {
                 inviterUserId: authResult.dbUser.id,
                 inviteeEmail: agentEmail,
-                token: crypto.randomUUID(),
                 inviteType: 'share',
-                relationshipType: 'client_agent',
                 scope: `policy:${policyId}`,
-                requestedPermissions: permissions,
-                expiresAt: daysFromNow(POLICY_SHARE_EXPIRY_DAYS)
-            }
+                consumedAt: null,
+                expiresAt: { gt: new Date() },
+            },
+            select: { id: true },
         })
+        const terms = { requestedPermissions: permissions, expiresAt: daysFromNow(POLICY_SHARE_EXPIRY_DAYS) }
+        const invite = pending
+            ? await db.invite.update({ where: { id: pending.id }, data: terms, select: { token: true } })
+            : await db.invite.create({
+                data: {
+                    inviterUserId: authResult.dbUser.id,
+                    inviteeEmail: agentEmail,
+                    token: crypto.randomUUID(),
+                    inviteType: 'share',
+                    relationshipType: 'client_agent',
+                    scope: `policy:${policyId}`,
+                    ...terms,
+                },
+                select: { token: true },
+            })
 
         const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000'
         const link = `${baseUrl}/invite/${invite.token}`

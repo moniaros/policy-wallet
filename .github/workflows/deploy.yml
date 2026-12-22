@@ -17,6 +17,10 @@ on:
   # secrets, or to re-ship the same commit).
   workflow_dispatch:
 
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
 # Never run two production deploys at once; a newer one waits, it does not
 # cancel a deploy already uploading.
 concurrency:
@@ -27,7 +31,15 @@ jobs:
   deploy-production:
     name: Deploy to Production
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # `branches: [NEW-UI]` above matches the NAME of the branch CI ran on, and a
+    # pull request opened from a branch called NEW-UI — a fork's included — has
+    # that name too. This job holds the production token and installs whatever
+    # the commit's lockfile says, so it accepts only a push to this repository.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository ) }}
     environment:
       name: production
       url: https://www.policywallet.gr
@@ -104,13 +116,20 @@ jobs:
           # persistent cache reused a stale CSS chunk: #388's globals.css change
           # built "successfully" and shipped the previous stylesheet byte-for-byte
           # (2026-10-08). Correctness over the minute the cache saves.
-          npx vercel@latest deploy --prod --yes --force --token="$VERCEL_TOKEN" 2>&1 | tee deploy.log
+          #
+          # An exact version, never `latest`: this command holds the production
+          # token, and `latest` ran a release eleven hours old on 2026-12-22.
+          # Raise it on purpose, to a release that has been out for a while.
+          npx --yes vercel@69.5.1 deploy --prod --yes --force --token="$VERCEL_TOKEN" 2>&1 | tee deploy.log
           url=$(grep -Eo 'https://[a-z0-9.-]+\.vercel\.app' deploy.log | tail -1)
           echo "deployment_url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Deployment summary
         if: success()
+        env:
+          DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          DEPLOYMENT_URL: ${{ steps.vercel-deploy.outputs.deployment_url }}
         run: |
-          echo "✅ Production deployment for ${{ github.event.workflow_run.head_sha || github.sha }}"
-          echo "Deployment: ${{ steps.vercel-deploy.outputs.deployment_url }}"
+          echo "✅ Production deployment for ${DEPLOYED_SHA}"
+          echo "Deployment: ${DEPLOYMENT_URL}"
           echo "URL: https://www.policywallet.gr"

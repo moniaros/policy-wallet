@@ -29,25 +29,32 @@ on:
         type: string
         required: false
 
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
 jobs:
   eval:
     name: Eval ${{ inputs.provider }} / ${{ inputs.suite }}
     runs-on: ubuntu-latest
 
     steps:
+      # Inputs reach a script through the environment, never pasted into it: a
+      # pasted value is executed, beside three provider keys.
       - name: Preflight — provider API-key secret present
         env:
+          PROVIDER: ${{ inputs.provider }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          case "${{ inputs.provider }}" in
+          case "$PROVIDER" in
             gemini)    key="$GEMINI_API_KEY";    name=GEMINI_API_KEY ;;
             anthropic) key="$ANTHROPIC_API_KEY"; name=ANTHROPIC_API_KEY ;;
             openai)    key="$OPENAI_API_KEY";    name=OPENAI_API_KEY ;;
           esac
           if [ -z "$key" ]; then
-            echo "::error::Missing repository secret $name for provider '${{ inputs.provider }}'. Add it under Settings → Secrets and variables → Actions, then re-dispatch."
+            echo "::error::Missing repository secret $name for provider '$PROVIDER'. Add it under Settings → Secrets and variables → Actions, then re-dispatch."
             exit 1
           fi
           echo "Secret $name present."
@@ -67,6 +74,8 @@ jobs:
       - name: Run paid eval
         env:
           EVAL_ALLOW_PAID: '1'
+          PROVIDER: ${{ inputs.provider }}
+          SUITE: ${{ inputs.suite }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -82,6 +91,6 @@ jobs:
         run: |
           # An empty env var would override lib/env defaults with "" — unset it.
           [ -z "$GEMINI_MODEL_EXTRACTION" ] && unset GEMINI_MODEL_EXTRACTION
-          echo "Provider: ${{ inputs.provider }} | Suite: ${{ inputs.suite }}"
+          echo "Provider: $PROVIDER | Suite: $SUITE"
           echo "GEMINI_MODEL_EXTRACTION: ${GEMINI_MODEL_EXTRACTION:-<env default>}"
-          npm run eval -- --provider=${{ inputs.provider }} --suite=${{ inputs.suite }}
+          npm run eval -- "--provider=$PROVIDER" "--suite=$SUITE"

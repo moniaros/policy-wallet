@@ -154,6 +154,18 @@ describe('collaboration write entitlement gate', () => {
     })
 
     // A downgraded user must keep reading their own history.
+    it('never takes a link to another record from the request', async () => {
+        signIn('agent')
+        canAgentUseFeature.mockResolvedValue(true)
+        const res = await postThread(new Request('http://localhost/api/v1/collaboration/threads', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ relationshipId: 'rel-1', subject: 'xxx', linkedOpportunityId: 'theirs', linkedGapInstanceId: 'theirs', linkedQuestionnaireInstanceId: 'theirs' }),
+        }))
+        expect(res.status).toBe(200)
+        expect(JSON.stringify(createThread.mock.calls.at(-1))).not.toContain('theirs')
+    })
+
     it('leaves GET /threads open to a free-tier user', async () => {
         signIn('policyholder')
         withTier(false)

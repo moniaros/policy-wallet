@@ -42,7 +42,7 @@ const LOCALIZED_MESSAGES = [
     'Missing token or email',
     'Invalid or expired verification link',
     'Verification link has expired. Please request a new one.',
-    'User not found',
+    // 'User not found' is gone: it told a stranger their token had been right.
     'An unexpected error occurred during verification',
     // account actions (upgradeSubscription / cancelSubscription) shown raw via toast.
     'Plan not found',

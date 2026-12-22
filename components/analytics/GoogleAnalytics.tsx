@@ -7,6 +7,7 @@ import {
     disableGoogleAnalytics,
     flushQueuedGoogleEvents,
     googleAnalyticsAllowed,
+    googleSafeLocation,
     trackGooglePageView,
 } from "@/lib/analytics/google-analytics"
 import { CONSENT_CHANGED_EVENT } from "@/lib/compliance/consent"
@@ -75,6 +76,7 @@ export function GoogleAnalytics() {
                         function gtag(){dataLayer.push(arguments);}
                         window.gtag = gtag;
                         gtag('js', new Date());
+                        gtag('set', ${JSON.stringify(googleSafeLocation()).replace(/</g, "\\u003c")});
                         gtag('config', '${GA_MEASUREMENT_ID}', {
                             send_page_view: false,
                             anonymize_ip: true,

@@ -1,6 +1,6 @@
 "use client"
 
-import { clearOfflineCard } from "@/lib/wallet/offline-cache"
+import { clearDeviceCopies } from "@/lib/wallet/offline-cache"
 import React, { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -202,7 +202,7 @@ export function AppShell({
     )
     const router = useRouter()
     const onLogout = logoutAction && (async () => {
-        await clearOfflineCard()
+        await clearDeviceCopies()
         await logoutAction()
     })
     const [sidebarOpen, setSidebarOpen] = useState(false)

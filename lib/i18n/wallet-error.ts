@@ -39,6 +39,8 @@ export function mapWalletErrorToMessage(
     const upper = message.toUpperCase()
     if (context === "sharePolicy" && upper === "INVALID_EMAIL") return t.formErrors.invalidEmail
     if (context === "sharePolicy" && upper === "SELF_SHARE") return t.wallet.errors.selfShare
+    // The generic sentence below is about asking questions too fast.
+    if (context === "sharePolicy" && upper === "RATE_LIMITED") return t.family.errors.RATE_LIMITED
 
     // The session ended mid-action (journeys audit B11) — not «you may not do
     // this», which is what UNAUTHORIZED reads as.

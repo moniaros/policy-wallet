@@ -204,8 +204,6 @@ const SINGLE_PATH_EXEMPT: Record<string, string> = {
         "lists grants the caller granted (granterUserId = session)",
     "app/api/v1/access-grants/[id]/route.ts":
         "acts on a grant the caller GRANTED; authority is granterUserId, not policy access",
-    "app/api/v1/policies/share/route.ts":
-        "mints/revokes grants as the policy OWNER; owner-only by design, and the grantee list is derived from the session",
 
     // Agent-facing surfaces authorize through lib/agent-visibility.ts, which
     // implements the same rule for the *set* of policies an agent may see

@@ -1,6 +1,7 @@
 "use client"
 
 import { hasAnalyticsConsent, readConsentFromDocument } from "@/lib/compliance/consent"
+import { redactSensitiveQueryParams } from "@/lib/observability/sentry-scrub"
 
 export type AnalyticsPayload = Record<string, string | number | boolean | null | undefined>
 
@@ -135,6 +136,19 @@ export function trackGoogleEvent(eventName: string, payload: AnalyticsPayload = 
     window.gtag("event", eventName, sanitizePayload(payload))
 }
 
+/**
+ * What Google may be told about where the visitor is. Set as gtag's defaults,
+ * because every hit it sends by itself reads the address bar otherwise, and
+ * here that can hold a password-reset link or an invitation (security scan
+ * 2026-12-22). The same filter Sentry's URLs go through.
+ */
+export function googleSafeLocation() {
+    return {
+        page_location: redactSensitiveQueryParams(window.location.href),
+        page_referrer: redactSensitiveQueryParams(document.referrer),
+    }
+}
+
 export function trackGooglePageView(url: string) {
     if (typeof window === "undefined") {
         return
@@ -145,8 +159,8 @@ export function trackGooglePageView(url: string) {
     }
 
     const payload = {
-        page_path: url,
-        page_location: window.location.href,
+        page_path: redactSensitiveQueryParams(url),
+        ...googleSafeLocation(),
         page_title: document.title,
     }
 
@@ -155,5 +169,6 @@ export function trackGooglePageView(url: string) {
         return
     }
 
+    window.gtag("set", googleSafeLocation())
     window.gtag("event", "page_view", payload)
 }

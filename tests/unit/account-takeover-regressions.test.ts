@@ -373,6 +373,7 @@ async function sessionRow() {
 }
 
 beforeEach(() => {
+    vi.stubEnv("AUTH_SECRET", "unit-test-secret")
     for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail", "passkeys", "emitted"] as const) (S as any)[k].length = 0
     S.session = null
     S.sbUser = null
