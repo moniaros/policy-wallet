@@ -22,7 +22,7 @@
 # bundle entries: 4592
 # inline entries: 5493 across 260 files
 # ternary entries: 301 across 52 files
-# call entries: 1206 across 85 files
+# call entries: 1212 across 85 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -11190,7 +11190,7 @@ call	components/intelligence/MarketReport.tsx	"Εξαγορές και συμφ�
 call	components/intelligence/MarketReport.tsx	"Εξαγωγή CSV"
 call	components/intelligence/MarketReport.tsx	"Επαναφορά σεναρίου"
 call	components/intelligence/MarketReport.tsx	"Επιλέξτε κλάδο για ανάλυση. Κάθε γραμμή αφορά τη συγκεκριμένη κατηγορία της ΕΑΕΕ."
-call	components/intelligence/MarketReport.tsx	"Επιλέξτε τουλάχιστον δύο εταιρείες. Το μερίδιο αφορά τον συγκεκριμένο κλάδο και η θέση παραμένει αυτή της δημοσίευσης."
+call	components/intelligence/MarketReport.tsx	"Επιλέξτε τουλάχιστον δύο εταιρείες. Η κατάταξη παραμένει αυτή του εκδότη."
 call	components/intelligence/MarketReport.tsx	"Ετήσια εκτίμηση"
 call	components/intelligence/MarketReport.tsx	"Εταιρεία"
 call	components/intelligence/MarketReport.tsx	"Εταιρείες"
@@ -11231,7 +11231,9 @@ call	components/intelligence/MarketReport.tsx	"Συγκρίνετε το χαρ�
 call	components/intelligence/MarketReport.tsx	"Συμφωνίες"
 call	components/intelligence/MarketReport.tsx	"Σύγκριση περιόδων"
 call	components/intelligence/MarketReport.tsx	"Σύγκριση"
+call	components/intelligence/MarketReport.tsx	"Τα μερίδια αφορούν τον επιλεγμένο κλάδο και ακολουθούν τη στρογγυλοποίηση του εκδότη."
 call	components/intelligence/MarketReport.tsx	"Τα στοιχεία Ιανουαρίου–Σεπτεμβρίου παραμένουν σταθερά ανεξάρτητα από τον μήνα σύγκρισης. Μεταβάλετε μόνο την εκτίμηση του τελευταίου τριμήνου."
+call	components/intelligence/MarketReport.tsx	"Το μερίδιο υπολογίζεται με βάση την εκτίμηση της συνολικής αγοράς του εκδότη. Τα ασφάλιστρα περιλαμβάνουν τα δικαιώματα ασφαλιστηρίων."
 call	components/intelligence/MarketReport.tsx	"Το μοντέλο συνδυάζει για κάθε κλάδο τα αντίστοιχα περσινά ποσά και τον ρυθμό ανάπτυξης του εννεαμήνου με βάρη που προκύπτουν από τα σφάλματα προηγούμενων μηνών. Η εκτίμηση μπορεί να αλλάξει."
 call	components/intelligence/MarketReport.tsx	"Υγεία · ασθένειες"
 call	components/intelligence/MarketReport.tsx	"Φωνητική ανάλυση και αναφορές"
@@ -11577,13 +11579,17 @@ call	components/timeline/LifeTimeline.tsx	"όμοιες καταχωρίσεις
 call	lib/intelligence/market.ts	" δισ."
 call	lib/intelligence/market.ts	" εκατ."
 call	lib/intelligence/market.ts	"Ασφάλιστρα (€)"
+call	lib/intelligence/market.ts	"Διαφορά (€)"
 call	lib/intelligence/market.ts	"Ετήσια εκτίμηση "
 call	lib/intelligence/market.ts	"Κατάταξη"
 call	lib/intelligence/market.ts	"Κλάδος"
+call	lib/intelligence/market.ts	"Μήνας"
 call	lib/intelligence/market.ts	"Μερίδιο (%)"
+call	lib/intelligence/market.ts	"Μεταβολή (%)"
 call	lib/intelligence/market.ts	"Μεταβολή (%)"
 call	lib/intelligence/market.ts	"Μοντέλο PolicyWallet με στοιχεία ΕΑΕΕ"
 call	lib/intelligence/market.ts	"Περίοδος"
+call	lib/intelligence/market.ts	"Πηγή"
 call	lib/intelligence/market.ts	"Πηγή"
 call	lib/intelligence/market.ts	"Πηγή"
 call	lib/intelligence/market.ts	"Σενάριο υπολοίπου "
