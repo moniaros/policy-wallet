@@ -267,6 +267,10 @@ function SignInForm() {
             if (typeof window !== "undefined") {
                 rememberIdentifier(identifier)
             }
+            // The browser talks to the auth server directly, so our server has
+            // not seen this sign-in. The owner's security activity needs it.
+            const { recordSignIn } = await import("../actions")
+            await recordSignIn().catch(() => {})
 
             const roleRoute = getPostLoginRedirectByRole(String(data.user?.user_metadata?.role || ""))
             router.refresh()

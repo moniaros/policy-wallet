@@ -28,6 +28,7 @@ import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
 import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
+import { recordSecurityEvent } from "@/lib/auth/security-events"
 import { removeOrphanIdentity } from "@/lib/auth/orphan-identity"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
 import { redactEmails } from "@/lib/observability/pii"
@@ -169,6 +170,7 @@ function getPasswordResetTemplate(language: "el" | "en", resetLink: string) {
                     <h2>Επαναφορά κωδικού</h2>
                     <p>Ζητήθηκε επαναφορά κωδικού για τον λογαριασμό σας.</p>
                     <p>Ο σύνδεσμος ισχύει για 30 λεπτά.</p>
+                    <p>Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Ο κωδικός σας δεν αλλάζει.</p>
                     <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Επαναφορά κωδικού</a>
                 </div>
             `,
@@ -182,6 +184,7 @@ function getPasswordResetTemplate(language: "el" | "en", resetLink: string) {
                 <h2>Reset your password</h2>
                 <p>A password reset was requested for your account.</p>
                 <p>This link expires in 30 minutes.</p>
+                <p>If you did not ask for this, ignore this email. Your password stays the same.</p>
                 <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Reset password</a>
             </div>
         `,
@@ -452,6 +455,12 @@ export async function registerUser(formData: FormData) {
         }
         return { success: false, error: authErr(language, "Παρουσιάστηκε μη αναμενόμενο σφάλμα κατά την εγγραφή.", "An unexpected error occurred during registration.") }
     }
+}
+
+/** The sign-in page calls this once a password was accepted; the session says whose. */
+export async function recordSignIn() {
+    const authResult = await getAuthenticatedUserOrNull()
+    if (authResult) await recordSecurityEvent(authResult.dbUser.id, "login_success")
 }
 
 export async function signOut() {

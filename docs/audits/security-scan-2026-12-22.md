@@ -32,6 +32,7 @@ Follow-up to the [whole-app review](whole-app-review-2026-12-22.md) of the same 
 | Severity | What was wrong | Now |
 |---|---|---|
 | Medium | **An invitation to a mistyped address stayed usable for seven days, out of sight.** After a reload the policy said "not shared yet" and nothing could take the link back. | The policy lists every unanswered invitation with its expiry, and the owner can cancel it. |
+| Medium | **The owner's security activity left out password sign-ins and password resets.** Someone else using the password looked like "no activity yet". | Both are recorded, passkey sign-ins too. `tests/unit/security-events.test.ts` finds every path that starts a session or sets a password and fails on one that is not recorded. A person who calls the auth server directly, without our sign-in page, still leaves no row. |
 | Low | Withdrawing someone's access left any other open link to the same person working. | It ends in the same transaction. A link sent before they proved their address ends when access is given. |
 | Low | People invited by a policyholder were told their name, phone and tax number had come from an advisor. Clients' invitations to advisors carried no notice. | They are told what is true: we hold their email address, and who gave it. |
 | Low | Signing up with Google from an invitation created the account and dropped the invitation. | Google returns to the invitation, which is then accepted. |

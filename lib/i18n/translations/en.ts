@@ -3726,8 +3726,8 @@ export const en: TranslationKeys = {
 
             activityTitle: 'Recent security activity',
             activityDesc: 'Sign-ins and changes to your sign-in details.',
-            activityEmptyTitle: 'Nothing here yet',
-            activityEmptyDesc: 'Once you sign in or change your sign-in details, it will show up here.',
+            activityEmptyTitle: 'Nothing recorded',
+            activityEmptyDesc: 'Your next sign-ins and changes to your sign-in details will appear here.',
             eventLogin: 'Signed in',
             eventEmailChange: 'Email address changed',
             eventPasswordChange: 'Password changed',

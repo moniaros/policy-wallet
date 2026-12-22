@@ -3853,8 +3853,8 @@ export const el = {
 
             activityTitle: 'Πρόσφατη δραστηριότητα ασφαλείας',
             activityDesc: 'Συνδέσεις και αλλαγές στα στοιχεία σύνδεσής σας.',
-            activityEmptyTitle: 'Καμία δραστηριότητα ακόμη',
-            activityEmptyDesc: 'Μόλις συνδεθείτε ή αλλάξετε τα στοιχεία σύνδεσής σας, θα το δείτε εδώ.',
+            activityEmptyTitle: 'Δεν έχει καταγραφεί κάτι',
+            activityEmptyDesc: 'Οι επόμενες συνδέσεις και αλλαγές στα στοιχεία σύνδεσής σας θα εμφανίζονται εδώ.',
             eventLogin: 'Σύνδεση στον λογαριασμό',
             eventEmailChange: 'Αλλαγή διεύθυνσης email',
             eventPasswordChange: 'Αλλαγή κωδικού πρόσβασης',

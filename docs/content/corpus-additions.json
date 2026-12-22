@@ -445,5 +445,6 @@
   "inline:app/(protected)/activity/actions.ts::Προσθήκη πελάτη",
   "inline:app/(protected)/activity/actions.ts::Προσθέσατε στους πελάτες σας: ${label}.",
   "inline:lib/nav/public-nav.ts::Αγορά",
-  "call:components/landing/PublicMegaFooter.tsx::Στοιχεία αγοράς"
+  "call:components/landing/PublicMegaFooter.tsx::Στοιχεία αγοράς",
+  "bundle:settings.security.activityEmptyTitle::Δεν έχει καταγραφεί κάτι"
 ]
