@@ -27,6 +27,7 @@ const S = vi.hoisted(() => ({
     authUsers: [] as any[],
     passkeys: [] as any[],
     mail: [] as any[],
+    emitted: [] as { event: string; userId: string }[],
     session: null as any,
     sbUser: null as any,
     /** amr of the current token (getClaims / the code exchange). */
@@ -265,7 +266,7 @@ vi.mock("@/lib/auth/registration-gate", () => ({
     hasOpenInvite: async () => false,
 }))
 vi.mock("@/lib/auth/oauth-intent", () => ({ consumeOAuthIntent: async () => S.intent }))
-vi.mock("@/lib/notifications/dispatch", () => ({ emit: async () => {}, emitToMany: async () => {} }))
+vi.mock("@/lib/notifications/dispatch", () => ({ emit: async (e: any) => { S.emitted.push({ event: e.event, userId: e.userId }) }, emitToMany: async () => {} }))
 vi.mock("@/lib/logger", () => ({ logger: () => {} }))
 vi.mock("@/lib/subscription-entitlements", async (importOriginal) => {
     const actual: any = await importOriginal()
@@ -334,7 +335,7 @@ async function sessionRow() {
 }
 
 beforeEach(() => {
-    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail", "passkeys"] as const) (S as any)[k].length = 0
+    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail", "passkeys", "emitted"] as const) (S as any)[k].length = 0
     S.session = null
     S.sbUser = null
     S.failNextUserUpdate = false
@@ -806,6 +807,18 @@ describe("the first proof of an inbox ends whoever held the address before (revi
         expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: true })
         expect(S.calls.deleteUser).toEqual(["sb-magic"])
         expect(S.passkeys).toEqual([])
+        expect(S.emitted).toContainEqual({ event: "password_change", userId: "row" })
+    })
+
+    it("a reset on a proven address tells the owner too", async () => {
+        squatted(new Date())
+        S.session = null
+        const auth = await import("@/app/auth/actions")
+        await auth.resetPasswordForEmail(VICTIM_EMAIL, "el")
+        const token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: true })
+        expect(S.calls.deleteUser).toEqual([])
+        expect(S.emitted).toEqual([{ event: "password_change", userId: "row" }])
     })
 
     it("fails closed: if the earlier access may still stand, nothing is marked proven or claimed", async () => {
