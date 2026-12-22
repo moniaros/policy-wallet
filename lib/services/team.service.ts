@@ -230,6 +230,12 @@ export async function acceptTeamInvite(userId: string) {
         throw new Error("No pending invite found")
     }
 
+    // The agency invited an ADDRESS. A manager's seat opens the team's whole
+    // customer book, so whoever takes it must have proven that inbox, as an
+    // advisor's customer must (acceptAdvisorRelationship).
+    const invitee = await db.user.findUnique({ where: { id: userId }, select: { emailVerified: true } })
+    if (!invitee?.emailVerified) throw new Error("EMAIL_NOT_VERIFIED")
+
     await db.tenantMembership.update({
         where: { id: membership.id },
         data: {

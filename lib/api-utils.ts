@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { logger } from "@/lib/logger"
 
 export type ApiResponse<T> = {
     data: T | null;
@@ -36,6 +37,12 @@ export function createApiError(
     details?: any,
     language: string = "el"
 ): NextResponse {
+    // A server fault's cause belongs in the log, not with whoever triggered it:
+    // a Prisma message names tables, columns and the values that clashed.
+    if (status >= 500 && details != null) {
+        logger("error", message, { code, details })
+        details = undefined
+    }
     const body: ApiResponse<null> = {
         data: null,
         meta: {

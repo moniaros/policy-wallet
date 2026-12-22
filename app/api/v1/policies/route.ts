@@ -8,6 +8,8 @@ import * as Sentry from "@sentry/nextjs"
 import { requireApiUser } from "@/lib/api-auth"
 import { isLineOfBusiness } from "@/types/enums"
 import { withApiGuard } from "@/lib/api-guard"
+import { canUserAddPolicy } from "@/lib/subscription-limits"
+import { policyPlaceAvailable } from "@/lib/policy-quota"
 
 const policyQueryStatuses = [
     "active",
@@ -232,6 +234,8 @@ export async function GET(req: Request) {
  *         description: Validation error
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: The plan's policy limit is reached
  */
 export const POST = withApiGuard(
     {
@@ -248,8 +252,13 @@ export const POST = withApiGuard(
         try {
             const validatedData = body!
 
-            const policy = await db.policy.create({
-                data: {
+            // The same limit, and the same lock, as the app's own form
+            // (createPolicy in wallet/actions.ts). Without it this route stored
+            // any number of policies on a one-policy plan.
+            const canAdd = await canUserAddPolicy(authResult.dbUser.id)
+            const policy = !canAdd.allowed ? null : await db.$transaction(async (tx) => {
+                if (!await policyPlaceAvailable(tx, authResult.dbUser.id, canAdd.limit)) return null
+                return tx.policy.create({ data: {
                     policyNumber: validatedData.policyNumber,
                     insurerName: validatedData.insurerName,
                     lineOfBusiness: validatedData.lineOfBusiness,
@@ -261,8 +270,9 @@ export const POST = withApiGuard(
                     status: validatedData.status,
                     ownerUserId: authResult.dbUser.id,
                     createdByUserId: authResult.dbUser.id,
-                }
+                } })
             })
+            if (!policy) return createApiError("POLICY_LIMIT_REACHED", "Your plan's policy limit is reached", 403)
 
             await (db.activityLog as any).create({
                 data: {
@@ -289,9 +299,6 @@ export const POST = withApiGuard(
                     endpoint: '/api/v1/policies',
                     method: 'POST',
                     userId: authResult.dbUser.id
-                },
-                extra: {
-                    userEmail: authResult.dbUser.email
                 }
             })
 

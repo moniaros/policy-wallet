@@ -2039,27 +2039,6 @@
       }
     },
     {
-      "route": "v1/policies/share/route.ts",
-      "methods": [
-        "POST",
-        "GET",
-        "DELETE"
-      ],
-      "policy": {
-        "auth": {
-          "mode": "user"
-        },
-        "rateLimit": {
-          "required": true,
-          "profile": "policy-mutation"
-        },
-        "validation": {
-          "required": true,
-          "profile": "zod-or-guard"
-        }
-      }
-    },
-    {
       "route": "v1/portfolio/gaps/route.ts",
       "methods": [
         "GET"

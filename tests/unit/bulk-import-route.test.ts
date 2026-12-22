@@ -33,6 +33,8 @@ const txUserCreateManyAndReturn = vi.fn()
 const txUserUpdate = vi.fn()
 const txRelCreateMany = vi.fn()
 const txProfileCreateMany = vi.fn()
+const txRelCount = vi.fn()
+const txLock = vi.fn()
 const dbTransaction = vi.fn()
 vi.mock('@/lib/db', () => ({
     db: {
@@ -59,13 +61,16 @@ beforeEach(() => {
     txRelCreateMany.mockResolvedValue({ count: 1 })
     txProfileCreateMany.mockResolvedValue({ count: 1 })
     txUserUpdate.mockResolvedValue({})
+    txRelCount.mockResolvedValue(2)
+    txLock.mockResolvedValue([])
     dbTransaction.mockImplementation(async (fn: any) => fn({
         user: {
             createManyAndReturn: (...a: unknown[]) => txUserCreateManyAndReturn(...a),
             update: (...a: unknown[]) => txUserUpdate(...a),
         },
         policyholderProfile: { createMany: (...a: unknown[]) => txProfileCreateMany(...a) },
-        customerRelationship: { createMany: (...a: unknown[]) => txRelCreateMany(...a) },
+        customerRelationship: { createMany: (...a: unknown[]) => txRelCreateMany(...a), count: (...a: unknown[]) => txRelCount(...a) },
+        $queryRaw: (...a: unknown[]) => txLock(...a),
     }))
 })
 
@@ -118,6 +123,16 @@ describe('POST /api/v1/customers/bulk-import', () => {
 
         expect(body.data.outcomes).toEqual([{ row: 1, email: 'gone@x.gr', status: 'skipped', code: 'RELATIONSHIP_ENDED' }])
         expect(dbTransaction).not.toHaveBeenCalled()
+    })
+
+    it('counts again under the lock, so parallel imports cannot overfill the plan', async () => {
+        canAgentAddCustomer.mockResolvedValue({ allowed: true, current: 2, limit: 10 })
+        txRelCount.mockResolvedValue(10) // another import finished since the first count
+        const res = await POST(request({ customers: [{ name: 'Nikos', surname: '', email: 'nikos@x.gr' }] }))
+        const { data } = await res.json()
+        expect(data).toMatchObject({ imported: 0, failed: 1 })
+        expect(txUserCreateManyAndReturn).not.toHaveBeenCalled()
+        expect(txLock.mock.invocationCallOrder[0]).toBeLessThan(txRelCount.mock.invocationCallOrder[0])
     })
 
     it('counts only genuinely new customers against the headroom', async () => {

@@ -1,5 +1,6 @@
 
 import { logger } from "@/lib/logger"
+import { emailFingerprint } from "@/lib/observability/pii"
 
 const BREVO_API_URL = "https://api.brevo.com/v3/contacts"
 
@@ -40,13 +41,14 @@ export async function deleteBrevoContact(email: string): Promise<boolean> {
         throw new Error(`Brevo contact deletion failed (${response.status}): ${detail.slice(0, 200)}`)
     }
 
-    logger("info", "Brevo contact deleted", { email })
+    // Never the address: the log outlives the erasure this call is part of.
+    logger("info", "Brevo contact deleted", { recipient: emailFingerprint(email) })
     return true
 }
 
 export async function createBrevoContact(contact: BrevoContact) {
     if (!process.env.BREVO_API_KEY) {
-        logger("warn", "BREVO_API_KEY missing, skipping contact sync", { contact })
+        logger("warn", "BREVO_API_KEY missing, skipping contact sync", { recipient: emailFingerprint(contact.email) })
         return
     }
 
@@ -74,7 +76,7 @@ export async function createBrevoContact(contact: BrevoContact) {
                 logger("error", "Brevo sync failed", { error })
             }
         } else {
-            logger("info", "Brevo contact synced", { email: contact.email })
+            logger("info", "Brevo contact synced", { recipient: emailFingerprint(contact.email) })
         }
     } catch (error) {
         logger("error", "Brevo network error", { error })

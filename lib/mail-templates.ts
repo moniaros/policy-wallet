@@ -1,4 +1,5 @@
 import { absoluteUrl } from "./seo/site"
+import { escapeHtml } from "./email/escape-html"
 // Deep links live in lib/notifications/links.ts — one switch shared by the email
 // CTA, the in-app bell and the push payload, so a new object type reaches all
 // three at once instead of only the two that happened to be updated.
@@ -7,9 +8,16 @@ import { assertRenderableText } from "./wallet/policy-identity"
 
 export type Language = "el" | "en"
 
+/**
+ * Plain text, escaped HERE: a caller that had to remember to escape did not, and
+ * a profile name became a phishing link inside our own invite (security scan
+ * 2026-12-22). Only the two `*Html`-style fields below take markup.
+ */
 export type EmailTemplateData = {
     title: string;
-    description: string;
+    /** Pre-rendered HTML in place of `description`; the caller owns escaping. */
+    descriptionHtml?: string;
+    description?: string;
     actionUrl?: string;
     actionLabel?: string;
     footerText?: string;
@@ -22,7 +30,8 @@ export type EmailTemplateData = {
     legalNotice?: string;
 };
 
-export function getBaseTemplate({ title, description, actionUrl, actionLabel, footerText, legalNotice }: EmailTemplateData) {
+export function getBaseTemplate({ title: rawTitle, description, descriptionHtml, actionUrl, actionLabel, footerText, legalNotice }: EmailTemplateData) {
+    const title = escapeHtml(rawTitle)
     return `
 <!DOCTYPE html>
 <html>
@@ -49,10 +58,10 @@ export function getBaseTemplate({ title, description, actionUrl, actionLabel, fo
         </div>
         <div class="content">
             <h1>${title}</h1>
-            <p>${description}</p>
+            <p>${descriptionHtml ?? escapeHtml(description ?? "")}</p>
             ${actionUrl && actionLabel ? `
             <div style="text-align: center; margin-top: 32px;">
-                <a href="${actionUrl}" class="button">${actionLabel}</a>
+                <a href="${escapeHtml(actionUrl)}" class="button">${escapeHtml(actionLabel)}</a>
             </div>
             ` : ''}
             ${legalNotice ? `
@@ -62,7 +71,7 @@ export function getBaseTemplate({ title, description, actionUrl, actionLabel, fo
             ` : ''}
         </div>
         <div class="footer">
-            <p>${footerText || `© ${new Date().getFullYear()} PolicyWallet. All rights reserved.`}</p>
+            <p>${footerText ? escapeHtml(footerText).replaceAll("\n", "<br/>") : `© ${new Date().getFullYear()} PolicyWallet. All rights reserved.`}</p>
         </div>
     </div>
 </body>
@@ -71,15 +80,6 @@ export function getBaseTemplate({ title, description, actionUrl, actionLabel, fo
 }
 
 // ── Shared transactional-notification email ──────────────────────────────────
-
-function escapeHtml(value: string): string {
-    return value
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
-}
 
 const NOTIF_EMAIL_COPY: Record<Language, { view: string; footer: string }> = {
     el: {
@@ -100,8 +100,8 @@ const NOTIF_EMAIL_COPY: Record<Language, { view: string; footer: string }> = {
  * and a deep-link CTA. Replaces both the old plain-text fallback (a bare sentence
  * as the whole body) and the per-event `templates` below, which rendered
  * `undefined` because sendNotification only ever passed them { id, language }.
- * Title/message are HTML-escaped — they interpolate user content (customer names,
- * proposal counter-offer notes).
+ * Title/message interpolate user content (customer names, proposal counter-offer
+ * notes); the shell escapes them.
  */
 export function buildNotificationEmail(params: {
     title: string
@@ -124,11 +124,11 @@ export function buildNotificationEmail(params: {
     const copy = NOTIF_EMAIL_COPY[lang]
     const path = notificationActionPath(params.relatedObjectType, params.relatedObjectId)
     const html = getBaseTemplate({
-        title: escapeHtml(title),
-        description: escapeHtml(message),
+        title,
+        description: message,
         actionUrl: path ? absoluteUrl(path) : undefined,
         actionLabel: path ? copy.view : undefined,
-        footerText: `${copy.footer}<br/>© ${new Date().getFullYear()} PolicyWallet`,
+        footerText: `${copy.footer}\n© ${new Date().getFullYear()} PolicyWallet`,
     })
     return { subject: title, html }
 }

@@ -1,0 +1,17 @@
+name: Probe
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [NEW-UI]
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Pasted input
+        run: |
+          echo "building"
+          echo "${{ github.event.workflow_run.head_branch }}"
+      - run: npx vercel@latest deploy --prod --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel deploy

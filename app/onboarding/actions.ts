@@ -462,7 +462,9 @@ export async function getOnboardingAnalysisStatus(policyId: string, runId: strin
     const auth = await getAuthenticatedUserOrNull()
     if (!auth) return { success: false, status: "failed", error: "UNAUTHORIZED" }
     const { dbUser } = auth
-    if (!policyId || !runId) return { success: false, status: "failed" }
+    // Strings only: an object here is a query operator, and `{ in: [mine, theirs] }`
+    // passed the owner check with one policy and read the other.
+    if (typeof policyId !== "string" || typeof runId !== "string" || !policyId || !runId) return { success: false, status: "failed" }
 
     const policy = await db.policy.findFirst({
         where: { id: policyId, ownerUserId: dbUser.id },

@@ -20,8 +20,7 @@ import { CookieConsentBanner } from "@/components/compliance/CookieConsentBanner
 import { HtmlLang } from "@/components/HtmlLang";
 import { getSiteUrl, isIndexableDeployment, OG_IMAGES, siteConfig, TWITTER_IMAGES } from "@/lib/seo/site";
 
-import { Analytics } from "@vercel/analytics/react"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { VercelInsights } from "@/components/analytics/VercelInsights"
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
@@ -146,8 +145,7 @@ export default function RootLayout({
           <GoogleAnalytics />
         </Suspense>
         <GoogleAnalyticsWebVitals />
-        <Analytics />
-        <SpeedInsights />
+        <VercelInsights />
         {/* Must stay the last child of <body>: see components/HtmlLang.tsx. */}
         <Suspense fallback={null}>
           <HtmlLang />

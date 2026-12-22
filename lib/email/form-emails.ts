@@ -1,5 +1,6 @@
 import { siteConfig } from "@/lib/seo/site"
 import { sendEmail, type EmailResult } from "@/lib/email/email-service"
+import { escapeHtml } from "@/lib/email/escape-html"
 import { resolveAdminNotificationEmail } from "@/lib/email/admin-emails"
 import { getBaseTemplate, type Language } from "@/lib/mail-templates"
 
@@ -19,15 +20,6 @@ export interface NewsletterSubmission {
 }
 
 /** Every value below is attacker-controlled and lands in an HTML email. */
-export function escapeHtml(input: string): string {
-    return input
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#39;")
-}
-
 function detailRows(rows: Array<[string, string | undefined]>): string {
     return rows
         .filter(([, value]) => Boolean(value))
@@ -76,7 +68,7 @@ export async function sendFormAdminAlert(
 
     const html = getBaseTemplate({
         title,
-        description: `
+        descriptionHtml: `
             <table style="border-collapse:collapse;width:100%;margin-top:8px;">${rows}</table>
         `,
         footerText: "Αυτόματη ειδοποίηση από τις δημόσιες φόρμες του PolicyWallet.",

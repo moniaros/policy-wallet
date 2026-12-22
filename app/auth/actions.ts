@@ -35,7 +35,7 @@ import { getTranslations } from "@/lib/i18n"
 import { getPostLoginRedirectByRole, getPrimaryRole } from "@/lib/auth/role-routing"
 
 const RegisterSchema = z.object({
-    name: z.preprocess((v) => (typeof v === "string" && v.trim().length === 0 ? undefined : v), z.string().min(1).optional()),
+    name: z.preprocess((v) => (typeof v === "string" && v.trim().length === 0 ? undefined : v), z.string().min(1).max(200).optional()),
     // Email is the account identity — REQUIRED for every role. The mobile
     // field is gone from signup (docs/auth-audit.md §7): it was the synthetic
     // login identifier for email-less accounts, which skipped verification and

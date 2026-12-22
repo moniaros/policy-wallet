@@ -1,4 +1,5 @@
 "use server"
+import { customerPlacesAvailable } from "@/lib/agent/customer-quota"
 import { sealScan, openScan } from "@/lib/services/analysis/scan-handoff"
 import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } from "@/lib/services/analysis/extraction-cache"
 
@@ -389,7 +390,7 @@ export async function logOpportunityNote(opportunityId: string, body: string) {
     }
 
     let thread = await db.collaborationThread.findFirst({
-        where: { linkedOpportunityId: opportunityId },
+        where: { linkedOpportunityId: opportunityId, relationshipId: opp.relationshipId },
         select: { id: true },
     })
     if (!thread) {
@@ -435,7 +436,7 @@ async function loadOpportunityNotes(opportunityId: string, agentUserId: string) 
     })
     if (!opp || opp.relationship?.agentUserId !== agentUserId) return null
     const thread = await db.collaborationThread.findFirst({
-        where: { linkedOpportunityId: opportunityId },
+        where: { linkedOpportunityId: opportunityId, relationshipId: opp.relationshipId },
         select: { id: true },
     })
     const notes = thread
@@ -925,6 +926,7 @@ export async function addCustomerManually(data: {
         // derives and flagged, so nothing is ever sent to it.
         const contact = customerEmailIdentity(input)
         const committed = await db.$transaction(async (tx) => {
+            if (!await customerPlacesAvailable(tx, agentId, customerGate.limit, 1)) return null
             const txCustomerService = new CustomerService(tx as unknown as typeof db)
             const relationship = await txCustomerService.createCustomer(agentId, {
                 email: contact.email,
@@ -986,6 +988,10 @@ export async function addCustomerManually(data: {
                 policyRefused,
             }
         })
+
+        if (!committed) {
+            return { success: false, error: "CUSTOMER_LIMIT_REACHED", reason: "customer_limit", current: customerGate.limit ?? undefined, limit: customerGate.limit }
+        }
 
         revalidatePath("/customers")
         const { policyRefused, ...added } = committed

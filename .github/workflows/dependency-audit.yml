@@ -21,6 +21,10 @@ on:
       - 'package.json'
       - 'package-lock.json'
 
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
 jobs:
   audit:
     name: npm audit

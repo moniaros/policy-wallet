@@ -21,9 +21,9 @@ const createThreadSchema = z.object({
     category: z.enum(["coverage_gap", "document_request", "renewal", "questionnaire", "general"]).default("general"),
     priority: z.enum(["low", "medium", "high"]).default("medium"),
     assignedToUserId: z.string().min(1).optional().nullable(),
-    linkedOpportunityId: z.string().min(1).optional().nullable(),
-    linkedQuestionnaireInstanceId: z.string().min(1).optional().nullable(),
-    linkedGapInstanceId: z.string().min(1).optional().nullable(),
+    // No linked* ids: only server code links a thread to an opportunity, a
+    // questionnaire or a gap. Taken from the request, an advisor could point
+    // their own thread at another advisor's opportunity and receive its notes.
 })
 
 export async function GET(req: Request) {

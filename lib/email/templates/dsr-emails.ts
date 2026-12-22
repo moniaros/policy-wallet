@@ -6,7 +6,7 @@
  */
 
 import { getBaseEmailTemplate } from "./base-template"
-import { escapeHtml } from "@/lib/email/form-emails"
+import { escapeHtml } from "@/lib/email/escape-html"
 
 export type DsrEmailLanguage = "el" | "en"
 

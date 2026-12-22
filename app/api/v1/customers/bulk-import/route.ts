@@ -13,6 +13,7 @@ import {
     optionalAgentEmailSchema,
 } from "@/lib/validations/agent-intake"
 import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility"
+import { customerPlacesAvailable } from "@/lib/agent/customer-quota"
 import { CUSTOMER_IDENTITY_SIGNAL, isPhantomCustomer, preparedBy } from "@/lib/agent-consent"
 
 const customerImportSchema = z
@@ -196,6 +197,9 @@ export async function POST(req: Request) {
             const chunk = pending.slice(start, start + CHUNK_SIZE)
             try {
                 await db.$transaction(async (tx) => {
+                    if (!await customerPlacesAvailable(tx, agentId, customerCheck.limit, chunk.length)) {
+                        throw new Error("CUSTOMER_HEADROOM_EXCEEDED")
+                    }
                     const toCreate = chunk.filter((p) => !p.userId)
                     if (toCreate.length > 0) {
                         const created = await tx.user.createManyAndReturn({

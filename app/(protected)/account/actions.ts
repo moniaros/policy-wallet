@@ -1,6 +1,8 @@
 "use server"
 
+import { z } from "zod"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { updateUserProfileSchema } from "@/lib/validations/user"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { verifyCurrentPassword } from "@/lib/auth/verify-current-password"
@@ -262,9 +264,17 @@ export async function cancelDeletionRequest() {
     return { success: true }
 }
 
-export async function updateProfile({ name, phone }: { name?: string; phone?: string }) {
+const ProfileFields = z.object({
+    name: updateUserProfileSchema.shape.name,
+    phone: z.string().trim().max(32).optional(),
+})
+
+export async function updateProfile(fields: { name?: string; phone?: string }) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
+    const parsed = ProfileFields.safeParse(fields)
+    if (!parsed.success) return { error: "VALIDATION_ERROR" }
+    const { name, phone } = parsed.data
 
     await db.user.update({
         where: { id: authResult.dbUser.id },

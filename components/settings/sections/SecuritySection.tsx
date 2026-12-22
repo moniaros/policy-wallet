@@ -1,6 +1,6 @@
 "use client"
 
-import { clearOfflineCard } from "@/lib/wallet/offline-cache"
+import { clearDeviceCopies } from "@/lib/wallet/offline-cache"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -201,7 +201,7 @@ export function SecuritySection({ data }: { data: SecurityData }) {
                 description={copy.signOutConfirmBody}
                 confirmLabel={copy.signOutEverywhere}
                 onConfirm={async () => {
-                    await clearOfflineCard()
+                    await clearDeviceCopies()
                     await signOutEverywhere()
                 }}
             />

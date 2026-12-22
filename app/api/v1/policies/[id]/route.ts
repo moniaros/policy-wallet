@@ -7,6 +7,7 @@ import { getPolicyAccess } from "@/lib/policy-access"
 import { logger } from "@/lib/logger"
 import { requireApiUser } from "@/lib/api-auth"
 import { withApiGuard } from "@/lib/api-guard"
+import { policyStatusEnum } from "@/lib/validations/policy"
 
 const UpdatePolicySchema = z.object({
     policyNumber: z.string().optional(),
@@ -14,7 +15,8 @@ const UpdatePolicySchema = z.object({
     startDate: z.string().pipe(z.coerce.date()).optional(),
     endDate: z.string().pipe(z.coerce.date()).optional(),
     premiumAmount: z.number().optional(),
-    status: z.string().optional(),
+    // Never "deleted": that is DELETE's, which asks for canDelete.
+    status: policyStatusEnum.optional(),
 })
 
 const policyIdParamsSchema = z.object({
@@ -145,10 +147,14 @@ export const PATCH = withApiGuard(
         if (!access.canWrite) return createApiError("FORBIDDEN", "You do not have permission to edit this policy", 403)
 
         try {
-            const policy = await db.policy.update({
-                where: { id },
+            // A deleted policy has given its place back; editing it must not
+            // bring it to life past the plan's limit.
+            const { count } = await db.policy.updateMany({
+                where: { id, status: { not: "deleted" } },
                 data: body!
             })
+            if (count === 0) return createApiError("NOT_FOUND", "Policy not found", 404)
+            const policy = await db.policy.findUnique({ where: { id } })
 
             return createApiResponse(policy)
         } catch (error) {
