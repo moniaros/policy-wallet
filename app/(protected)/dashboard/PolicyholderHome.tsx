@@ -14,16 +14,18 @@
  */
 export const runtime = 'nodejs'
 
-import { translator as reviewTranslator } from "@/lib/i18n/review"
 import { agenda } from "@/lib/review/agenda"
 import { agendaFacts, entries, ownerPlan } from "@/lib/review/service"
 import { access as reviewAccess } from "@/lib/review/rules"
 import { buildHub, preventionState } from "@/lib/prevention/service"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
-import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
 import Link from "next/link"
 import { getPolicyStatusView } from "@/lib/wallet/policy-status-view"
-import { needsScheduleReview, displayInsurerName, policyLabel, policyRowIdentity } from "@/lib/wallet/policy-identity"
+import { getPendingActionItems } from "../tasks/actions"
+import { TodoRows } from "@/components/todo/TodoRows"
+import { buildTodo, leadingTodo, type TodoKind } from "@/lib/todo/build"
+import { policyTitle, policyTitleLines } from "@/lib/wallet/policy-title"
+import { needsScheduleReview } from "@/lib/wallet/policy-identity"
 import { redirect } from "next/navigation"
 import { db } from "@/lib/db"
 import { ReviewLinks } from "../review/ReviewLinks"
@@ -46,7 +48,6 @@ import { Bell, Lightbulb, ShieldAlert, Upload } from "lucide-react"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
-import { isMarkedNotRenewed } from "@/lib/wallet/lifecycle-note"
 import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed, premiumCurrencyOf, hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { premiumExclusionParts } from "@/lib/wallet/premium-exclusion-note"
 import { deriveRenewalChecklist } from "@/lib/wallet/renewal-outlook"
@@ -116,6 +117,18 @@ function formatCurrencyValue(amount: unknown, lang: 'el' | 'en', currency: strin
     return formatCurrency(numericAmount, lang, { currency, decimals: Number.isInteger(numericAmount) ? 0 : 2 })
 }
 
+/** The banner's icon per kind of to-do (components/dashboard/home/NextStepBanner.tsx). */
+const NEXT_STEP_ICON: Record<TodoKind, string> = {
+    ended: "renewal",
+    ending: "renewal",
+    document: "analysis",
+    details: "upload",
+    request: "agent",
+    reminder: "notifications",
+    plan: "monthly",
+    findings: "gaps",
+}
+
 export default async function PolicyholderHomePage({ preloadedDbUser }: { preloadedDbUser?: Omit<User, "password"> } = {}) {
     const dbUser = preloadedDbUser ?? (await getAuthenticatedUser()).dbUser
 
@@ -168,6 +181,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         sharedWithYou,
         personalRecords,
         progressState,
+        openRequests,
     ] = await Promise.all([
         db.policy.findMany({
             // status ≠ deleted: a soft-deleted row (the API's DELETE path) is
@@ -296,6 +310,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         countFamilySharedPolicies(dbUser.id).catch(() => null),
         entries(dbUser.id).catch(() => []),
         preventionHubEnabled() ? preventionState(dbUser.id, Number(today.slice(0, 4))).catch(() => null) : null,
+        // An advisor's questionnaire or a saved reminder used to reach this person only
+        // as a notification: nothing on the home said it was still open.
+        getPendingActionItems().catch(() => []),
     ])
     const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
     const capacityNotice = full && <PolicyCapacityNotice capacity={full} compact className="mt-3" />
@@ -959,23 +976,18 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         ? `${home.greeting.replace('{name}', lang === 'el' ? greekVocative(firstName) : firstName)} ${home.subtitle}`
         : home.subtitle
 
-    // Renewals and unfinished entries come first. Once set up, lead with
-    // an available documented benefit or the current wallet review.
-    const flow = policyholderFlowCopy(lang)
-    // B2: a policy the owner marked «δεν ανανεώθηκε» no longer holds the page's
-    // one primary action; it stays expired everywhere else.
-    const endedPolicies = policies.filter(p => resolvePolicyLifecycle(p, now).status === 'expired' && !isMarkedNotRenewed(p))
+    // What is waiting comes first (lib/todo/build.ts). With nothing waiting, lead
+    // with a documented benefit or the current wallet review.
     const endedIds = new Set(policies.filter(p => ["expired", "cancelled"].includes(resolvePolicyLifecycle(p, now).status)).map(p => p.id))
     const hub = progressState && buildHub(policies.filter(p => p.status !== "analyzing").map(p => ({
         ...p, documents: p.documents.filter(d => !d.supersededById),
-    })), progressState, now)
+    })), progressState, now, lang)
     const { plan: preventionTasks } = ownerPlan(hub, today)
     const currentBenefit = preventionTasks.find(b => b.item.kind === "benefit" && !b.item.legacyCheckup)?.item
-    const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now, !!hub) }))
-    const { next, describe } = agenda({
-        today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks,
-        active,
-    }, lang)
+    const names = policyTitleLines(policies, lang)
+    const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now, names.get(p.id) ?? "", !!hub) }))
+    const review = { today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks, active }
+    const { next, describe } = agenda(review, lang)
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
     // PW-ASSET-01 Stage 1 — "am I covered right now?", per thing. Composed by
     // the SAME function the wallet calls (lib/assets/asset-rows.ts), from the
@@ -1006,13 +1018,13 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         : []
     const policyPreviewRow = (policy: (typeof policies)[number]) => {
         const status = getPolicyStatusView(policy, t, now)
-        const identity = policyRowIdentity(policy)
+        const named = policyTitle(policy, lang)
         const state = resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })
         const manual = !policy.documents.length && state === "pending" && (policy.acordData as { entryMethod?: string } | null)?.entryMethod === "manual"
         return <li key={policy.id}>
             <Link href={`/wallet/${policy.id}`} className="group block rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary">
-                <p className="text-sm font-semibold text-foreground">{normalizeBranch(policy.lineOfBusiness).label[lang]}{identity.value && identity.kind !== 'number' ? ` · ${identity.value}` : ''}</p>
-                <p className="mt-1 text-caption text-muted-foreground">{policyLabel(policy, t.wallet.policyDetails)}</p>
+                <p className="text-sm font-semibold text-foreground">{names.get(policy.id)}</p>
+                {named.detail && !names.get(policy.id)?.includes(named.detail) && <p className="mt-1 text-caption text-muted-foreground">{named.detail}</p>}
                 <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
                 <p className="mt-2 text-caption text-muted-foreground">{manual ? experience.manualRecord : experience.analysisRow[state].replace('{plan}', deepAnalysisPlan)}</p>
                 <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
@@ -1037,22 +1049,30 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const checkupHref = confirmedCheckup ? `/wellness#checkup-${confirmedCheckup.policyId}` : "/wellness#benefit"
     const firstOpenSetup = planStepViews.find((step) => step.state === "open") ?? null
     const howItWorks = { label: home.nextStepHow, href: "/help" }
-    const unfinished = policies.find(needsScheduleReview)
-    const nearestRenewal = renewalItems.find((item) => item.days <= 30 && !personalRecords.some(r =>
-        r.policyId === item.id && r.details.kind === "renewal" && r.details.outcome !== "considering" &&
-        r.details.end === item.endDay))
-    const nextLabel = next ? reviewTranslator(lang)(next.href.startsWith("/wellness") ? "all" : "viewRecord") : reviewCopy.reviewNow
-    const nextStep: NextStepView | null = !hasPolicies ? null : next?.date ? {
-        id: "monthly", title: next.title, body: describe(next), cta: nextLabel, href: next.href, how: null,
-    } : nearestRenewal ? {
-        id: "renewal", title: experience.renewalTitle, body: nearestRenewal.titleLabel,
-        cta: experience.renewalAction, href: `/wallet/${nearestRenewal.id}?section=dates#dates`, how: null,
-    } : unfinished ? {
-        id: "upload", title: t.wallet.reviewTitle, body: t.wallet.reviewSchedule,
-        cta: t.wallet.editPolicyForm.title, href: `/wallet/${unfinished.id}/edit`, how: null,
-    } : endedPolicies.length ? {
-        id: "renewal", title: flow.expiredTitle, body: endedPolicies.length === 1 ? flow.expiredBodyOne : flow.expiredBody.replace('{count}', String(endedPolicies.length)),
-        cta: flow.expiredAction, href: `/wallet/${endedPolicies[0].id}?section=dates#dates`, how: null,
+    const classifiedGapCount =
+        gapProvenanceCounts.legislative + gapProvenanceCounts.contractual + gapProvenanceCounts.market
+    const nextLabel = next ? t.todo.cta.plan : reviewCopy.reviewNow
+    // The same list «Ενέργειες» renders, from the same rows (lib/todo/build.ts), so the
+    // step this page leads with is always the first one that page shows.
+    const todo = buildTodo({
+        review,
+        policies: policies.map((p) => ({ ...p, documentCount: p.documents.length })),
+        names,
+        requests: openRequests,
+        findings: classifiedGapCount,
+        language: lang,
+        copy: t.todo,
+        deepAnalysisAvailable,
+        now,
+    })
+    const lead = leadingTodo(todo, today)
+    const unfinished = policies.some(needsScheduleReview)
+    const waiting = [...todo.now, ...todo.soon, ...todo.anytime].filter((item) => item !== lead)
+    // Findings keep their own card further down, with what they are based on.
+    const alsoWaiting = waiting.filter((item) => item.kind !== "findings").slice(0, 3)
+    const nextStep: NextStepView | null = !hasPolicies && !lead ? null : lead ? {
+        id: NEXT_STEP_ICON[lead.kind], title: lead.title, body: [lead.context, lead.when?.label].filter(Boolean).join(" · "),
+        cta: t.todo.cta[lead.kind], href: lead.href ?? "/recommendations", how: null,
     } : confirmedCheckup ? {
         id: "checkup", title: home.checkupNudgeTitle, body: home.checkupNudgeBody,
         cta: reviewCopy.checkupAction, href: checkupHref, how: null,
@@ -1067,8 +1087,6 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // The attention card's lead sentence and its one door — only when there is
     // something classified (or listed) to see. Under-review findings are
     // disclosed by the tally without a number and never headline a card.
-    const classifiedGapCount =
-        gapProvenanceCounts.legislative + gapProvenanceCounts.contractual + gapProvenanceCounts.market
     const attentionLead = classifiedGapCount > 0 ? home.alertLead : null
     const attentionCta =
         classifiedGapCount > 0 ? { label: home.alertCta, href: "/protection" }
@@ -1079,6 +1097,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // already offers the same page.
     const offeredHrefs = new Set<string>()
     if (nextStep) offeredHrefs.add(nextStep.href)
+    if (lead && waiting.length > 0) offeredHrefs.add("/recommendations")
     if (attentionCta) offeredHrefs.add(attentionCta.href)
 
     // The preventive card: body from what is true, destination where the body
@@ -1128,6 +1147,15 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
+                        {lead && waiting.length > 0 && (
+                            <section className="pw-card pw-pad" aria-labelledby="home-todo">
+                                <h2 id="home-todo" className="text-title font-semibold text-foreground">{t.recommendationsPage.title}</h2>
+                                {alsoWaiting.length > 0 && <TodoRows items={alsoWaiting} copy={t.todo} />}
+                                <Link href="/recommendations" prefetch={false} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">
+                                    {t.todo.more.replace('{count}', String(waiting.length + 1))}
+                                </Link>
+                            </section>
+                        )}
                         {assetViews.length > 0 ? <HomeAssetsSection
                             views={assetViews}
                             hasMorePolicies={ungroupedPreview.length > HOME_POLICY_ROWS}
@@ -1303,7 +1331,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         </details>
                     </div>
                     <aside className="min-w-0 space-y-5">
-                        <div id="support">
+                        <div id="support" className="space-y-5">
                             <AdvisorSupportRow
                                 agentConnected={Boolean(customerRelationship)}
                                 agentName={agentName || null}

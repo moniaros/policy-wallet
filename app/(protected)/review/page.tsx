@@ -11,7 +11,6 @@ import {
     CalendarCheck,
     Wallet,
     ClipboardList,
-    Phone,
     MessageCircle,
     HeartHandshake,
     FileSearch,
@@ -19,6 +18,7 @@ import {
     UsersRound,
 } from "lucide-react"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { translator } from "@/lib/i18n/review"
@@ -29,33 +29,33 @@ import { link } from "./UI"
 export default async function Review({
     searchParams,
 }: {
-    searchParams: Promise<{ view?: string; period?: string; topic?: string; digest?: string }>
+    searchParams: Promise<{ view?: string; period?: string; topic?: string; digest?: string; policy?: string }>
 }) {
     const { dbUser } = await getAuthenticatedUser()
     const lang = resolveUserLanguage(dbUser.preferredLanguage)
     const t = translator(lang)
     const params = await searchParams
+    // The emergency contacts became a guide of their own; saved links still land on it.
+    if (params.view === "help") redirect("/incident")
     const tabs = [
         "review",
         "cost",
         "value",
         "settings",
         "scenario",
-        "help",
         "claim",
         "family",
         "packet",
         "benefits",
     ] as const
     const view = tabs.find((k) => k === params.view) ?? "review"
-    const v = await overview(dbUser.id, new Date(), ["review", "cost", "value", "packet"].includes(view))
+    const v = await overview(dbUser.id, new Date(), ["review", "cost", "value", "packet"].includes(view), lang)
     const icons = {
         benefits: HeartHandshake,
         cost: FileSearch,
         value: Wallet,
         scenario: MessageCircle,
         claim: ClipboardList,
-        help: Phone,
         family: UsersRound,
         packet: ArrowUpRight,
         settings: Bell,
@@ -64,7 +64,7 @@ export default async function Review({
     const tools = (
         <nav aria-label={t("explore")} className="grid gap-2 sm:grid-cols-2">
             {(
-                ["benefits", "cost", "value", "settings", "scenario", "help", "claim", "family", "packet"] as const
+                ["benefits", "cost", "value", "settings", "scenario", "claim", "family", "packet"] as const
             ).map((key) => {
                 const Icon = icons[key]
                 return (
@@ -126,8 +126,8 @@ export default async function Review({
             {view === "cost" && <Renewals v={v} lang={lang} />}
             {view === "value" && <Value v={v} lang={lang} period={params.period} />}
             {view === "settings" && <Monitor v={v} lang={lang} />}
-            {(view === "scenario" || view === "help" || view === "claim") && (
-                <Assistance v={v} lang={lang} view={view} topic={params.topic} />
+            {(view === "scenario" || view === "claim") && (
+                <Assistance v={v} lang={lang} view={view} topic={params.topic} policyId={params.policy} />
             )}
             {view === "family" && <Family v={v} lang={lang} />}
             {view === "packet" && <Packets v={v} lang={lang} />}

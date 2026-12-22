@@ -2,6 +2,7 @@ import { coverageTerms, isOutsideCover } from "@/lib/wallet/coverage-terms"
 import { coverageAmounts } from "@/lib/wallet/coverage-amounts"
 import { getTranslations } from "@/lib/i18n"
 import { pickLang } from "@/lib/wallet/policy-detail"
+import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import type { ExtractionSources } from "@/lib/services/ai/extraction-citations"
 const patterns = {
     glassCase: /glass|windscreen|windshield|κρυσταλλ|παρμπριζ/,
@@ -13,7 +14,26 @@ const patterns = {
 }
 export type Scenario = keyof typeof patterns
 export const scenarios = Object.keys(patterns) as Scenario[]
-export function explore(value: unknown, lang: "el" | "en", k: Scenario) {
+/**
+ * Which lines of cover each question is about. Asked of every policy, «θα σπάσει το
+ * παρμπρίζ» listed the health and pet policies with their exclusions, as if a
+ * windscreen might be theirs. A question about payment or paperwork is about any policy.
+ */
+const lines: Record<Scenario, readonly string[] | null> = {
+    glassCase: ["motor"],
+    waterCase: ["home"],
+    childCase: ["travel", "health", "group_health"],
+    clinicCase: ["health", "group_health"],
+    payCase: null,
+    docsCase: null,
+}
+export function asksAbout(k: Scenario, lineOfBusiness: string) {
+    return lines[k]?.includes(branchFamilyId(lineOfBusiness)) ?? true
+}
+
+/** Finds a policy's own wording about one scenario, or about any pattern the caller brings. */
+export function explore(value: unknown, lang: "el" | "en", k: Scenario | RegExp) {
+    const pattern = k instanceof RegExp ? k : patterns[k]
     const data = value as {
         policy?: { currency?: string }
         coverages?: unknown[]
@@ -27,7 +47,7 @@ export function explore(value: unknown, lang: "el" | "en", k: Scenario) {
             .normalize("NFD")
             .replace(/\p{M}/gu, "")
             .toLowerCase()
-        if (!patterns[k].test(text)) return []
+        if (!pattern.test(text)) return []
         // Related wording is useful context but cannot answer a compound question on its own.
         const partial =
             k === "childCase"

@@ -13,7 +13,7 @@ export function AssistancePhone({ label, number }: { label: string; number: stri
         </>
     )
     return href ? (
-        <a href={href} className="pw-soft-button inline-flex min-h-11 w-full flex-wrap justify-between gap-1 whitespace-normal text-left">
+        <a href={href} className="pw-soft-button inline-flex min-h-11 w-full flex-wrap justify-between gap-1 whitespace-normal py-2 text-left">
             {content}
         </a>
     ) : (

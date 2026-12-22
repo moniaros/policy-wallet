@@ -4,7 +4,9 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { resolvePolicyLifecycle, NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
-import { displayPersonName, policyLabel } from "@/lib/wallet/policy-identity"
+import { displayPersonName } from "@/lib/wallet/policy-identity"
+import { policyTitleLine } from "@/lib/wallet/policy-title"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { ENDED_RELATIONSHIP_STATUSES, resolvePolicyAdvisors } from "@/lib/agent-visibility"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { pickCheckupUsage, reminderWindow, resolveCheckupBenefit } from "@/lib/wellness/checkup-benefit"
@@ -25,9 +27,10 @@ import { WellnessClient, type BenefitView } from "./WellnessClient"
 export default async function WellnessPage() {
     const { dbUser } = await getAuthenticatedUser()
     const now = new Date()
+    const lang = resolveUserLanguage(dbUser.preferredLanguage)
     if (preventionHubEnabled()) {
         const [hub, shares, settings] = await Promise.all([
-            loadPreventionHub(dbUser.id, now),
+            loadPreventionHub(dbUser.id, now, lang),
             db.healthShare.findMany({ where: { userId: dbUser.id, status: "active" }, select: { id: true } }),
             db.userNotificationSettings.findUnique({ where: { userId: dbUser.id }, select: { dailyNudgeOptIn: true } }).catch(() => undefined),
         ])
@@ -63,7 +66,7 @@ export default async function WellnessPage() {
             const value = (p.acordData as any)?.health?.annualCheckupIncluded
             return {
                 policyId: p.id,
-                label: p.nickname || policyLabel(p),
+                label: policyTitleLine(p, lang),
                 benefit,
                 value: typeof value === "boolean" ? value : null,
                 // Fallback only: the document's own coordination-centre number wins.

@@ -1350,6 +1350,7 @@ export function PolicyDetailsClient({
                             insurerPhone={insurerPhone}
                             deadlines={claimDeadlines}
                             hasAgent={showAgentSection}
+                            incident={isOwner ? { label: t.incident.title, hint: t.incident.entryHint } : undefined}
                             branchSteps={branchContent.claimsSteps.map((step) => step[lang])}
                             copy={{
                                 claimsTitle: detailsCopy.claimsTitle,

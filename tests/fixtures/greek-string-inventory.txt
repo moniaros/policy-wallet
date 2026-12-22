@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4592
-# inline entries: 5495 across 261 files
+# bundle entries: 4681
+# inline entries: 5633 across 262 files
 # ternary entries: 301 across 52 files
 # call entries: 1204 across 86 files
 
@@ -896,7 +896,7 @@ bundle	branches.commonGaps	"Συχνά κενά κάλυψης"
 bundle	branches.detectedGaps	"Εντοπισμένα κενά"
 bundle	branches.detectedInPortfolio	"Εντοπίστηκε στο χαρτοφυλάκιό σας"
 bundle	branches.expiresInDays	"Λήγει σε {days} ημέρες"
-bundle	branches.howToUseBetter	"Πώς να το αξιοποιήσεις καλύτερα"
+bundle	branches.howToUseBetter	"Πώς να το αξιοποιήσετε καλύτερα"
 bundle	branches.noRenewalsSoon	"Καμία ανανέωση τους επόμενους 3 μήνες."
 bundle	branches.onePolicy	"1 ασφαλιστήριο"
 bundle	branches.perksTitle	"Παροχές από τα ασφαλιστήριά σας"
@@ -1831,6 +1831,52 @@ bundle	help.todaySubtitle	"Βρείτε άμεσα οδηγούς για ανέ�
 bundle	help.todayTitle	"Τι θέλετε να κάνετε σήμερα;"
 bundle	help.viewAll	"Προβολή όλων"
 bundle	help.visitDocs	"Επίσκεψη στα έγγραφα"
+bundle	incident.advisorHint	"Στείλτε μήνυμα ή βρείτε τα στοιχεία του."
+bundle	incident.back	"Άλλο περιστατικό"
+bundle	incident.callAria	"Κλήση: {name}, {number}"
+bundle	incident.chooseTitle	"Τι συνέβη;"
+bundle	incident.copied	"Αντιγράφηκε"
+bundle	incident.copy	"Αντιγραφή"
+bundle	incident.dangerBody	"Καλέστε το 112. Είναι δωρεάν σε όλη την ΕΕ, από σταθερό ή κινητό."
+bundle	incident.dangerTitle	"Κινδυνεύει κάποιος;"
+bundle	incident.deadlineSource	"Από το ασφαλιστήριό σας. Ελέγξτε το πρωτότυπο."
+bundle	incident.deadlineTitle	"Πότε πρέπει να το δηλώσετε"
+bundle	incident.deadlineUnknown	"Δεν έχει καταγραφεί προθεσμία από αυτό το ασφαλιστήριο. Δηλώστε το συμβάν το συντομότερο και ρωτήστε τι ισχύει."
+bundle	incident.deductible	"Απαλλαγή"
+bundle	incident.endedNote	"Για συμβάν πριν από τη λήξη, επικοινωνήστε με την ασφαλιστική. Για μεταγενέστερο, ελέγξτε αν υπάρχει νεότερο ασφαλιστήριο."
+bundle	incident.endedOn	"Έληξε στις {date}"
+bundle	incident.endedTitle	"Έχουν λήξει"
+bundle	incident.entryHint	"Τηλέφωνα και πρώτα βήματα"
+bundle	incident.heldTitle	"Για όσα έχετε ασφαλίσει"
+bundle	incident.keepTitle	"Τι να κρατήσετε"
+bundle	incident.lead	"Επιλέξτε τι συνέβη. Θα δείτε ποιον να καλέσετε, τα πρώτα βήματα και τι γράφει το ασφαλιστήριό σας."
+bundle	incident.limit	"Όριο"
+bundle	incident.mentionsLead	"Καλύψεις με σχετική διατύπωση. Αποφασίζουν οι όροι του εγγράφου."
+bundle	incident.mentionsNone	"Δεν βρέθηκε σχετική διατύπωση στις καλύψεις που διαβάστηκαν. Αυτό δεν σημαίνει ότι δεν υπάρχει· ελέγξτε τους όρους."
+bundle	incident.mentionsTitle	"Τι αναφέρει για αυτό"
+bundle	incident.mentionsUnread	"Οι καλύψεις αυτού του ασφαλιστηρίου δεν έχουν διαβαστεί ακόμη."
+bundle	incident.nextTitle	"Στη συνέχεια"
+bundle	incident.noneBody	"Αν έχετε ένα που δεν είναι στο πορτοφόλι, προσθέστε το για να δείτε εδώ τα τηλέφωνα και τις προθεσμίες του."
+bundle	incident.noneCta	"Προσθήκη ασφαλιστηρίου"
+bundle	incident.noneTitle	"Δεν βρέθηκε σχετικό ασφαλιστήριο σε ισχύ"
+bundle	incident.numberUnknown	"Δεν έχει καταγραφεί αριθμός ασφαλιστηρίου."
+bundle	incident.openCard	"Ψηφιακή κάρτα"
+bundle	incident.openPolicy	"Το ασφαλιστήριο"
+bundle	incident.otherLead	"Δεν βρέθηκε σχετικό ασφαλιστήριο σε ισχύ στο πορτοφόλι σας. Θα δείτε γενικά βήματα."
+bundle	incident.otherTitle	"Άλλα περιστατικά"
+bundle	incident.phoneFromInsurer	"Το ασφαλιστήριο δεν αναφέρει δικό του τηλέφωνο για αυτό. Εμφανίζεται η επιβεβαιωμένη γραμμή εξυπηρέτησης της ασφαλιστικής."
+bundle	incident.phoneUnknown	"Δεν βρέθηκε τηλέφωνο στο έγγραφο. Δείτε το ασφαλιστήριο ή ρωτήστε τον ασφαλιστή σας."
+bundle	incident.policyNumber	"Αριθμός ασφαλιστηρίου"
+bundle	incident.record	"Καταγράψτε το συμβάν"
+bundle	incident.recordHint	"Ημερομηνίες, επαφές και έγγραφα σε ένα σημείο."
+bundle	incident.savedOffline	"Αποθηκεύτηκε σε αυτή τη συσκευή. Τα τηλέφωνα και τα πρώτα βήματα μετά από τροχαίο ανοίγουν και χωρίς σύνδεση."
+bundle	incident.statusIn	"Περιλαμβάνεται"
+bundle	incident.statusOut	"Δεν περιλαμβάνεται"
+bundle	incident.statusUnknown	"Ελέγξτε τους όρους"
+bundle	incident.stepsSource	"Γενικές οδηγίες, όχι από το ασφαλιστήριό σας."
+bundle	incident.stepsTitle	"Πρώτα βήματα"
+bundle	incident.title	"Έγινε κάτι;"
+bundle	incident.whoToCall	"Ποιον να καλέσετε"
 bundle	insights.acordValidated	"Επαληθευμένα (ACORD)"
 bundle	insights.backedByAi	"Συνοδεύονται από AI διαγνωστικά κάλυψης"
 bundle	insights.clients	"πελάτες"
@@ -2002,9 +2048,11 @@ bundle	notifications.showLessMessage	"Εμφάνιση λιγότερων"
 bundle	notifications.viewAllNotifications	"Προβολή όλων των ειδοποιήσεων"
 bundle	notifications.viewPolicy	"Προβολή ασφαλιστηρίου"
 bundle	offline.asOf	"Αποθήκευση {when} (Αθήνα)"
+bundle	offline.deadline	"Πότε πρέπει να το δηλώσετε"
+bundle	offline.endedOn	"Έληξε στις {date}"
 bundle	offline.endsOn	"Λήγει στις {date}"
 bundle	offline.insurerNote	"Όπου το ασφαλιστήριο δεν αναφέρει δικό του τηλέφωνο, εμφανίζεται το επιβεβαιωμένο τηλέφωνο εξυπηρέτησης της ασφαλιστικής."
-bundle	offline.intro	"Τα τηλέφωνα αποθηκεύονται σε αυτή τη συσκευή για να μπορείτε να καλέσετε την ασφαλιστική σας ακόμη και χωρίς σύνδεση στο διαδίκτυο."
+bundle	offline.intro	"Τα τηλέφωνα και οι αριθμοί των ασφαλιστηρίων σας αποθηκεύονται σε αυτή τη συσκευή, για να καλέσετε και χωρίς σύνδεση στο διαδίκτυο."
 bundle	offline.kinds.accident	"Δήλωση ατυχήματος"
 bundle	offline.kinds.coordination	"Κέντρο συντονισμού"
 bundle	offline.kinds.emergency	"Βοήθεια έκτακτης ανάγκης"
@@ -2012,6 +2060,7 @@ bundle	offline.kinds.insurer	"Εξυπηρέτηση ασφαλιστικής"
 bundle	offline.kinds.roadside	"Οδική βοήθεια"
 bundle	offline.kinds.technical	"Τεχνική βοήθεια"
 bundle	offline.nothingCached	"Δεν έχουν αποθηκευτεί ακόμη τηλέφωνα. Ανοίξτε το πορτοφόλι σας μία φορά με σύνδεση."
+bundle	offline.policyNumber	"Αριθμός ασφαλιστηρίου:"
 bundle	offline.retryHint	"Για ενημέρωση, ανοίξτε το πορτοφόλι με σύνδεση."
 bundle	offline.title	"Χωρίς σύνδεση"
 bundle	offline.unknownInsurer	"Ασφαλιστική εταιρεία"
@@ -2081,7 +2130,7 @@ bundle	onboarding.protectionProfile.map.factorNoun.savings	"τις αποταμ�
 bundle	onboarding.protectionProfile.map.factorNoun.selfEmployed	"την εργασιακή σας κατάσταση"
 bundle	onboarding.protectionProfile.map.factorNoun.tenancy	"τη μορφή της κατοικίας σας"
 bundle	onboarding.protectionProfile.map.factorNoun.tenants	"αν νοικιάζετε ακίνητο σε άλλους"
-bundle	onboarding.protectionProfile.map.factorNoun.travelFrequency	"πόσο συχνά ταξιδεύεις"
+bundle	onboarding.protectionProfile.map.factorNoun.travelFrequency	"πόσο συχνά ταξιδεύετε"
 bundle	onboarding.protectionProfile.map.factorNoun.valuables	"αντικείμενα μεγάλης αξίας"
 bundle	onboarding.protectionProfile.map.factorNoun.vehicles	"πόσα οχήματα έχετε"
 bundle	onboarding.protectionProfile.map.lapsedOnly	"Το ασφαλιστήριο που είδαμε γι' αυτό έχει λήξει."
@@ -2177,7 +2226,7 @@ bundle	onboarding.protectionProfile.q.mobility.options.2	"Ναι, περισσό
 bundle	onboarding.protectionProfile.q.mobility.prompt	"Οδηγείτε;"
 bundle	onboarding.protectionProfile.q.mobility.why	"Το όχημα είναι συνήθως το πρώτο ασφαλιστήριο που έχει κανείς — και αυτό που διαβάζει λιγότερο."
 bundle	onboarding.protectionProfile.q.obligations.cta	"Τώρα, οι μετακινήσεις"
-bundle	onboarding.protectionProfile.q.obligations.discovery	"Αν πληρώνεις κάθε μήνα δόση σε τράπεζα, είναι δάνειο. Δεν χρειάζεται ποσό — θα το δούμε στο ασφαλιστήριο."
+bundle	onboarding.protectionProfile.q.obligations.discovery	"Αν πληρώνετε κάθε μήνα δόση σε τράπεζα, είναι δάνειο. Δεν χρειάζεται ποσό — θα το δούμε στο ασφαλιστήριο."
 bundle	onboarding.protectionProfile.q.obligations.none	"Καμία"
 bundle	onboarding.protectionProfile.q.obligations.options.loan	"Άλλο δάνειο"
 bundle	onboarding.protectionProfile.q.obligations.options.mortgage	"Στεγαστικό δάνειο"
@@ -2410,8 +2459,6 @@ bundle	policyholderExperience.practicalSteps	"Πρακτικά βήματα πρ
 bundle	policyholderExperience.premiumCurrency	"Νόμισμα ασφαλίστρου"
 bundle	policyholderExperience.prevention	"Πρόληψη στην πράξη"
 bundle	policyholderExperience.preventionLead	"Ελέγξτε όσα χρειάζονται διευκρίνιση πριν προκύψει μια ζημιά. Οι ενδείξεις δεν αποτελούν επιβεβαίωση κάλυψης."
-bundle	policyholderExperience.renewalAction	"Δείτε τη λήξη & τις ενέργειες"
-bundle	policyholderExperience.renewalTitle	"Η επόμενη ανανέωσή σας"
 bundle	policyholderExperience.termPremium	"Ασφάλιστρο περιόδου"
 bundle	policyholderExperience.typeHint	"Αν γνωρίζετε την κατηγορία, μπορείτε να την επιλέξετε. Μια αβέβαιη αναγνώριση χρειάζεται επιβεβαίωση."
 bundle	policyholderExperience.uploadLead	"Επιλέξτε το ασφαλιστήριο. Θα ελέγξουμε το έγγραφο και θα προσπαθήσουμε να αναγνωρίσουμε την κατηγορία και τα στοιχεία του."
@@ -2874,9 +2921,12 @@ bundle	protection.attention.reasons.stated_primary	"Το αναφέρατε ως
 bundle	protection.attention.reasons.stated_secondary	"Το ξεχωρίσατε κι εσείς."
 bundle	protection.attention.reasons.unsure	"Δεν το ξεκαθαρίσαμε — θα το δούμε όταν δούμε τις καλύψεις σας."
 bundle	protection.attention.reasons.vehicle	"Μας είπατε ότι οδηγείτε."
+bundle	protection.categories.allLead	"Δείτε τι προστατεύει καθεμία."
+bundle	protection.categories.allTitle	"Όλες οι κατηγορίες"
 bundle	protection.categories.clearStatus	"Όλες οι καταστάσεις"
 bundle	protection.categories.emptyFiltered	"Καμία κατηγορία δεν ταιριάζει σε αυτό το φίλτρο."
 bundle	protection.categories.lead	"Τι προστατεύει κάθε κατηγορία και πού βρίσκεστε."
+bundle	protection.categories.nothingKnown	"Δεν ξέρουμε ακόμη ποιες κατηγορίες σας αφορούν. Θα εμφανιστούν εδώ μόλις προσθέσετε ένα ασφαλιστήριο ή συμπληρώσετε το προφίλ σας."
 bundle	protection.categories.onePolicy	"1 ασφαλιστήριο"
 bundle	protection.categories.otherLead	"Δεν φαίνεται να σας αφορούν με βάση όσα ξέρουμε — δείτε τις αν αλλάξει κάτι."
 bundle	protection.categories.otherTitle	"Άλλες κατηγορίες"
@@ -3387,6 +3437,45 @@ bundle	toast.inviteFailed	"Αποτυχία πρόσκλησης"
 bundle	toast.inviteSent	"Πρόσκληση εστάλη"
 bundle	toast.policyDeleted	"Το ασφαλιστήριο διαγράφηκε επιτυχώς"
 bundle	toast.policyDeleting	"Διαγραφή ασφαλιστηρίου..."
+bundle	todo.anytime	"Όποτε μπορείτε"
+bundle	todo.consent	"Δώστε τη συγκατάθεσή σας για να διαβαστεί το έγγραφο"
+bundle	todo.cta.details	"Συμπλήρωση στοιχείων"
+bundle	todo.cta.document	"Δείτε το έγγραφο"
+bundle	todo.cta.ended	"Δείτε τις επιλογές"
+bundle	todo.cta.ending	"Δείτε την ανανέωση"
+bundle	todo.cta.findings	"Δείτε τα ευρήματα"
+bundle	todo.cta.plan	"Δείτε τι χρειάζεται"
+bundle	todo.cta.reminder	"Δείτε την υπενθύμιση"
+bundle	todo.cta.request	"Άνοιγμα ερωτηματολογίου"
+bundle	todo.daysAgo	"πριν από {days} ημέρες"
+bundle	todo.details	"Συμπληρώστε τα στοιχεία που λείπουν"
+bundle	todo.done	"Ολοκληρώθηκε"
+bundle	todo.doneAria	"Ολοκληρώθηκε: {title}"
+bundle	todo.doneFailed	"Δεν αποθηκεύτηκε. Δοκιμάστε ξανά."
+bundle	todo.ended	"Προσθέστε το νέο ασφαλιστήριο ή σημειώστε ότι δεν ανανεώθηκε"
+bundle	todo.findings	"Δείτε τα ευρήματα των ελέγχων"
+bundle	todo.firstBody	"Εδώ θα βλέπετε τις λήξεις, τις υποχρεώσεις και ό,τι ζητά ο σύμβουλός σας, με τη σειρά που χρειάζονται."
+bundle	todo.firstTitle	"Προσθέστε το πρώτο σας ασφαλιστήριο"
+bundle	todo.hasEnded	"Έληξε"
+bundle	todo.ideas	"Αξιοποιήστε την ασφάλισή σας"
+bundle	todo.ideasHint	"Ό,τι βρήκαμε στα ασφαλιστήριά σας. Δεν υπάρχει προθεσμία."
+bundle	todo.inDays	"σε {days} ημέρες"
+bundle	todo.lead	"Ό,τι περιμένει κάτι από εσάς, με σειρά προθεσμίας."
+bundle	todo.more	"Όλες οι ενέργειες ({count})"
+bundle	todo.noneMany	"Ελέγξαμε λήξεις, υποχρεώσεις, έγγραφα και ερωτηματολόγια για {count} ασφαλιστήρια."
+bundle	todo.noneOne	"Ελέγξαμε λήξεις, υποχρεώσεις, έγγραφα και ερωτηματολόγια για 1 ασφαλιστήριο."
+bundle	todo.noneTitle	"Καμία εκκρεμότητα"
+bundle	todo.now	"Τώρα"
+bundle	todo.profileBody	"Απαντήστε σε λίγες ερωτήσεις για το σπίτι, την οικογένεια και τη δουλειά σας, για να συγκρίνουμε με όσα γράφουν τα ασφαλιστήριά σας."
+bundle	todo.profileCta	"Συμπλήρωση προφίλ κινδύνου"
+bundle	todo.profileTitle	"Να ελέγξουμε μήπως λείπει κάτι;"
+bundle	todo.soon	"Στις επόμενες 90 ημέρες"
+bundle	todo.suggestions	"Προτάσεις για την ασφάλισή σας"
+bundle	todo.today	"σήμερα"
+bundle	todo.tomorrow	"αύριο"
+bundle	todo.unavailable	"Δεν μπορέσαμε να φορτώσουμε όλες τις εκκρεμότητες. Δοκιμάστε ξανά σε λίγο."
+bundle	todo.unread	"Η ανάγνωση του εγγράφου δεν ολοκληρώθηκε"
+bundle	todo.yesterday	"χθες"
 bundle	uploadRejection.bad_extension	"Ο τύπος αρχείου δεν υποστηρίζεται. Ανεβάστε PDF ή φωτογραφία του ασφαλιστηρίου."
 bundle	uploadRejection.content_mismatch	"Το περιεχόμενο του αρχείου δεν αντιστοιχεί σε υποστηριζόμενη μορφή. Ίσως έχει καταστραφεί."
 bundle	uploadRejection.double_extension	"Ο τύπος αρχείου δεν υποστηρίζεται."
@@ -3920,7 +4009,7 @@ bundle	wallet.policyDetailsPage.actionsNoAgent	"Δεν έχετε συνδεδε
 bundle	wallet.policyDetailsPage.actionsShowAll	"Δείτε όλα"
 bundle	wallet.policyDetailsPage.actionsShowLess	"Δείτε λιγότερα"
 bundle	wallet.policyDetailsPage.actionsTaskFailed	"Δεν ήταν δυνατή η αποθήκευση. Δοκιμάστε ξανά."
-bundle	wallet.policyDetailsPage.actionsTaskSaved	"Αποθηκεύτηκε στις εργασίες σας."
+bundle	wallet.policyDetailsPage.actionsTaskSaved	"Αποθηκεύτηκε στις ενέργειές σας."
 bundle	wallet.policyDetailsPage.actionsTitle	"Ενέργειες για αυτό το ασφαλιστήριο"
 bundle	wallet.policyDetailsPage.actionsTodoHeading	"Αξίζει να ελέγξετε"
 bundle	wallet.policyDetailsPage.actionsWorking	"Γίνεται αποστολή…"
@@ -4869,8 +4958,8 @@ inline	app/(public)/en/guides/[slug]/page.tsx	path
 inline	app/(public)/en/lexiko/[term]/page.tsx	path
 inline	app/(public)/guides/[slug]/page.tsx	path
 inline	app/(public)/lexiko/[term]/page.tsx	path
-inline	app/(public)/offline/page.tsx	{ ...el.offline, wallet: el.nav.wallet }
-inline	app/(public)/platform/PlatformSections.tsx	"«Δεν ξέρω» δεν σημαίνει «δεν καλύπτεσαι»"
+inline	app/(public)/offline/page.tsx	{ ...offlineCopy("el"), wallet: el.nav.wallet }
+inline	app/(public)/platform/PlatformSections.tsx	"«Δεν ξέρω» δεν σημαίνει «δεν καλύπτεστε»"
 inline	app/(public)/platform/PlatformSections.tsx	"Αν δεν βρίσκουμε μια πληροφορία, το λέμε. Αυτό δεν σημαίνει ότι η κάλυψη λείπει. Για παράδειγμα, «δεν βρέθηκε ο δικαιούχος» σημαίνει ότι χρειάζεται έλεγχος στο έγγραφο."
 inline	app/(public)/platform/PlatformSections.tsx	"Αποφασίζει η τεχνητή νοημοσύνη αν έχω κενό κάλυψης;"
 inline	app/(public)/platform/PlatformSections.tsx	"Βάζουμε τα στοιχεία του εγγράφου σε σειρά"
@@ -6299,7 +6388,7 @@ inline	lib/i18n/homepage-panels.ts	{ sample: "Ενδεικτικές οθόνε�
 inline	lib/i18n/how-it-works.ts	{ document: "Ασφαλιστήριο", cover: "Καλύψεις", amounts: "Ποσά", dates: "Ημερομηνίες", exclusions: "Εξαιρέσεις", reading: "Ανάγνωση εγγράφου", understand: "Τι σημαίνει για εσάς", review: "Σημεία για έλεγχο", adviser: "Συζήτηση με τον ασφαλιστή σας", expiry: "Ημερομηνίες λήξης", reminders: "Υπενθυμίσεις", }
 inline	lib/i18n/index.ts	el
 inline	lib/i18n/policyholder-examples.ts	{ heading: "Όταν συμβεί ζημιά ή έρθει η ανανέωση", claims: "Οδηγός ζημιάς", incident: "Χτύπησαν το παρκαρισμένο σας αυτοκίνητο. Τι χρειάζεστε για να μιλήσετε με την ασφαλιστική σας;", firstStep: "Στο ασφαλιστήριο του αυτοκινήτου, ανοίγετε τη «Δήλωση ζημιάς». Εκεί βλέπετε τι να φωτογραφίσετε και ποια στοιχεία να έχετε πρόχειρα.", contact: "Αν βρέθηκαν στο έγγραφο, θα δείτε τον αριθμό του ασφαλιστηρίου και τηλέφωνο επικοινωνίας. Αν λείπει το τηλέφωνο, αναζητήστε το στο πρωτότυπο ασφαλιστήριο.", filing: "Τη ζημιά τη δηλώνετε στην ασφαλιστική σας. Το PolicyWallet δεν στέλνει δήλωση.", claimsLink: "Δείτε το παράδειγμα ζημιάς", renewal: "Σύγκριση ανανέωσης", cost: "Πόσο άλλαξε η τιμή της ασφάλειάς σας;", compare: "Όταν το PolicyWallet έχει διαβάσει το παλιό και το νέο έγγραφο του ίδιου ασφαλιστηρίου, ανοίγετε τις «Ημερομηνίες & ανανέωση» και βλέπετε τα δύο ποσά δίπλα δίπλα.", amounts: ["Παλιό ασφάλιστρο", "Νέο ασφάλιστρο", "Διαφορά"], silence: "Αν η ανανέωση δεν αναφέρει τα τζάμια, αυτό από μόνο του δεν σημαίνει ότι σταματά η κάλυψη. Ρωτήστε τον ασφαλιστή σας τι ισχύει.", renewalLink: "Δείτε τη σύγκριση ποσών", sample: "Υποθετικά παραδείγματα για ασφάλιση αυτοκινήτου.", }
-inline	lib/i18n/policyholder-flow.ts	{ draftTitle: 'Ερώτηση προς τον σύμβουλό σας', subject: 'Θέμα', message: 'Η ερώτησή σας', draftBody: 'Θα ήθελα να διευκρινίσουμε το εξής: {subject}. Τι γνωρίζουμε από τα στοιχεία μου και τι χρειάζεται επιβεβαίωση;', newSubject: 'Ερώτηση για την ασφάλισή μου', send: 'Αποστολή ερώτησης', sending: 'Αποστολή…', reviewSharing: 'Θέλω να στείλω το παραπάνω κείμενο στον/στην {name}. Δεν επισυνάπτονται ασφαλιστήρια και δεν αλλάζει η πρόσβαση στα έγγραφά μου.', snooze: 'Υπενθύμιση σε μία εβδομάδα', planRequired: 'Η αποστολή μηνυμάτων δεν περιλαμβάνεται στο τρέχον πλάνο. Μπορείτε να κρατήσετε ή να αντιγράψετε το προσχέδιο.', plan: 'Δείτε το πλάνο σας', sendFailed: 'Η αποστολή δεν επιβεβαιώθηκε. Το κείμενό σας διατηρήθηκε· δοκιμάστε ξανά.', expiredTitle: 'Έχετε ανανεωτήριο;', expiredBody: 'Σε {count} ασφαλιστήρια έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.', expiredBodyOne: 'Σε 1 ασφαλιστήριο έχει περάσει η καταγεγραμμένη ημερομηνία λήξης. Ελέγξτε αν λείπει η ανανέωση.', expiredAction: 'Έλεγχος ανανέωσης', currentBenefits: 'Παροχές τρεχουσών περιόδων', history: 'Ιστορικές παροχές', noCurrentBenefits: 'Δεν έχει εντοπιστεί παροχή από τρέχον ασφαλιστήριο. Μπορείτε να ελέγξετε τα έγγραφα ή τις ιστορικές παροχές.', useBenefit: 'Πώς αξιοποιείται', beneficiary: 'Ποιον αφορά', frequency: 'Πόσο συχνά', procedure: 'Διαδικασία και δικαιολογητικά', unknown: 'Δεν αναφέρεται με σαφήνεια στην ανάλυση.', question: 'Ερώτηση για τη χρήση της παροχής', benefitQuestion: 'Ποιοι είναι οι δικαιούχοι, ποιο είναι το κόστος και ποια διαδικασία ισχύει για αυτή την παροχή;', lifeChange: 'Άλλαξε κάτι στη ζωή σας;', optionalSteps: 'Προαιρετικές μικρές ενέργειες', remindersGrouped: 'Οι επαναλήψεις της ίδιας εκκρεμότητας συγκεντρώνονται εδώ. Όλες οι προηγούμενες αποστολές παραμένουν στο ιστορικό.', openTask: 'Άνοιγμα ενέργειας', openMessages: 'Άνοιγμα συζητήσεων', }
+inline	lib/i18n/policyholder-flow.ts	{ draftTitle: 'Ερώτηση προς τον σύμβουλό σας', subject: 'Θέμα', message: 'Η ερώτησή σας', draftBody: 'Θα ήθελα να διευκρινίσουμε το εξής: {subject}. Τι γνωρίζουμε από τα στοιχεία μου και τι χρειάζεται επιβεβαίωση;', newSubject: 'Ερώτηση για την ασφάλισή μου', send: 'Αποστολή ερώτησης', sending: 'Αποστολή…', reviewSharing: 'Θέλω να στείλω το παραπάνω κείμενο στον/στην {name}. Δεν επισυνάπτονται ασφαλιστήρια και δεν αλλάζει η πρόσβαση στα έγγραφά μου.', snooze: 'Υπενθύμιση σε μία εβδομάδα', planRequired: 'Η αποστολή μηνυμάτων δεν περιλαμβάνεται στο τρέχον πλάνο. Μπορείτε να κρατήσετε ή να αντιγράψετε το προσχέδιο.', plan: 'Δείτε το πλάνο σας', sendFailed: 'Η αποστολή δεν επιβεβαιώθηκε. Το κείμενό σας διατηρήθηκε· δοκιμάστε ξανά.', currentBenefits: 'Παροχές τρεχουσών περιόδων', history: 'Ιστορικές παροχές', noCurrentBenefits: 'Δεν έχει εντοπιστεί παροχή από τρέχον ασφαλιστήριο. Μπορείτε να ελέγξετε τα έγγραφα ή τις ιστορικές παροχές.', useBenefit: 'Πώς αξιοποιείται', beneficiary: 'Ποιον αφορά', frequency: 'Πόσο συχνά', procedure: 'Διαδικασία και δικαιολογητικά', unknown: 'Δεν αναφέρεται με σαφήνεια στην ανάλυση.', question: 'Ερώτηση για τη χρήση της παροχής', benefitQuestion: 'Ποιοι είναι οι δικαιούχοι, ποιο είναι το κόστος και ποια διαδικασία ισχύει για αυτή την παροχή;', lifeChange: 'Άλλαξε κάτι στη ζωή σας;', optionalSteps: 'Προαιρετικές μικρές ενέργειες', remindersGrouped: 'Οι επαναλήψεις της ίδιας εκκρεμότητας συγκεντρώνονται εδώ. Όλες οι προηγούμενες αποστολές παραμένουν στο ιστορικό.', openTask: 'Άνοιγμα ενέργειας', openMessages: 'Άνοιγμα συζητήσεων', }
 inline	lib/i18n/presentation.ts	{ homeSample: "Παράδειγμα από υποθετικό ασφαλιστήριο κατοικίας", professionalSample: "Ενδεικτικό παράδειγμα · Φανταστικά στοιχεία πελατών", emailLabel: "Το email σας", audiencesHeading: "Πώς θα χρησιμοποιήσετε το PolicyWallet;", individualTitle: "Για ασφαλισμένους", individualBody: "Συγκεντρώστε τα ασφαλιστήριά σας, βρείτε ημερομηνίες και έγγραφα και διαβάστε τους όρους σε απλή γλώσσα.", professionalTitle: "Για ασφαλιστές και μεσίτες", professionalBody: "Δείτε ποιες ανανεώσεις πλησιάζουν, ελέγξτε τους όρους ανά πελάτη και ετοιμάστε την επόμενη συζήτηση.", professionalLink: "Δείτε την εφαρμογή ασφαλιστών", trustLink: "Πώς διαχειριζόμαστε τα δεδομένα σας", compareLabel: "Σύγκριση με τις άλλες επιλογές", photoAlt: "Γυναίκα διαβάζει έγγραφα στο σπίτι της.", videoPosterAlt: "Οικογένεια με παιδιά απολαμβάνει μια στιγμή στο σπίτι.", pauseVideo: "Παύση βίντεο", playVideo: "Αναπαραγωγή βίντεο", demoLink: "Δείτε πώς διαβάζουμε τους όρους", demoHeading: "Τι σημαίνει αυτός ο όρος;", demoIntro: "Δείτε δίπλα δίπλα ένα ενδεικτικό απόσπασμα και την εξήγησή του. Ό,τι δεν προκύπτει από το έγγραφο μένει ανοιχτό για έλεγχο.", demoNote: "Ενδεικτικά παραδείγματα, όχι αξιολόγηση πραγματικού ασφαλιστηρίου. Για συμβουλή, απευθυνθείτε στον ασφαλιστή σας.", demoDocument: "Τι αναφέρει το έγγραφο", demoExplanation: "Τι σημαίνει για εσάς", agentClosing: "Για τα ασφαλιστήρια των πελατών σας και τη δουλειά της ομάδας σας.", agentReading: "Διαβάζουμε τα ασφαλιστήρια και συγκεντρώνουμε τα σημεία που χρειάζονται τον δικό σας έλεγχο.", independence: "Η ανάγνωση βασίζεται στα έγγραφά σας. Όπου λείπει μια πληροφορία, το επισημαίνουμε.", pricingIntro: "Οργανώστε τα ασφαλιστήριά σας και δείτε τι αναφέρουν. Συγκρίνετε τις δυνατότητες κάθε πλάνου.", }
 inline	lib/i18n/renewal-review.ts	{ title: "Έλεγχος χαρτοφυλακίου", back: "Ανανεώσεις", intro: "Ελέγξτε τα ασφάλιστρα και επιλεγμένους όρους πριν μιλήσετε με τον πελάτη. Βλέπετε μόνο ασφαλιστήρια στα οποία έχετε πρόσβαση. Δεν αποστέλλεται μήνυμα.", due: "Λήξη εντός 60 ημερών", unknown: "Χωρίς ημερομηνία λήξης", past: "Έληξαν", later: "Λήξη μετά τις 60 ημέρες", all: "Όλα", changes: "Αλλαγές", evidence: "Ελλιπή στοιχεία", page: "Σελίδα", previous: "Προηγούμενη", next: "Επόμενη", pageFilters: "Φίλτρα σελίδας", empty: "Δεν υπάρχουν ασφαλιστήρια σε αυτή την προβολή.", open: "Άνοιγμα ασφαλιστηρίου", unnamed: "Χωρίς όνομα", expiry: "Λήξη", missing: "Δεν καταγράφηκε", yes: "Ναι", no: "Όχι", before: "Προηγούμενο", after: "Νεότερο", notice: "Προσφορά ανανέωσης", source: "Πηγή", field: "Στοιχείο", premium: "Ασφάλιστρα", frequency: "Συχνότητα πληρωμής", currency: "Νόμισμα ασφαλίστρων", annual: "Ετήσια", semiannual: "Εξαμηνιαία", quarterly: "Τριμηνιαία", monthly: "Μηνιαία", one_off: "Εφάπαξ", sum: "Ασφαλισμένο κεφάλαιο", vehicle: "Ασφαλισμένη αξία οχήματος", excess: "Απαλλαγή οχήματος", property: "Ασφαλισμένη αξία ακινήτου", marketValue: "Εκτιμώμενη αξία οχήματος", rebuildCost: "Εκτιμώμενο κόστος ανακατασκευής", legal: "Νομική προστασία", theft: "Όριο κλοπής", glass: "Θραύση κρυστάλλων", roadside: "Οδική βοήθεια", damage: "Ίδιες ζημιές", fire: "Πυρκαγιά", flood: "Πλημμύρα", quake: "Σεισμός", mismatch: "Οι αριθμοί ασφαλιστηρίου διαφέρουν. Ελέγξτε τα πρωτότυπα πριν από τη σύγκριση.", ambiguous: "Ελέγξτε τις ημερομηνίες στο ασφαλιστήριο. Ορισμένα έγγραφα έχουν ίδια ημερομηνία έναρξης ή δεν αναφέρουν ημερομηνία. Δεν υπολογίστηκε μεταβολή.", needPair: "Αναζητήστε ασφαλιστήριο ή ειδοποιητήριο ανανέωσης για δεύτερη περίοδο. Χρειάζονται στοιχεία από δύο έγγραφα με διαφορετικές ημερομηνίες έναρξης.", basis: "Ελέγξτε τα ποσά, τα νομίσματα και τη συχνότητα πληρωμής. Η διαφορά υπολογίζεται μόνο για το ίδιο νόμισμα και την ίδια συχνότητα.", noTerms: "Δεν καταγράφηκαν συγκρίσιμα όρια ή όροι κάλυψης. Ελέγξτε τα δύο έγγραφα.", check: "Επιβεβαιώστε τις επισημασμένες αλλαγές και στα δύο έγγραφα.", partial: "Ελέγξτε τους όρους που καταγράφηκαν μόνο σε ένα έγγραφο.", scope: "Εμφανίζονται επιλεγμένα ποσά και όροι. Η απουσία στοιχείων δεν σημαίνει διακοπή κάλυψης. Ελέγξτε τις μονάδες και τους όρους στα πρωτότυπα. Η προσφορά ανανέωσης δεν επιβεβαιώνει κάλυψη.", delta: "Μεταβολή ασφαλίστρων", terms: "Αλλαγές όρων", verify: "Έλεγχος εγγράφων", compare: "Σύγκριση", }
 inline	lib/i18n/review-workflow.ts	{ emailPreview: "Προεπισκόπηση εβδομαδιαίου email", off: "Το εβδομαδιαίο email είναι απενεργοποιημένο.", read: "Ανάγνωση εγγράφων με AI για σύγκριση", reading: "Ανάγνωση εγγράφων…", consent: "Ο ασφαλισμένος και ο σύμβουλος πρέπει να επιτρέψουν την επεξεργασία με AI.", readError: "Η ανάγνωση απέτυχε. Ελέγξτε την πρόσβαση, τα αρχεία και τα όρια ανάλυσης.", task: "Έλεγχος ανανέωσης ασφαλιστηρίου", open: "Έλεγχος χαρτοφυλακίου", team: "Υπεύθυνος ελέγχου", me: "Εγώ", teammate: "Μέλος ομάδας", follow: "Ημερομηνία επανελέγχου", schedule: "Αποθήκευση επανελέγχου", complete: "Ολοκλήρωση ελέγχου", reopen: "Νέος έλεγχος", reviewed: "Ελέγχθηκε", pending: "Επανέλεγχος", late: "Σε καθυστέρηση", saveError: "Η αποθήκευση απέτυχε. Ανανεώστε τη σελίδα και ελέγξτε την πρόσβασή σας.", decision: "Απόφαση ελέγχου", verified: "Τα στοιχεία ελέγχθηκαν", discuss: "Συζήτηση επιλογών με τον πελάτη", documents: "Αίτημα πρόσθετων στοιχείων", saved: "Ο έλεγχος ενημερώθηκε", private: "Εσωτερικός έλεγχος. Η ολοκλήρωση δεν καταγράφει ανανέωση και δεν ενημερώνει τον πελάτη.", empty: "Το ασφαλιστήριο δεν είναι πλέον διαθέσιμο για έλεγχο.", back: "Όλα τα ασφαλιστήρια", work: "Ανοιχτοί επανέλεγχοι", tasks: "Οι εργασίες μου", title: "Προστασία εσόδων", horizon: "Ανοιχτές ανανεώσεις εντός 60 ημερών, μαζί με τις σημερινές", premium: "Ασφάλιστρα περιόδου", commission: "Εκτιμώμενη προμήθεια", urgent: "Προμήθεια για ανανεώσεις εντός 7 ημερών", priority: "Μεγαλύτερες προμήθειες για έλεγχο", excluded: "Εξαιρέθηκαν λόγω ελλιπών ή μη έγκυρων ποσών", rates: "Ρυθμίσεις προμηθειών", calculation: "Κάθε ασφαλιστήριο υπολογίζεται μία φορά. Ισχύουν τα ποσοστά σας ή 15% όπου δεν ορίσατε ποσοστό. Τα νομίσματα εμφανίζονται χωριστά.", retention: "Ποσοστό ανανέωσης αυτόν τον μήνα", renewed: "Ανανεώθηκαν", lost: "Έληξαν χωρίς ανανέωση ή ακυρώθηκαν", noMoney: "Δεν υπάρχουν ανοιχτές ανανεώσεις με καταγεγραμμένα ποσά σε αυτή την περίοδο.", upgrade: "Οι επώνυμες αναφορές και η παρακολούθηση προμηθειών διατίθενται στα προγράμματα Pro και Agency.", plans: "Προγράμματα", digest: "Εβδομαδιαία σύνοψη χαρτοφυλακίου", due: "Ανοιχτές ανανεώσεις εντός 60 ημερών", soon: "Από αυτές, με λήξη εντός 7 ημερών", missing: "Ασφαλιστήρια χωρίς ημερομηνία λήξης", next: "Εργασίες μου σε καθυστέρηση ή εντός 7 ημερών", preferences: "Ρυθμίσεις ειδοποιήσεων", monday: "Κάθε Δευτέρα για ενεργούς ασφαλιστικούς συμβούλους με επιβεβαιωμένο email και εκκρεμότητες.", report: "Σύγκριση ανανέωσης", print: "Εκτύπωση ή αποθήκευση PDF", date: "Ημερομηνία σύνταξης", draft: "Προσχέδιο για έλεγχο", confirm: "Έλεγξα τα ποσά και τους όρους και στα δύο πρωτότυπα έγγραφα.", preview: "Προεπισκόπηση αναφοράς", noPair: "Η αναφορά χρειάζεται δύο έγγραφα με σαφείς και διαφορετικές ημερομηνίες έναρξης.", sources: "Ημερομηνίες έναρξης εγγράφων", disclaimer: "Η σύνοψη περιλαμβάνει επιλεγμένους καταγεγραμμένους όρους. Ισχύουν οι όροι του ασφαλιστηρίου και των εγγράφων ανανέωσης.", }
@@ -6311,7 +6400,6 @@ inline	lib/i18n/review.ts	"Άλλαξα κάλυψη"
 inline	lib/i18n/review.ts	"Άλλαξαν οι απαλλαγές, τα όρια, οι εξαιρέσεις ή οι ασφαλισμένοι;"
 inline	lib/i18n/review.ts	"Άλλο"
 inline	lib/i18n/review.ts	"Άμεσα ή σε καθυστέρηση"
-inline	lib/i18n/review.ts	"Άμεση βοήθεια"
 inline	lib/i18n/review.ts	"Άνοιγμα αρχείου"
 inline	lib/i18n/review.ts	"Άνοιγμα ασφαλιστηρίου και προσθήκη εγγράφου ανανέωσης"
 inline	lib/i18n/review.ts	"Άνοιγμα πλάνου πρόληψης"
@@ -6347,6 +6435,7 @@ inline	lib/i18n/review.ts	"Ανάκληση πρόσβασης"
 inline	lib/i18n/review.ts	"Αναγγελία ατυχήματος"
 inline	lib/i18n/review.ts	"Αναμένω απάντηση"
 inline	lib/i18n/review.ts	"Ανανέωσα"
+inline	lib/i18n/review.ts	"Ανανεώσεις, παροχές και κόστος"
 inline	lib/i18n/review.ts	"Αναφέρεται ως καλυπτόμενο"
 inline	lib/i18n/review.ts	"Αναφορά αξίας ασφάλισης"
 inline	lib/i18n/review.ts	"Αναφορά διαπραγμάτευσης"
@@ -6374,6 +6463,7 @@ inline	lib/i18n/review.ts	"Βοήθεια κατοικίας"
 inline	lib/i18n/review.ts	"Για ποιον είναι; Μόνο εσείς βλέπετε αυτή την επιλογή."
 inline	lib/i18n/review.ts	"Δείτε επιλογές"
 inline	lib/i18n/review.ts	"Δείτε τις παροχές, τις ανανεώσεις και τις επόμενες ενέργειές σας."
+inline	lib/i18n/review.ts	"Δείτε το ασφαλιστήριο"
 inline	lib/i18n/review.ts	"Δεν ήταν δυνατή η λήψη όλων των αρχείων. Ανανεώστε τη σελίδα και δοκιμάστε ξανά."
 inline	lib/i18n/review.ts	"Δεν αναφέρεται πλέον"
 inline	lib/i18n/review.ts	"Δεν καταγράφηκε ποσό"
@@ -6467,12 +6557,12 @@ inline	lib/i18n/review.ts	"Ιστορικό επικοινωνίας"
 inline	lib/i18n/review.ts	"Κάθε μήνα"
 inline	lib/i18n/review.ts	"Κάντε ερώτηση για ασφαλιστήριο με κατάλληλο έγγραφο, εντός του ημερήσιου ορίου."
 inline	lib/i18n/review.ts	"Καθημερινός έλεγχος"
+inline	lib/i18n/review.ts	"Κανένα ασφαλιστήριο σε ισχύ στο πορτοφόλι σας δεν αφορά αυτή την ερώτηση."
 inline	lib/i18n/review.ts	"Κατάσταση ορατή στον ασφαλισμένο"
 inline	lib/i18n/review.ts	"Καταγεγραμμένα ασφάλιστρα τρέχουσας περιόδου"
 inline	lib/i18n/review.ts	"Καταγράψτε δωρεάν τη χρήση. Με το Plus προσθέστε ποσά, παρόχους και ιδιωτικές αποδείξεις."
 inline	lib/i18n/review.ts	"Καταγράψτε πρώτα τη χρήση στις παροχές"
 inline	lib/i18n/review.ts	"Καταγραφή νέας χρήσης"
-inline	lib/i18n/review.ts	"Καταγραφή παροχών"
 inline	lib/i18n/review.ts	"Κοινή δραστηριότητα"
 inline	lib/i18n/review.ts	"Κοινοποίηση της νέας ημερομηνίας στο ίδιο άτομο"
 inline	lib/i18n/review.ts	"Κοινοποιήσεις πελατών"
@@ -6510,6 +6600,7 @@ inline	lib/i18n/review.ts	"Οδική βοήθεια"
 inline	lib/i18n/review.ts	"Οι αλλαγές στα διαθέσιμα στοιχεία μπορεί να επηρεάσουν τη βαθμολογία ακόμη και αν η ασφάλισή σας παραμένει ίδια."
 inline	lib/i18n/review.ts	"Οι αποθηκευμένες καταγραφές σας"
 inline	lib/i18n/review.ts	"Οι διαφορές στην ανάγνωση δεν αποδεικνύουν την αιτία αλλαγής της τιμής. Ελέγξτε και τα δύο έγγραφα."
+inline	lib/i18n/review.ts	"Οι ειδοποιήσεις δεν είναι διαθέσιμες αυτή τη στιγμή."
 inline	lib/i18n/review.ts	"Οι καταγραφές σας παραμένουν αποθηκευμένες. Μπορείτε να τις διαχειριστείτε παρακάτω."
 inline	lib/i18n/review.ts	"Οικογενειακές ανανεώσεις"
 inline	lib/i18n/review.ts	"Οικογενειακό ημερολόγιο"
@@ -6519,9 +6610,10 @@ inline	lib/i18n/review.ts	"Οργανώστε τις οικογενειακές 
 inline	lib/i18n/review.ts	"Πάροχος"
 inline	lib/i18n/review.ts	"Πέρυσι"
 inline	lib/i18n/review.ts	"Πέτυχα καλύτερη τιμή"
-inline	lib/i18n/review.ts	"Πίσω στην ανασκόπηση"
+inline	lib/i18n/review.ts	"Πίσω στην αξία της ασφάλισης"
 inline	lib/i18n/review.ts	"Παραλείφθηκε"
 inline	lib/i18n/review.ts	"Παροχές που αναφέρονται στα έγγραφά σας"
+inline	lib/i18n/review.ts	"Παροχές που χρησιμοποιήσατε"
 inline	lib/i18n/review.ts	"Περίοδος ελέγχου"
 inline	lib/i18n/review.ts	"Περιμένετε ένα λεπτό πριν τον επόμενο έλεγχο."
 inline	lib/i18n/review.ts	"Πηγαίνω σε ιδιωτικό νοσοκομείο"
@@ -6535,7 +6627,6 @@ inline	lib/i18n/review.ts	"Ποιες πρόσθετες παροχές επικ
 inline	lib/i18n/review.ts	"Ποσοστό κινδύνων που αξιολογήθηκαν"
 inline	lib/i18n/review.ts	"Ποσό πληρωμής"
 inline	lib/i18n/review.ts	"Πού οφείλεται η μεταβολή της τιμής μαζί με έξοδα και φόρους;"
-inline	lib/i18n/review.ts	"Προβολή καταγραφής"
 inline	lib/i18n/review.ts	"Προγραμματισμένος έλεγχος"
 inline	lib/i18n/review.ts	"Προετοιμασία αποζημίωσης"
 inline	lib/i18n/review.ts	"Προετοιμασία"
@@ -6608,6 +6699,140 @@ inline	lib/i18n/role-copy.ts	{ shell: { agentSection: "Πρακτορείο", ag
 inline	lib/i18n/team.ts	{ hiddenRevenue: "Δεν είναι ορατό με την πρόσβασή σας", ownPipeline: "Αξία της δικής σας ροής", ownWon: "Τα δικά σας κερδισμένα έσοδα", ownPipelineTitle: "Η δική σας ροή", upgradeRequired: "Το πλάνο σας δεν έχει διαθέσιμη θέση ομάδας. Δείτε τα πλάνα ομάδας ή επικοινωνήστε με τον ιδιοκτήτη του πρακτορείου.", creationRequirement: "Η δημιουργία πρακτορείου απαιτεί πλάνο με θέσεις ομάδας.", viewPlans: "Δείτε τα πλάνα ομάδας", kicker: "ΠΡΑΚΤΟΡΕΙΟ", title: "Διαχείριση ομάδας", subtitle: "Διαχειριστείτε την ομάδα σας, αναθέστε πελάτες και παρακολουθήστε την απόδοση.", noTeam: "Δεν έχει δημιουργηθεί πρακτορείο", noTeamDesc: "Δημιουργήστε ένα πρακτορείο για να προσκαλέσετε μέλη, να μοιραστείτε πελάτες και να παρακολουθείτε τη ροή εργασίας.", createAgency: "Δημιουργία πρακτορείου", agencyName: "Όνομα πρακτορείου", website: "Ιστοσελίδα", phone: "Τηλέφωνο", address: "Διεύθυνση", taxId: "ΑΦΜ", members: "Μέλη ομάδας", invite: "Πρόσκληση μέλους", email: "Διεύθυνση email", role: "Ρόλος", owner: "Ιδιοκτήτης", manager: "Διαχειριστής", member: "Μέλος", invited: "Προσκεκλημένο", active: "Ενεργό", suspended: "Αναστολή", customers: "Πελάτες", pipeline: "Ροή", won: "Κερδ.", remove: "Αφαίρεση", changeRole: "Αλλαγή ρόλου", actionFailed: "Η ενέργεια δεν ολοκληρώθηκε. Δοκιμάστε ξανά.", teamStats: "Επισκόπηση ομάδας", totalMembers: "Σύνολο μελών", totalCustomers: "Σύνολο πελατών", totalPipeline: "Αξία ροής", totalWon: "Κερδισμένα έσοδα", sharedPipeline: "Κοινή ροή", agent: "Σύμβουλος", customer: "Πελάτης", sortLabel: "Ταξινόμηση", defaultOrder: "Προεπιλεγμένη σειρά", status: "Κατάσταση", value: "Αξία", lob: "Κλάδος", noOpps: "Δεν υπάρχουν ευκαιρίες ακόμα.", noOppsDesc: "Οι ευκαιρίες εμφανίζονται εδώ καθώς η ομάδα σας καταγράφει προοπτικές πώλησης και κάλυψης για κοινούς πελάτες.", transfer: "Μεταφορά", transferCustomer: "Μεταφορά πελάτη", transferTo: "Μεταφορά σε", cancel: "Ακύρωση", confirm: "Επιβεβαίωση", }
 inline	lib/i18n/upcoming-policy.ts	'Δεν έχει ξεκινήσει'
 inline	lib/i18n/wallet-review.ts	{ history: "Ιστορικό ασφαλίστρων", source: "Ασφαλιστήριο", manual: "Σύγκριση με άλλο ποσό", change: "Μεταβολή μεταξύ εγγράφων", offerChange: "Προτεινόμενη μεταβολή στην ανανέωση", checkBasis: "Ορισμένες ημερομηνίες, όροι ή ποσά δεν αντιστοιχούν. Ελέγξτε τα αρχικά έγγραφα πριν από τη σύγκριση.", noHistory: "Το ιστορικό εμφανίζεται αυτόματα όταν επισυνάψετε δύο συγκρίσιμα έγγραφα του ασφαλιστηρίου ή της ανανέωσης.", checkTerms: "Ελέγξτε τις αλλαγές στις καλύψεις και τις απαλλαγές πριν αξιολογήσετε την αύξηση των ασφαλίστρων.", tracker: "Χρήση παροχών και ενέργειες πρόληψης", firstCover: "Ξεκινήστε από τις καλύψεις. Ελέγξτε τι περιλαμβάνεται και τι εξαιρείται με βάση το ασφαλιστήριό σας.", firstDates: "Ανοίξτε τις παροχές και ημερομηνίες για να ορίσετε υπενθύμιση πριν λήξει η κάλυψή σας.", editPremium: "Προσθέστε τα ασφάλιστρα της περιόδου", singleCost: "Σύγκριση ασφαλίστρων", singleHint: "Συγκρίνετε με τα προηγούμενα ασφάλιστρα", needTwo: "Για τον έλεγχο διπλής κάλυψης χρειάζονται δύο ενεργά ασφαλιστήρια για το ίδιο αντικείμενο με κοινή περίοδο κάλυψης.", monthly: "Μηνιαίος έλεγχος ασφαλιστηρίων", reviewNow: "Έλεγχος πορτοφολιού", reviewLead: "Δείτε τις επόμενες λήξεις, συγκρίνετε ασφάλιστρα και ελέγξτε ποιες παροχές μπορείτε να χρησιμοποιήσετε.", calendarMonthly: "Μηνιαία υπενθύμιση", monthlySchedule: "Την πρώτη ημέρα κάθε μήνα στις 09:00 τοπική ώρα, από τον επόμενο μήνα. Εισαγάγετε το αρχείο μία φορά για 12 υπενθυμίσεις. Μπορείτε να τις διαγράψετε από το ημερολόγιό σας.", checkupAction: "Όροι και υπενθύμιση", heading: "Τα ενεργά ασφαλιστήριά μου", scope: "Μόνο τα δικά σας ενεργά ασφαλιστήρια με γνωστή λήξη.", cover: "Καλύψεις", cost: "Επικαλύψεις και κόστος", dates: "Παροχές και ημερομηνίες", expiry: "Λήξη κάλυψης", renewal: "Ανανέωση", included: "Περιλαμβάνεται", excluded: "Εξαιρείται ή δεν επιλέχθηκε", noDocument: "Δεν υπάρχει συνημμένο έγγραφο. Προσθέστε το ασφαλιστήριο για να ελέγξετε τις καλύψεις.", unknown: "Ελέγξτε το έγγραφο", missing: "Δεν εντοπίστηκαν στοιχεία κάλυψης. Ανοίξτε το ασφαλιστήριο για να ελέγξετε το έγγραφο.", limit: "Όριο", deductible: "Απαλλαγή", terms: "Δείτε καλύψεις και όρους", overlap: "Πιθανή επικάλυψη", match: "Και τα δύο ασφαλιστήρια αναφέρουν", same: "Ίδιο ασφαλισμένο αντικείμενο και κοινή περίοδος. Δεν βρέθηκαν καλύψεις με την ίδια ονομασία που περιλαμβάνονται και στα δύο.", none: "Δεν βρέθηκε κοινό ασφαλισμένο αντικείμενο. Χωρίς σαφή ταυτότητα αντικειμένου ή ημερομηνία έναρξης δεν γίνεται αυτόματη αντιστοίχιση.", caution: "Οι όροι μπορεί να διαφέρουν. Ρωτήστε τον ασφαλιστή σας τι θα πλήρωνε κάθε ασφαλιστήριο για την ίδια ζημιά.", compare: "Σύγκριση των δύο ασφαλιστηρίων", premium: "Ασφάλιστρα για όλη την περίοδο", unavailable: "Δεν καταγράφηκαν ασφάλιστρα", previous: "Προηγούμενα ασφάλιστρα", help: "Συγκρίνετε σύνολα ίδιας διάρκειας και νομίσματος. Το ποσό μένει στη σελίδα.", higher: "Αύξηση", lower: "Μείωση", equal: "Ίδια τιμή", invalid: "Συμπληρώστε θετικό ποσό με έως δύο δεκαδικά ψηφία.", benefits: "Παροχές για έλεγχο", checkup: "Ετήσιος προληπτικός έλεγχος", confirm: "Επιβεβαιώστε την παροχή με τον ασφαλιστή σας", confirmed: "Αναφέρεται στο έγγραφο", wellness: "Διαχείριση υπενθυμίσεων προληπτικού ελέγχου", preferences: "Ρυθμίσεις ειδοποιήσεων", noPerks: "Δεν εντοπίστηκαν παροχές. Ενδέχεται να αναφέρονται στα έγγραφά σας.", calendar: "Προσθήκη στο ημερολόγιο", reminder: "Ημερομηνία υπενθύμισης", time: "Τοπική ώρα", download: "Λήψη αρχείου ημερολογίου", privacy: "Εισαγάγετε το αρχείο στο ημερολόγιό σας για να αποθηκεύσετε την υπενθύμιση. Ο τίτλος είναι γενικός, χωρίς στοιχεία ασφαλιστηρίου ή υγείας.", combined: "Λήξη κάλυψης και ανανέωση", benefit: "Έλεγχος παροχών", expiryEvent: "Έλεγχος ημερομηνίας λήξης", renewalEvent: "Έλεγχος ανανέωσης", combinedEvent: "Έλεγχος λήξης και ανανέωσης", invalidReminder: "Επιλέξτε μελλοντική ώρα έως και την ημερομηνία που εμφανίζεται.", failedReminder: "Δεν δημιουργήθηκε το αρχείο. Δοκιμάστε ξανά ή προσθέστε την υπενθύμιση στο ημερολόγιό σας.", search: "Αναζήτηση στις καλύψεις σας", noResults: "Δεν βρέθηκε αυτή η διατύπωση. Δοκιμάστε άλλη λέξη ή ελέγξτε το αρχικό έγγραφο.", } satisfies typeof en
+inline	lib/incidents/catalogue.ts	"Άρρωστο ή τραυματισμένο κατοικίδιο"
+inline	lib/incidents/catalogue.ts	"Έκτακτη ανάγκη"
+inline	lib/incidents/catalogue.ts	"Ό,τι έγγραφο υπογράψετε στο σημείο"
+inline	lib/incidents/catalogue.ts	"Ό,τι σας έστειλαν γραπτώς"
+inline	lib/incidents/catalogue.ts	"Όλα τα κλειδιά και την άδεια κυκλοφορίας"
+inline	lib/incidents/catalogue.ts	"Αλλάξτε κωδικούς από άλλη συσκευή."
+inline	lib/incidents/catalogue.ts	"Αν κινδυνεύει κάποιος ή το κτίριο δεν είναι ασφαλές."
+inline	lib/incidents/catalogue.ts	"Αν κινδυνεύετε εκεί που σταματήσατε."
+inline	lib/incidents/catalogue.ts	"Αν λάβετε εξώδικο ή αγωγή, προωθήστε το αμέσως. Οι δικαστικές προθεσμίες τρέχουν."
+inline	lib/incidents/catalogue.ts	"Αν νομίζετε ότι κάποιος είναι ακόμη μέσα, μην μπείτε."
+inline	lib/incidents/catalogue.ts	"Αν πρόκειται για κλοπή, δηλώστε την στην αστυνομία και ζητήστε αντίγραφο."
+inline	lib/incidents/catalogue.ts	"Αν το νερό έφτασε σε ρεύμα ή κινδυνεύει κάποιος."
+inline	lib/incidents/catalogue.ts	"Αν υπάρχει τραυματίας, αυτή είναι η πρώτη κλήση."
+inline	lib/incidents/catalogue.ts	"Αν υπάρχει τραυματίας, αυτή είναι η πρώτη κλήση."
+inline	lib/incidents/catalogue.ts	"Αντίγραφο της δήλωσης στην αστυνομία"
+inline	lib/incidents/catalogue.ts	"Αντίγραφο της φιλικής δήλωσης, αν υπογράφηκε"
+inline	lib/incidents/catalogue.ts	"Ανταλλάξτε στοιχεία με τον άλλο οδηγό: όνομα, τηλέφωνο, πινακίδα, ασφαλιστική και αριθμό ασφαλιστηρίου."
+inline	lib/incidents/catalogue.ts	"Αποδείξεις και τιμολόγια"
+inline	lib/incidents/catalogue.ts	"Απόδειξη αγοράς ή αριθμό σειράς"
+inline	lib/incidents/catalogue.ts	"Απώλεια ζωής"
+inline	lib/incidents/catalogue.ts	"Ασθένεια, αποσκευές, ακύρωση"
+inline	lib/incidents/catalogue.ts	"Αστυνομία"
+inline	lib/incidents/catalogue.ts	"Βγείτε από το ρεύμα κυκλοφορίας αν μπορείτε, ανάψτε τα αλάρμ και τοποθετήστε το τρίγωνο."
+inline	lib/incidents/catalogue.ts	"Βγείτε όλοι έξω και καλέστε αμέσως."
+inline	lib/incidents/catalogue.ts	"Βιβλιάριο υγείας"
+inline	lib/incidents/catalogue.ts	"Βλάβη στον δρόμο"
+inline	lib/incidents/catalogue.ts	"Βλάβη, προσάραξη ή σύγκρουση"
+inline	lib/incidents/catalogue.ts	"Για ακύρωση ή καθυστέρηση, ζητήστε γραπτή βεβαίωση από την εταιρεία μεταφοράς."
+inline	lib/incidents/catalogue.ts	"Για αποσκευές, ζητήστε γραπτή βεβαίωση από την αεροπορική πριν φύγετε από το αεροδρόμιο."
+inline	lib/incidents/catalogue.ts	"Για ασθένεια ή ατύχημα, καλέστε τη γραμμή βοήθειας του ασφαλιστηρίου πριν πληρώσετε νοσοκομείο, αν μπορείτε."
+inline	lib/incidents/catalogue.ts	"Για να καταγγείλετε την απάτη."
+inline	lib/incidents/catalogue.ts	"Για προγραμματισμένη νοσηλεία, ζητήστε έγκριση πριν από την εισαγωγή."
+inline	lib/incidents/catalogue.ts	"Γνωμάτευση του κτηνιάτρου"
+inline	lib/incidents/catalogue.ts	"Γνωματεύσεις, παραπεμπτικά και εξιτήριο"
+inline	lib/incidents/catalogue.ts	"Γράψτε τι λείπει, με φωτογραφίες ή αποδείξεις όπου υπάρχουν."
+inline	lib/incidents/catalogue.ts	"Γραπτές βεβαιώσεις"
+inline	lib/incidents/catalogue.ts	"Δεν χρειάζεται να γίνουν όλα σήμερα. Ζητήστε από κάποιον κοντινό σας να βοηθήσει με τα έγγραφα."
+inline	lib/incidents/catalogue.ts	"Δηλώστε την κλοπή στο αστυνομικό τμήμα και ζητήστε αντίγραφο της δήλωσης."
+inline	lib/incidents/catalogue.ts	"Διάρρηξη ή κλοπή στο σπίτι"
+inline	lib/incidents/catalogue.ts	"Διαδικτυακή απάτη"
+inline	lib/incidents/catalogue.ts	"Διαρροή ή σπασμένος σωλήνας"
+inline	lib/incidents/catalogue.ts	"ΕΚΑΒ"
+inline	lib/incidents/catalogue.ts	"Εισιτήρια και κάρτες επιβίβασης"
+inline	lib/incidents/catalogue.ts	"Ελέγξτε μήπως το όχημα έχει ρυμουλκηθεί ή μετακινηθεί."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε τη διαχείριση ή τους γείτονες αν το νερό πέρασε και αλλού."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική και ρωτήστε αν χρειάζεται βεβαίωση της Πυροσβεστικής."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική και ρωτήστε αν χρειάζεται το βιβλιάριο υγείας."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική μόλις μάθετε για την απαίτηση, ακόμη κι αν είναι προφορική."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική πριν επισκευάσετε ή αντικαταστήσετε."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική πριν ξεκινήσουν μόνιμες επισκευές."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική σας και δώστε τα στοιχεία της δήλωσης."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε την ασφαλιστική σας."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε το λιμεναρχείο και ζητήστε αντίγραφο της αναφοράς."
+inline	lib/incidents/catalogue.ts	"Ενημερώστε το συντονιστικό κέντρο της ασφαλιστικής το συντομότερο. Μπορεί να καλέσει και συγγενής σας."
+inline	lib/incidents/catalogue.ts	"Επίσκεψη ή επέμβαση στον κτηνίατρο"
+inline	lib/incidents/catalogue.ts	"Επείγον περιστατικό ή προγραμματισμένη εισαγωγή"
+inline	lib/incidents/catalogue.ts	"Επικοινωνήστε με την ασφαλιστική ή τον ασφαλιστή και δώστε τον αριθμό ασφαλιστηρίου."
+inline	lib/incidents/catalogue.ts	"Ζημιά ή τραυματισμός τρίτου"
+inline	lib/incidents/catalogue.ts	"Ζημιά στο σπίτι από φυσικό φαινόμενο"
+inline	lib/incidents/catalogue.ts	"Ζητήστε αντίγραφο της δήλωσής σας."
+inline	lib/incidents/catalogue.ts	"Ζητήστε γνωμάτευση με διάγνωση και αναλυτική απόδειξη."
+inline	lib/incidents/catalogue.ts	"Η κλοπή δηλώνεται πρώτα στην αστυνομία."
+inline	lib/incidents/catalogue.ts	"Κάντε καταγγελία στην αστυνομία και ενημερώστε την ασφαλιστική."
+inline	lib/incidents/catalogue.ts	"Κάποιος ζητά αποζημίωση από εσάς"
+inline	lib/incidents/catalogue.ts	"Καλέστε αμέσως την τράπεζά σας για να μπλοκάρει κάρτες και λογαριασμούς."
+inline	lib/incidents/catalogue.ts	"Καλέστε τη φροντίδα ατυχήματος της ασφαλιστικής σας από το σημείο. Καταγράφει το συμβάν και σας καθοδηγεί."
+inline	lib/incidents/catalogue.ts	"Καλέστε την ασφαλιστική πριν από την επισκευή. Ρωτήστε σε ποιο συνεργείο να πάτε και τι ποσό πληρώνετε εσείς."
+inline	lib/incidents/catalogue.ts	"Καλέστε την οδική βοήθεια του ασφαλιστηρίου σας πριν από ιδιωτικό γερανό. Η ρυμούλκηση χωρίς συνεννόηση συνήθως δεν αποζημιώνεται."
+inline	lib/incidents/catalogue.ts	"Κινήσεις λογαριασμού"
+inline	lib/incidents/catalogue.ts	"Κλείστε τον γενικό διακόπτη του νερού. Κατεβάστε και τον γενικό του ρεύματος αν μπορείτε με ασφάλεια."
+inline	lib/incidents/catalogue.ts	"Κλοπή οχήματος"
+inline	lib/incidents/catalogue.ts	"Κλοπή, πτώση ή σπάσιμο"
+inline	lib/incidents/catalogue.ts	"Κρατήστε στιγμιότυπα οθόνης, μηνύματα και κινήσεις λογαριασμού."
+inline	lib/incidents/catalogue.ts	"Κρατήστε στοιχεία του τρίτου και των μαρτύρων και φωτογραφίστε τη ζημιά."
+inline	lib/incidents/catalogue.ts	"Λίστα με όσα καταστράφηκαν"
+inline	lib/incidents/catalogue.ts	"Λίστα με όσα καταστράφηκαν"
+inline	lib/incidents/catalogue.ts	"Λίστα με όσα καταστράφηκαν"
+inline	lib/incidents/catalogue.ts	"Λίστα με όσα λείπουν"
+inline	lib/incidents/catalogue.ts	"Λίστα με όσα υπήρχαν μέσα στο όχημα"
+inline	lib/incidents/catalogue.ts	"Λείπουν αντικείμενα ή έγιναν ζημιές"
+inline	lib/incidents/catalogue.ts	"Ληξιαρχική πράξη θανάτου"
+inline	lib/incidents/catalogue.ts	"Λιμενικό"
+inline	lib/incidents/catalogue.ts	"Μείνετε έξω αν το κτίριο έχει νέες ρωγμές ή μυρίζει αέριο."
+inline	lib/incidents/catalogue.ts	"Μην αγγίξετε τίποτα μέχρι να έρθει η αστυνομία."
+inline	lib/incidents/catalogue.ts	"Μην αναγνωρίσετε ευθύνη και μην συμφωνήσετε ποσό επί τόπου."
+inline	lib/incidents/catalogue.ts	"Μην επιστρέψετε μέσα για αντικείμενα. Μπείτε ξανά μόνο όταν η Πυροσβεστική πει ότι είναι ασφαλές."
+inline	lib/incidents/catalogue.ts	"Μην οδηγήσετε αν δεν βλέπετε καθαρά ή αν το τζάμι μπορεί να πέσει."
+inline	lib/incidents/catalogue.ts	"Μιλήστε με την ασφαλιστική πριν συμφωνήσετε κόστος διάσωσης, αν ο χρόνος το επιτρέπει."
+inline	lib/incidents/catalogue.ts	"Νερά στο σπίτι"
+inline	lib/incidents/catalogue.ts	"Νοσοκομείο ή τραυματισμός"
+inline	lib/incidents/catalogue.ts	"Ολόκληρο το όχημα ή μέρη του"
+inline	lib/incidents/catalogue.ts	"Παρμπρίζ ή άλλο κρύσταλλο"
+inline	lib/incidents/catalogue.ts	"Πείτε την ακριβή τοποθεσία, την πινακίδα και τι συμβαίνει στο όχημα."
+inline	lib/incidents/catalogue.ts	"Πηγαίνετε πρώτα στον κτηνίατρο."
+inline	lib/incidents/catalogue.ts	"Προηγείται η ασφάλεια όσων επιβαίνουν."
+inline	lib/incidents/catalogue.ts	"Πρόβλημα στο ταξίδι"
+inline	lib/incidents/catalogue.ts	"Πυροσβεστική"
+inline	lib/incidents/catalogue.ts	"Ρωτήστε αν το νοσοκομείο είναι συνεργαζόμενο και τι ποσό πληρώνετε εσείς."
+inline	lib/incidents/catalogue.ts	"Ρωτήστε ποια έγγραφα χρειάζονται και αν υπάρχει προθεσμία. Συνήθως ζητούνται ληξιαρχική πράξη και ταυτότητα του δικαιούχου."
+inline	lib/incidents/catalogue.ts	"Ρωτήστε την ασφαλιστική αν το ασφαλιστήριό σας περιλαμβάνει το συγκεκριμένο φαινόμενο. Σεισμός και πλημμύρα συχνά ασφαλίζονται χωριστά."
+inline	lib/incidents/catalogue.ts	"Σε επείγον περιστατικό, η φροντίδα προηγείται από κάθε διαδικασία."
+inline	lib/incidents/catalogue.ts	"Σεισμός, πλημμύρα ή κακοκαιρία"
+inline	lib/incidents/catalogue.ts	"Σημειώστε στίγμα, ώρα και καιρό."
+inline	lib/incidents/catalogue.ts	"Σπασμένο τζάμι οχήματος"
+inline	lib/incidents/catalogue.ts	"Σταματήστε με ασφάλεια, ανάψτε τα αλάρμ και τοποθετήστε το τρίγωνο."
+inline	lib/incidents/catalogue.ts	"Στιγμιότυπα οθόνης και μηνύματα"
+inline	lib/incidents/catalogue.ts	"Στοιχεία του άλλου οδηγού και τυχόν μαρτύρων"
+inline	lib/incidents/catalogue.ts	"Στοιχεία του τρίτου και των μαρτύρων"
+inline	lib/incidents/catalogue.ts	"Συμβάν με σκάφος"
+inline	lib/incidents/catalogue.ts	"Συσκευή, ποδήλατο ή αντικείμενο"
+inline	lib/incidents/catalogue.ts	"Σύγκρουση ή ζημιά σε όχημα"
+inline	lib/incidents/catalogue.ts	"Ταυτότητα του δικαιούχου"
+inline	lib/incidents/catalogue.ts	"Την αναφορά του λιμεναρχείου"
+inline	lib/incidents/catalogue.ts	"Τι χρειάζεται ο δικαιούχος"
+inline	lib/incidents/catalogue.ts	"Το 112 ισχύει σε όλη την ΕΕ. Αλλού, καλέστε τον τοπικό αριθμό."
+inline	lib/incidents/catalogue.ts	"Το ασφαλιστήριο"
+inline	lib/incidents/catalogue.ts	"Το τιμολόγιο της επισκευής"
+inline	lib/incidents/catalogue.ts	"Το όχημα δεν κινείται"
+inline	lib/incidents/catalogue.ts	"Τον αριθμό έγκρισης της ασφαλιστικής"
+inline	lib/incidents/catalogue.ts	"Τον αριθμό περιστατικού της οδικής βοήθειας"
+inline	lib/incidents/catalogue.ts	"Τον αριθμό φακέλου που θα σας δώσει η ασφαλιστική εταιρεία"
+inline	lib/incidents/catalogue.ts	"Τροχαίο ατύχημα"
+inline	lib/incidents/catalogue.ts	"Υπογράψτε φιλική δήλωση μόνο αν συμφωνείτε και οι δύο για το τι συνέβη. Γράψτε μόνο γεγονότα, όχι ποιος φταίει. Αν διαφωνείτε, καλέστε την Τροχαία."
+inline	lib/incidents/catalogue.ts	"Φωτιά στο σπίτι"
+inline	lib/incidents/catalogue.ts	"Φωτιά, καπνός ή έκρηξη"
+inline	lib/incidents/catalogue.ts	"Φωτογραφίες ή βίντεο της ζημιάς"
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε ή βιντεοσκοπήστε τη ζημιά πριν μετακινήσετε κάτι."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε οχήματα, πινακίδες, ζημιές και το σημείο πριν μετακινηθεί κάτι, αν είναι ασφαλές."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε τη ζημιά και την πινακίδα."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε τη ζημιά πριν από την επισκευή."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε τις ζημιές μέσα και έξω πριν καθαρίσετε."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε τις ζημιές πριν από ρυμούλκηση ή ανέλκυση, αν είναι ασφαλές."
+inline	lib/incidents/catalogue.ts	"Φωτογραφίστε τις ζημιές πριν καθαρίσετε ή πετάξετε κάτι."
+inline	lib/incidents/catalogue.ts	"Χρεώσεις ή πρόσβαση που δεν αναγνωρίζετε"
 inline	lib/insurance/clause-sets.ts	'Έκπλυση από το κατάστρωμα'
 inline	lib/insurance/clause-sets.ts	'Ανατροπή ή εκτροχιασμός'
 inline	lib/insurance/clause-sets.ts	'Απεργίες και ταραχές'
@@ -6724,7 +6949,7 @@ inline	lib/insurance/content/boat-hull.ts	'Βοηθητικά και εξοπλ�
 inline	lib/insurance/content/boat-hull.ts	'Δείτε αν καλύπτονται μηχανικές βλάβες'
 inline	lib/insurance/content/boat-hull.ts	'Δείτε την κλίμακα απαλλαγών'
 inline	lib/insurance/content/boat-hull.ts	'Δεν έχετε προσθέσει κάλυψη ιδίων ζημιών σκάφους'
-inline	lib/insurance/content/boat-hull.ts	'Δώστε αναλυτική κατάσταση εξοπλισμού και προσωπικών αντικειμένων με φωτογραφίες και αριθμούς σειράς, και ανανέωσέ την όταν προσθέτετε ηλεκτρονικά.'
+inline	lib/insurance/content/boat-hull.ts	'Δώστε αναλυτική κατάσταση εξοπλισμού και προσωπικών αντικειμένων με φωτογραφίες και αριθμούς σειράς, και ανανεώστε την όταν προσθέτετε ηλεκτρονικά.'
 inline	lib/insurance/content/boat-hull.ts	'Ειδοποιήστε τον ασφαλιστή πριν από οποιαδήποτε επισκευή ή ανέλκυση, ώστε να προηγηθεί πραγματογνωμοσύνη όπου προβλέπεται.'
 inline	lib/insurance/content/boat-hull.ts	'Ελέγξτε τους απαράβατους όρους'
 inline	lib/insurance/content/boat-hull.ts	'Επέκταση μηχανικών βλαβών χωρίς τεκμηριωμένη συντήρηση'
@@ -6759,9 +6984,9 @@ inline	lib/insurance/content/boat-hull.ts	'Τους απαράβατους όρ�
 inline	lib/insurance/content/boat-hull.ts	'Τόπος ελλιμενισμού εκτός των όρων'
 inline	lib/insurance/content/boat-tpl.ts	'Όταν στο πορτοφόλι υπάρχει μόνο κάλυψη ιδίων ζημιών, η υποχρεωτική αστική ευθύνη ενδέχεται να λείπει εντελώς — με συνέπειες που ξεκινούν πριν από οποιαδήποτε ζημιά.'
 inline	lib/insurance/content/boat-tpl.ts	'Όταν το συνολικό όριο περιόδου δεν απέχει πολύ από το όριο ανά συμβάν, ένα δεύτερο περιστατικό μέσα στην ίδια χρονιά μπορεί να βρει την κάλυψη εξαντλημένη.'
-inline	lib/insurance/content/boat-tpl.ts	'Αν κάνετε θαλάσσιο σκι ή σύρετε φουσκωτά, ζητήστε να αναγράφεται ρητά η σχετική κάλυψη με το όριό της, αντί να θεωρείς ότι περιλαμβάνεται.'
+inline	lib/insurance/content/boat-tpl.ts	'Αν κάνετε θαλάσσιο σκι ή σύρετε φουσκωτά, ζητήστε να αναγράφεται ρητά η σχετική κάλυψη με το όριό της, αντί να θεωρείτε ότι περιλαμβάνεται.'
 inline	lib/insurance/content/boat-tpl.ts	'Αν το θαλάσσιο σκι ή τα jet ski δεν αναφέρονται ρητά με δικό τους όριο, ένα ατύχημα κατά τη ρυμούλκηση ενδέχεται να μην καλύπτεται.'
-inline	lib/insurance/content/boat-tpl.ts	'Αν το σκάφος χρησιμοποιείται από άλλους ή εκναυλώνεται έστω περιστασιακά, δήλωσέ το: η ιδιωτική και η επαγγελματική χρήση κρίνονται με διαφορετικά όρια και διαφορετικό πλαίσιο.'
+inline	lib/insurance/content/boat-tpl.ts	'Αν το σκάφος χρησιμοποιείται από άλλους ή εκναυλώνεται έστω περιστασιακά, δηλώστε το: η ιδιωτική και η επαγγελματική χρήση κρίνονται με διαφορετικά όρια και διαφορετικό πλαίσιο.'
 inline	lib/insurance/content/boat-tpl.ts	'Ανεβάστε ασφαλιστήριο'
 inline	lib/insurance/content/boat-tpl.ts	'Ανεβάστε το ασφαλιστήριο αστικής ευθύνης και δείτε τα όρια ανά πρόσωπο, ανά συμβάν και για τη θαλάσσια ρύπανση.'
 inline	lib/insurance/content/boat-tpl.ts	'Από το έγγραφο που ανεβάσατε: τα όρια ευθύνης ανά πρόσωπο, ανά συμβάν και συνολικά για την περίοδο, όπως αναγράφονται στον πίνακα.'
@@ -6846,7 +7071,7 @@ inline	lib/insurance/content/boat.ts	'Το ναυτασφαλιστήριο δε
 inline	lib/insurance/content/boat.ts	'Φωτογραφίστε ζημιές και εξοπλισμό πριν από κάθε ρυμούλκηση ή ανέλκυση — μετά την επέμβαση η αρχική εικόνα χάνεται.'
 inline	lib/insurance/content/boat.ts	'Χωρίς κάλυψη ανέλκυσης'
 inline	lib/insurance/content/business.ts	'Έχω κάλυψη διακοπής εργασιών;'
-inline	lib/insurance/content/business.ts	'Αν απασχολείς προσωπικό, η ευθύνη εργοδότη είναι ξεχωριστή κάλυψη — δεν προκύπτει αυτόματα από τη γενική αστική ευθύνη.'
+inline	lib/insurance/content/business.ts	'Αν απασχολείτε προσωπικό, η ευθύνη εργοδότη είναι ξεχωριστή κάλυψη — δεν προκύπτει αυτόματα από τη γενική αστική ευθύνη.'
 inline	lib/insurance/content/business.ts	'Αν εξοπλισμός και εμπορεύματα μεγάλωσαν αλλά τα κεφάλαια έμειναν ίδια, η επιχείρηση φαίνεται υπασφαλισμένη.'
 inline	lib/insurance/content/business.ts	'Αν η επιχείρηση κλείσει προσωρινά μετά από ζημιά, τα σταθερά έξοδα και τα χαμένα έσοδα μένουν ακάλυπτα χωρίς αυτή την κάλυψη.'
 inline	lib/insurance/content/business.ts	'Ανεβάστε ασφαλιστήριο'
@@ -6889,7 +7114,7 @@ inline	lib/insurance/content/business.ts	'Χωρίς ευθύνη εργοδότ
 inline	lib/insurance/content/business.ts	'Χωρίς κάλυψη διακοπής εργασιών'
 inline	lib/insurance/content/cyber.ts	'Online απάτη, κλοπή ταυτότητας, προστασία καρτών, νομική και τεχνική υποστήριξη: τι φαίνεται να προβλέπει η cyber κάλυψή σας και τι πρέπει να κάνετε σε περιστατικό.'
 inline	lib/insurance/content/cyber.ts	'Όρια αποζημίωσης, απαλλαγές και εξαιρέσεις — μαζί με τις υποχρεώσεις σας ως χρήστη.'
-inline	lib/insurance/content/cyber.ts	'Αν το ασφαλιστήριο προσφέρει τεχνική υποστήριξη, χρησιμοποίησέ την και προληπτικά — όχι μόνο μετά από συμβάν.'
+inline	lib/insurance/content/cyber.ts	'Αν το ασφαλιστήριο προσφέρει τεχνική υποστήριξη, χρησιμοποιήστε την και προληπτικά — όχι μόνο μετά από συμβάν.'
 inline	lib/insurance/content/cyber.ts	'Ανεβάστε ασφαλιστήριο'
 inline	lib/insurance/content/cyber.ts	'Ανεβάστε το ασφαλιστήριό σας (ή το πρόγραμμα της τράπεζάς σας) και δείτε τι ισχύει για online απάτη και κλοπή ταυτότητας.'
 inline	lib/insurance/content/cyber.ts	'Δείτε ποιες υποχρεώσεις σας είναι προϋπόθεση κάλυψης'
@@ -7014,7 +7239,6 @@ inline	lib/insurance/content/fidelity.ts	'Τα καλυπτόμενα τμήμα
 inline	lib/insurance/content/fidelity.ts	'Τις ειδικές προϋποθέσεις κάλυψης — εσωτερικός έλεγχος, χρόνος υπηρεσίας, έλεγχος ποινικού μητρώου — όπως είναι διατυπωμένες.'
 inline	lib/insurance/content/fidelity.ts	'Τις προθεσμίες ανακάλυψης και τη σχέση τους με την αποχώρηση του υπαλλήλου και με τη λήξη του ασφαλιστηρίου.'
 inline	lib/insurance/content/fidelity.ts	'Το όριο ορίζεται ανά υπάλληλο, όχι μόνο συνολικά. Μια σειρά πράξεων από το ίδιο πρόσωπο συναντά το ατομικό όριο πολύ πριν αγγίξει το συνολικό.'
-inline	lib/insurance/content/fine-art.ts	'Έλεγχε τον συναγερμό και τη σύνδεσή του με το κέντρο λήψης σημάτων στο ίδιο ρυθμό που ελέγχεις τα υπόλοιπα του σπιτιού — εδώ η συντήρησή του είναι όρος κάλυψης.'
 inline	lib/insurance/content/fine-art.ts	'Ένα ζευγάρι ή μια σειρά αποζημιώνεται συνήθως ανά τεμάχιο, χωρίς προσαύξηση για την απώλεια της ενότητας — η αξία του συνόλου δεν ακολουθεί το χαμένο κομμάτι.'
 inline	lib/insurance/content/fine-art.ts	'Ό,τι δεν αντικαθίσταται από το κατάστημα ασφαλίζεται ανά τεμάχιο, με συμφωνημένη αξία και όνομα.'
 inline	lib/insurance/content/fine-art.ts	'Όροι ασφαλείας που δεν τηρούνται'
@@ -7029,6 +7253,7 @@ inline	lib/insurance/content/fine-art.ts	'Δείτε την κατάσταση �
 inline	lib/insurance/content/fine-art.ts	'Δείτε τι ισχύει όταν μετακινείται ένα έργο'
 inline	lib/insurance/content/fine-art.ts	'Δεν έχετε προσθέσει ασφάλιση έργων τέχνης ή τιμαλφών'
 inline	lib/insurance/content/fine-art.ts	'Ελέγξτε τους όρους ασφαλείας του χώρου'
+inline	lib/insurance/content/fine-art.ts	'Ελέγχετε τον συναγερμό και τη σύνδεσή του με το κέντρο λήψης σημάτων στον ίδιο ρυθμό που ελέγχετε τα υπόλοιπα του σπιτιού — εδώ η συντήρησή του είναι όρος κάλυψης.'
 inline	lib/insurance/content/fine-art.ts	'Επανεκτιμήστε τη συλλογή περιοδικά. Οι αγορές έργων τέχνης κινούνται και μια συμφωνημένη αξία από παλιά μπορεί να έχει μείνει πολύ πίσω.'
 inline	lib/insurance/content/fine-art.ts	'Η ανανέωση είναι η φυσική στιγμή για να μπουν στην κατάσταση τα νέα αποκτήματα και να βγουν όσα πουλήθηκαν — αλλιώς το ασφαλιστήριο περιγράφει μια συλλογή που δεν υπάρχει πια.'
 inline	lib/insurance/content/fine-art.ts	'Η κάλυψη είναι συνήθως δεμένη στον χώρο που περιγράφεται στο ασφαλιστήριο. Ένα έργο που πηγαίνει σε έκθεση, σε συντηρητή ή σε δεύτερη κατοικία ενδέχεται να βγαίνει εκτός κάλυψης ενώ μετακινείται.'
@@ -7036,10 +7261,10 @@ inline	lib/insurance/content/fine-art.ts	'Καλύπτεται έργο που �
 inline	lib/insurance/content/fine-art.ts	'Καλύπτεται ο σεισμός στο ασφαλιστήριό μου;'
 inline	lib/insurance/content/fine-art.ts	'Καλύπτεται το έργο όταν μεταφέρεται ή εκτίθεται αλλού;'
 inline	lib/insurance/content/fine-art.ts	'Καταγράψτε την κατάσταση του συναγερμού και του χώρου τη στιγμή του συμβάντος, καθώς αυτά θα εξεταστούν ως προϋποθέσεις της κάλυψης.'
-inline	lib/insurance/content/fine-art.ts	'Μην καθαρίσεις και μην επιχειρήσεις αποκατάσταση πριν από την πραγματογνωμοσύνη — σε έργα τέχνης η πρόχειρη επέμβαση μειώνει την αξία περισσότερο από την ίδια τη ζημιά.'
+inline	lib/insurance/content/fine-art.ts	'Μην καθαρίσετε και μην επιχειρήσετε αποκατάσταση πριν από την πραγματογνωμοσύνη — σε έργα τέχνης η πρόχειρη επέμβαση μειώνει την αξία περισσότερο από την ίδια τη ζημιά.'
 inline	lib/insurance/content/fine-art.ts	'Ο σεισμός συχνά προσφέρεται ως προαιρετική κάλυψη και όχι ως μέρος του «κατά παντός κινδύνου». Σε μια χώρα με τη σεισμικότητα της Ελλάδας, η διάκριση αυτή είναι ουσιώδης.'
 inline	lib/insurance/content/fine-art.ts	'Οι όροι ασφαλείας εδώ δεν είναι συστάσεις: συναγερμός συνδεδεμένος με κέντρο λήψης σημάτων και προστασία ανοιγμάτων ενδέχεται να αποτελούν προϋπόθεση κάλυψης. Αν το σύστημα δεν λειτουργεί, η κάλυψη μπορεί να μην ισχύει.'
-inline	lib/insurance/content/fine-art.ts	'Παραδώστε τη φωτογραφική τεκμηρίωση και τις εκθέσεις εκτίμησης που είχες πριν από το συμβάν· η προγενέστερη τεκμηρίωση βαραίνει περισσότερο από κάθε μεταγενέστερη.'
+inline	lib/insurance/content/fine-art.ts	'Παραδώστε τη φωτογραφική τεκμηρίωση και τις εκθέσεις εκτίμησης που είχατε πριν από το συμβάν· η προγενέστερη τεκμηρίωση βαραίνει περισσότερο από κάθε μεταγενέστερη.'
 inline	lib/insurance/content/fine-art.ts	'Ποια αντικείμενα καλύπτονται και με ποια αξία το καθένα;'
 inline	lib/insurance/content/fine-art.ts	'Ποια είναι η συνολική ασφαλισμένη αξία της συλλογής;'
 inline	lib/insurance/content/fine-art.ts	'Ποιες προϋποθέσεις ασφαλείας ζητά το ασφαλιστήριο για τον χώρο φύλαξης;'
@@ -7088,7 +7313,7 @@ inline	lib/insurance/content/group-health.ts	'Ποια είναι τα επιμ�
 inline	lib/insurance/content/group-health.ts	'Ποια είναι τα όρια ανά παροχή στο ομαδικό μου;'
 inline	lib/insurance/content/group-health.ts	'Πριν αλλάξετε εργασία, ρωτήστε γραπτώς μέχρι ποια ημερομηνία ισχύει η κάλυψη και αν προβλέπεται μετατροπή σε ατομικό ασφαλιστήριο.'
 inline	lib/insurance/content/group-health.ts	'Πριν από προγραμματισμένη νοσηλεία, επικοινωνήστε με το συντονιστικό κέντρο του προγράμματος — συνήθως εκεί ανοίγει ο φάκελος και εκεί κρίνεται η απευθείας πληρωμή.'
-inline	lib/insurance/content/group-health.ts	'Πρόγραμμα που συνάπτει ο εργοδότης για το προσωπικό: όρια ανά παροχή, συμμετοχές, ένταξη εξαρτώμενων μελών και τι ισχύει την ημέρα που φεύγεις από την εταιρεία — από το δικό σας πιστοποιητικό ασφάλισης.'
+inline	lib/insurance/content/group-health.ts	'Πρόγραμμα που συνάπτει ο εργοδότης για το προσωπικό: όρια ανά παροχή, συμμετοχές, ένταξη εξαρτώμενων μελών και τι ισχύει την ημέρα που φεύγετε από την εταιρεία — από το δικό σας πιστοποιητικό ασφάλισης.'
 inline	lib/insurance/content/group-health.ts	'Ρωτήστε τον σύμβουλό σας τι μένει ακάλυπτο'
 inline	lib/insurance/content/group-health.ts	'Συγκεντρώστε πρωτότυπα παραστατικά και ιατρικές γνωματεύσεις — στα ομαδικά η αποζημίωση εξόδων γίνεται συχνά με υποβολή δικαιολογητικών εκ των υστέρων.'
 inline	lib/insurance/content/group-health.ts	'Σύζυγος και παιδιά συνήθως εντάσσονται προαιρετικά, με δική τους επιβάρυνση και μέσα σε συγκεκριμένα χρονικά παράθυρα. Αν χαθεί το παράθυρο, η επόμενη ευκαιρία ένταξης μπορεί να απέχει έναν χρόνο.'
@@ -7097,7 +7322,7 @@ inline	lib/insurance/content/group-health.ts	'Τι γίνεται με την κ
 inline	lib/insurance/content/group-health.ts	'Τι γίνεται με την κάλυψή μου αν φύγω από την εταιρεία;'
 inline	lib/insurance/content/group-health.ts	'Το ομαδικό ανανεώνεται από την εταιρεία, όχι από εσάς. Μετά από κάθε ανανέωση αξίζει να δείτε αν άλλαξαν όρια, δίκτυο ή συμμετοχές — οι αλλαγές ανακοινώνονται συχνά μόνο εσωτερικά.'
 inline	lib/insurance/content/group-health.ts	'Το ομαδικό της δουλειάς είναι συνήθως η κάλυψη που χρησιμοποιείτε πιο συχνά και ξέρετε λιγότερο.'
-inline	lib/insurance/content/group-health.ts	'Τους όρους τους διαπραγματεύτηκε ο εργοδότης, όχι εσείς. Το πρόγραμμα ενδέχεται να αναδιαμορφωθεί ή να διακοπεί σε κάθε ανανέωση του εταιρικού ασφαλιστηρίου, χωρίς να ερωτηθείς.'
+inline	lib/insurance/content/group-health.ts	'Τους όρους τους διαπραγματεύτηκε ο εργοδότης, όχι εσείς. Το πρόγραμμα ενδέχεται να αναδιαμορφωθεί ή να διακοπεί σε κάθε ανανέωση του εταιρικού ασφαλιστηρίου, χωρίς να ερωτηθείτε.'
 inline	lib/insurance/content/group-health.ts	'Υπάρχουν χρόνοι αναμονής στο ομαδικό πρόγραμμα;'
 inline	lib/insurance/content/group-health.ts	'Χαμηλά επιμέρους όρια ανά παροχή'
 inline	lib/insurance/content/group-health.ts	'Χρόνους αναμονής και εξαιρέσεις όπως εμφανίζονται στο πιστοποιητικό ή στους όρους του ομαδικού προγράμματος.'
@@ -7117,7 +7342,7 @@ inline	lib/insurance/content/group-life.ts	'Ελέγξτε ποιοι αναφέ
 inline	lib/insurance/content/group-life.ts	'Ενημερώστε το προφίλ σας με εξαρτώμενα και δάνεια'
 inline	lib/insurance/content/group-life.ts	'Η δήλωση δικαιούχου γίνεται μέσα από το σχήμα του εργοδότη και όχι σε δικό σας έντυπο. Αν δεν έχει συμπληρωθεί δήλωση στον φάκελό σας, το ποσό ακολουθεί ό,τι προβλέπει ο κανονισμός του προγράμματος.'
 inline	lib/insurance/content/group-life.ts	'Η διαδικασία ξεκινά συνήθως από την εταιρεία: ο εργοδότης βεβαιώνει την ιδιότητα του ασφαλισμένου πριν ο ασφαλιστής ανοίξει φάκελο.'
-inline	lib/insurance/content/group-life.ts	'Η κάλυψη λήγει μαζί με την εργασιακή σχέση. Την ημέρα που αποχωρείς, συνταξιοδοτείσαι ή τίθεσαι σε παρατεταμένη άδεια, ενδέχεται να μην υπάρχει πια — και η οικογένεια σπάνια το γνωρίζει.'
+inline	lib/insurance/content/group-life.ts	'Η κάλυψη λήγει μαζί με την εργασιακή σχέση. Την ημέρα που αποχωρείτε, συνταξιοδοτείστε ή τίθεστε σε παρατεταμένη άδεια, ενδέχεται να μην υπάρχει πια — και η οικογένεια σπάνια το γνωρίζει.'
 inline	lib/insurance/content/group-life.ts	'Η ομαδική ζωή δεν έχει τυποποιημένα πεδία στην ανάλυσή μας: βασιζόμαστε στο ελεύθερο κείμενο των καλύψεων και των εξαιρέσεων του εγγράφου που ανεβάσατε.'
 inline	lib/insurance/content/group-life.ts	'Κάλυψη δεμένη με την εργασιακή σχέση'
 inline	lib/insurance/content/group-life.ts	'Κρατήστε αντίγραφο του πιστοποιητικού εκτός εταιρικών συστημάτων — μετά την αποχώρηση χάνεται η πρόσβαση στο εσωτερικό δίκτυο και μαζί της το έγγραφο.'
@@ -7135,7 +7360,7 @@ inline	lib/insurance/content/group-life.ts	'Πριν από μια αποχώρ�
 inline	lib/insurance/content/group-life.ts	'Πώς ορίζεται το κεφάλαιο της ομαδικής ασφάλισης ζωής;'
 inline	lib/insurance/content/group-life.ts	'Πώς ορίζεται το κεφάλαιο της ομαδικής μου ασφάλισης ζωής;'
 inline	lib/insurance/content/group-life.ts	'Πώς περιγράφεται το κεφάλαιο — σε συγκεκριμένο ποσό ή ως πολλαπλάσιο αποδοχών — ακριβώς όπως αναγράφεται. Δεν υπολογίζουμε ποσά από μισθό που δεν αναφέρεται στο έγγραφο.'
-inline	lib/insurance/content/group-life.ts	'Ρωτήστε το HR αν υπάρχει καταχωρημένη δήλωση δικαιούχου στο όνομά σας και επικαιροποίησέ την μετά από γάμο, γέννηση ή διαζύγιο — η δήλωση δεν μεταφέρεται από άλλα έγγραφά σας.'
+inline	lib/insurance/content/group-life.ts	'Ρωτήστε το HR αν υπάρχει καταχωρημένη δήλωση δικαιούχου στο όνομά σας και επικαιροποιήστε την μετά από γάμο, γέννηση ή διαζύγιο — η δήλωση δεν μεταφέρεται από άλλα έγγραφά σας.'
 inline	lib/insurance/content/group-life.ts	'Ρωτήστε τον σύμβουλό σας τι μένει μετά την αποχώρηση'
 inline	lib/insurance/content/group-life.ts	'Στεγαστικό που στηρίζεται σε εταιρική παροχή'
 inline	lib/insurance/content/group-life.ts	'Τι γίνεται με την κάλυψη αν αλλάξω εργοδότη;'
@@ -7147,7 +7372,7 @@ inline	lib/insurance/content/group-life.ts	'Χρειάζονται τα πιστ
 inline	lib/insurance/content/group-pension.ts	'Άγνωστη περίοδος κατοχύρωσης'
 inline	lib/insurance/content/group-pension.ts	'Ένα επαγγελματικό πρόγραμμα λειτουργεί με δικό του κανονισμό, ανεξάρτητο από τον δημόσιο φορέα. Είναι συμπλήρωμα και όχι υποκατάστατο της κύριας σύνταξης.'
 inline	lib/insurance/content/group-pension.ts	'Ένα πρόγραμμα που εξαρτάται από τη διατήρηση της θέσης εργασίας αφήνει το αποταμιευτικό σχέδιο εκτεθειμένο σε μια αλλαγή καριέρας.'
-inline	lib/insurance/content/group-pension.ts	'Αν δεν ξέρετε πόσα έτη απαιτούνται για πλήρη κατοχύρωση, δεν μπορείτε να αποτιμήσεις τι πραγματικά αξίζει σήμερα το εργοδοτικό σκέλος.'
+inline	lib/insurance/content/group-pension.ts	'Αν δεν ξέρετε πόσα έτη απαιτούνται για πλήρη κατοχύρωση, δεν μπορείτε να αποτιμήσετε τι πραγματικά αξίζει σήμερα το εργοδοτικό σκέλος.'
 inline	lib/insurance/content/group-pension.ts	'Αν το έγγραφο δεν περιγράφει τι γίνεται με το κεφάλαιο σε αποχώρηση, η επιλογή ενδέχεται να πρέπει να ασκηθεί μέσα σε προθεσμία που δεν γνωρίζετε.'
 inline	lib/insurance/content/group-pension.ts	'Αν το πρόγραμμα προβλέπει προαιρετική δική σας εισφορά με αντιστοίχιση από τον εργοδότη, δείτε αν την αξιοποιείτε — είναι μέρος του πακέτου αποδοχών σας.'
 inline	lib/insurance/content/group-pension.ts	'Αναφορές στο ύψος και στην κατανομή των εισφορών, στην περίοδο κατοχύρωσης και στους όρους αποχώρησης, όπως ακριβώς διατυπώνονται. Δεν υπολογίζουμε προβολές κεφαλαίου ούτε αποδόσεις.'
@@ -7155,7 +7380,7 @@ inline	lib/insurance/content/group-pension.ts	'Ανεβάστε πιστοποι
 inline	lib/insurance/content/group-pension.ts	'Ανεβάστε το πιστοποιητικό ή τον κανονισμό του προγράμματος και δείτε τι περιγράφεται για εισφορές, κατοχύρωση και αποχώρηση.'
 inline	lib/insurance/content/group-pension.ts	'Αποταμίευση μόνο μέσω του εργοδότη'
 inline	lib/insurance/content/group-pension.ts	'Ασαφείς όροι αποχώρησης'
-inline	lib/insurance/content/group-pension.ts	'Για κάθε φορολογικό ερώτημα, απευθύνσου σε λογιστή ή φοροτεχνικό: η μεταχείριση εξαρτάται από τα συνολικά σας οικονομικά, όχι μόνο από το πρόγραμμα.'
+inline	lib/insurance/content/group-pension.ts	'Για κάθε φορολογικό ερώτημα, απευθυνθείτε σε λογιστή ή φοροτεχνικό: η μεταχείριση εξαρτάται από τα συνολικά σας οικονομικά, όχι μόνο από το πρόγραμμα.'
 inline	lib/insurance/content/group-pension.ts	'Δείτε ποιος εισφέρει και σε τι αναλογία'
 inline	lib/insurance/content/group-pension.ts	'Δείτε τι μεταφέρεται αν αποχωρήσετε'
 inline	lib/insurance/content/group-pension.ts	'Δεν έχετε προσθέσει επαγγελματικό συνταξιοδοτικό πρόγραμμα'
@@ -7165,10 +7390,10 @@ inline	lib/insurance/content/group-pension.ts	'Ελέγξτε πότε κατο�
 inline	lib/insurance/content/group-pension.ts	'Επαγγελματικό πρόγραμμα αποταμίευσης ή σύνταξης: εισφορές εργοδότη και εργαζομένου, περίοδος κατοχύρωσης, τι μεταφέρεται αν αποχωρήσετε και ποιες επιλογές ανοίγουν στη λήξη.'
 inline	lib/insurance/content/group-pension.ts	'Ζητήστε γραπτή κατάσταση με το κατοχυρωμένο ποσό πριν υπογράψετε οποιαδήποτε επιλογή — εξαγορά, μεταφορά ή διατήρηση.'
 inline	lib/insurance/content/group-pension.ts	'Ζητήστε μία φορά τον χρόνο κατάσταση λογαριασμού και δείτε χωριστά το δικό σας και το εργοδοτικό σκέλος — τα δύο ποσά δεν συμπεριφέρονται με τον ίδιο τρόπο.'
-inline	lib/insurance/content/group-pension.ts	'Η περίοδος κατοχύρωσης είναι το κλειδί. Αν αποχωρήσεις πριν συμπληρώσετε τα έτη που ορίζει ο κανονισμός, ενδέχεται να πάρετε μόνο μέρος του εργοδοτικού σκέλους — ή τίποτα από αυτό.'
+inline	lib/insurance/content/group-pension.ts	'Η περίοδος κατοχύρωσης είναι το κλειδί. Αν αποχωρήσετε πριν συμπληρώσετε τα έτη που ορίζει ο κανονισμός, ενδέχεται να πάρετε μόνο μέρος του εργοδοτικού σκέλους — ή τίποτα από αυτό.'
 inline	lib/insurance/content/group-pension.ts	'Η φορολογική μεταχείριση εισφορών και παροχών ορίζεται από τη νομοθεσία και μεταβάλλεται στον χρόνο. Είναι θέμα που αξίζει να επιβεβαιωθεί με λογιστή ή φοροτεχνικό πριν από κάθε απόφαση — εδώ δεν δίνουμε αριθμούς.'
 inline	lib/insurance/content/group-pension.ts	'Ημερομηνίες και προθεσμίες που εμφανίζονται στο έγγραφο — ένταξης, ωρίμανσης, άσκησης επιλογών.'
-inline	lib/insurance/content/group-pension.ts	'Κεφάλαιο που χτίζεται στο όνομά σας με χρήματα που δεν διαχειρίζεσαι εσείς — αξίζει να ξέρετε τι σας ανήκει ήδη.'
+inline	lib/insurance/content/group-pension.ts	'Κεφάλαιο που χτίζεται στο όνομά σας με χρήματα που δεν διαχειρίζεστε εσείς — αξίζει να ξέρετε τι σας ανήκει ήδη.'
 inline	lib/insurance/content/group-pension.ts	'Κόστη που δεν φαίνονται στην κατάσταση'
 inline	lib/insurance/content/group-pension.ts	'Οι εισφορές έχουν δύο πηγές, τη δική σας και του εργοδότη, και συχνά διαφορετικούς κανόνες: το δικό σας σκέλος σας ανήκει κατά κανόνα εξαρχής, ενώ το εργοδοτικό συνήθως κατοχυρώνεται σταδιακά.'
 inline	lib/insurance/content/group-pension.ts	'Ποια κόστη αναφέρει ο κανονισμός του προγράμματος;'
@@ -7196,8 +7421,8 @@ inline	lib/insurance/content/health.ts	'Ανεβάστε ασφαλιστήρι�
 inline	lib/insurance/content/health.ts	'Ανεβάστε το πρόγραμμα υγείας σας (ή το ομαδικό της δουλειάς) και δείτε τι πληρώνετε εσείς, τι αναμονές ισχύουν και ποιες παροχές έχετε.'
 inline	lib/insurance/content/health.ts	'Αποθηκεύστε τη γραμμή επείγουσας βοήθειας'
 inline	lib/insurance/content/health.ts	'Βρείτε πιθανές αναμονές και εξαιρέσεις'
-inline	lib/insurance/content/health.ts	'Για προγραμματισμένη νοσηλεία, ζητήστε προέγκριση πριν μπεις — αποφεύγεις εκπλήξεις στη συμμετοχή.'
-inline	lib/insurance/content/health.ts	'Δείτε ποιες παροχές μπορείτε να χρησιμοποιήσεις τώρα'
+inline	lib/insurance/content/health.ts	'Για προγραμματισμένη νοσηλεία, ζητήστε προέγκριση πριν από την εισαγωγή — αποφεύγετε εκπλήξεις στη συμμετοχή.'
+inline	lib/insurance/content/health.ts	'Δείτε ποιες παροχές μπορείτε να χρησιμοποιήσετε τώρα'
 inline	lib/insurance/content/health.ts	'Δείτε τι πληρώνετε εσείς σε νοσηλεία'
 inline	lib/insurance/content/health.ts	'Δεν έχετε προσθέσει ασφαλιστήριο υγείας'
 inline	lib/insurance/content/health.ts	'Ελέγξτε αν το ομαδικό σας αρκεί'
@@ -7219,7 +7444,7 @@ inline	lib/insurance/content/health.ts	'Πολλά νοσοκομειακά πρ
 inline	lib/insurance/content/health.ts	'Πριν από προγραμματισμένη νοσηλεία, ρωτήστε αν το νοσοκομείο είναι συμβεβλημένο — η διαφορά στη συμμετοχή μπορεί να είναι μεγάλη.'
 inline	lib/insurance/content/health.ts	'Ρωτήστε τον σύμβουλό σας για συμπληρωματική κάλυψη'
 inline	lib/insurance/content/health.ts	'Σε έκτακτη νοσηλεία, ενημερώστε το συντονιστικό κέντρο του ασφαλιστή το συντομότερο — συνήθως υπάρχει 24ωρη γραμμή στο ασφαλιστήριο.'
-inline	lib/insurance/content/health.ts	'Στην ανανέωση, πρόσεξε αλλαγές σε απαλλαγή, συμμετοχή και όρια — και ρωτήστε αν οι αναμονές που έχετε ήδη «χτίσει» μεταφέρονται.'
+inline	lib/insurance/content/health.ts	'Στην ανανέωση, προσέξτε αλλαγές σε απαλλαγή, συμμετοχή και όρια — και ρωτήστε αν οι αναμονές που έχετε ήδη «χτίσει» μεταφέρονται.'
 inline	lib/insurance/content/health.ts	'Τι πληρώνω εγώ σε μια νοσηλεία;'
 inline	lib/insurance/content/health.ts	'Τι πληρώνω εγώ σε νοσηλεία;'
 inline	lib/insurance/content/health.ts	'Χαμηλό όριο κάλυψης'
@@ -7265,12 +7490,12 @@ inline	lib/insurance/content/home.ts	'Τι ισχύει για πλημμύρα 
 inline	lib/insurance/content/home.ts	'Τι χρειάζεται ο φάκελος ζημιάς για την κατοικία;'
 inline	lib/insurance/content/home.ts	'Το περιεχόμενο (έπιπλα, συσκευές, προσωπικά είδη) ασφαλίζεται χωριστά από το κτίριο — πολλά ασφαλιστήρια καλύπτουν μόνο το ένα από τα δύο.'
 inline	lib/insurance/content/home.ts	'Το σπίτι σας είναι πιθανότατα το μεγαλύτερο περιουσιακό σας στοιχείο — δείτε τι πραγματικά προστατεύει το ασφαλιστήριό σας.'
-inline	lib/insurance/content/home.ts	'Φωτογραφίστε ή βιντεοσκοπήστε τη ζημιά από κοντά και από απόσταση, πριν μετακινήσεις οτιδήποτε.'
+inline	lib/insurance/content/home.ts	'Φωτογραφίστε ή βιντεοσκοπήστε τη ζημιά από κοντά και από απόσταση, πριν μετακινήσετε οτιδήποτε.'
 inline	lib/insurance/content/home.ts	'Χωρίς κάλυψη σεισμού'
 inline	lib/insurance/content/income-protection.ts	'Ένας ορισμός «οποιουδήποτε επαγγέλματος» ενεργοποιείται πολύ δυσκολότερα από έναν «δικού σας επαγγέλματος». Αξίζει να δείτε ποιος από τους δύο γράφεται στο ασφαλιστήριο.'
 inline	lib/insurance/content/income-protection.ts	'Αν άλλαξες επάγγελμα ή πέρασες από μισθωτή σε ελεύθερη απασχόληση, ενημερώστε τον ασφαλιστή σας: ο ορισμός της ανικανότητας συνδέεται με το επάγγελμα που δηλώθηκε.'
 inline	lib/insurance/content/income-protection.ts	'Αν η παροχή δεν αναπροσαρμόζεται, η αγοραστική της δύναμη μειώνεται όσο διαρκεί η καταβολή.'
-inline	lib/insurance/content/income-protection.ts	'Αν σταματήσει ο μισθός επειδή δεν μπορείτε να δουλέψεις, αυτό το ασφαλιστήριο είναι που συνεχίζει να πληρώνει.'
+inline	lib/insurance/content/income-protection.ts	'Αν σταματήσει ο μισθός επειδή δεν μπορείτε να δουλέψετε, αυτό το ασφαλιστήριο είναι που συνεχίζει να πληρώνει.'
 inline	lib/insurance/content/income-protection.ts	'Αν το εισόδημά σας εξαρτάται από τη δική σας εργασία και δεν εντοπίζεται σχετική κάλυψη, μια παρατεταμένη ανικανότητα ενδέχεται να μείνει εξ ολοκλήρου σε εσάς.'
 inline	lib/insurance/content/income-protection.ts	'Αναπροσαρμόζεται η παροχή με τον πληθωρισμό;'
 inline	lib/insurance/content/income-protection.ts	'Ανεβάστε ασφαλιστήριο'
@@ -7280,7 +7505,7 @@ inline	lib/insurance/content/income-protection.ts	'Για πόσο διάστη�
 inline	lib/insurance/content/income-protection.ts	'Για πόσο καιρό πληρώνεται η παροχή;'
 inline	lib/insurance/content/income-protection.ts	'Δείτε με ποιον ορισμό ενεργοποιείται η κάλυψη'
 inline	lib/insurance/content/income-protection.ts	'Δείτε πόσο κρατά η περίοδος αναμονής'
-inline	lib/insurance/content/income-protection.ts	'Δείτε τι ακριβώς προβλέπει ο εργοδότης σας σε μακρά ασθένεια πριν αποφασίσεις ύψος και διάρκεια παροχής — οι δύο πηγές αλληλεπιδρούν.'
+inline	lib/insurance/content/income-protection.ts	'Δείτε τι ακριβώς προβλέπει ο εργοδότης σας σε μακρά ασθένεια πριν αποφασίσετε ύψος και διάρκεια παροχής — οι δύο πηγές αλληλεπιδρούν.'
 inline	lib/insurance/content/income-protection.ts	'Δεν έχετε προσθέσει ασφαλιστήριο προστασίας εισοδήματος'
 inline	lib/insurance/content/income-protection.ts	'Δύο ασφαλιστήρια με το ίδιο μηνιαίο ποσό μπορεί να διαφέρουν δραματικά: το ένα πληρώνει για δύο χρόνια, το άλλο μέχρι τη συνταξιοδότηση.'
 inline	lib/insurance/content/income-protection.ts	'Εισόδημα χωρίς δίχτυ ασφαλείας'
@@ -7289,7 +7514,7 @@ inline	lib/insurance/content/income-protection.ts	'Ενημερώστε επάγ
 inline	lib/insurance/content/income-protection.ts	'Ενημερώστε τον ασφαλιστή μόλις γίνει σαφές ότι η αποχή από την εργασία θα παραταθεί — η περίοδος αναμονής συνήθως μετρά από την ημερομηνία δήλωσης ή διάγνωσης, όχι από τότε που το θυμήθηκες.'
 inline	lib/insurance/content/income-protection.ts	'Εντοπίζουμε τις αναφορές σε περίοδο αναμονής, διάρκεια καταβολής και ορισμό ανικανότητας όπως ακριβώς διατυπώνονται — χωρίς να συμπληρώνουμε ό,τι δεν γράφει το ασφαλιστήριο.'
 inline	lib/insurance/content/income-protection.ts	'Ετοιμάστε αποδεικτικά εισοδήματος πριν την ανικανότητα (εκκαθαριστικά, βεβαιώσεις αποδοχών) — σχεδόν πάντα ζητούνται για τον υπολογισμό.'
-inline	lib/insurance/content/income-protection.ts	'Η παροχή συχνά συνυπολογίζεται με ό,τι λαμβάνεις από τον εργοδότη ή τον φορέα σας — το άθροισμα μπορεί να είναι μικρότερο από όσο περιμένετε.'
+inline	lib/insurance/content/income-protection.ts	'Η παροχή συχνά συνυπολογίζεται με ό,τι λαμβάνετε από τον εργοδότη ή τον φορέα σας — το άθροισμα μπορεί να είναι μικρότερο από όσο περιμένετε.'
 inline	lib/insurance/content/income-protection.ts	'Η περίοδος αναμονής ορίζει πόσο καιρό ζείτε χωρίς την παροχή. Μεγαλύτερη αναμονή ρίχνει το ασφάλιστρο, αλλά μετακινεί το βάρος στις δικές σας αποταμιεύσεις.'
 inline	lib/insurance/content/income-protection.ts	'Κάθε φορά που αλλάζει το εισόδημα ή το επάγγελμά σας, το ποσό και ο ορισμός της παροχής αξίζουν επανεξέταση — αλλιώς το ασφαλιστήριο προστατεύει μια ζωή που δεν ζείτε πια.'
 inline	lib/insurance/content/income-protection.ts	'Κρατήστε αρχείο των εισοδημάτων σας· η παροχή συνήθως συνδέεται με αποδεδειγμένο εισόδημα πριν την ανικανότητα.'
@@ -7320,7 +7545,7 @@ inline	lib/insurance/content/index.ts	'Καταγράψτε ό,τι έγινε (
 inline	lib/insurance/content/index.ts	'Κρατήστε το ασφαλιστήριο ενημερωμένο μετά από κάθε σημαντική αλλαγή — οι καλύψεις δεν προσαρμόζονται μόνες τους.'
 inline	lib/insurance/content/index.ts	'Κρατήστε τον αριθμό ασφαλιστηρίου πρόχειρο — ζητείται σε κάθε επικοινωνία.'
 inline	lib/insurance/content/index.ts	'Με βάση το έγγραφο που ανεβάσατε: καλύψεις, εξαιρέσεις, όρια, απαλλαγές και σημαντικές ημερομηνίες.'
-inline	lib/insurance/content/index.ts	'Ξέροντας τι ισχύει από πριν, μπορείτε να ρωτήσεις τον ασφαλιστή ή τον σύμβουλό σας τις σωστές ερωτήσεις, την ώρα που έχει σημασία.'
+inline	lib/insurance/content/index.ts	'Ξέροντας τι ισχύει από πριν, μπορείτε να ρωτήσετε τον ασφαλιστή ή τον σύμβουλό σας τις σωστές ερωτήσεις, την ώρα που έχει σημασία.'
 inline	lib/insurance/content/index.ts	'Οι περισσότερες διαφωνίες σε αποζημιώσεις ξεκινούν από όρους που κανείς δεν είχε διαβάσει — οι εξαιρέσεις και οι απαλλαγές μετράνε όσο και οι καλύψεις.'
 inline	lib/insurance/content/index.ts	'Ποια είναι η απαλλαγή μου;'
 inline	lib/insurance/content/index.ts	'Πριν την ανανέωση, συγκρίνετε όρους και όρια — όχι μόνο το ασφάλιστρο.'
@@ -7352,7 +7577,7 @@ inline	lib/insurance/content/legal-expenses.ts	'Διαβάστε τους όρο
 inline	lib/insurance/content/legal-expenses.ts	'Δικαστικά έξοδα, αμοιβές δικηγόρου και πραγματογνωμοσύνες σε διαφορές τροχαίου, εργασιακές, καταναλωτικές και συμβατικές: το PolicyWallet σας δείχνει τι πραγματικά περιγράφει το κείμενο του ασφαλιστηρίου σας.'
 inline	lib/insurance/content/legal-expenses.ts	'Ελέγξτε αν η κάλυψη περιορίζεται στα τροχαία ή αν φτάνει και σε εργασιακές ή καταναλωτικές διαφορές — η διαφορά στην πράξη είναι τεράστια.'
 inline	lib/insurance/content/legal-expenses.ts	'Ελέγξτε αν υπάρχει χρόνος αναμονής'
-inline	lib/insurance/content/legal-expenses.ts	'Ενημερώστε τον ασφαλιστή πριν αναθέσεις υπόθεση σε δικηγόρο. Έξοδα που έγιναν χωρίς προηγούμενη αναγγελία συχνά δεν αναγνωρίζονται αναδρομικά.'
+inline	lib/insurance/content/legal-expenses.ts	'Ενημερώστε τον ασφαλιστή πριν αναθέσετε υπόθεση σε δικηγόρο. Έξοδα που έγιναν χωρίς προηγούμενη αναγγελία συχνά δεν αναγνωρίζονται αναδρομικά.'
 inline	lib/insurance/content/legal-expenses.ts	'Η ελεύθερη επιλογή δικηγόρου αναγνωρίζεται όταν η υπόθεση φτάσει σε δικαστική ή διοικητική διαδικασία. Ο ασφαλιστής όμως αποζημιώνει μέχρι το όριο του ασφαλιστηρίου — ό,τι περισσεύει από την αμοιβή μένει σε εσάς.'
 inline	lib/insurance/content/legal-expenses.ts	'Κάλυψη μόνο για τροχαία'
 inline	lib/insurance/content/legal-expenses.ts	'Καλύπτονται εργασιακές διαφορές;'
@@ -7366,12 +7591,12 @@ inline	lib/insurance/content/legal-expenses.ts	'Περιμένετε γραπτ�
 inline	lib/insurance/content/legal-expenses.ts	'Ποια πεδία διαφορών αναφέρει το κείμενο — τροχαία, εργασιακά, καταναλωτικά, συμβατικά, γειτονικά. Η γραμμή δεν έχει τυποποιημένα πεδία, οπότε βασιζόμαστε αποκλειστικά στο ελεύθερο κείμενο των καλύψεων του εγγράφου που ανεβάσατε.'
 inline	lib/insurance/content/legal-expenses.ts	'Ποιες κατηγορίες διαφορών καλύπτει η νομική μου προστασία;'
 inline	lib/insurance/content/legal-expenses.ts	'Ποιες κατηγορίες διαφορών καλύπτει η νομική μου προστασία;'
-inline	lib/insurance/content/legal-expenses.ts	'Πριν αναλάβει τα έξοδα, ο ασφαλιστής εξετάζει αν η υπόθεση έχει εύλογες πιθανότητες επιτυχίας. Αν κρίνει πως δεν έχει, ενδέχεται να αρνηθεί την ανάληψη — και το ασφαλιστήριο συνήθως προβλέπει διαδικασία για να αμφισβητήσεις αυτή την κρίση.'
+inline	lib/insurance/content/legal-expenses.ts	'Πριν αναλάβει τα έξοδα, ο ασφαλιστής εξετάζει αν η υπόθεση έχει εύλογες πιθανότητες επιτυχίας. Αν κρίνει πως δεν έχει, ενδέχεται να αρνηθεί την ανάληψη — και το ασφαλιστήριο συνήθως προβλέπει διαδικασία για να αμφισβητήσετε αυτή την κρίση.'
 inline	lib/insurance/content/legal-expenses.ts	'Πρώτα τι ΔΕΝ είναι: δεν είναι νομικός σύμβουλος με πάγιο, διαθέσιμος για κάθε ερώτημα. Είναι κάλυψη εξόδων — αμοιβές, δικαστικά τέλη, πραγματογνώμονες — για διαφορές που πληρούν τους όρους του ασφαλιστηρίου.'
 inline	lib/insurance/content/legal-expenses.ts	'Ρωτήστε τον σύμβουλό σας πώς αναγγέλλεται μια υπόθεση'
 inline	lib/insurance/content/legal-expenses.ts	'Στείλτε από την αρχή τα έγγραφα που δείχνουν πότε γεννήθηκε η υπόθεση: σύμβαση, τιμολόγιο, εξώδικο, καταγγελία, δελτίο τροχαίου.'
 inline	lib/insurance/content/legal-expenses.ts	'Στην ανανέωση αξίζει να δείτε αν το πεδίο εφαρμογής άλλαξε: οι όροι της νομικής προστασίας αναδιατυπώνονται συχνότερα από τις υπόλοιπες καλύψεις.'
-inline	lib/insurance/content/legal-expenses.ts	'Στην ελληνική αγορά η νομική προστασία πωλείται πολύ συχνά ως πρόσθετη κάλυψη μέσα στο ασφαλιστήριο του αυτοκινήτου, με πεδίο μόνο τα τροχαία. Αν περιμένετε να καλύψει εργασιακή ή καταναλωτική διαφορά, αξίζει να το επιβεβαιώσεις στο κείμενο.'
+inline	lib/insurance/content/legal-expenses.ts	'Στην ελληνική αγορά η νομική προστασία πωλείται πολύ συχνά ως πρόσθετη κάλυψη μέσα στο ασφαλιστήριο του αυτοκινήτου, με πεδίο μόνο τα τροχαία. Αν περιμένετε να καλύψει εργασιακή ή καταναλωτική διαφορά, αξίζει να το επιβεβαιώσετε στο κείμενο.'
 inline	lib/insurance/content/legal-expenses.ts	'Συχνές εμπλοκές σε τροχαία χωρίς νομική στήριξη'
 inline	lib/insurance/content/legal-expenses.ts	'Σχεδόν κάθε πρόγραμμα ορίζει χρόνο αναμονής. Μια διαφορά που γεννήθηκε πριν την έναρξη ή μέσα στους πρώτους μήνες ισχύος συνήθως μένει εκτός, ακόμη κι αν την πληροφορήθηκες αργότερα.'
 inline	lib/insurance/content/legal-expenses.ts	'Τι γίνεται αν ο ασφαλιστής κρίνει ότι η υπόθεση δεν έχει πιθανότητες;'
@@ -7380,11 +7605,11 @@ inline	lib/insurance/content/legal-expenses.ts	'Υπάρχει χρόνος αν
 inline	lib/insurance/content/legal-expenses.ts	'Υπάρχει χρόνος αναμονής;'
 inline	lib/insurance/content/legal-expenses.ts	'Χρόνος αναμονής που δεν έχει συμπληρωθεί'
 inline	lib/insurance/content/liability.ts	'Αν έχετε σκύλο, δείτε αν αναφέρεται ρητά και με ποιες προϋποθέσεις (λουρί, φίμωτρο, δηλωμένη ράτσα) — οι προϋποθέσεις είναι που κρίνουν την απαίτηση.'
-inline	lib/insurance/content/liability.ts	'Αν ασκείς ελεύθερο επάγγελμα, η οικογενειακή αστική ευθύνη συνήθως δεν καλύπτει την επαγγελματική δραστηριότητα — αυτή είναι χωριστή γραμμή ασφάλισης.'
-inline	lib/insurance/content/liability.ts	'Αν εργάζεσαι ως ελεύθερος επαγγελματίας, η ιδιωτική αστική ευθύνη συνήθως εξαιρεί ρητά ό,τι σχετίζεται με το επάγγελμά σας.'
+inline	lib/insurance/content/liability.ts	'Αν ασκείτε ελεύθερο επάγγελμα, η οικογενειακή αστική ευθύνη συνήθως δεν καλύπτει την επαγγελματική δραστηριότητα — αυτή είναι χωριστή γραμμή ασφάλισης.'
+inline	lib/insurance/content/liability.ts	'Αν εργάζεστε ως ελεύθερος επαγγελματίας, η ιδιωτική αστική ευθύνη συνήθως εξαιρεί ρητά ό,τι σχετίζεται με το επάγγελμά σας.'
 inline	lib/insurance/content/liability.ts	'Αν η αστική ευθύνη περιγράφεται και στο ασφαλιστήριο κατοικίας σας, ίσως πληρώνετε δύο φορές για παρόμοια προστασία. Αξίζει μια αντιπαραβολή των δύο κειμένων.'
-inline	lib/insurance/content/liability.ts	'Αν λάβεις εξώδικο, αγωγή ή οποιοδήποτε δικόγραφο, προώθησέ το χωρίς καθυστέρηση — οι δικονομικές προθεσμίες τρέχουν ανεξάρτητα από την ασφάλισή σας.'
-inline	lib/insurance/content/liability.ts	'Αν μένεις με ενοίκιο, κρατήστε φωτογραφίες της κατάστασης του ακινήτου κατά την παράδοση των κλειδιών — είναι το σημείο αναφοράς σε κάθε μελλοντική διαφωνία.'
+inline	lib/insurance/content/liability.ts	'Αν λάβετε εξώδικο, αγωγή ή οποιοδήποτε δικόγραφο, προωθήστε το χωρίς καθυστέρηση — οι δικονομικές προθεσμίες τρέχουν ανεξάρτητα από την ασφάλισή σας.'
+inline	lib/insurance/content/liability.ts	'Αν μένετε με ενοίκιο, κρατήστε φωτογραφίες της κατάστασης του ακινήτου κατά την παράδοση των κλειδιών — είναι το σημείο αναφοράς σε κάθε μελλοντική διαφωνία.'
 inline	lib/insurance/content/liability.ts	'Αν το κατοικίδιο δεν αναφέρεται ρητά, δεν προκύπτει από το κείμενο αν καλύπτεται δάγκωμα ή ζημιά που θα προκαλέσει σε τρίτο.'
 inline	lib/insurance/content/liability.ts	'Ανεβάστε ασφαλιστήριο'
 inline	lib/insurance/content/liability.ts	'Ανεβάστε το έγγραφο — ή και το ασφαλιστήριο κατοικίας σας, όπου συχνά κρύβεται η ίδια κάλυψη — και δείτε τι φαίνεται να ισχύει για ζημιές σε τρίτους.'
@@ -7394,7 +7619,7 @@ inline	lib/insurance/content/liability.ts	'Δείτε αν έχετε ήδη α�
 inline	lib/insurance/content/liability.ts	'Δείτε τι ισχύει για ζημιά από το κατοικίδιο'
 inline	lib/insurance/content/liability.ts	'Δεν έχετε προσθέσει ασφαλιστήριο αστικής ευθύνης'
 inline	lib/insurance/content/liability.ts	'Ελέγξτε ποιοι του σπιτιού καλύπτονται'
-inline	lib/insurance/content/liability.ts	'Ενημερώστε τον ασφαλιστή σας αμέσως μόλις μάθεις για την απαίτηση — ακόμη κι αν είναι προφορική και δεν έχει ποσό ακόμη.'
+inline	lib/insurance/content/liability.ts	'Ενημερώστε τον ασφαλιστή σας αμέσως μόλις μάθετε για την απαίτηση — ακόμη κι αν είναι προφορική και δεν έχει ποσό ακόμη.'
 inline	lib/insurance/content/liability.ts	'Εξαιρέσεις που περιορίζουν την κάλυψη, όπως η επαγγελματική δραστηριότητα ή οι σκόπιμες πράξεις, μαζί με τις ημερομηνίες ισχύος. Ό,τι δεν αναγράφεται στο έγγραφο δεν το συμπεραίνουμε.'
 inline	lib/insurance/content/liability.ts	'Επαγγελματική δραστηριότητα εκτός κάλυψης'
 inline	lib/insurance/content/liability.ts	'Ευθύνη ενοικιαστή προς τον ιδιοκτήτη'
@@ -7415,13 +7640,13 @@ inline	lib/insurance/content/liability.ts	'Ποιος περιγράφεται �
 inline	lib/insurance/content/liability.ts	'Πολλά ασφαλιστήρια ενοικιαζόμενης κατοικίας καλύπτουν το περιεχόμενο αλλά όχι τη ζημιά που θα προκληθεί στο ίδιο το μίσθιο.'
 inline	lib/insurance/content/liability.ts	'Πολύ συχνά η κάλυψη ζει «μέσα» σε ένα ασφαλιστήριο κατοικίας ως δευτερεύουσα παροχή. Γι’ αυτό αρκετοί την έχουν χωρίς να το θυμούνται — και μερικοί καταλήγουν να πληρώνουν δύο φορές για το ίδιο πράγμα.'
 inline	lib/insurance/content/liability.ts	'Πριν την ανανέωση, αξίζει ένας έλεγχος στο τι άλλαξε στη ζωή σας: νέο κατοικίδιο, νέα μίσθωση ή νέα δραστηριότητα αλλάζουν το πόσο εκτεθειμένος είστε απέναντι σε τρίτους.'
-inline	lib/insurance/content/liability.ts	'Πριν ψάξεις για χωριστή αστική ευθύνη, κοίτα πρώτα το ασφαλιστήριο της κατοικίας σας — αρκετά συχνά η κάλυψη είναι ήδη εκεί, χωμένη ανάμεσα στις παροχές.'
+inline	lib/insurance/content/liability.ts	'Πριν ψάξετε για χωριστή αστική ευθύνη, κοιτάξτε πρώτα το ασφαλιστήριο της κατοικίας σας — αρκετά συχνά η κάλυψη είναι ήδη εκεί, χωμένη ανάμεσα στις παροχές.'
 inline	lib/insurance/content/liability.ts	'Ρωτήστε τον σύμβουλό σας για τα όρια ευθύνης'
 inline	lib/insurance/content/liability.ts	'Σωματικές βλάβες και υλικές ζημιές σε τρίτους, ευθύνη ως ιδιοκτήτη σκύλου, ευθύνη ενοικιαστή απέναντι στον ιδιοκτήτη, πράξεις των παιδιών: το PolicyWallet διαβάζει πώς τα περιγράφει το δικό σας έγγραφο και στα εξηγεί με απλά λόγια.'
 inline	lib/insurance/content/liability.ts	'Τι εξαιρείται από την αστική ευθύνη μου;'
 inline	lib/insurance/content/liability.ts	'Ως ενοικιαστής, καλύπτομαι για ζημιά στο μίσθιο;'
 inline	lib/insurance/content/liability.ts	'Ως ενοικιαστής, μια ζημιά που ξεκινά από το μίσθιο (νερά, φωτιά) φτάνει στον ιδιοκτήτη και στους γείτονες. Η ασφάλιση του κτιρίου καλύπτει τον ιδιοκτήτη — απέναντί του απαντά η δική σας ευθύνη.'
-inline	lib/insurance/content/liability.ts	'Ως ιδιοκτήτης σκύλου ή ως γονέας ανηλίκου, ενδέχεται να ευθύνεσαι για πράξεις που δεν έκανες εσείς — η ευθύνη προκύπτει από την ιδιότητα, όχι από την πρόθεση.'
+inline	lib/insurance/content/liability.ts	'Ως ιδιοκτήτης σκύλου ή ως γονέας ανηλίκου, ενδέχεται να ευθύνεστε για πράξεις που δεν κάνατε εσείς — η ευθύνη προκύπτει από την ιδιότητα, όχι από την πρόθεση.'
 inline	lib/insurance/content/life.ts	'Αν έχετε στεγαστικό, δείτε αν το κεφάλαιο ζωής παρακολουθεί το υπόλοιπο του δανείου.'
 inline	lib/insurance/content/life.ts	'Αν υπάρχουν παιδιά ή εξαρτώμενα μέλη, η απουσία κάλυψης ζωής είναι από τα σοβαρότερα κενά ενός χαρτοφυλακίου.'
 inline	lib/insurance/content/life.ts	'Ανεβάστε ασφαλιστήριο'
@@ -7505,7 +7730,7 @@ inline	lib/insurance/content/marine-cargo.ts	'Τις ρήτρες που κατ�
 inline	lib/insurance/content/marine-cargo.ts	'Το ταξίδι και τον τρόπο μεταφοράς, καθώς και την περίοδο ισχύος, που σε αυτόν τον κλάδο συχνά αφορά μία μόνο αποστολή αντί για έτος.'
 inline	lib/insurance/content/marine-cargo.ts	'Φωτογραφίστε τη φόρτωση και την πρόσδεση πριν κλείσει το όχημα. Η τεκμηρίωση της συσκευασίας είναι η απάντηση στην πιο συχνή εξαίρεση του κλάδου.'
 inline	lib/insurance/content/marine-crew.ts	'Όταν το όριο ανά περιστατικό δεν απέχει πολύ από το κεφάλαιο ενός ατόμου, ένα συμβάν με πολλούς παθόντες εξαντλείται γρήγορα.'
-inline	lib/insurance/content/marine-crew.ts	'Αν εμπλέκονται περισσότερα μέλη του πληρώματος, δήλωσέ τα ως ένα περιστατικό· η κατανομή γίνεται μέσα στο όριο, όχι με χωριστές δηλώσετε.'
+inline	lib/insurance/content/marine-crew.ts	'Αν εμπλέκονται περισσότερα μέλη του πληρώματος, δηλώστε τα ως ένα περιστατικό· η κατανομή γίνεται μέσα στο όριο, όχι με χωριστές δηλώσεις.'
 inline	lib/insurance/content/marine-crew.ts	'Αν επιβαίνουν περισσότερα άτομα ή διαφορετικές ειδικότητες από τις δηλωμένες, ο πίνακας παροχών περιγράφει άλλο πλήρωμα από αυτό που κινδυνεύει.'
 inline	lib/insurance/content/marine-crew.ts	'Ανεβάστε ασφαλιστήριο'
 inline	lib/insurance/content/marine-crew.ts	'Ανεβάστε το ασφαλιστήριο και δείτε τον πίνακα παροχών, το όριο ανά περιστατικό και την ακριβή περίοδο κάλυψης.'
@@ -7663,7 +7888,7 @@ inline	lib/insurance/content/motor.ts	'Κρατήστε το ασφαλιστή�
 inline	lib/insurance/content/motor.ts	'Με βάση το έγγραφο που ανεβάσατε: καλύψεις (αστική ευθύνη, ίδιες ζημιές, κλοπή, πυρκαγιά, φυσικά φαινόμενα, κρύσταλλα), απαλλαγές και όρια.'
 inline	lib/insurance/content/motor.ts	'Οδική βοήθεια, νομική προστασία, φροντίδα ατυχήματος και όχημα αντικατάστασης — αν φαίνεται να περιλαμβάνονται.'
 inline	lib/insurance/content/motor.ts	'Ποια είναι η απαλλαγή στη μικτή;'
-inline	lib/insurance/content/motor.ts	'Πολλά βασικά ασφαλιστήρια δεν καλύπτουν ολική ή μερική κλοπή. Αν το όχημα έχει αξία, ίσως αξίζει να το ελέγξεις.'
+inline	lib/insurance/content/motor.ts	'Πολλά βασικά ασφαλιστήρια δεν καλύπτουν ολική ή μερική κλοπή. Αν το όχημα έχει αξία, ίσως αξίζει να το ελέγξετε.'
 inline	lib/insurance/content/motor.ts	'Πράσινη Κάρτα προς λήξη'
 inline	lib/insurance/content/motor.ts	'Πριν από ταξίδι στο εξωτερικό, ελέγξτε αν χρειάζεστε Πράσινη Κάρτα και ζητήστε την έγκαιρα από τον ασφαλιστή σας.'
 inline	lib/insurance/content/motor.ts	'Πριν την ανανέωση, συγκρίνετε τις βασικές καλύψεις και τις απαλλαγές — όχι μόνο το ασφάλιστρο.'
@@ -7708,13 +7933,13 @@ inline	lib/insurance/content/motorbike.ts	'Κράνος, στολή και μπ�
 inline	lib/insurance/content/motorbike.ts	'Κρατήστε και τον κατεστραμμένο εξοπλισμό προστασίας — αν καλύπτεται, θα ζητηθεί ως απόδειξη ζημιάς.'
 inline	lib/insurance/content/motorbike.ts	'Με βάση το έγγραφο που ανεβάσατε: στοιχεία του δικύκλου (μάρκα, μοντέλο, πινακίδα), τύπο κάλυψης και απαλλαγή, όπως αναγράφονται.'
 inline	lib/insurance/content/motorbike.ts	'Ο εξοπλισμός προστασίας (κράνος, στολή, μπότες) μπορεί να κοστίζει όσο μια μικρή ζημιά, αλλά σπάνια περιλαμβάνεται αυτόματα στην κάλυψη.'
-inline	lib/insurance/content/motorbike.ts	'Ο συνεπιβάτης δεν αντιμετωπίζεται πάντα με τους ίδιους όρους με τον αναβάτη· αν μεταφέρετε τακτικά κάποιον, ίσως αξίζει να το επιβεβαιώσεις.'
+inline	lib/insurance/content/motorbike.ts	'Ο συνεπιβάτης δεν αντιμετωπίζεται πάντα με τους ίδιους όρους με τον αναβάτη· αν μεταφέρετε τακτικά κάποιον, ίσως αξίζει να το επιβεβαιώσετε.'
 inline	lib/insurance/content/motorbike.ts	'Ορισμένα ασφαλιστήρια δικύκλου περιορίζουν ή εξαιρούν τη μεταφορά επιβάτη. Αν μεταφέρετε τακτικά κάποιον, ίσως χρειάζεται επιβεβαίωση.'
 inline	lib/insurance/content/motorbike.ts	'Πριν αφήσετε τη μηχανή ακίνητη για μήνες, δείτε τι προβλέπει το ασφαλιστήριο για κλοπή και ζημιά ενώ δεν κυκλοφορεί — η ακινησία δεν σημαίνει πάντα μειωμένο ρίσκο για τον ασφαλιστή.'
 inline	lib/insurance/content/motorbike.ts	'Ρωτήστε τον σύμβουλό σας για κάλυψη εξοπλισμού'
 inline	lib/insurance/content/motorbike.ts	'Σε κλοπή, η δήλωση στην αστυνομία γίνεται πρώτη και ο αριθμός δικογραφίας συνοδεύει τον φάκελο στον ασφαλιστή.'
 inline	lib/insurance/content/motorbike.ts	'Σε πτώση χωρίς άλλο εμπλεκόμενο όχημα δεν υπάρχει τρίτος να αποζημιώσει — ό,τι ισχύει, ισχύει μόνο από το δικό σας ασφαλιστήριο.'
-inline	lib/insurance/content/motorbike.ts	'Στα δίκυκλα η ανανέωση είναι καλή στιγμή να ξαναδείς την κάλυψη αναβάτη και τους όρους κλοπής — αλλάζουν πιο συχνά από το ασφάλιστρο.'
+inline	lib/insurance/content/motorbike.ts	'Στα δίκυκλα η ανανέωση είναι καλή στιγμή να ξαναδείτε την κάλυψη αναβάτη και τους όρους κλοπής — αλλάζουν πιο συχνά από το ασφάλιστρο.'
 inline	lib/insurance/content/motorbike.ts	'Στη μηχανή, ο αναβάτης είναι το πιο ευάλωτο κομμάτι — δείτε αν το ασφαλιστήριο καλύπτει εσάς ή μόνο το όχημα.'
 inline	lib/insurance/content/motorbike.ts	'Σωματικές βλάβες αναβάτη, συνεπιβάτης, κλοπή με όρους φύλαξης, εξοπλισμός προστασίας, περίοδοι ακινησίας: το PolicyWallet ξεχωρίζει τι αφορά τη μοτοσικλέτα από τι αφορά εσάς.'
 inline	lib/insurance/content/motorbike.ts	'Τι ισχύει αν η μηχανή μείνει ακίνητη για μήνες;'
@@ -7763,7 +7988,7 @@ inline	lib/insurance/content/pension.ts	'Τι ισχύει αν σταματήσ
 inline	lib/insurance/content/pension.ts	'Τι κόστος έχει η πρόωρη εξαγορά;'
 inline	lib/insurance/content/pension.ts	'Υπάρχει εγγυημένο σκέλος στο πρόγραμμα;'
 inline	lib/insurance/content/personal-accident.ts	'Άγνωστος πίνακας ποσοστών'
-inline	lib/insurance/content/personal-accident.ts	'Αθλήματα, χόμπι ή οχήματα που χρησιμοποιείτε τακτικά μπορεί να αναφέρονται ρητά ως εξαιρέσεις — ίσως αξίζει να το επιβεβαιώσεις πριν χρειαστεί.'
+inline	lib/insurance/content/personal-accident.ts	'Αθλήματα, χόμπι ή οχήματα που χρησιμοποιείτε τακτικά μπορεί να αναφέρονται ρητά ως εξαιρέσεις — ίσως αξίζει να το επιβεβαιώσετε πριν χρειαστεί.'
 inline	lib/insurance/content/personal-accident.ts	'Αν άλλαξαν επάγγελμα, αθλήματα ή συνήθειες μετακίνησης, η ανανέωση είναι η στιγμή να τα δηλώσετε — το εύρος της κάλυψης εξαρτάται από αυτά.'
 inline	lib/insurance/content/personal-accident.ts	'Αν έχετε παρόμοια κάλυψη μέσω εργοδότη ή ομαδικού ασφαλιστηρίου, δείτε πώς συνδυάζονται· τα εφάπαξ συνήθως αθροίζονται, οι δαπάνες συνήθως όχι.'
 inline	lib/insurance/content/personal-accident.ts	'Αν το ασφαλιστήριο ισχύει μόνο επαγγελματικά, ο ελεύθερος χρόνος — όπου συμβαίνουν πολλά ατυχήματα — ενδέχεται να μένει ακάλυπτος.'
@@ -7782,7 +8007,7 @@ inline	lib/insurance/content/personal-accident.ts	'Εντοπίζουμε τις
 inline	lib/insurance/content/personal-accident.ts	'Εφάπαξ κεφάλαια, πίνακας ποσοστών μόνιμης ανικανότητας, ημερήσια αποζημίωση, εύρος 24 ωρών ή μόνο εργασίας: το PolicyWallet σας δείχνει πώς μεταφράζεται ένα ατύχημα σε ποσό.'
 inline	lib/insurance/content/personal-accident.ts	'Ζητήστε από την πρώτη στιγμή ιατρική βεβαίωση που περιγράφει το γεγονός ως ατύχημα — ο χαρακτηρισμός στο αρχικό έγγραφο βαραίνει πολύ αργότερα.'
 inline	lib/insurance/content/personal-accident.ts	'Ζητήστε από τον σύμβουλό σας τον πίνακα ποσοστών'
-inline	lib/insurance/content/personal-accident.ts	'Ζητήστε τον πίνακα ποσοστών μόνιμης ανικανότητας και διάβασέ τον μία φορά με ηρεμία — εκεί βρίσκεται η πραγματική αξία του ασφαλιστηρίου, όχι στο κεφάλαιο της πρώτης σελίδας.'
+inline	lib/insurance/content/personal-accident.ts	'Ζητήστε τον πίνακα ποσοστών μόνιμης ανικανότητας και διαβάστε τον μία φορά με ηρεμία — εκεί βρίσκεται η πραγματική αξία του ασφαλιστηρίου, όχι στο κεφάλαιο της πρώτης σελίδας.'
 inline	lib/insurance/content/personal-accident.ts	'Η αποζημίωση εξόδων νοσηλείας λειτουργεί διαφορετικά από το εφάπαξ: αποδίδει πραγματικές δαπάνες με παραστατικά, μέχρι ένα όριο.'
 inline	lib/insurance/content/personal-accident.ts	'Η ασθένεια μένει εκτός'
 inline	lib/insurance/content/personal-accident.ts	'Η κάλυψη ενεργοποιείται από αιφνίδιο, εξωτερικό και βίαιο γεγονός. Οτιδήποτε προκύπτει από ασθένεια ή σταδιακή φθορά μένει εκτός, ακόμη κι αν το αποτέλεσμα μοιάζει ίδιο.'
@@ -7871,16 +8096,16 @@ inline	lib/insurance/content/professional-liability.ts	'Καλύπτονται �
 inline	lib/insurance/content/professional-liability.ts	'Καλύπτονται οι συνεργάτες μου ή μόνο εγώ;'
 inline	lib/insurance/content/professional-liability.ts	'Κρατήστε αρχείο εντολών, παραδοτέων και επικοινωνίας ανά έργο· στην επαγγελματική ευθύνη η υπεράσπιση στηρίζεται στο τι συμφωνήθηκε και πότε.'
 inline	lib/insurance/content/professional-liability.ts	'Κρατήστε χωριστό αρχείο για τα έξοδα υπεράσπισης, ώστε να παρακολουθείται πώς επηρεάζουν το διαθέσιμο όριο.'
-inline	lib/insurance/content/professional-liability.ts	'Μην απαντήσεις ουσιαστικά στον πελάτη και μην αναγνωρίσετε υπαιτιότητα πριν συνεννοηθείς με τον ασφαλιστή.'
+inline	lib/insurance/content/professional-liability.ts	'Μην απαντήσετε ουσιαστικά στον πελάτη και μην αναγνωρίσετε υπαιτιότητα πριν συνεννοηθείτε με τον ασφαλιστή.'
 inline	lib/insurance/content/professional-liability.ts	'Νέες υπηρεσίες που δεν περιλαμβάνονται στη δηλωμένη δραστηριότητα ενδέχεται να μην καλύπτονται, ακόμη κι όταν ασκούνται από το ίδιο πρόσωπο.'
 inline	lib/insurance/content/professional-liability.ts	'Ποια είναι η αναδρομική ημερομηνία του ασφαλιστηρίου μου;'
 inline	lib/insurance/content/professional-liability.ts	'Ποιες επαγγελματικές δραστηριότητες καλύπτει το ασφαλιστήριο;'
 inline	lib/insurance/content/professional-liability.ts	'Ποιο είναι το όριο ανά απαίτηση και ποιο συνολικά;'
-inline	lib/insurance/content/professional-liability.ts	'Πριν σταματήσεις τη δραστηριότητα, ρωτήστε γραπτώς για κάλυψη εκκαθάρισης και για τη διάρκειά της.'
+inline	lib/insurance/content/professional-liability.ts	'Πριν σταματήσετε τη δραστηριότητα, ρωτήστε γραπτώς για κάλυψη εκκαθάρισης και για τη διάρκειά της.'
 inline	lib/insurance/content/professional-liability.ts	'Πότε πρέπει να δηλώσω ένα περιστατικό;'
 inline	lib/insurance/content/professional-liability.ts	'Ρωτήστε τον σύμβουλό σας για κάλυψη εκκαθάρισης'
 inline	lib/insurance/content/professional-liability.ts	'Σε κάθε ανανέωση αξίζει έλεγχος ότι η αναδρομική ημερομηνία δεν μετακινήθηκε και ότι οι δηλωμένες δραστηριότητες περιλαμβάνουν ό,τι προστέθηκε μέσα στη χρονιά.'
-inline	lib/insurance/content/professional-liability.ts	'Σημειώστε την αναδρομική ημερομηνία δίπλα στην ημερομηνία έναρξης και έλεγξέ την σε κάθε αλλαγή ασφαλιστή — είναι το στοιχείο που χάνεται πιο εύκολα στη μετάβαση.'
+inline	lib/insurance/content/professional-liability.ts	'Σημειώστε την αναδρομική ημερομηνία δίπλα στην ημερομηνία έναρξης και ελέγξτε την σε κάθε αλλαγή ασφαλιστή — είναι το στοιχείο που χάνεται πιο εύκολα στη μετάβαση.'
 inline	lib/insurance/content/professional-liability.ts	'Στη βάση «εγειρόμενων απαιτήσεων», μια εργασία του 2023 που παράγει απαίτηση το 2026 κρίνεται από το ασφαλιστήριο του 2026. Αν η κάλυψη έχει διακοπεί στο μεταξύ, δεν υπάρχει ασφαλιστήριο να απαντήσει.'
 inline	lib/insurance/content/professional-liability.ts	'Συγκεντρώστε τη σύμβαση έργου, τις οδηγίες του πελάτη και τα παραδοτέα με τις ημερομηνίες τους — η αλληλουχία ορίζει το πεδίο της ευθύνης.'
 inline	lib/insurance/content/professional-liability.ts	'Τα έξοδα υπεράσπισης μπορεί να περιλαμβάνονται μέσα στο όριο ή να προστίθενται πάνω από αυτό. Στην πρώτη περίπτωση, μια μακρά δικαστική διαμάχη μειώνει το ποσό που μένει για την ίδια την αποζημίωση.'
@@ -7948,7 +8173,7 @@ inline	lib/insurance/content/roadside.ts	'Δώστε ακριβή τοποθεσ
 inline	lib/insurance/content/roadside.ts	'Ελέγξτε αν προβλέπεται όχημα αντικατάστασης'
 inline	lib/insurance/content/roadside.ts	'Ελέγξτε πόσες κλήσεις δικαιούσαι τον χρόνο'
 inline	lib/insurance/content/roadside.ts	'Εντοπίζουμε τις αναφορές σε ρυμούλκηση, ακτίνα, αριθμό κλήσεων, όχημα αντικατάστασης, γεωγραφική εμβέλεια και επαναπατρισμό — με τη διατύπωση του ασφαλιστηρίου, χωρίς να συμπληρώνουμε αριθμούς που δεν αναγράφονται.'
-inline	lib/insurance/content/roadside.ts	'Η ακτίνα ρυμούλκησης καθορίζει αν θα φτάσεις στο συνεργείο της επιλογής σας ή στο πλησιέστερο· η διαφορά φαίνεται μόνο όταν έχετε μείνει μακριά από την πόλη σας.'
+inline	lib/insurance/content/roadside.ts	'Η ακτίνα ρυμούλκησης καθορίζει αν θα φτάσετε στο συνεργείο της επιλογής σας ή στο πλησιέστερο· η διαφορά φαίνεται μόνο όταν έχετε μείνει μακριά από την πόλη σας.'
 inline	lib/insurance/content/roadside.ts	'Η γεωγραφική εμβέλεια είναι το σημείο που εκπλήσσει περισσότερο: αρκετά ασφαλιστήρια καλύπτουν την ηπειρωτική Ελλάδα αλλά όχι κάθε νησί ή διαδρομή στο εξωτερικό.'
 inline	lib/insurance/content/roadside.ts	'Η επιτόπια αποκατάσταση (μπαταρία, ελαστικό, καύσιμο, κλειδιά) λύνει τα περισσότερα περιστατικά χωρίς ρυμούλκηση — αλλά δεν περιλαμβάνεται σε κάθε πακέτο.'
 inline	lib/insurance/content/roadside.ts	'Ισχύει η κάλυψη στο εξωτερικό;'
@@ -8009,7 +8234,7 @@ inline	lib/insurance/content/transports.ts	'Η αποζημίωση συνήθω
 inline	lib/insurance/content/transports.ts	'Η ευθύνη του μεταφορέα δεν αποζημιώνει την αξία του φορτίου αλλά ό,τι ορίζει η σύμβαση μεταφοράς.'
 inline	lib/insurance/content/transports.ts	'Η υπεργολαβία σε άλλο μεταφορέα δεν μεταθέτει αυτόματα την ευθύνη. Χωρίς έλεγχο της ασφάλισης του υπεργολάβου, η απαίτηση επιστρέφει στον αρχικό μεταφορέα.'
 inline	lib/insurance/content/transports.ts	'Κάλυψη της ευθύνης του μεταφορέα για εμπορεύματα που του έχουν εμπιστευθεί: όρια κατά βάρος ή κατά αποστολή, γεωγραφικό πεδίο, εξαιρέσεις για συγκεκριμένα φορτία, και όροι φύλαξης και στάθμευσης του οχήματος.'
-inline	lib/insurance/content/transports.ts	'Καθιερώστε κανόνα στάθμευσης σύμφωνο με τους όρους και κατάγραψέ τον, ώστε ο οδηγός να ξέρει τι επιτρέπεται πριν χρειαστεί να το αποφασίσει στον δρόμο.'
+inline	lib/insurance/content/transports.ts	'Καθιερώστε κανόνα στάθμευσης σύμφωνο με τους όρους και καταγράψτε τον, ώστε ο οδηγός να ξέρει τι επιτρέπεται πριν χρειαστεί να το αποφασίσει στον δρόμο.'
 inline	lib/insurance/content/transports.ts	'Καλύπτεται η μεταφορά με υπεργολάβο;'
 inline	lib/insurance/content/transports.ts	'Καταγράψτε επιφύλαξη στη φορτωτική κατά την παράδοση όταν υπάρχει ορατή ζημιά ή έλλειμμα, και κρατήστε αντίγραφο υπογεγραμμένο από τον παραλήπτη.'
 inline	lib/insurance/content/transports.ts	'Με ποια βάση υπολογίζεται η αποζημίωση στο ασφαλιστήριό μου;'
@@ -8052,7 +8277,7 @@ inline	lib/insurance/content/travel.ts	'Καλύπτεται ακύρωση τα
 inline	lib/insurance/content/travel.ts	'Καλύπτονται δραστηριότητες όπως σκι, καταδύσεις ή ενοικίαση δικύκλου;'
 inline	lib/insurance/content/travel.ts	'Καλύπτονται ιατρικά έξοδα στο εξωτερικό;'
 inline	lib/insurance/content/travel.ts	'Καλύψεις για ακύρωση, αποσκευές, καθυστερήσεις πτήσεων και επαναπατρισμό — με τα όρια και τις προϋποθέσεις τους.'
-inline	lib/insurance/content/travel.ts	'Κρατήστε αποδείξεις για ό,τι αγοράζεις λόγω καθυστέρησης ή απώλειας αποσκευών — χωρίς αυτές δύσκολα αποζημιώνεσαι.'
+inline	lib/insurance/content/travel.ts	'Κρατήστε αποδείξεις για ό,τι αγοράζετε λόγω καθυστέρησης ή απώλειας αποσκευών — χωρίς αυτές δύσκολα αποζημιώνεστε.'
 inline	lib/insurance/content/travel.ts	'Κρατήστε κάθε απόδειξη και έγγραφο — οι ταξιδιωτικές αποζημιώσεις βασίζονται σχεδόν εξ ολοκλήρου σε παραστατικά.'
 inline	lib/insurance/content/travel.ts	'Κρατήστε πρόχειρα τα στοιχεία του ταξιδιού'
 inline	lib/insurance/content/travel.ts	'Με βάση το έγγραφο που ανεβάσατε: όρια ιατρικών εξόδων, γεωγραφική ισχύ, διάρκεια ταξιδιού και εξαιρέσεις.'
@@ -8065,7 +8290,7 @@ inline	lib/insurance/content/travel.ts	'Προορισμός εκτός γεωγ
 inline	lib/insurance/content/travel.ts	'Ρωτήστε τον σύμβουλό σας για επέκταση προορισμού ή δραστηριοτήτων'
 inline	lib/insurance/content/travel.ts	'Σε ιατρικό περιστατικό στο εξωτερικό, καλέστε πρώτα τη γραμμή βοήθειας — συντονίζει νοσοκομείο και έξοδα πριν πληρώσετε εσείς.'
 inline	lib/insurance/content/travel.ts	'Σε ποιες χώρες ισχύει το ασφαλιστήριό μου;'
-inline	lib/insurance/content/travel.ts	'Σπορ και δραστηριότητες (σκι, καταδύσεις, ενοικίαση μηχανής) συχνά εξαιρούνται — αν τα σχεδιάζετε, έλεγξέ το από πριν.'
+inline	lib/insurance/content/travel.ts	'Σπορ και δραστηριότητες (σκι, καταδύσεις, ενοικίαση μηχανής) συχνά εξαιρούνται — αν τα σχεδιάζετε, ελέγξτε το από πριν.'
 inline	lib/insurance/content/travel.ts	'Τα γεωγραφικά όρια μετράνε: ένα ασφαλιστήριο «Ευρώπης» μπορεί να μην ισχύει σε ΗΠΑ ή Ασία.'
 inline	lib/insurance/content/travel.ts	'Τα ιατρικά έξοδα εκτός Ελλάδας (ειδικά εκτός ΕΕ) μπορούν να φτάσουν δεκάδες χιλιάδες ευρώ — η ΕΚΑΑ δεν καλύπτει τα πάντα.'
 inline	lib/insurance/content/travel.ts	'Ταξιδεύεις συχνά χωρίς ετήσια κάλυψη'
@@ -10096,6 +10321,8 @@ inline	lib/wallet/gap-report.ts	"Πιθανή συμμετοχή στα έξοδ
 inline	lib/wallet/gap-report.ts	"Πιθανός περιορισμός κάλυψης"
 inline	lib/wallet/gap-report.ts	"Σημείο προσοχής στην κάλυψη"
 inline	lib/wallet/offline-card.ts	branch.label.el
+inline	lib/wallet/offline-card.ts	deadlineLines(p.acordData, "el")
+inline	lib/wallet/offline-card.ts	policyTitleLine(p, "el")
 inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.branch, { branch: branch.genitiveEl, date: dates.el })
 inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.named, { label })
 inline	lib/wallet/policy-removed-notice.ts	fill(el.notifications.policyRemovedOwner.unnamed, { date: dates.el })

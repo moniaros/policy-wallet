@@ -7,7 +7,7 @@ import { formatDate, formatCurrency } from "@/lib/i18n/format"
 import { received, calendarRecipients } from "@/lib/review/permissions"
 import { familyWalletsOf, familySharedPolicyWhere } from "@/lib/wallet/family-visibility"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
-import { policyLabel } from "@/lib/wallet/policy-identity"
+import { policyTitleLines } from "@/lib/wallet/policy-title"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCurrencyOf, selectPremiumBearingPolicies } from "@/lib/wallet/premium-footprint"
 import { totals } from "@/lib/review/rules"
@@ -143,8 +143,10 @@ export async function Family({ v, lang }: Props) {
               select: {
                   id: true,
                   ownerUserId: true,
+                  nickname: true,
                   insurerName: true,
                   policyNumber: true,
+                  lineOfBusiness: true,
                   status: true,
                   startDate: true,
                   endDate: true,
@@ -160,6 +162,7 @@ export async function Family({ v, lang }: Props) {
             owner: w.ownerLabel,
         })),
     )
+    const titles = policyTitleLines(visible, lang)
     const expenses = totals(
         [...v.active, ...visible].flatMap((p) => {
             const amount = termPremium(p)
@@ -191,7 +194,7 @@ export async function Family({ v, lang }: Props) {
                 {visible.map((p) => (
                     <div key={p.id}>
                         <Link className={link} href={"/wallet/" + p.id}>
-                            {p.owner} · {policyLabel(p)} · {formatDate(resolvePolicyLifecycle(p).endDate, lang)}
+                            {p.owner} · {titles.get(p.id)} · {formatDate(resolvePolicyLifecycle(p).endDate, lang)}
                         </Link>
                     </div>
                 ))}

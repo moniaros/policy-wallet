@@ -3,6 +3,7 @@ import { preventionPersonalizationEnabled } from './flag'
 import type { BenefitUseView } from './types'
 import { db } from '@/lib/db'
 import { displayPolicyNumber } from '@/lib/wallet/policy-identity'
+import { policyTitleLines } from '@/lib/wallet/policy-title'
 import { resolveInsurerDisplay } from '@/lib/wallet/insurer-registry'
 import { resolvePreventionPolicy, type PolicyInput } from './benefits'
 import { actionsForPolicy } from './catalogue'
@@ -13,14 +14,14 @@ import type { ProgressView } from './types'
 export const PREVENTION_POLICY_SELECT = { id: true, createdAt: true, nickname: true, policyNumber: true, insurerName: true, lineOfBusiness: true, status: true, startDate: true, endDate: true, acordData: true,
     documents: { where: { supersededById: null }, select: { id: true, documentHash: true, documentKind: true } } } as const
 /** Caller supplies the authenticated subject. No agent/grant expansion, no writes and no models. */
-export async function loadPreventionHub(userId: string, now = new Date()) {
+export async function loadPreventionHub(userId: string, now = new Date(), language: 'el' | 'en' = 'el') {
     const year = Number(athensDate(now).slice(0, 4))
     const personalized = preventionPersonalizationEnabled()
     const [rows, state] = await Promise.all([
         db.policy.findMany({ where: { ownerUserId: userId, status: { notIn: ['deleted', 'analyzing'] } }, select: PREVENTION_POLICY_SELECT, orderBy: { createdAt: 'desc' } }),
         preventionState(userId, year),
     ])
-    return buildHub(rows, state, now, year, personalized)
+    return buildHub(rows, state, now, language, year, personalized)
 }
 
 export function preventionState(userId: string, year: number) {
@@ -85,9 +86,12 @@ export async function currentUpload(userId: string, row: Row, now = new Date()) 
     return currentUploads([row, ...candidates], now).find(p => p.id === row.id)
 }
 
-export function buildHub(rows: Parameters<typeof resolvePreventionPolicy>[0][], state: Awaited<ReturnType<typeof preventionState>>, now: Date, year = Number(athensDate(now).slice(0, 4)), personalized = preventionPersonalizationEnabled()) {
+export function buildHub(rows: Parameters<typeof resolvePreventionPolicy>[0][], state: Awaited<ReturnType<typeof preventionState>>, now: Date, language: 'el' | 'en' = 'el', year = Number(athensDate(now).slice(0, 4)), personalized = preventionPersonalizationEnabled()) {
     const [progress, legacy, checkin, decisions, benefitUses] = state
-    const policies = currentUploads(rows, now)
+    // Named by the thing each one protects: a plan that says «Interamerican (0042-…)» three
+    // times does not tell its reader which reminder is about the car.
+    const names = policyTitleLines(rows, language)
+    const policies = currentUploads(rows, now).map(policy => ({ ...policy, label: names.get(policy.id) ?? policy.label }))
     const progressViews: ProgressView[] = progress.map(p => ({ itemKey: p.itemKey, status: p.status, remindAt: p.remindedAt ? null : p.remindAt?.toISOString().slice(0, 10) ?? null, sourceVersion: p.sourceVersion, barrier: p.barrier, helpful: p.helpful, periodKey: p.periodKey, knowsProcedure: p.knowsProcedure, plannedFor: p.plannedFor?.toISOString().slice(0, 10) ?? null }))
     for (const policy of policies) for (const item of policy.items) {
         if (!item.legacyCheckup) continue

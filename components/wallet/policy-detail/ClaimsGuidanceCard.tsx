@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarClock, LifeBuoy, MessageCircle, Phone } from "lucide-react"
+import { CalendarClock, ChevronRight, LifeBuoy, MessageCircle, Phone } from "lucide-react"
 import Link from "next/link"
 import { pickLang, type NotableCondition } from "@/lib/wallet/policy-detail"
 
@@ -12,6 +12,8 @@ interface ClaimsGuidanceCardProps {
     /** Deadline-type conditions extracted from the policy (claim_deadline / notification_obligation). */
     deadlines: NotableCondition[]
     hasAgent: boolean
+    /** The door to /incident, for the person whose wallet it is; absent for an advisor or an admin. */
+    incident?: { label: string; hint: string }
     /**
      * Branch-specific claim steps from lib/insurance/content, already resolved
      * to one language by the caller (keeps bilingual literals out of .tsx).
@@ -63,6 +65,7 @@ export function ClaimsGuidanceCard({
     insurerPhone,
     deadlines,
     hasAgent,
+    incident,
     branchSteps,
     copy,
     onCallInsurer,
@@ -87,6 +90,19 @@ export function ClaimsGuidanceCard({
                 <h2 className="text-body font-semibold text-foreground">{copy.claimsTitle}</h2>
             </div>
             <p className="mb-5 text-xs text-muted-foreground">{copy.claimsSubtitle}</p>
+            {incident && (
+                <Link
+                    href="/incident"
+                    className="mb-5 flex min-h-14 items-center gap-3 rounded-2xl border border-status-danger-edge bg-status-danger-tint px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                    <LifeBuoy className="h-5 w-5 shrink-0 text-status-danger" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-foreground">{incident.label}</span>
+                        <span className="block text-caption text-muted-foreground">{incident.hint}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+            )}
 
             <ol className="space-y-4">
                 {steps.map((step, i) => (

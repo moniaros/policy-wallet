@@ -1,3 +1,5 @@
+import { getOrRegisterServiceWorker } from "@/lib/push/register"
+
 /** An advisor's questionnaire, saved as it is typed until it is sent. */
 export const QUESTIONNAIRE_DRAFT_PREFIX = "pw-questionnaire-draft-"
 
@@ -25,4 +27,19 @@ export async function clearOfflineCard() {
     } catch {
         // Browsers with storage disabled must still be able to sign out.
     }
+}
+
+/**
+ * Ask the service worker to fetch and keep the card (public/sw.js caches the response
+ * of this one request). On a first visit the worker is not in control yet, so the
+ * request waits until it is; a request nobody intercepts would save nothing.
+ */
+export async function saveOfflineCard(signal: AbortSignal): Promise<void> {
+    const registration = await getOrRegisterServiceWorker()
+    if (!registration || signal.aborted) return
+    const save = () => {
+        void fetch("/api/v1/me/offline-card", { cache: "no-store", signal }).catch(() => undefined)
+    }
+    if (navigator.serviceWorker.controller) save()
+    else navigator.serviceWorker.addEventListener("controllerchange", save, { once: true, signal })
 }

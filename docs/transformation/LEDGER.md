@@ -25,7 +25,8 @@ From `SURFACES.md`: 20 distinct B2C landing surfaces + 7 overlays. In §4.5 prio
 
 - [x] Ειδοποιήσεις `/notifications`
 - [x] Αρχική `/dashboard`
-- [x] Συστάσεις `/recommendations` (added 2026-09-07 — the recommendations block of `/protection` as its own page)
+- [x] Συστάσεις `/recommendations` (added 2026-09-07 — the recommendations block of `/protection` as its own page; since 2026-12-22 «Ενέργειες», the to-do list, with the recommendations below it)
+- [x] Έγινε κάτι; `/incident` and `/incident/[what]` (added 2026-12-22 — what to do right after a loss)
 - [x] Ανασκόπηση `/review` (policyholder agenda, receipt log, renewal report, claim preparation, household sharing, advisor packets)
 - [x] Ευεξία `/wellness` (added 2026-09-23 — spec v2 §9, the health check-up tracker and self-assessment)
 - [x] Οικογενειακό πορτοφόλι `/account/family` (added 2026-09-23 — spec v2 §13)
@@ -57,6 +58,25 @@ CustomerRelationship — a member appears on no agent surface.
 | FW-02 | Invite a member by email (paid plans) | action | **KEEP** | the form; free tier sees the rule and a link to the plans, the section itself is never hidden (§21.2) | — |
 | FW-03 | Remove a member / leave a wallet | action | **KEEP** | either side, same write; the OTHER side is told (`family_member_left`) | — |
 | FW-04 | Rows from a family wallet on `/wallet` (`policy.familyOwner`) | fact | **KEEP** | the member's own wallet list, after their own rows | — |
+
+## Έγινε κάτι; — `/incident` and `/incident/[what]`
+
+Source: `app/(protected)/incident/page.tsx`, `app/(protected)/incident/[what]/page.tsx`, `lib/incidents/{catalogue,guide,load}.ts`, `components/incident/*`
+
+Added 2026-12-22. It replaces the «Βοήθεια» tab of `/review` (`/review?view=help` redirects here). Free for everyone: no plan gate stands between a person and a phone number. The steps are general guidance and say so; everything about cover comes from the person's own documents, and a silence is reported as a silence.
+
+| id | capability | kind | disposition | destination | item |
+|---|---|---|---|---|---|
+| IN-01 | Choose what happened; what the wallet has a policy for comes first | navigation | **KEEP** | `/incident/[what]`, 16 incidents from `INCIDENTS` | — |
+| IN-02 | Call a public emergency number | action | **KEEP** | `tel:` from `EMERGENCY_SERVICES` only; a number outside that table is never shown as a public service | — |
+| IN-03 | Call the number the policy states for this event | action | **KEEP** | `offlineCardRows` phones; when the policy states none for it, the insurer's verified line, labelled as such | — |
+| IN-04 | Read and copy the policy number | action | **KEEP** | `CopyNumber`; a placeholder is never shown | — |
+| IN-05 | See the reporting deadline | fact | **KEEP** | `claimDeadlines`; none recorded reads «δεν καταγράφεται», never «no deadline» | — |
+| IN-06 | See what the policy says about this event | fact | **KEEP** | closed by default; wording from the document with its own status, never a verdict | — |
+| IN-07 | First steps and what to keep | fact | **KEEP** | general guidance, labelled as not coming from the policy | — |
+| IN-08 | A policy that ended within the year, when nothing else covers the same thing | fact | **KEEP** | listed under «Έχουν λήξει» with its end date | — |
+| IN-09 | Record the event | action | **KEEP** | `/review?view=claim` with the policy and type chosen; paid plans with a policy in force | — |
+| IN-10 | Numbers and crash steps without a connection | capability | **KEEP** | saved to the phone on opening (`SavedForOffline`), shown by `/offline` and the service worker | — |
 
 ## Ανασκόπηση — `/review`
 
@@ -100,6 +120,9 @@ SAME count key as A-05 — two routes, one list. Nothing moved off `/protection`
 | id | capability | kind | disposition | destination | item |
 |---|---|---|---|---|---|
 | RC-01 | See recommendations (`RecommendationCards`, `recommendation.openCount`) | fact | **KEEP** | `/recommendations`; identical to A-05 on `/protection` — a person who opens both sees one list | — |
+| RC-03 | See everything that waits, by deadline (now / next 90 days / when you can) | fact | **KEEP** | `lib/todo/build.ts`, the same list the home leads with; an empty list says what was checked | — |
+| RC-04 | Tick off a reminder the person saved | action | **KEEP** | `TodoDone` → `updateTaskStatus`; until 2026-12-22 these reminders had no page a policyholder could open | — |
+| RC-05 | Benefits and ideas from the person's policies | fact | **KEEP** | separate from what waits, never counted | — |
 | RC-02 | Dismiss / act on a recommendation | action | **KEEP** | the card's own controls (`PATCH /api/v1/recommendations/[id]`), unchanged | — |
 | RC-03 | Honest empty states (no cover today / profile incomplete / nothing open) | fact | **KEEP** | the component's three empty states; the page adds a fourth for a failed snapshot («Δεν μπορέσαμε να φορτώσουμε…») instead of an empty list | — |
 | RC-04 | Way back to the whole protection surface | action | **KEEP** | one link to `/protection` under the list | — |

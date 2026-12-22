@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { getTranslations } from "@/lib/i18n"
+import { offlineCopy } from "@/lib/wallet/offline-copy"
 import { OfflineClient } from "./OfflineClient"
 
 export const metadata: Metadata = { title: "PolicyWallet", robots: { index: false, follow: false } }
@@ -13,7 +14,7 @@ export default function OfflinePage() {
     const el = getTranslations("el")
     const en = getTranslations("en")
     return <OfflineClient copy={{
-        el: { ...el.offline, wallet: el.nav.wallet },
-        en: { ...en.offline, wallet: en.nav.wallet },
+        el: { ...offlineCopy("el"), wallet: el.nav.wallet },
+        en: { ...offlineCopy("en"), wallet: en.nav.wallet },
     }} />
 }
