@@ -3347,7 +3347,6 @@ export const en: TranslationKeys = {
             summarySkipped: 'Skipped',
             summaryFailed: 'Failed',
             rowImported: 'Imported',
-            rowLinked: 'Imported — the account already existed',
             rowAlreadyLinked: 'Skipped — already in your book',
             rowRelationshipEnded: 'Skipped — the relationship has ended',
             rowDuplicateInFile: 'Skipped — duplicate in the file',

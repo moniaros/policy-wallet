@@ -47,7 +47,7 @@ type RowOutcome = {
     row: number
     email: string
     status: 'imported' | 'skipped' | 'failed'
-    code: 'CREATED' | 'LINKED' | 'ALREADY_LINKED' | 'RELATIONSHIP_ENDED' | 'DUPLICATE_IN_FILE' | 'WRITE_FAILED'
+    code: 'IMPORTED' | 'ALREADY_LINKED' | 'RELATIONSHIP_ENDED' | 'DUPLICATE_IN_FILE' | 'WRITE_FAILED'
 }
 
 export async function POST(req: Request) {
@@ -250,12 +250,9 @@ export async function POST(req: Request) {
                     })
                 })
                 for (const p of chunk) {
-                    outcomes.push({
-                        row: p.row,
-                        email: p.email,
-                        status: 'imported',
-                        code: userIdByEmail.has(p.email) ? 'LINKED' : 'CREATED',
-                    })
+                    // One answer for both cases: whether an address already has
+                    // an account here is not the importing agent's to learn.
+                    outcomes.push({ row: p.row, email: p.email, status: 'imported', code: 'IMPORTED' })
                 }
             } catch (error) {
                 for (const p of chunk) {

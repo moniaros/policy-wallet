@@ -81,7 +81,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         expect(res.status).toBe(200)
         const body = await res.json()
         expect(body.data).toMatchObject({ imported: 1, skipped: 0, failed: 0, total: 1 })
-        expect(body.data.outcomes).toEqual([{ row: 1, email: 'nikos@x.gr', status: 'imported', code: 'CREATED' }])
+        expect(body.data.outcomes).toEqual([{ row: 1, email: 'nikos@x.gr', status: 'imported', code: 'IMPORTED' }])
         expect(txUserCreateManyAndReturn.mock.calls[0]![0].data[0]).toMatchObject({ email: 'nikos@x.gr', name: 'Nikos' })
     })
 
@@ -108,7 +108,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         const body = await res.json()
 
         expect(body.data.outcomes).toEqual([
-            { row: 1, email: 'maria@x.gr', status: 'imported', code: 'LINKED' },
+            { row: 1, email: 'maria@x.gr', status: 'imported', code: 'IMPORTED' },
             { row: 2, email: 'linked@x.gr', status: 'skipped', code: 'ALREADY_LINKED' },
         ])
         expect(txUserCreateManyAndReturn).not.toHaveBeenCalled()
@@ -236,7 +236,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         expect(res.status).toBe(200)
         const body = await res.json()
         expect(body.data.outcomes).toEqual([{
-            row: 1, email: 'noemail+123456783@customers.policywallet.invalid', status: 'imported', code: 'CREATED',
+            row: 1, email: 'noemail+123456783@customers.policywallet.invalid', status: 'imported', code: 'IMPORTED',
         }])
         expect(txUserCreateManyAndReturn.mock.calls[0]![0].data[0]).toMatchObject({
             email: 'noemail+123456783@customers.policywallet.invalid',
@@ -272,7 +272,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         userFindMany.mockResolvedValue([{ id: 'u-shared', email: 'noemail+123456783@customers.policywallet.invalid', password: null, emailVerified: null, taxId: '123456783' }])
         const res = await POST(request({ customers: [{ name: 'Kostas', email: '', taxId: '123456783', phone: '6912345678' }] }))
         const body = await res.json()
-        expect(body.data.outcomes[0]).toMatchObject({ status: 'imported', code: 'LINKED' })
+        expect(body.data.outcomes[0]).toMatchObject({ status: 'imported', code: 'IMPORTED' })
         expect(txUserCreateManyAndReturn).not.toHaveBeenCalled()
         expect(txRelCreateMany.mock.calls[0]![0].data[0].policyholderUserId).toBe('u-shared')
     })

@@ -4,7 +4,7 @@ import { currentTaskLabels } from "@/lib/agent/review-tasks"
 import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
-import { safeInternalPath } from "@/lib/auth/safe-redirect"
+import { taskLink } from "@/lib/tasks/task-link"
 import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
@@ -128,7 +128,7 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
             dueDate: t.dueDate || undefined,
             actionLabel: t.actionLabel || tr.tasks.markAsDone,
             // Rows written before the write side checked may still hold an outside link.
-            actionUrl: safeInternalPath(t.actionUrl, "") || undefined,
+            actionUrl: taskLink(t.actionUrl, t.creatorUserId === t.userId) || undefined,
             metadata: {
                 creatorName: t.creator?.name,
                 creatorImage: t.creator?.image,

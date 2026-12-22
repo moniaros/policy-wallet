@@ -94,7 +94,7 @@ describe('createUserTask — recipient must be self or a related customer', () =
     it('a task leads only to a page of this app — never to an address the agent chose', async () => {
         mockAuth.mockResolvedValue(AGENT)
         mockRelFind.mockResolvedValue({ id: 'rel-1' } as any)
-        for (const actionUrl of ['https://attacker.example/login', '//attacker.example', '/\\attacker.example', 'javascript:alert(1)']) {
+        for (const actionUrl of ['https://attacker.example/login', '//attacker.example', '/\\attacker.example', 'javascript:alert(1)', 'tel:+79001234567']) {
             expect(await createUserTask({ userId: 'cust-2', title: 'x', actionUrl } as any)).toMatchObject({ success: false })
         }
         expect(mockTaskCreate).not.toHaveBeenCalled()

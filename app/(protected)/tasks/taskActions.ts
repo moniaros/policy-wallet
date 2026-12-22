@@ -2,7 +2,7 @@
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
-import { safeInternalPath } from "@/lib/auth/safe-redirect"
+import { taskLink } from "@/lib/tasks/task-link"
 import { revalidatePath } from "next/cache"
 
 export type CreateTaskData = {
@@ -38,9 +38,7 @@ export async function createUserTask(data: CreateTaskData) {
         })
         if (!relationship) return { success: false, error: "Unauthorized" }
     }
-    // A task opens a page of this app. The customer reads it as the platform's
-    // own instruction, so it cannot lead anywhere else.
-    const actionUrl = data.actionUrl ? safeInternalPath(data.actionUrl, "") : null
+    const actionUrl = data.actionUrl ? taskLink(data.actionUrl, isSelf) : null
     if (actionUrl === "") return { success: false, error: "Invalid link" }
 
     try {

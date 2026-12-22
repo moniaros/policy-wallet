@@ -67,7 +67,7 @@ describe('BulkImportModal — the complete step reports every row', () => {
             data: {
                 imported: 1, skipped: 0, failed: 2, total: 3,
                 outcomes: [
-                    { row: 1, email: 'maria@example.gr', status: 'imported', code: 'CREATED' },
+                    { row: 1, email: 'maria@example.gr', status: 'imported', code: 'IMPORTED' },
                     { row: 2, email: 'nikos@example.gr', status: 'failed', code: 'WRITE_FAILED' },
                     { row: 3, email: 'eleni@example.gr', status: 'failed', code: 'WRITE_FAILED' },
                 ],
@@ -104,9 +104,9 @@ describe('BulkImportModal — the complete step reports every row', () => {
             data: {
                 imported: 2, skipped: 1, failed: 0, total: 3,
                 outcomes: [
-                    { row: 1, email: 'maria@example.gr', status: 'imported', code: 'CREATED' },
+                    { row: 1, email: 'maria@example.gr', status: 'imported', code: 'IMPORTED' },
                     { row: 2, email: 'nikos@example.gr', status: 'skipped', code: 'ALREADY_LINKED' },
-                    { row: 3, email: 'eleni@example.gr', status: 'imported', code: 'LINKED' },
+                    { row: 3, email: 'eleni@example.gr', status: 'imported', code: 'IMPORTED' },
                 ],
             },
         }) as any
@@ -115,7 +115,7 @@ describe('BulkImportModal — the complete step reports every row', () => {
         const rows = await screen.findAllByTestId('bulk-import-outcome-row')
         expect(rows[1].getAttribute('data-status')).toBe('skipped')
         expect(rows[1].textContent).toContain(tt.rowAlreadyLinked)
-        expect(rows[2].textContent).toContain(tt.rowLinked)
+        expect(rows[2].textContent).toContain(tt.rowImported)
     })
 
     it('a whole-request VALIDATION_ERROR is attributed to the rows its issues name', async () => {
@@ -159,11 +159,11 @@ describe('reconcileOutcomes — pure mapping of the route response onto the subm
     it('reads the new per-row shape through the response envelope', () => {
         const out = reconcileOutcomes(submitted, {
             data: { outcomes: [
-                { row: 1, email: 'maria@example.gr', status: 'imported', code: 'CREATED' },
+                { row: 1, email: 'maria@example.gr', status: 'imported', code: 'IMPORTED' },
                 { row: 2, email: 'nikos@example.gr', status: 'failed', code: 'WRITE_FAILED' },
             ] },
         })
-        expect(out.map((o) => [o.line, o.status, o.code])).toEqual([[2, 'imported', 'CREATED'], [3, 'failed', 'WRITE_FAILED']])
+        expect(out.map((o) => [o.line, o.status, o.code])).toEqual([[2, 'imported', 'IMPORTED'], [3, 'failed', 'WRITE_FAILED']])
     })
 
     it('tolerates the legacy shape: everything not named in `errors` was imported', () => {
@@ -172,7 +172,7 @@ describe('reconcileOutcomes — pure mapping of the route response onto the subm
     })
 
     it('never reports a row the route did not mention as imported', () => {
-        const out = reconcileOutcomes(submitted, { data: { outcomes: [{ row: 1, email: 'maria@example.gr', status: 'imported', code: 'CREATED' }] } })
+        const out = reconcileOutcomes(submitted, { data: { outcomes: [{ row: 1, email: 'maria@example.gr', status: 'imported', code: 'IMPORTED' }] } })
         expect(out[1].status).toBe('failed')
         expect(out[1].code).toBe('UNKNOWN')
     })

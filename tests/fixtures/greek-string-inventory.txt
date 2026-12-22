@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4542
-# inline entries: 5486 across 258 files
+# bundle entries: 4543
+# inline entries: 5485 across 258 files
 # ternary entries: 300 across 51 files
 # call entries: 1067 across 80 files
 
@@ -192,7 +192,6 @@ bundle	agentModals.bulkImport.rowAlreadyLinked	"Παραλείφθηκε — ή�
 bundle	agentModals.bulkImport.rowDuplicateInFile	"Παραλείφθηκε — διπλότυπο στο αρχείο"
 bundle	agentModals.bulkImport.rowFailed	"Απέτυχε"
 bundle	agentModals.bulkImport.rowImported	"Εισήχθη"
-bundle	agentModals.bulkImport.rowLinked	"Εισήχθη — ο λογαριασμός υπήρχε ήδη"
 bundle	agentModals.bulkImport.rowNotAttempted	"Δεν εισήχθη — διορθώστε τις γραμμές με σφάλμα και δοκιμάστε ξανά"
 bundle	agentModals.bulkImport.rowRelationshipEnded	"Παραλείφθηκε — η σχέση έχει τερματιστεί"
 bundle	agentModals.bulkImport.rowValidationError	"Απέτυχε — μη έγκυρα στοιχεία (ελέγξτε email και όνομα)"
@@ -2440,7 +2439,7 @@ bundle	prevention.documented	"Αναφέρεται στο έγγραφο"
 bundle	prevention.done	"Το ολοκλήρωσα"
 bundle	prevention.dueOn	"Ημερομηνία στον όρο"
 bundle	prevention.erase	"Διαγραφή στοιχείων πρόληψης"
-bundle	prevention.eraseConfirm	"Να διαγραφούν οι επιλογές, οι υπενθυμίσεις και οι απαντήσεις πρόληψης, μαζί με τις παλιές αξιολογήσεις και κοινοποιήσεις υγείας;"
+bundle	prevention.eraseConfirm	"Να διαγραφούν οι επιλογές, οι υπενθυμίσεις και οι απαντήσεις πρόληψης, μαζί με τις παλιές αξιολογήσεις και κοινοποιήσεις υγείας; Διαγράφονται επίσης όλα τα ραντεβού του ημερολογίου, οι αποδείξεις και οι ρυθμίσεις του ελέγχου ασφαλιστηρίων."
 bundle	prevention.exclusiveUse	"Έχει δηλωθεί χρήση άλλης παροχής που συνδέεται με κοινό περιορισμό. Επιβεβαιώστε τους όρους με τον πάροχο."
 bundle	prevention.export	"Εξαγωγή δεδομένων"
 bundle	prevention.external	"Άνοιγμα υπηρεσίας"
@@ -3129,6 +3128,8 @@ bundle	settings.plan.freeForever	"Χωρίς χρέωση και χωρίς ημ
 bundle	settings.plan.includedPastTitle	"Τι περιλάμβανε"
 bundle	settings.plan.includedTitle	"Τι περιλαμβάνει"
 bundle	settings.plan.openPortal	"Άνοιγμα σελίδας χρέωσης"
+bundle	settings.plan.paymentFailedBody	"Όσα περιλαμβάνει το πλάνο {plan} είναι σε παύση. Ενημερώστε την κάρτα σας στη σελίδα χρέωσης για να συνεχιστούν."
+bundle	settings.plan.paymentFailedTitle	"Η τελευταία πληρωμή δεν ολοκληρώθηκε"
 bundle	settings.plan.perMonth	"τον μήνα"
 bundle	settings.plan.perYear	"τον χρόνο"
 bundle	settings.plan.policiesUnlimited	"Απεριόριστα"
@@ -3174,7 +3175,7 @@ bundle	settings.profile.email	"Email"
 bundle	settings.profile.emailConfirmBody	"Στο εξής θα συνδέεστε με τη νέα διεύθυνση. Η αλλαγή ισχύει αμέσως."
 bundle	settings.profile.emailConfirmCta	"Αλλαγή email"
 bundle	settings.profile.emailConfirmTitle	"Αλλαγή της διεύθυνσης σύνδεσης;"
-bundle	settings.profile.emailEditHint	"Η αλλαγή ισχύει αμέσως και δεν στέλνουμε email επιβεβαίωσης. Βεβαιωθείτε ότι έχετε πρόσβαση στη νέα διεύθυνση."
+bundle	settings.profile.emailEditHint	"Η αλλαγή ισχύει αμέσως. Θα στείλουμε σύνδεσμο επιβεβαίωσης στη νέα διεύθυνση, οπότε βεβαιωθείτε ότι έχετε πρόσβαση σε αυτήν."
 bundle	settings.profile.emailHint	"Η διεύθυνση με την οποία συνδέεστε."
 bundle	settings.profile.emailInUse	"Αυτό το email χρησιμοποιείται ήδη σε άλλον λογαριασμό."
 bundle	settings.profile.emailInvalid	"Δώστε μια έγκυρη διεύθυνση email."
@@ -8442,12 +8443,11 @@ inline	lib/notifications/registry.ts	"Ένα ασφαλιστήριο κοινο
 inline	lib/notifications/registry.ts	"Ένα ασφαλιστήριο λήγει σύντομα"
 inline	lib/notifications/registry.ts	"Ένα ασφαλιστήριο προστέθηκε στο πορτοφόλι σας."
 inline	lib/notifications/registry.ts	"Ένα ασφαλιστήριό σας ενημερώθηκε"
+inline	lib/notifications/registry.ts	"Ένα ασφαλιστήριό σας καταγράφει παροχές που μπορείτε να χρησιμοποιήσετε. Δείτε ποιες είναι και με ποιους όρους."
 inline	lib/notifications/registry.ts	"Ένα μέλος της οικογένειας βλέπει πλέον τα ασφαλιστήρια που δεν έχετε κρατήσει ιδιωτικά."
 inline	lib/notifications/registry.ts	"Ένα μήνυμα στη συζήτησή σας παραμένει χωρίς απάντηση."
 inline	lib/notifications/registry.ts	"Ένα νέο έγγραφο προστέθηκε σε ασφαλιστήριό σας από τον σύμβουλό σας. Το ασφαλιστήριο επανεξετάζεται."
 inline	lib/notifications/registry.ts	"Ένα πιθανό κενό στην κάλυψή σας χρειάζεται τη ματιά σας."
-inline	lib/notifications/registry.ts	"Ένα προνόμιο λήγει σύντομα"
-inline	lib/notifications/registry.ts	"Ένα προνόμιο συνεργάτη λήγει σύντομα — προλάβετε να το χρησιμοποιήσετε."
 inline	lib/notifications/registry.ts	"Ένας διαχειριστής έκανε ενέργεια σε λογαριασμό πελάτη."
 inline	lib/notifications/registry.ts	"Ένας κίνδυνος άλλαξε κατάσταση."
 inline	lib/notifications/registry.ts	"Ένας πελάτης σας έχει ανανέωση που πλησιάζει."
@@ -8559,6 +8559,7 @@ inline	lib/notifications/registry.ts	"Ο σύμβουλός σας πρόσθε�
 inline	lib/notifications/registry.ts	"Ο σύμβουλός σας σάς έστειλε μια πρόταση για αξιολόγηση."
 inline	lib/notifications/registry.ts	"Οι αλλαγές στο προφίλ σας αποθηκεύτηκαν."
 inline	lib/notifications/registry.ts	"Οι πληρωμές ενός πελάτη αποτυγχάνουν επανειλημμένα και χρειάζονται ανθρώπινη ματιά."
+inline	lib/notifications/registry.ts	"Παροχές στο ασφαλιστήριό σας"
 inline	lib/notifications/registry.ts	"Περπατήστε 15 λεπτά σήμερα."
 inline	lib/notifications/registry.ts	"Πιστώθηκαν επιπλέον credits στον λογαριασμό σας."
 inline	lib/notifications/registry.ts	"Πλησιάζει ανανέωση πελάτη"
@@ -9108,6 +9109,7 @@ inline	lib/services/engagement-drip.service.ts	`Η εικόνα σας μετά 
 inline	lib/services/engagement-drip.service.ts	getDay3Email("el", user.name || undefined).subject
 inline	lib/services/engagement-drip.service.ts	getDay7Email("el", user.name || undefined, snapshot).subject
 inline	lib/services/engagement-drip.service.ts	getWelcomeEmail("el", user.name || undefined).subject
+inline	lib/services/export-review-entries.ts	"Πολύ μεγάλο για αυτό το αρχείο. Κατεβάστε το από το PolicyWallet, στις αποθηκευμένες καταγραφές του ελέγχου."
 inline	lib/services/gap-engine/agent-playbook.ts	"Αναφέρετε εν συντομία κατά την επόμενη ανανέωση"
 inline	lib/services/gap-engine/agent-playbook.ts	"Αναφερθείτε σε συγκεκριμένο γεγονός ζωής ή παράγοντα κινδύνου"
 inline	lib/services/gap-engine/agent-playbook.ts	"Αποστολή ειδοποίησης εντός εφαρμογής για την ευκαιρία κάλυψης"
@@ -9617,8 +9619,6 @@ inline	lib/services/onboarding/quick-start.ts	"Νοικιάζω"
 inline	lib/services/onboarding/quick-start.ts	"Οδηγείτε;"
 inline	lib/services/onboarding/quick-start.ts	"Πού μένετε;"
 inline	lib/services/onboarding/quick-start.ts	"Τρία ή περισσότερα"
-inline	lib/services/perk-reminder.service.ts	`Το ασφαλιστήριο ${perk.insurerName} (${perk.policyNumber}) περιλαμβάνει: ${perk.perkDescription.el}${phoneNote}`
-inline	lib/services/perk-reminder.service.ts	`💡 Μην ξεχάσετε: ${perk.perkName.el}`
 inline	lib/services/policy-merge.service.ts	"Εντοπίστηκε διπλό ασφαλιστήριο"
 inline	lib/services/policy-merge.service.ts	"Η συγχώνευση απορρίφθηκε"
 inline	lib/services/policy-merge.service.ts	"Τα ασφαλιστήρια συγχωνεύτηκαν"

@@ -1,5 +1,6 @@
 "use server"
 
+import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { resendVerificationEmail } from "@/app/auth/actions"
@@ -280,9 +281,9 @@ export async function updateEmail(newEmail: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
 
-    const email = String(newEmail || "").trim().toLowerCase()
+    const email = normalizeEmail(String(newEmail || ""))
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
-    if (email === (authResult.dbUser.email || "").toLowerCase()) return { success: true }
+    if (email === normalizeEmail(authResult.dbUser.email || "")) return { success: true }
 
     // Each change mails a stranger's address if the caller names one.
     const changes = await rateLimit(`account:email-change:${authResult.dbUser.id}`, 5, 60 * 60 * 1000)

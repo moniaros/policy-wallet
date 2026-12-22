@@ -3471,7 +3471,6 @@ export const el = {
             summarySkipped: 'Παραλείφθηκαν',
             summaryFailed: 'Απέτυχαν',
             rowImported: 'Εισήχθη',
-            rowLinked: 'Εισήχθη — ο λογαριασμός υπήρχε ήδη',
             rowAlreadyLinked: 'Παραλείφθηκε — ήδη στο πελατολόγιό σας',
             rowRelationshipEnded: 'Παραλείφθηκε — η σχέση έχει τερματιστεί',
             rowDuplicateInFile: 'Παραλείφθηκε — διπλότυπο στο αρχείο',
