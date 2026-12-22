@@ -59,7 +59,9 @@ vi.mock("@/lib/services/ai", () => ({ getAIService: vi.fn(() => ({ isAvailable: 
 vi.mock("@/lib/services/policy-discard", () => ({ discardFailedPolicy: vi.fn(async () => ({ discarded: false })) }))
 
 import { db } from "@/lib/db"
+import { discardFailedPolicy } from "@/lib/services/policy-discard"
 import {
+    NEVER_STARTED_QUEUED_GRACE_MS,
     NEVER_STARTED_RUN_GRACE_MS,
     OrchestrationError,
     PolicyAnalysisOrchestratorService,
@@ -168,6 +170,29 @@ describe("the reaper finds a run that never started", () => {
         })
         expect(store.policyUpdates[0].data.status).toBe("action_needed")
         expect(store.policyUpdates[0].data.acordData.processingError.retryable).toBe(true)
+        // Never opened, so never thrown away: the upload stays for the retry.
+        expect(discardFailedPolicy).not.toHaveBeenCalled()
+    })
+
+    it("waits a day when a queue may still hold the run", async () => {
+        vi.stubEnv("QSTASH_TOKEN", "test")
+        vi.stubEnv("QSTASH_CALLBACK_BASE_URL", "https://example.test")
+        store.runs = [
+            run("waiting", { createdAt: ago(NEVER_STARTED_QUEUED_GRACE_MS - MIN) }),
+            run("lost", { createdAt: ago(NEVER_STARTED_QUEUED_GRACE_MS + MIN) }),
+        ]
+        await service.reapStaleRuns()
+        vi.unstubAllEnvs()
+        expect(store.runs.map((r) => r.status)).toEqual(["queued", "failed"])
+    })
+
+    it("fails a running run that was let go and never picked up again", async () => {
+        store.runs = [
+            run("let-go", { status: "running", leaseHeartbeatAt: ago(NEVER_STARTED_RUN_GRACE_MS + MIN) }),
+            run("just-let-go", { status: "running", leaseHeartbeatAt: ago(MIN) }),
+        ]
+        await service.reapStaleRuns()
+        expect(store.runs.map((r) => r.status)).toEqual(["failed", "running"])
     })
 
     it("still fails a running run whose lease expired, and only that", async () => {

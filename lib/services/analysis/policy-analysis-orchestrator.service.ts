@@ -17,6 +17,7 @@ import { decideGapsForPolicy, GAP_ENGINE_VERSION } from "@/lib/gap-detection"
 import { hasNewerAnalysisRun, planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
 import { gapProseRequest } from "@/lib/gaps/gap-prose-request"
 import { composeAnalysisAcord } from "./analysis-acord"
+import { analysisQueueConfigured } from "./analysis-queue"
 import { env } from "@/lib/env"
 import { logger } from "@/lib/logger"
 import { canUserUseTokens, reserveTokens, releaseTokenReservation } from "@/lib/token-tracking"
@@ -225,11 +226,17 @@ function isExecutableRunStatus(status: string): boolean {
 }
 
 /**
- * How long a run may sit `queued` with nobody executing it before the reaper
- * calls it lost. The queue's first three redeliveries land inside this window;
- * a later one finds the run `failed` and does nothing.
+ * How long a run may sit with nobody holding it before the reaper calls it lost.
+ *
+ * Without a queue a run starts right after the request that made it, so half an
+ * hour means its process died. WITH one it may be waiting its turn (the queue
+ * caps how many run at once) and the run record cannot say so; the queue tells
+ * us itself when it gives up (jobs/analysis-failed), and a day is only the net
+ * under that. Reaping waiting runs after 30 minutes was tried and reverted
+ * (docs/audits/round2-security-review-2026-11-25.md, H-1).
  */
 export const NEVER_STARTED_RUN_GRACE_MS = 30 * 60 * 1000
+export const NEVER_STARTED_QUEUED_GRACE_MS = 24 * 60 * 60 * 1000
 
 /**
  * Whether a failed pipeline attempt earns another WHOLE run attempt.
@@ -1116,9 +1123,8 @@ export class PolicyAnalysisOrchestratorService {
     /**
      * Fail runs whose execution lease expired without a resume — the holder
      * died (serverless kill) and QStash's redeliveries were exhausted inside
-     * the lease window — and runs still `queued` after
-     * NEVER_STARTED_RUN_GRACE_MS that nobody holds, which have no lease to
-     * expire. Everything for one run happens in ONE transaction so a
+     * the lease window — and runs nobody holds that no executor started or
+     * came back for, which have no lease to expire. Everything for one run happens in ONE transaction so a
      * crash mid-reap cannot leave the run 'failed' but the policy stuck
      * 'analyzing' — a state no later pass would ever revisit. The failure
      * shape mirrors failRun (remediationSummary + acordData.analysis.pipeline
@@ -1147,6 +1153,9 @@ export class PolicyAnalysisOrchestratorService {
         const limit = options?.limit ?? 50
         const cutoff = new Date(Date.now() - graceMs)
         const failureCode = options?.failureCode ?? "LEASE_EXPIRED"
+        const neverStarted = new Date(
+            Date.now() - (analysisQueueConfigured() ? NEVER_STARTED_QUEUED_GRACE_MS : NEVER_STARTED_RUN_GRACE_MS)
+        )
 
         // What makes a run stale — used by the scan and again, word for word, by
         // the guarded update inside the transaction.
@@ -1157,9 +1166,11 @@ export class PolicyAnalysisOrchestratorService {
                     { status: "running", executionLeaseExpiresAt: { lt: cutoff } },
                     {
                         status: "queued",
-                        createdAt: { lt: new Date(Date.now() - NEVER_STARTED_RUN_GRACE_MS) },
+                        createdAt: { lt: neverStarted },
                         OR: [{ executionLeaseId: null }, { executionLeaseExpiresAt: { lt: cutoff } }],
                     },
+                    // Let go mid-attempt for a redelivery that never came.
+                    { status: "running", executionLeaseId: null, leaseHeartbeatAt: { lt: neverStarted } },
                 ],
             }
 
@@ -1253,6 +1264,10 @@ export class PolicyAnalysisOrchestratorService {
             })
             if (!didReap) continue
             reaped += 1
+
+            // Nobody ever opened this document, so nothing says a re-upload
+            // would go better: keep it, and the policy offers the retry.
+            if (run.status === "queued" && !options?.runIds?.length) continue
 
             // Process death is the one failure path no in-process handler can
             // cover, so the discard rule is applied here too: a policy that is
