@@ -111,6 +111,8 @@ describe('every SURFACES.md B2B agent route is reachable by an agent', () => {
 
 describe('the cross-role gates still stand', () => {
     it('bounces a policyholder off agent-owned trees', () => {
+        expect(decideRoleRedirect('/market-desk', 'policyholder')).toBe('/dashboard')
+        expect(decideRoleRedirect('/market-desk', 'agent')).toBeNull()
         expect(decideRoleRedirect('/insights', 'policyholder')).toBe('/dashboard')
         expect(decideRoleRedirect('/insights/book', 'policyholder')).toBe('/dashboard')
         expect(decideRoleRedirect('/customers', 'policyholder')).toBe('/dashboard')

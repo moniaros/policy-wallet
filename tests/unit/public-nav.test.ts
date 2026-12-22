@@ -20,10 +20,6 @@ describe("canonical public navigation", () => {
             "products",
             // The second audience's front door (owner, 2026-10-08).
             "agents",
-            // The only entry that is a tool rather than a page. It sits above
-            // the explanatory pages on purpose: it is the one thing a stranger
-            // can use before deciding anything about PolicyWallet.
-            "needs",
             "intelligence",
             "guides",
             // "company" is deliberately absent: /company is a footer
@@ -31,6 +27,13 @@ describe("canonical public navigation", () => {
             // linked, and still carries the category positioning.
             "pricing",
         ])
+    })
+
+    it("links to Insurance Intelligence and keeps the needs form out of the main menu", () => {
+        expect(publicNavLinks().filter(item => item.href === "/intelligence")).toEqual([
+            { key: "intelligence", kind: "link", href: "/intelligence", label: { el: "Insurance Intelligence", en: "Insurance Intelligence" } },
+        ])
+        expect(publicNavLinks().some(item => item.href === "/needs")).toBe(false)
     })
 
     it("every item has both Greek and English labels", () => {

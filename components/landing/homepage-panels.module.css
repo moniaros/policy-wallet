@@ -85,8 +85,3 @@
     .trustPoint p { margin: 8px 0; }
     .audienceCopy > p { font-size: 1rem; margin: 12px 0; }
 }
-
-.marketCard { grid-column: 1 / -1; }
-.marketCard .glossaryArt { background: #103e36; color: #a7efd3; }
-.marketCard .learningCopy p { max-width: 70ch; }
-@media (min-width: 1001px) { .marketCard .glossaryArt { flex-basis: calc(15.5% - 3px); } }

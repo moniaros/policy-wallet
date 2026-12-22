@@ -15,7 +15,7 @@ import {
 } from "@/lib/intelligence/market"
 import s from "./market.module.css"
 
-export function Benchmark({ language, book, agent }: { language: Locale; book: Portfolio | null; agent: boolean }) {
+export function Benchmark({ language, book }: { language: Locale; book: Portfolio | null }) {
     const { t, eur, amount, pct, number, period, title } = marketFormat(language)
     const [line, setLine] = useState<Series>("total")
     const [months, setMonths] = useState(edition.through)
@@ -30,74 +30,72 @@ export function Benchmark({ language, book, agent }: { language: Locale; book: P
     }
     return (
         <section id="benchmark" className={s.private} data-sentry-block="" data-private="">
-            {agent && (
-                <article className={s.panel}>
-                    <p className={s.kicker}>{t("Ιδιωτική προβολή", "Private view")}</p>
-                    <h2>{t("Ενεργό χαρτοφυλάκιο σήμερα", "Your in-force book today")}</h2>
-                    {book === null ? (
-                        <p>
-                            {t(
-                                "Τα στοιχεία του χαρτοφυλακίου δεν είναι διαθέσιμα τώρα.",
-                                "Portfolio data is temporarily unavailable.",
-                            )}
-                        </p>
-                    ) : book.policyCount === 0 ? (
-                        <p>
-                            {t(
-                                "Δεν βρέθηκαν ενεργά ασφαλιστήρια με επιβεβαιωμένη διάρκεια στα οποία έχετε πρόσβαση.",
-                                "No accessible in-force policies with a known term were found.",
-                            )}
-                        </p>
-                    ) : (
-                        <>
-                            <div className={s.metrics}>
-                                <div>
-                                    <span>{t("Ενεργά ασφαλιστήρια", "In force")}</span>
-                                    <b>{book.policyCount}</b>
-                                </div>
-                                <div>
-                                    <span>{t("Λήξεις σε 30 ημέρες", "Expiring in 30 days")}</span>
-                                    <b>{book.expiring}</b>
-                                </div>
-                                <div>
-                                    <span>{t("Καταγεγραμμένα ασφάλιστρα", "Recorded premiums")}</span>
-                                    <b>{book.measured ? amount(book.premiums) : "—"}</b>
-                                </div>
-                                <div>
-                                    <span>{book.top ?? t("Συγκέντρωση", "Concentration")}</span>
-                                    <b>{book.concentration === null ? "—" : number(book.concentration) + "%"}</b>
-                                </div>
-                            </div>
-                            <p>
-                                {book.measured} / {book.policyCount} ·{" "}
-                                {t(
-                                    "Η συγκέντρωση δείχνει το μερίδιο της μεγαλύτερης εταιρείας στα γνωστά ασφάλιστρα σε ευρώ με αναγνωρισμένη εταιρεία. Τα ποσά αφορούν τη διάρκεια κάθε ασφαλιστηρίου.",
-                                    "Concentration is the largest insurer’s share of recorded euro premiums with a named insurer. Amounts cover each policy’s own term.",
-                                )}
-                            </p>
-                        </>
-                    )}
-                    {book && book.unknownDuration > 0 && (
-                        <p>
-                            {t("Χωρίς γνωστή διάρκεια", "Unknown term")} · {book.unknownDuration}
-                        </p>
-                    )}
-                    <div className={s.actions}>
-                        <Link href="/insights" className={s.textLink}>
-                            {t("Ανάλυση χαρτοφυλακίου", "Portfolio insights")} <ArrowRight size={15} />
-                        </Link>
-                        <Link href="/renewals" className={s.textLink}>
-                            {t("Έλεγχος ανανεώσεων", "Review renewals")} <ArrowRight size={15} />
-                        </Link>
-                    </div>
-                </article>
-            )}
             <article className={s.panel}>
+                <p className={s.kicker}>{t("Ιδιωτική προβολή", "Private view")}</p>
+                <h2>{t("Το χαρτοφυλάκιό σας σήμερα", "Your in-force book today")}</h2>
+                {book === null ? (
+                    <p>
+                        {t(
+                            "Τα στοιχεία του χαρτοφυλακίου δεν είναι διαθέσιμα τώρα.",
+                            "Portfolio data is temporarily unavailable.",
+                        )}
+                    </p>
+                ) : book.policyCount === 0 ? (
+                    <p>
+                        {t(
+                            "Δεν βρέθηκαν ενεργά ασφαλιστήρια με επιβεβαιωμένη διάρκεια στα οποία έχετε πρόσβαση.",
+                            "No accessible in-force policies with a known term were found.",
+                        )}
+                    </p>
+                ) : (
+                    <>
+                        <div className={s.metrics}>
+                            <div>
+                                <span>{t("Ενεργά ασφαλιστήρια", "In force")}</span>
+                                <b>{book.policyCount}</b>
+                            </div>
+                            <div>
+                                <span>{t("Λήξεις σε 30 ημέρες", "Expiring in 30 days")}</span>
+                                <b>{book.expiring}</b>
+                            </div>
+                            <div>
+                                <span>{t("Καταγεγραμμένα ασφάλιστρα", "Recorded premiums")}</span>
+                                <b>{book.measured ? amount(book.premiums) : "—"}</b>
+                            </div>
+                            <div>
+                                <span>{book.top ?? t("Συγκέντρωση", "Concentration")}</span>
+                                <b>{book.concentration === null ? "—" : number(book.concentration) + "%"}</b>
+                            </div>
+                        </div>
+                        <p>
+                            {book.measured} / {book.policyCount} ·{" "}
+                            {t(
+                                "Η συγκέντρωση δείχνει το μερίδιο της μεγαλύτερης εταιρείας στα γνωστά ασφάλιστρα σε ευρώ με αναγνωρισμένη εταιρεία. Τα ποσά αφορούν τη διάρκεια κάθε ασφαλιστηρίου.",
+                                "Concentration is the largest insurer’s share of recorded euro premiums with a named insurer. Amounts cover each policy’s own term.",
+                            )}
+                        </p>
+                    </>
+                )}
+                {book && book.unknownDuration > 0 && (
+                    <p>
+                        {t("Χωρίς γνωστή διάρκεια", "Unknown term")} · {book.unknownDuration}
+                    </p>
+                )}
+                <div className={s.actions}>
+                    <Link href="/insights" className={s.textLink}>
+                        {t("Ανάλυση χαρτοφυλακίου", "Portfolio insights")} <ArrowRight size={15} />
+                    </Link>
+                    <Link href="/renewals" className={s.textLink}>
+                        {t("Έλεγχος ανανεώσεων", "Review renewals")} <ArrowRight size={15} />
+                    </Link>
+                </div>
+            </article>
+            <article id="compare-book" className={s.panel}>
                 <p className={s.kicker}>{t("Ιδιωτικός υπολογισμός", "Private calculation")}</p>
-                <h2>{t("Ο ρυθμός σας σε σχέση με την αγορά", "Benchmark your growth")}</h2>
+                <h2>{t("Πώς μεταβλήθηκε η παραγωγή σας σε σχέση με την αγορά;", "Benchmark your growth")}</h2>
                 <p>
                     {t(
-                        "Συμπληρώστε τα συνολικά εγγεγραμμένα ασφάλιστρα του ίδιου κλάδου για τις δύο περιόδους. Τα ποσά μένουν μόνο στη σελίδα και δεν περιλαμβάνονται στην εξαγωγή ή την εκτύπωση.",
+                        "Επιλέξτε κλάδο και περίοδο. Συμπληρώστε τα εγγεγραμμένα ασφάλιστρα του γραφείου σας για τους ίδιους μήνες κάθε έτους. Τα ποσά μένουν στη σελίδα και εξαιρούνται από την εξαγωγή και την εκτύπωση.",
                         "Enter total written premiums for the same line and months in both years. Amounts stay on this page and are excluded from exports and printing.",
                     )}
                 </p>

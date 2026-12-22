@@ -1,12 +1,12 @@
 # Status
 
 ## Current phase
-PolicyWallet Intelligence adds bilingual public research and a private comparison workspace. Checkout, account access and research schedules are unchanged.
+Insurance Intelligence has a bilingual public introduction for agents and brokers. The full report and portfolio comparison require the active agent role.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
-- Dec 22 — Added `/intelligence`, `/market-insights`, both English mirrors and [signed-in market tools](transformation/LEDGER.md#policywallet-intelligence--market-desk). The build and 9,280 tests passed. Checked all 28 filters, the five ranking sources, small shares and the monthly CSV breakdown. Browser checks covered public pages, the login callback and synthetic portfolio privacy. See [market evidence](content/CLAIMS.md#policywallet-intelligence).
+- Dec 22 — Replaced the header’s needs check with [Insurance Intelligence](https://www.policywallet.gr/intelligence). The needs form remains in the footer. The [agent workspace](transformation/LEDGER.md#insurance-intelligence--market-desk) checks database roles before rendering. Legacy market links lead there. Verified both menus, the sign-in flow, 9,280 tests and the build. [Market evidence](content/CLAIMS.md#insurance-intelligence).
 - Dec 22 — Sharing and invitations. Owners see and can cancel unanswered invitations. Invited people see who invited them, and signing up with Google keeps the invitation. A policy nobody has checked says so. Password sign-ins and resets now show in the security activity. A remembered email with a digit in it no longer lands in the phone field at sign-in. [What changed](audits/security-scan-2026-12-22.md#follow-up-the-same-day).
 - Dec 22 — [Security scan](audits/security-scan-2026-12-22.md). Closed an account takeover through reset codes, sharing and team seats without a proven inbox, HTML in invitation emails, reset links in analytics, and an unpinned production deploy. **Owner: revoke the Firebase key beginning `7647dfa5b2`.**
 - Dec 22 — Whole-app review. Closed: access that outlived its proof, relationship or payment; paid explanations sent to the browser; an advisor reading unverified members' details; analysis runs overwriting each other; personal data in prompts and recordings. A new sign-in email needs the current password and takes effect only when its link is opened. Phone layouts, contrast, dead links and mixed languages fixed. [Findings, tests and what remains](audits/whole-app-review-2026-12-22.md).

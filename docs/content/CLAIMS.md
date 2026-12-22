@@ -69,11 +69,11 @@ rate apparatus comes out. That is an editorial call on a genuinely useful guide,
 | C40 | «Ανάλυση AI μόνο με τη συγκατάθεσή σας» | `wallet.emptyState.trust` | `aiProcessingConsentVersion` is checked before any document reaches a model on every path — the deep pipeline, upload-time extraction and the document gate's model arm (CLAUDE.md; guards `tests/unit/ai-processing-consent-gate.test.ts`, `tests/unit/document-gate-before-model.test.ts`). | sourced |
 | C41 | «…αποστέλλεται για επεξεργασία σε πάροχο τεχνητής νοημοσύνης (κυρίως Google), και εκτός ΕΕ (κυρίως ΗΠΑ)» | `common.aiConsentBody` (the AI-consent modal), with a link to `/subprocessors` | `docs/audits/AI_PROVIDER_DATA_FLOW.md` §2–3 (Gemini primary in production logs; no regional endpoint, no zero-retention setting) and the published processor list (Google Gemini «ΕΕ/ΗΠΑ», Anthropic «ΗΠΑ», OpenAI as fallbacks). | sourced. **Not done here, for the owner/DPO:** the consent text changed but `LEGAL_POLICY_VERSIONS.ai_processing` stays `2026-07`, so new consents are recorded under the old version label — bump it if consents must map to the exact wording shown. |
 
-## PolicyWallet Intelligence
+## Insurance Intelligence
 
 | # | Claim | Where | Source of truth | Status |
 |---|---|---|---|---|
-| C42 | Matching January–September premiums for 43 participating insurers in 2026 and 2025, €4.85bn and 9.9% growth | Intelligence, Insights and Market Desk | [EAEE table 1](https://www.eaee.gr/wp-content/uploads/2026/12/oikmel_premium9months2026gr.pdf#page=3) and [monthly series](https://www.eaee.gr/wp-content/uploads/2026/12/Premium.csv) in `lib/intelligence/edition.json` | Dated survey |
+| C42 | Matching January–September premiums for 43 participating insurers in 2026 and 2025, €4.85bn and 9.9% growth | Professional introduction and agent workspace | [EAEE table 1](https://www.eaee.gr/wp-content/uploads/2026/12/oikmel_premium9months2026gr.pdf#page=3) and [monthly series](https://www.eaee.gr/wp-content/uploads/2026/12/Premium.csv) in `lib/intelligence/edition.json` | Dated survey |
 | C43 | FY 2025 top ten by line, shares and comparable prior amounts | Annual rankings | Asfalistiki Agora tables T1–T5. Each table carries its own source URL in `edition.ranks`. Missing comparisons are blank. | Published ranking |
 | C44 | 2026 Q4 and year-end scenarios | Outlook and charts | `scripts/market-edition.php` exports Market Desk class forecasts from the reviewed EAEE source. `measures` applies adjustments only to the projected months. | Estimate |
 | C45 | Piraeus completion on 27 November 2025 and 100% parent stake | Transactions | [Piraeus announcement](https://www.piraeusgroup.gr/en/press-office/news-announcements/press-release-27-11-2025) | Sourced |

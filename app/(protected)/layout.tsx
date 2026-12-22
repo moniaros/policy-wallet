@@ -141,7 +141,6 @@ export default async function ProtectedLayout({
         navigation.push({
             title: t.nav.groupSupport,
             items: [
-                { label: t.nav.marketDesk, href: "/market-desk", icon: <Activity className="w-5 h-5" /> },
                 { label: t.nav.myAgent, href: "/agent", icon: <Users className="w-5 h-5" /> },
                 { label: t.nav.reminders, href: "/notifications", icon: <Bell className="w-5 h-5" />, badge: unreadNotificationCount || undefined },
             ]

@@ -41,7 +41,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
         compare: 0.8,
         "solutions-agents": 0.8,
         intelligence: 0.8,
-        "market-insights": 0.8,
         guides: 0.7,
         lexiko: 0.7,
         company: 0.6,

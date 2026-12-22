@@ -38,7 +38,6 @@ export type MarketingPageKey =
     | "product-legal-expenses"
     | "product-group-life"
     | "intelligence"
-    | "market-insights"
     | "guides"
     | "lexiko"
     | "privacy"
@@ -418,26 +417,14 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     intelligence: {
         path: "/intelligence",
-        title: "Ανάλυση της ελληνικής ασφαλιστικής αγοράς",
-        description: "Δημόσιες πηγές για την ελληνική ασφαλιστική αγορά, τάσεις ανά κλάδο και εργαλεία σύγκρισης για ασφαλιστικούς διαμεσολαβητές και ομάδες στρατηγικής.",
-        keywords: ["ασφαλιστική αγορά", "ασφάλιστρα"],
-        breadcrumb: "Αγορά",
+        title: "Insurance Intelligence για ασφαλιστές",
+        description: "Για ασφαλιστές και μεσίτες. Συγκρίνετε την παραγωγή σας με την ελληνική αγορά ανά κλάδο, δείτε την κατάταξη των εταιρειών και σχεδιάστε τις ανανεώσεις σας.",
+        keywords: ["ασφαλιστική αγορά", "παραγωγή ασφαλίστρων", "ασφαλιστές", "μεσίτες ασφαλίσεων"],
+        breadcrumb: "Insurance Intelligence",
         en: {
-            title: "Greek insurance market intelligence",
-            description: "Explore public research on Greek insurers and business lines. Compare your portfolio growth with the market and test year-end scenarios with source data.",
-            breadcrumb: "Market",
-        },
-    },
-    "market-insights": {
-        path: "/market-insights",
-        title: "Ασφάλιστρα και κατάταξη ασφαλιστικών",
-        description: "Δείτε τα ασφάλιστρα του εννεαμήνου 2026 ανά κλάδο, την κατάταξη ασφαλιστικών για το 2025 και σενάρια για το τέλος του έτους με τις αντίστοιχες πηγές.",
-        keywords: ["παραγωγή ασφαλίστρων", "κατάταξη ασφαλιστικών"],
-        breadcrumb: "Έρευνα",
-        en: {
-            title: "Greek insurance premiums and insurer rankings",
-            description: "Compare nine months of 2026 EAEE figures, FY 2025 insurer rankings and business-line growth. Test full-year scenarios and download data with sources.",
-            breadcrumb: "Research",
+            title: "Insurance Intelligence for agents and brokers",
+            description: "Compare your written premiums with the Greek market by business line. Explore insurer rankings, review upcoming renewals and test year-end scenarios.",
+            breadcrumb: "Insurance Intelligence",
         },
     },
     guides: {

@@ -37,11 +37,7 @@ export const PUBLIC_NAV_ITEMS: readonly PublicNavItem[] = [
     // inside the dropdown, agents learned about the product one click later
     // than policyholders, and only if they opened a menu named for branches.
     { key: "agents", kind: "link", href: "/solutions/agents", label: PROFESSIONAL_NAV_LABEL },
-    // A tool, not a page. Every other entry here explains PolicyWallet; this
-    // one does something for the visitor before they have decided anything,
-    // which is why it sits in the primary nav rather than the footer.
-    { key: "needs", kind: "link", href: "/needs", label: { el: "Έλεγχος αναγκών", en: "Needs check" } },
-    { key: "intelligence", kind: "link", href: "/intelligence", label: { el: "Αγορά", en: "Market" } },
+    { key: "intelligence", kind: "link", href: "/intelligence", label: { el: "Insurance Intelligence", en: "Insurance Intelligence" } },
     { key: "guides", kind: "link", href: "/guides", label: { el: "Οδηγοί", en: "Guides" } },
     // "Τιμολόγηση" is the accountant's word for it. "Τιμές" is the word a
     // person uses when they want to know what something costs.

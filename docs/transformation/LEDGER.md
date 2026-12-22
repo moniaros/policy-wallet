@@ -814,12 +814,14 @@ Source: `app/(protected)/tasks/[id]/page.tsx` → `components/tasks/Questionnair
 | Q-02 | See that a questionnaire is already answered | fact | **KEEP** | the completed state, not the form | — |
 | Q-03 | Reach it from the notification | action | **KEEP** | `tests/unit/notification-links-reachable.test.ts` holds every notification link to a route its recipient's role can open | A8 |
 
-## PolicyWallet Intelligence — `/market-desk`
+## Insurance Intelligence — `/market-desk`
+
+All rows require the active agent role. The public introduction lives at `/intelligence` in Greek and `/en/intelligence` in English.
 
 | Capability | Destination | Access |
 |---|---|---|
-| Compare matching months by business line and inspect monthly figures | `/market-desk#market` | All signed-in users |
-| Check premium growth against the market using same-period amounts | `/market-desk#benchmark` | Local input only |
+| Compare matching months by business line and inspect monthly figures | `/market-desk#market` | Agents only |
+| Check premium growth against the market using same-period amounts | `/market-desk#compare-book` | Local input only |
 | Review active policies, renewals and insurer concentration | `/market-desk#benchmark` | Active agents, visible policies only |
 | Select insurers, inspect annual rankings and bookmark a comparison | `/market-desk#rankings` | Only published names in the link |
 | Test a fourth-quarter scenario and check its basis | `/market-desk#outlook` | Reported values stay fixed |

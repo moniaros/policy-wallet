@@ -68,6 +68,9 @@ export function WorldClassLanding({
                 <Link href={authHref("/auth/signup?role=agent&source=landing_cta", locale)} className="pw-primary-button">
                     {firstLook[locale].agentStart} <ArrowRight aria-hidden size={18} />
                 </Link>
+                <Link href={l("/intelligence")} className="pw-secondary-button">
+                    Insurance Intelligence <ArrowRight aria-hidden size={18} />
+                </Link>
                 <Link href={l("/solutions/agents")} className="pw-secondary-button">
                     {firstLook[locale].agentLink}
                 </Link>
