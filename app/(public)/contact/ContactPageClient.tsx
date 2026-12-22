@@ -98,10 +98,12 @@ const COPY = {
     supportValue: { el: "Υποστήριξη μέσω email", en: "Support by email" },
 } as const
 
-export default function ContactPage({ locale = "el" }: { locale?: "el" | "en" }) {
+export default function ContactPage({ locale = "el", quote = "" }: { locale?: "el" | "en"; quote?: string }) {
     const t = (key: keyof typeof COPY) => (locale === "el" ? COPY[key].el : COPY[key].en)
 
-    const [form, setForm] = useState<ContactFormState>(INITIAL_FORM)
+    const [form, setForm] = useState<ContactFormState>(
+        quote ? { ...INITIAL_FORM, subject: "Τιμολόγηση", message: quote } : INITIAL_FORM,
+    )
     const [errors, setErrors] = useState<ContactErrors>({})
     // Honeypot — hidden from humans, irresistible to bots. Filled = silently dropped server-side.
     const [honeypot, setHoneypot] = useState("")

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 
 const fixture = vi.hoisted(() => ({
+    seat: undefined as unknown,
     roles: "policyholder",
     active: "agent",
     grants: vi.fn(),
@@ -13,21 +14,72 @@ vi.unmock("next/navigation")
 vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: fixture.active }) }) }))
 vi.mock("@/lib/auth-helpers", () => ({
-    getAuthenticatedUser: async () => ({ dbUser: { id: "agent-1", roles: fixture.roles, preferredLanguage: "en" } }),
+    getAuthenticatedUser: async () => ({
+        dbUser: { id: "agent-1", roles: fixture.roles, preferredLanguage: "en" },
+        supabaseUser: {
+            app_metadata: { insurance_intelligence: fixture.seat },
+            user_metadata: { insurance_intelligence: paid },
+        },
+    }),
 }))
 vi.mock("@/lib/db", () => ({
     db: { policy: { findMany: fixture.policies }, accessGrant: { findMany: fixture.grants } },
 }))
 
+vi.mock("@/components/public/PublicHeader", () => ({ PublicHeader: () => null }))
+vi.mock("@/components/landing/PublicMegaFooter", () => ({ PublicMegaFooter: () => null }))
+
 import MarketDeskPage from "@/app/(protected)/market-desk/page"
+import { IntelligenceLanding } from "@/components/intelligence/IntelligenceLanding"
+import { IntelligenceOffer } from "@/components/intelligence/IntelligenceOffer"
+import { hasPaidIntelligenceSeat } from "@/lib/intelligence/access"
+import { quoteHref, quoteMessage } from "@/lib/intelligence/quotes"
+
+const paid = {
+    accountId: "agent-1",
+    status: "paid",
+    receiptRef: "test-reference",
+    startsAt: "2020-01-01T00:00:00Z",
+    paidThrough: "2099-01-01T00:00:00Z",
+}
 
 async function renderReport() {
     return renderToStaticMarkup(await MarketDeskPage({ searchParams: Promise.resolve({}) }))
 }
 
+describe("Insurance Intelligence sales and access", () => {
+    it.each(["el", "en"] as const)("shows quotes without pricing or analysis in %s", (language) => {
+        const pages = [
+            renderToStaticMarkup(<IntelligenceLanding language={language} />),
+            renderToStaticMarkup(<IntelligenceOffer language={language} locked />),
+        ]
+        for (const html of pages) {
+            for (const product of ["intelligence-solo", "intelligence-agency", "intelligence-report"] as const) {
+                expect(html).toContain(quoteHref(language, product))
+                expect(quoteMessage(language, product)).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)/i)
+            }
+            expect(html).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)|checkout|free trial|δωρεάν|\/auth\/signup/i)
+            expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|aagora\.gr|\/report\.policywallet\.gr/i)
+        }
+        expect(pages[0]).toContain("/market-desk")
+        expect(pages[1]).not.toContain("/market-desk")
+    })
+
+    it("opens on the paid start date and closes at the exact end of a paid term", () => {
+        const identity = { app_metadata: { insurance_intelligence: paid } }
+        const start = Date.parse(paid.startsAt)
+        const end = Date.parse(paid.paidThrough)
+        expect(hasPaidIntelligenceSeat(identity, paid.accountId, start - 1)).toBe(false)
+        expect(hasPaidIntelligenceSeat(identity, paid.accountId, start)).toBe(true)
+        expect(hasPaidIntelligenceSeat(identity, paid.accountId, end - 1)).toBe(true)
+        expect(hasPaidIntelligenceSeat(identity, paid.accountId, end)).toBe(false)
+    })
+})
+
 describe("Market Desk role and policy visibility", () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        fixture.seat = paid
         fixture.roles = "agent"
         fixture.active = "agent"
         fixture.grants.mockResolvedValue([{ scope: "policy:shared-test" }])
@@ -48,12 +100,34 @@ describe("Market Desk role and policy visibility", () => {
         expect(fixture.policies).not.toHaveBeenCalled()
     })
 
+    it.each([
+        ["missing", undefined],
+        ["self-declared plan", { plan: "agency" }],
+        ["trial", { ...paid, status: "trial" }],
+        ["revoked", { ...paid, status: "revoked" }],
+        ["refunded", { ...paid, status: "refunded" }],
+        ["other account", { ...paid, accountId: "agent-2" }],
+        ["no receipt", { ...paid, receiptRef: "   " }],
+        ["future", { ...paid, startsAt: "2098-01-01T00:00:00Z" }],
+        ["expired", { ...paid, paidThrough: "2021-01-01T00:00:00Z" }],
+        ["invalid expiry", { ...paid, paidThrough: "2098-02-31T00:00:00Z" }],
+    ])("offers a quote but no report or portfolio for %s seats, even with matching user metadata", async (_, seat) => {
+        fixture.seat = seat
+        const html = await renderReport()
+        expect(html).toContain("Active licence required")
+        expect(html).toContain("/en/contact?interest=intelligence-agency")
+        expect(html).not.toMatch(/id="(market|benchmark|rankings|outlook)"|Premium\.csv|Annual estimate|receiptRef/)
+        expect(fixture.grants).not.toHaveBeenCalled()
+        expect(fixture.policies).not.toHaveBeenCalled()
+    })
+
     it("opens the desk for a dual-role user only after switching to the agent role", async () => {
         fixture.roles = "policyholder, agent"
         const html = await renderReport()
         expect(html).toContain("Insurance Intelligence")
         expect(html).toContain('id="benchmark"')
         expect(html).toContain('id="rankings"')
+        expect(html).not.toContain("test-reference")
     })
 
     it("scopes the query to a live relationship and an upload or active grant, and strips owner and policy IDs", async () => {

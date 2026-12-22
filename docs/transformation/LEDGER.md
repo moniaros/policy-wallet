@@ -816,11 +816,20 @@ Source: `app/(protected)/tasks/[id]/page.tsx` → `components/tasks/Questionnair
 
 ## Insurance Intelligence — `/market-desk`
 
-All rows require the active agent role. The public introduction lives at `/intelligence` in Greek and `/en/intelligence` in English.
+The public pages at `/intelligence` and `/en/intelligence` describe the service and link to agency, individual or custom report enquiries. The form only accepts fixed template keys. Sending an enquiry grants no access. There is no checkout, trial or automatic plan upgrade.
+
+All rows below require the active agent role, agent membership in the database and a current paid seat. Without a seat agents get the offer before any market, comparison or portfolio data is loaded. Other roles are redirected. Never import the market JSON into client components. The authorized server route loads the edition and passes it as a prop.
+
+**Manual fulfilment for a quoted subscription**
+
+1. Confirm payment and the agreed named users and service dates in the billing record. A standalone report order carries no seat. Confirm that each intended agent has claimed the right account. Match the Auth identity to the local User ID.
+2. Through the trusted Auth admin interface only, preserve existing app metadata and set `app_metadata.insurance_intelligence` for each paid user. Supply `accountId` (local User ID), `status` equal to `paid`, `startsAt` and `paidThrough` (UTC ISO timestamps ending in Z, inclusive start and exclusive end) and `receiptRef` (an opaque non-sensitive reference). Auth claims can be read by the account owner. Keep documents, personal details and payment data out of them. Self-edited user metadata is ignored.
+3. After renewal update the paid period only after settlement. Revoke a seat on refund or departure by setting its status to `revoked`. Read back the saved record. On the next server request the route checks the current Auth user and will withhold the edition. Previously downloaded files and open reports cannot be recalled.
+4. Before release, test the full sequence with a claimed development account and synthetic billing details. Verify no pre-existing rights are lost. Keep the separate report service behind its own sign-in. No production grants are made by this change.
 
 | Capability | Destination | Access |
 |---|---|---|
-| Compare matching months by business line and inspect monthly figures | `/market-desk#market` | Agents only |
+| Compare matching months by business line and inspect monthly figures | `/market-desk#market` | Licensed agents only |
 | Check premium growth against the market using same-period amounts | `/market-desk#compare-book` | Local input only |
 | Review active policies, renewals and insurer concentration | `/market-desk#benchmark` | Active agents, visible policies only |
 | Select insurers, inspect annual rankings and bookmark a comparison | `/market-desk#rankings` | Only published names in the link |

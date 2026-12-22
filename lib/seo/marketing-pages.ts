@@ -418,12 +418,12 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     intelligence: {
         path: "/intelligence",
         title: "Insurance Intelligence για ασφαλιστές",
-        description: "Για ασφαλιστές και μεσίτες. Συγκρίνετε την παραγωγή σας με την ελληνική αγορά ανά κλάδο, δείτε την κατάταξη των εταιρειών και σχεδιάστε τις ανανεώσεις σας.",
+        description: "Συνδρομητική ανάλυση για ασφαλιστές και μεσίτες. Συγκρίνετε την παραγωγή σας με την ελληνική αγορά ανά κλάδο. Ζητήστε ατομική ή ομαδική προσφορά.",
         keywords: ["ασφαλιστική αγορά", "παραγωγή ασφαλίστρων", "ασφαλιστές", "μεσίτες ασφαλίσεων"],
         breadcrumb: "Insurance Intelligence",
         en: {
             title: "Insurance Intelligence for agents and brokers",
-            description: "Compare your written premiums with the Greek market by business line. Explore insurer rankings, review upcoming renewals and test year-end scenarios.",
+            description: "Paid market analysis for agents and brokers. Compare written premiums by line with the Greek market. Request a quote for yourself or your agency.",
             breadcrumb: "Insurance Intelligence",
         },
     },

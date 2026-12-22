@@ -63,7 +63,6 @@
     color: var(--primary);
 }
 .intro,
-.bands,
 .split,
 .audiences,
 .metrics,
@@ -72,7 +71,6 @@
     gap: clamp(14px, 2vw, 26px);
 }
 .intro,
-.bands,
 .split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -89,18 +87,12 @@
     margin-top: 16px;
     font-size: 0.9rem;
 }
-.bands .explanation {
-    max-width: 46ch;
-    margin-top: 18px;
-}
 .intro .lead {
     font-size: clamp(1rem, 1.35vw, 1.18rem);
     margin-bottom: 26px;
 }
 .actions,
 .heading,
-.banner,
-.topic,
 .legend,
 .tabs,
 .textLink {
@@ -109,8 +101,7 @@
     gap: 12px;
     flex-wrap: wrap;
 }
-.actions :is(a, button),
-.banner a {
+.actions :is(a, button) {
     font-size: 0.94rem;
     display: inline-flex;
     align-items: center;
@@ -135,8 +126,7 @@
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 }
 .panel,
-.forest,
-.banner {
+.forest {
     border-radius: 22px;
     padding: clamp(19px, 2.5vw, 34px);
 }
@@ -222,49 +212,49 @@
 .panel > p {
     width: 100%;
 }
-.audiences .panel > a {
-    margin-top: auto;
-}
 .audiences .panel > svg {
     color: var(--primary);
     margin-bottom: 8px;
 }
-.bands {
-    padding: clamp(40px, 6vw, 80px) 0;
+.forest .offer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    color: white;
+    padding: 16px 0 7px;
+    border-top: 1px solid #ffffff3b;
 }
-.bands .kicker {
-    margin: 12px 0;
+.offer > svg {
+    color: #b4edcf;
 }
-.bands h2 {
-    font-size: clamp(1.8rem, 3vw, 3rem);
+.offer strong {
+    display: block;
+    font-size: 1.07rem;
 }
-.topic,
-.banner,
+.offer span span {
+    display: block;
+    color: #e4f9ef;
+    font-size: 0.94rem;
+}
+.offer:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.wrap .offer:focus-visible {
+    outline-color: #b4edcf;
+}
+.intro .actions a {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+}
+.intro .actions a svg {
+    flex-shrink: 0;
+}
 .heading {
     justify-content: space-between;
 }
-.topic {
-    padding: 18px 0;
-    border-bottom: 1px solid var(--border);
-    color: var(--foreground);
-    font-size: 1.08rem;
-    font-weight: 550;
-    flex-wrap: nowrap;
-}
-.topic:hover {
-    color: var(--primary);
-}
-.topic svg {
-    flex: none;
-}
-.banner {
-    background: var(--soft);
-    gap: 22px;
-}
-.banner div {
-    max-width: 740px;
-}
-.banner p,
 .heading p:not(.kicker) {
     margin-top: 8px;
 }
@@ -415,7 +405,6 @@
 }
 @media (max-width: 880px) {
     .intro,
-    .bands,
     .split,
     .audiences {
         grid-template-columns: minmax(0, 1fr);

@@ -3,19 +3,19 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { Portfolio } from "@/lib/intelligence/portfolio"
-import {
-    classes,
-    compareBook,
-    edition,
-    marketFormat,
-    measures,
-    sectors,
-    type Locale,
-    type Series,
-} from "@/lib/intelligence/market"
+import { classes, createMarket, type MarketEdition, sectors, type Locale, type Series } from "@/lib/intelligence/market"
 import s from "./market.module.css"
 
-export function Benchmark({ language, book }: { language: Locale; book: Portfolio | null }) {
+export function Benchmark({
+    edition,
+    language,
+    book,
+}: {
+    edition: MarketEdition
+    language: Locale
+    book: Portfolio | null
+}) {
+    const { marketFormat, compareBook, measures } = createMarket(edition)
     const { t, eur, amount, pct, number, period, title } = marketFormat(language)
     const [line, setLine] = useState<Series>("total")
     const [months, setMonths] = useState(edition.through)

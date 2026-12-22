@@ -73,7 +73,7 @@ rate apparatus comes out. That is an editorial call on a genuinely useful guide,
 
 | # | Claim | Where | Source of truth | Status |
 |---|---|---|---|---|
-| C42 | Matching January–September premiums for 43 participating insurers in 2026 and 2025, €4.85bn and 9.9% growth | Professional introduction and agent workspace | [EAEE table 1](https://www.eaee.gr/wp-content/uploads/2026/12/oikmel_premium9months2026gr.pdf#page=3) and [monthly series](https://www.eaee.gr/wp-content/uploads/2026/12/Premium.csv) in `lib/intelligence/edition.json` | Dated survey |
+| C42 | Matching January–September premiums for 43 participating insurers in 2026 and 2025, €4.85bn and 9.9% growth | Paid agent workspace only | [EAEE table 1](https://www.eaee.gr/wp-content/uploads/2026/12/oikmel_premium9months2026gr.pdf#page=3) and [monthly series](https://www.eaee.gr/wp-content/uploads/2026/12/Premium.csv) in `lib/intelligence/edition.json` | Dated survey |
 | C43 | FY 2025 top ten by line, shares and comparable prior amounts | Annual rankings | Asfalistiki Agora tables T1–T5. Each table carries its own source URL in `edition.ranks`. Missing comparisons are blank. | Published ranking |
 | C44 | 2026 Q4 and year-end scenarios | Outlook and charts | `scripts/market-edition.php` exports Market Desk class forecasts from the reviewed EAEE source. `measures` applies adjustments only to the projected months. | Estimate |
 | C45 | Piraeus completion on 27 November 2025 and 100% parent stake | Transactions | [Piraeus announcement](https://www.piraeusgroup.gr/en/press-office/news-announcements/press-release-27-11-2025) | Sourced |

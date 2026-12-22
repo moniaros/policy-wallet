@@ -9,6 +9,7 @@ import { NavDisclosure, SolutionsDropdown } from "@/components/landing/Solutions
 import { localizeHref, authHref, greekCounterpart, englishCounterpart } from "@/lib/seo/locale-links"
 import { normalizeHeaderPath } from "@/lib/nav/header-path"
 import { PRIMARY_CTA, PUBLIC_NAV_ITEMS, SECONDARY_CTA, SKIP_LINK_TARGET_ID } from "@/lib/nav/public-nav"
+import { quoteHref } from "@/lib/intelligence/quotes"
 import styles from "./header.module.css"
 
 interface PublicHeaderProps {
@@ -33,8 +34,11 @@ export function PublicHeader({ locale, audience = "policyholder", ctaSource, onP
     ]
     const signupHref = professional ? "/auth/signup?role=agent" : PRIMARY_CTA.href
     const source = ctaSource && encodeURIComponent(ctaSource)
-    const primaryHref = authHref(source ? `${signupHref}&source=${source}` : signupHref, locale)
-    const secondaryHref = elPath === "/intelligence"
+    const isIntelligence = elPath === "/intelligence"
+    const primaryHref = isIntelligence
+        ? quoteHref(locale, "intelligence-agency")
+        : authHref(source ? `${signupHref}&source=${source}` : signupHref, locale)
+    const secondaryHref = isIntelligence
         ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale)
         : authHref(source ? `${SECONDARY_CTA.href}?source=${source}_login` : SECONDARY_CTA.href, locale)
     const [open, setOpen] = useState(false)
@@ -73,7 +77,7 @@ export function PublicHeader({ locale, audience = "policyholder", ctaSource, onP
             onPrimaryCtaClick?.()
             closeMenu()
         }}>
-            {PRIMARY_CTA.label[locale]}
+            {isIntelligence ? t("Προσφορά", "Get a quote") : PRIMARY_CTA.label[locale]}
         </Link>
     )
     const navigation = (mobile: boolean) => (

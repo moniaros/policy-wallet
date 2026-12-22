@@ -288,7 +288,7 @@ All routes listed here are **verified as NOT B2C** based on role gating, access 
 | `/customers/[id]/policy/[policyId]` | `app/(protected)/customers/[id]/policy/[policyId]/page.tsx` - agent-managed policy view | Agent viewing customer's policy |
 | `/customers/invite` | `app/(protected)/customers/invite/page.tsx:5` - `inviteCustomer()` from agent actions | Agent invites new customer |
 | `/insights` | `app/(protected)/insights/page.tsx:8` - `db.customerRelationship.findMany({ where: { agentUserId } })` | Agent's insights into their customer base |
-| `/market-desk` | `app/(protected)/market-desk/page.tsx` checks account roles and active role before reading the portfolio | Insurance Intelligence for agents and brokers |
+| `/market-desk` | `app/(protected)/market-desk/page.tsx` requires an active agent with an unexpired paid seat before loading the edition or portfolio | Insurance Intelligence for agents and brokers, quotes for unlicensed agents |
 | `/insights/book` | `app/(protected)/insights/book/page.tsx:14` - Explicit `if (!roles.includes("agent") && !roles.includes("admin")) redirect("/dashboard")` | Agent-only advisor book view |
 | `/commissions` | `app/(protected)/commissions/page.tsx:8` - `db.commission.findMany({ where: { agentUserId } })` | Agent commission tracking |
 | `/opportunities` | `app/(protected)/opportunities/page.tsx` - `db.opportunity.findMany({ where: { assignedAgentId } })` | Agent sales opportunities |
