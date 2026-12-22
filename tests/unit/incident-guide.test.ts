@@ -121,6 +121,6 @@ describe("what a policy says, and what it does not", () => {
 
     it("never shows a placeholder as a number", () => {
         const masked = row({ policyNumber: "PENDING-123", acordData: { vehicle: { accidentDeclarationPhone: "XXXX" } } })
-        expect(describePolicy(crash, masked, "el")).toMatchObject({ phones: [], policyNumber: null })
+        expect(describePolicy(crash, masked, "el")).toMatchObject({ phones: [], number: null })
     })
 })

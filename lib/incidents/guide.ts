@@ -50,7 +50,7 @@ export interface IncidentPolicyView {
     mark: string | null
     detail: string | null
     sharedBy: string | null
-    policyNumber: string | null
+    number: string | null
     phones: OfflinePhone[]
     deadlines: ClaimDeadline[]
     mentions: IncidentMention[]
@@ -119,7 +119,7 @@ export function describePolicy(
         mark,
         detail,
         sharedBy: row.sharedBy,
-        policyNumber: displayPolicyNumber(row.policyNumber),
+        number: displayPolicyNumber(row.policyNumber),
         phones: phonesFor(incident, row, callCentreFor),
         deadlines: claimDeadlines(row.acordData, language),
         mentions: cover.rows

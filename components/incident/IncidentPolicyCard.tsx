@@ -70,13 +70,13 @@ export function IncidentPolicyCard({
             </div>
 
             <div className="mt-4 border-t border-border pt-4">
-                {policy.policyNumber ? (
+                {policy.number ? (
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                         <p className="min-w-0">
-                            <span className="block text-caption text-muted-foreground">{copy.policyNumber}</span>
-                            <span className="block font-semibold tabular-nums text-foreground">{policy.policyNumber}</span>
+                            <span className="block text-caption text-muted-foreground">{t.incident.policyNumber}</span>
+                            <span className="block font-semibold tabular-nums text-foreground">{policy.number}</span>
                         </p>
-                        <CopyNumber value={policy.policyNumber} copy={copy} />
+                        <CopyNumber value={policy.number} copy={copy} />
                     </div>
                 ) : (
                     <p className="text-sm text-muted-foreground">{copy.numberUnknown}</p>

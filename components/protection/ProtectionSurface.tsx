@@ -56,7 +56,7 @@ export interface ProtectionSurfaceProps {
         quickStart: ProtectionRiskLensProps["quickStart"]
     } | null
     life: { lifeEvents: LifeSectionProps["lifeEvents"]; wizard: LifeSectionProps["wizard"]; copy: { title: string; lead: string } }
-    improve: { recommendationCount: number | null; showUpgradeTrigger: boolean; lastCheckedLabel: string; copy: ImproveSectionCopy }
+    improve: { recommendationCount: number | null; showUpgradeTrigger: boolean; lastCheckedLabel: string | null; copy: ImproveSectionCopy }
 }
 
 export function ProtectionSurface({
