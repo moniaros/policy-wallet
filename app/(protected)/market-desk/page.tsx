@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { parseRoles } from "@/lib/api-auth"
@@ -11,7 +12,7 @@ import { MarketReport } from "@/components/intelligence/MarketReport"
 import { Benchmark } from "@/components/intelligence/Benchmark"
 import s from "@/components/intelligence/market.module.css"
 
-export const metadata: Metadata = { title: "PolicyWallet Intelligence", robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: "Insurance Intelligence", robots: { index: false, follow: false } }
 export const dynamic = "force-dynamic"
 
 export default async function MarketDeskPage({
@@ -19,21 +20,23 @@ export default async function MarketDeskPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const { dbUser } = await getAuthenticatedUser()
+    const active = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value ?? getPrimaryRole(dbUser.roles)
+    // An active-role preference alone cannot grant access to market research.
+    if (active !== "agent" || !parseRoles(dbUser.roles).includes("agent")) redirect("/dashboard")
+
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
     const params = await searchParams
     const list = readWatchlist(
         typeof params.ranking === "string" ? params.ranking : undefined,
         typeof params.watch === "string" ? params.watch : undefined,
     )
-    const { dbUser } = await getAuthenticatedUser()
-    const language = resolveUserLanguage(dbUser.preferredLanguage)
-    const active = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value ?? getPrimaryRole(dbUser.roles)
-    const agent = active === "agent" && parseRoles(dbUser.roles).includes("agent")
-    const book = agent ? await visibleAgencyTotals(dbUser.id).catch(() => null) : null
+    const book = await visibleAgencyTotals(dbUser.id).catch(() => null)
     return (
         <div className="pw-page-shell">
             <div className={s.wrap}>
-                <MarketReport language={language} workspace watchlist={list} key={JSON.stringify(list)}>
-                    <Benchmark language={language} agent={agent} book={book} />
+                <MarketReport language={language} watchlist={list} key={JSON.stringify(list)}>
+                    <Benchmark language={language} book={book} />
                 </MarketReport>
             </div>
         </div>

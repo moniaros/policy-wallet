@@ -58,6 +58,9 @@ export default function AgentSolutionsPage() {
                                 {t("Δείτε τα πλάνα ασφαλιστών", "See agent plans")}
                             </Link>
                         </div>
+                        <Link href={localizeHref("/intelligence", language)} className="mt-5 inline-flex items-center gap-2 font-semibold text-primary underline underline-offset-4">
+                            Insurance Intelligence <ArrowRight aria-hidden size={16} />
+                        </Link>
                         </div>
                         <div className="rounded-2xl bg-primary-soft p-3 sm:p-6">
                             <ClientPortfolioDashboardWidget isGreek={isGreek} />

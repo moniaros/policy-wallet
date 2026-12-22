@@ -9,6 +9,7 @@ const fixture = vi.hoisted(() => ({
     policies: vi.fn(),
 }))
 
+vi.unmock("next/navigation")
 vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: fixture.active }) }) }))
 vi.mock("@/lib/auth-helpers", () => ({
@@ -37,14 +38,22 @@ describe("Market Desk role and policy visibility", () => {
         ["policyholder", "agent"],
         ["policyholder, agent", "policyholder"],
         ["admin", "agent"],
+        ["admin", "admin"],
+        ["policyholder", "policyholder"],
     ])("does not read an agency book as %s with %s selected", async (roles, active) => {
         fixture.roles = roles
         fixture.active = active
-        const html = await renderReport()
-        expect(html).toContain('id="benchmark"')
-        expect(html).not.toContain("Your in-force book today")
+        await expect(renderReport()).rejects.toMatchObject({ digest: expect.stringContaining(";/dashboard;") })
         expect(fixture.grants).not.toHaveBeenCalled()
         expect(fixture.policies).not.toHaveBeenCalled()
+    })
+
+    it("opens the desk for a dual-role user only after switching to the agent role", async () => {
+        fixture.roles = "policyholder, agent"
+        const html = await renderReport()
+        expect(html).toContain("Insurance Intelligence")
+        expect(html).toContain('id="benchmark"')
+        expect(html).toContain('id="rankings"')
     })
 
     it("scopes the query to a live relationship and an upload or active grant, and strips owner and policy IDs", async () => {

@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import Link from "next/link"
 import { ArrowDownToLine, ArrowUpRight, Printer, ChevronRight } from "lucide-react"
 import {
     classes,
@@ -23,13 +22,11 @@ import s from "./market.module.css"
 
 export function MarketReport({
     language,
-    workspace = false,
     children,
     watchlist,
 }: {
     language: Locale
-    workspace?: boolean
-    children?: ReactNode
+    children: ReactNode
     watchlist?: { table: Ranking; picked: string[] }
 }) {
     const { t, title, pct, share, number, amount, month, period } = marketFormat(language)
@@ -79,16 +76,12 @@ export function MarketReport({
         <div className={s.report}>
             <header className={s.heading}>
                 <div>
-                    <p className={s.kicker}>{workspace ? "PolicyWallet Intelligence" : "PolicyWallet Insights"}</p>
-                    <h1>
-                        {workspace
-                            ? t("Η αγορά και το χαρτοφυλάκιό σας", "Market and portfolio")
-                            : t("Η ασφαλιστική αγορά στην Ελλάδα", "Greek insurance market")}
-                    </h1>
+                    <p className={s.kicker}>{t("Για ασφαλιστές και μεσίτες", "For agents and brokers")}</p>
+                    <h1>Insurance Intelligence</h1>
                     <p>
                         {t(
-                            "Δημόσια στοιχεία έως τον Σεπτέμβριο του 2026. Οι κατατάξεις αφορούν το 2025.",
-                            "Public data through September 2026. Insurer rankings cover 2025.",
+                            "Επιλέξτε κλάδο και συγκρίνετε την παραγωγή σας με την αγορά για τους ίδιους μήνες. Τα στοιχεία της ΕΑΕΕ καλύπτουν το εννεάμηνο του 2026. Η κατάταξη των εταιρειών αφορά το 2025.",
+                            "Choose a business line to compare your written premiums with the market over the same months. EAEE data covers January–September 2026. Insurer rankings cover 2025.",
                         )}
                     </p>
                 </div>
@@ -105,12 +98,12 @@ export function MarketReport({
             </header>
             <nav className={s.tabs} aria-label={t("Περιεχόμενα", "Contents")}>
                 <a href="#market">{t("Παραγωγή", "Market")}</a>
-                {workspace && <a href="#benchmark">{t("Χαρτοφυλάκιο", "Benchmark")}</a>}
+                <a href="#benchmark">{t("Το χαρτοφυλάκιό μου", "My portfolio")}</a>
                 <a href="#observatories">{t("Κλάδοι", "Sectors")}</a>
                 <a href="#rankings">{t("Εταιρείες", "Insurers")}</a>
                 <a href="#outlook">{t("Πρόβλεψη", "Outlook")}</a>
                 <a href="#transactions">{t("Συμφωνίες", "Deals")}</a>
-                {workspace && <a href="#analyst">{t("Αναλυτής", "Analyst")}</a>}
+                <a href="#analyst">{t("Αναλυτής", "Analyst")}</a>
                 <a href="#sources">{t("Πηγές", "Sources")}</a>
             </nav>
             <section id="market" tabIndex={-1} className={s.split}>
@@ -158,12 +151,12 @@ export function MarketReport({
                             <b>{amount(selected.delta)}</b>
                         </div>
                         <div>
-                            <span>{t("Ποσοστό του δείγματος", "Share of survey")}</span>
+                            <span>{t("Μερίδιο στο σύνολο του δείγματος", "Share of survey")}</span>
                             <b>{share((100 * selected.actual) / market.actual)}</b>
                         </div>
                     </div>
                     <p>
-                        {t("Μεγαλύτερη αύξηση στην αγορά", "Largest market increase")} ·{" "}
+                        {t("Κλάδος με τη μεγαλύτερη αύξηση σε ευρώ", "Largest increase in euros")} ·{" "}
                         <button className={s.textLink} type="button" onClick={() => setLine(leader.key)}>
                             {title(leader.key)} {amount(leader.delta)}
                         </button>
@@ -206,7 +199,7 @@ export function MarketReport({
                 <p className={s.kicker}>
                     {period(months)} · {t("Παρατηρητήριο", "Observatory")}
                 </p>
-                <h2>{t("Πώς κινήθηκαν οι κλάδοι", "How sectors changed")}</h2>
+                <h2>{t("Μεταβολή ασφαλίστρων ανά κλάδο", "How sectors changed")}</h2>
                 <p>
                     {t(
                         "Επιλέξτε κλάδο για ανάλυση. Κάθε γραμμή αφορά τη συγκεκριμένη κατηγορία της ΕΑΕΕ.",
@@ -268,7 +261,7 @@ export function MarketReport({
                             ? t("Όλες οι εταιρείες", "Show all")
                             : t("Σύγκριση", "Compare") + " (" + picked.length + ")"}
                     </button>
-                    {workspace && picked.length >= 2 && (
+                    {picked.length >= 2 && (
                         <a href={watchlistLink(table, picked)} className={s.textLink}>
                             {t("Άνοιγμα λίστας για σελιδοδείκτη", "Open a bookmarkable watchlist")}
                         </a>
@@ -417,44 +410,42 @@ export function MarketReport({
                     {t("Ανακοίνωση Πειραιώς", "Piraeus announcement")} <ArrowUpRight size={15} />
                 </a>
             </section>
-            {workspace && (
-                <section id="analyst" className={s.panel + " " + s.tools}>
-                    <p className={s.kicker}>Market Desk</p>
-                    <h2>{t("Φωνητική ανάλυση και αναφορές", "Voice analyst and reports")}</h2>
-                    <p>
-                        {t(
-                            "Η πρόσβαση απαιτεί ξεχωριστή σύνδεση. Οι σύνδεσμοι ανοίγουν τα εργαλεία δημόσιας έρευνας χωρίς να μεταφέρουν το χαρτοφυλάκιο ή τα ποσά σας.",
-                            "Requires separate Market Desk access. These links open public-source research tools without sending your portfolio or entered figures.",
-                        )}
-                    </p>
-                    <div className={s.actions}>
-                        <a
-                            className={s.textLink}
-                            rel="noreferrer"
-                            target="_blank"
-                            href="https://report.policywallet.gr/?tab=overview#market-assistant"
-                        >
-                            {t("Ρωτήστε τον αναλυτή", "Ask the analyst")} ↗
-                        </a>
-                        <a
-                            className={s.textLink}
-                            rel="noreferrer"
-                            target="_blank"
-                            href="https://report.policywallet.gr/?tab=competition"
-                        >
-                            Excel / PowerPoint ↗
-                        </a>
-                        <a
-                            className={s.textLink}
-                            rel="noreferrer"
-                            target="_blank"
-                            href="https://report.policywallet.gr/?tab=research"
-                        >
-                            {t("Έρευνα κατά παραγγελία", "On-demand research")} ↗
-                        </a>
-                    </div>
-                </section>
-            )}
+            <section id="analyst" className={s.panel + " " + s.tools}>
+                <p className={s.kicker}>Market Desk</p>
+                <h2>{t("Φωνητική ανάλυση και αναφορές", "Voice analyst and reports")}</h2>
+                <p>
+                    {t(
+                        "Η πρόσβαση απαιτεί ξεχωριστή σύνδεση. Οι σύνδεσμοι ανοίγουν τα εργαλεία δημόσιας έρευνας χωρίς να μεταφέρουν το χαρτοφυλάκιο ή τα ποσά σας.",
+                        "Requires separate Market Desk access. These links open public-source research tools without sending your portfolio or entered figures.",
+                    )}
+                </p>
+                <div className={s.actions}>
+                    <a
+                        className={s.textLink}
+                        rel="noreferrer"
+                        target="_blank"
+                        href="https://report.policywallet.gr/?tab=overview#market-assistant"
+                    >
+                        {t("Ρωτήστε τον αναλυτή", "Ask the analyst")} ↗
+                    </a>
+                    <a
+                        className={s.textLink}
+                        rel="noreferrer"
+                        target="_blank"
+                        href="https://report.policywallet.gr/?tab=competition"
+                    >
+                        Excel / PowerPoint ↗
+                    </a>
+                    <a
+                        className={s.textLink}
+                        rel="noreferrer"
+                        target="_blank"
+                        href="https://report.policywallet.gr/?tab=research"
+                    >
+                        {t("Έρευνα κατά παραγγελία", "On-demand research")} ↗
+                    </a>
+                </div>
+            </section>
             <section id="sources" className={s.panel}>
                 <h2>{t("Πηγές και όρια", "Sources and scope")}</h2>
                 <p>
@@ -472,11 +463,6 @@ export function MarketReport({
                         Asfalistiki Agora · {table} ↗
                     </a>
                 </div>
-                {!workspace && (
-                    <Link className="pw-primary-button" href="/market-desk#benchmark">
-                        {t("Συγκρίνετε το χαρτοφυλάκιό σας", "Benchmark your portfolio")}
-                    </Link>
-                )}
             </section>
         </div>
     )

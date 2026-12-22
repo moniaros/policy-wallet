@@ -34,7 +34,9 @@ export function PublicHeader({ locale, audience = "policyholder", ctaSource, onP
     const signupHref = professional ? "/auth/signup?role=agent" : PRIMARY_CTA.href
     const source = ctaSource && encodeURIComponent(ctaSource)
     const primaryHref = authHref(source ? `${signupHref}&source=${source}` : signupHref, locale)
-    const secondaryHref = authHref(source ? `${SECONDARY_CTA.href}?source=${source}_login` : SECONDARY_CTA.href, locale)
+    const secondaryHref = elPath === "/intelligence"
+        ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale)
+        : authHref(source ? `${SECONDARY_CTA.href}?source=${source}_login` : SECONDARY_CTA.href, locale)
     const [open, setOpen] = useState(false)
     const menuId = useId()
     const dialogRef = useRef<HTMLDialogElement>(null)

@@ -75,10 +75,9 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
         { href: l(audience === "agent" ? "/pricing?audience=agent" : "/pricing"), label: t("Τιμές", "Pricing") },
         { href: l("/compare"), label: t("Σύγκριση με τις άλλες επιλογές", "How we compare") },
         { href: l("/solutions/agents"), label: PROFESSIONAL_NAV_LABEL[locale] },
+        ...(audience === "agent" ? [{ href: l("/intelligence"), label: "Insurance Intelligence" }] : []),
     ]
     const learnLinks = [
-        { href: l("/intelligence"), label: "PolicyWallet Intelligence" },
-        { href: l("/market-insights"), label: t("Στοιχεία αγοράς", "Market research") },
         { href: l("/guides"), label: t("Οδηγοί ασφάλισης", "Insurance guides") },
         { href: l("/lexiko"), label: t("Ασφαλιστικό λεξικό", "Insurance glossary") },
         { href: l("/methodology"), label: t("Μεθοδολογία", "Methodology") },

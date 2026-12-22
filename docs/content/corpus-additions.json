@@ -443,7 +443,5 @@
   "bundle:settings.profile.emailConfirmCta::Αποστολή συνδέσμου",
   "bundle:settings.profile.emailEditHint::Θα στείλουμε σύνδεσμο στη νέα διεύθυνση. Μέχρι να τον ανοίξετε, συνδέεστε με τη σημερινή.",
   "inline:app/(protected)/activity/actions.ts::Προσθήκη πελάτη",
-  "inline:app/(protected)/activity/actions.ts::Προσθέσατε στους πελάτες σας: ${label}.",
-  "inline:lib/nav/public-nav.ts::Αγορά",
-  "call:components/landing/PublicMegaFooter.tsx::Στοιχεία αγοράς"
+  "inline:app/(protected)/activity/actions.ts::Προσθέσατε στους πελάτες σας: ${label}."
 ]

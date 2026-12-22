@@ -16,7 +16,7 @@
 .wrap :is(section, article, div, figure) {
     min-width: 0;
 }
-.wrap :is(section, details) {
+.wrap :is(section, article, details) {
     scroll-margin-top: 104px;
 }
 .wrap :is(h1, h2, p, figure) {
@@ -84,6 +84,14 @@
 .intro h1 {
     font-size: clamp(2.4rem, 4.7vw, 4.1rem);
     margin: 18px 0;
+}
+.intro .access {
+    margin-top: 16px;
+    font-size: 0.9rem;
+}
+.bands .explanation {
+    max-width: 46ch;
+    margin-top: 18px;
 }
 .intro .lead {
     font-size: clamp(1rem, 1.35vw, 1.18rem);

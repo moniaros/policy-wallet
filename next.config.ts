@@ -59,6 +59,9 @@ const nextConfig: NextConfig = {
   // Policy links saved before the protection workspace was consolidated.
   async redirects() {
     return [
+      // Old market links use the same sign-in and active-agent checks.
+      { source: '/market-insights', destination: '/market-desk', permanent: false },
+      { source: '/en/market-insights', destination: '/market-desk?lang=en', permanent: false },
       { source: '/coverage-insights', destination: '/protection', permanent: false },
       { source: '/insights/risk-profile', destination: '/protection?lens=risk', permanent: false },
       { source: '/branches', destination: '/protection?lens=branch', permanent: false },
