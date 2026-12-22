@@ -5,7 +5,7 @@ import { LEGAL_ENTITY } from '@/lib/legal/entity-placeholders'
 vi.mock('@/lib/email/email-service', () => ({ sendEmail: vi.fn(async () => ({ success: true })) }))
 
 import { sendEmail } from '@/lib/email/email-service'
-import { article14Notice, sendPolicyInviteEmail } from '@/lib/email/invite-emails'
+import { article14Notice, sendAdvisorInviteEmail, sendFamilyInviteEmail, sendPolicyInviteEmail } from '@/lib/email/invite-emails'
 
 /**
  * GDPR Article 14 — owner decision D2.
@@ -79,6 +79,34 @@ describe('the invite email carries the Article 14 notice', () => {
         }
         expect(html).toMatch(/href="[^"]*\/en\/privacy"/)
         expect(text).toContain('Νίκος Παπαδόπουλος')
+    })
+
+    // The notice said «from your insurance advisor: name, phone, ΑΦΜ» to people
+    // a policyholder had invited, about whom we hold an email address.
+    it('someone invited by a policyholder is told only what is true for them', async () => {
+        for (const language of ['el', 'en'] as const) {
+            const invite = { to: 'friend@example.gr', token: 'tok', inviterName: 'Μαρία', language }
+            await sendPolicyInviteEmail({ ...invite, fromAdvisor: false })
+            await sendFamilyInviteEmail(invite)
+            await sendAdvisorInviteEmail(invite)
+            const mails = vi.mocked(sendEmail).mock.calls.splice(0).map(([m]) => toText((m as { html: string }).html))
+            expect(mails).toHaveLength(3)
+            for (const text of mails) {
+                expect(text).toContain(toText(article14Notice(language, false)))
+                expect(text).not.toMatch(/ΑΦΜ|τηλέφωνο|phone|tax ID/)
+            }
+        }
+    })
+
+    it('a web address used as a name does not become a link in our email', async () => {
+        const shown = async (inviterName: string) => {
+            await sendPolicyInviteEmail({ to: 'x@example.gr', token: 'tok', inviterName, language: 'el' })
+            return toText((vi.mocked(sendEmail).mock.calls.at(-1)![0] as { html: string }).html)
+        }
+        expect(await shown('Κερδίσατε https://evil.example/win')).not.toMatch(/evil\.example|https:\/\/evil/)
+        expect(await shown('Γ.Παπαδόπουλος')).toContain('Γ. Παπαδόπουλος')
+        // A sender with no name is shown by their address, whole.
+        expect(await shown('maria.k@example.gr')).toContain('maria.k@example.gr')
     })
 
     it('the notice never says PolicyWallet is the controller on its own', () => {

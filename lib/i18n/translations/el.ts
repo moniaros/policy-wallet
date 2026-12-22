@@ -318,6 +318,7 @@ export const el = {
             resetFailed: 'Σφάλμα επαναφοράς.',
             backHome: 'Αρχική',
             signInToContinue: 'Συνδεθείτε για να συνεχίσετε.',
+            signInToAccept: 'Έχετε μια πρόσκληση. Συνδεθείτε για να την αποδεχτείτε.',
             sending: 'Αποστολή...',
             resendVerification: 'Επαναποστολή επιβεβαίωσης',
             phoneTab: 'Τηλέφωνο',
@@ -400,6 +401,14 @@ export const el = {
         // claimed by proving the inbox — the verification link, then a password
         // chosen through the emailed reset link. A18: signup errors in the
         // reader's language, never the provider's English.
+        invitation: {
+            title: 'Έχετε μια πρόσκληση',
+            titleFrom: 'Πρόσκληση από: {name}',
+            policy: 'Φτιάξτε λογαριασμό για να δείτε το ασφαλιστήριο που μοιράζεται μαζί σας.',
+            family: 'Φτιάξτε λογαριασμό για να μπείτε στο οικογενειακό πορτοφόλι.',
+            client: 'Φτιάξτε λογαριασμό για να έχετε τα ασφαλιστήριά σας μαζί με τον σύμβουλό σας.',
+            advisor: 'Φτιάξτε λογαριασμό για να συνεργάζεστε με τον πελάτη σας.',
+        },
         claim: {
             emailSubject: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας - PolicyWallet',
             emailHeading: 'Ολοκληρώστε τη δημιουργία του λογαριασμού σας',
@@ -724,7 +733,14 @@ export const el = {
         sortByType: 'Είδος ασφάλισης',
         allInsurers: 'Όλες οι εταιρείες',
         insurerFilterLabel: 'Φιλτράρισμα ανά εταιρεία',
-        invitationCreated: 'Η πρόσκληση δημιουργήθηκε. Στείλτε τον σύνδεσμο στον σύμβουλό σας.',
+        invitationCreated: 'Η πρόσκληση στάλθηκε.',
+        invitationSentTo: 'Στείλαμε την πρόσκληση στο {email}',
+        invitationSentHint: 'Αν δεν φτάσει, μπορείτε να στείλετε εσείς τον σύνδεσμο.',
+        pendingInvitations: 'Περιμένουν απάντηση',
+        invitationExpires: 'Δεν έχει πρόσβαση ακόμη. Η πρόσκληση λήγει στις {date}.',
+        cancelInvitation: 'Ακύρωση πρόσκλησης',
+        cancelInvitationNote: 'Ο σύνδεσμος που στάλθηκε θα πάψει να ισχύει.',
+        invitationCancelled: 'Η πρόσκληση ακυρώθηκε.',
         invitationEmailFailed: 'Το email δεν παραδόθηκε — αντιγράψτε τον σύνδεσμο και μοιραστείτε τον εσείς.',
         policyShared: 'Το ασφαλιστήριο κοινοποιήθηκε με επιτυχία',
         linkCopied: 'Αντιγράφηκε ο σύνδεσμος',
@@ -883,6 +899,7 @@ export const el = {
             // renewal we are still reading is work in progress on our side.
             headAttentionTitleByKind: {
                 clear: "Τρέχουσα κατάσταση",
+                unchecked: 'Τρέχουσα κατάσταση',
                 renewal_mismatch: 'Δεν εφαρμόστηκε',
                 renewal_under_review: 'Σε εξέλιξη',
             },
@@ -894,6 +911,7 @@ export const el = {
                 expiring: 'Λήγει σε {count} ημέρες.',
                 items_to_review: '{count} σημεία αξίζουν έλεγχο με τον σύμβουλο ή τον ασφαλιστή σας.',
                 unverified: 'Τα στοιχεία διαβάστηκαν αυτόματα και δεν έχουν επαληθευτεί.',
+                unchecked: 'Δεν έχουμε ελέγξει τις καλύψεις αυτού του ασφαλιστηρίου.',
                 clear: 'Δεν εντοπίσαμε κάτι που να χρειάζεται την προσοχή σας τώρα.',
             },
             headAction: {

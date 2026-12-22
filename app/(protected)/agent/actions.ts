@@ -778,63 +778,58 @@ export async function createAgentInvite(email: string, scope: AccessScope) {
         }
     }
 
-    // 1. Ensure User exists (Placeholder if new)
-    // Only the id is used from here on; a placeholder row is created with the same shape (A-01b).
-    let customer: { id: string } | null = await db.user.findUnique({
-        where: { email: inviteeEmail },
-        select: { id: true },
-    })
+    // 1–2. The customer (a placeholder if new) and the relationship land together,
+    // with the plan's limit counted again under a lock, so invitations sent at
+    // the same moment cannot pass it between them.
+    const prepared = await db.$transaction(async (tx) => {
+        // Only the id is used from here on; a placeholder row is created with the same shape (A-01b).
+        const known: { id: string } | null = await tx.user.findUnique({
+            where: { email: inviteeEmail },
+            select: { id: true },
+        })
+        // Never resurrect a relationship that ended. The upsert's update arm
+        // used to set the row back to pending_activation, which silently
+        // re-opened the upload-visibility arm (lib/agent-visibility.ts) that a
+        // termination had closed. Only the customer can reconnect.
+        const existingRelationship = known && await tx.customerRelationship.findUnique({
+            where: { agentUserId_policyholderUserId: { agentUserId: agentId, policyholderUserId: known.id } },
+            select: { status: true, activationStatus: true },
+        })
+        if (existingRelationship?.status === 'terminated') return { error: "RELATIONSHIP_TERMINATED" as const }
+        if (!existingRelationship && !await customerPlacesAvailable(tx, agentId, customerCheck.limit, 1)) {
+            return { error: "CUSTOMER_LIMIT_REACHED" as const }
+        }
 
-    if (!customer) {
-        customer = await db.user.create({
+        const customer = known ?? await tx.user.create({
             data: {
                 email: inviteeEmail,
                 name: inviteeEmail.split('@')[0], // Placeholder name
                 roles: "policyholder"
             }
         })
-    }
 
-    // 2. Ensure Relationship exists — and never resurrect one that ended.
-    // The upsert's update arm used to set the row back to pending_activation,
-    // which silently re-opened the upload-visibility arm (lib/agent-visibility.ts)
-    // that a termination had closed. Only the customer can reconnect.
-    const existingRelationship = await db.customerRelationship.findUnique({
-        where: {
-            agentUserId_policyholderUserId: {
+        // An existing row keeps its status — the agent's invite is not the
+        // customer's acceptance. Only the stage marker moves, and only forward
+        // from "never invited" on a living relationship.
+        const markInvited =
+            existingRelationship !== null &&
+            !(ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(existingRelationship.status) &&
+            (existingRelationship.activationStatus === 'no_policies' || existingRelationship.activationStatus === 'not_invited')
+
+        await tx.customerRelationship.upsert({
+            where: { agentUserId_policyholderUserId: { agentUserId: agentId, policyholderUserId: customer.id } },
+            update: markInvited ? { activationStatus: 'invited' } : {},
+            create: {
                 agentUserId: agentId,
-                policyholderUserId: customer.id
+                policyholderUserId: customer.id,
+                status: 'pending_activation',
+                activationStatus: 'invited'
             }
-        },
-        select: { status: true, activationStatus: true },
+        })
+        return { customer }
     })
-    if (existingRelationship?.status === 'terminated') {
-        return { success: false, error: "RELATIONSHIP_TERMINATED" }
-    }
-
-    // An existing row keeps its status — the agent's invite is not the
-    // customer's acceptance. Only the stage marker moves, and only forward
-    // from "never invited" on a living relationship.
-    const markInvited =
-        existingRelationship !== null &&
-        !(ENDED_RELATIONSHIP_STATUSES as readonly string[]).includes(existingRelationship.status) &&
-        (existingRelationship.activationStatus === 'no_policies' || existingRelationship.activationStatus === 'not_invited')
-
-    await db.customerRelationship.upsert({
-        where: {
-            agentUserId_policyholderUserId: {
-                agentUserId: agentId,
-                policyholderUserId: customer.id
-            }
-        },
-        update: markInvited ? { activationStatus: 'invited' } : {},
-        create: {
-            agentUserId: agentId,
-            policyholderUserId: customer.id,
-            status: 'pending_activation',
-            activationStatus: 'invited'
-        }
-    })
+    if ("error" in prepared) return { success: false, error: prepared.error }
+    const { customer } = prepared
 
     // 3. Create Invite
     const invite = await db.invite.create({
@@ -1715,19 +1710,23 @@ export async function commitScannedPolicy(
             // flagged so nothing is ever sent to it.
             const contact = customerEmailIdentity(input.customer)
             try {
-                const relationship = await customerService.createCustomer(agentId, {
-                    email: contact.email,
-                    contactEmailMissing: contact.contactEmailMissing,
-                    name,
-                    phoneNumber: input.customer.phone,
-                    taxId: input.customer.taxId,
+                const relationship = await db.$transaction(async (tx) => {
+                    if (!await customerPlacesAvailable(tx, agentId, gate.limit, 1)) return null
+                    return new CustomerService(tx as unknown as typeof db).createCustomer(agentId, {
+                        email: contact.email,
+                        contactEmailMissing: contact.contactEmailMissing,
+                        name,
+                        phoneNumber: input.customer.phone,
+                        taxId: input.customer.taxId,
+                    })
                 })
+                if (!relationship) return { success: false, error: "CUSTOMER_LIMIT_REACHED", limit: gate.limit }
                 customerId = relationship.policyholderUserId
                 created = true
             } catch (e: any) {
                 // The agent already has this customer (email already maps to a
                 // relationship) — attach to the existing customer instead of
-                // failing. createCustomer already backfilled the ΑΦΜ if null.
+                // failing. The ΑΦΜ is backfilled below, once the policy is in.
                 if (e?.code === 'CONFLICT') {
                     const existing = await db.user.findUnique({
                         where: { email: normalizeEmail(contact.email) },
@@ -1752,9 +1751,9 @@ export async function commitScannedPolicy(
         // agent↔customer relationship. Doing it in the attach branch above let
         // an agent write a tax ID onto ANY account (arbitrary decision.customerId)
         // before the relationship gate ran. create_new already backfilled via
-        // createCustomer, so this covers the attach path only.
-        if (result?.success && input.mode === "attach") {
-            await backfillCustomerTaxId(agentId, customerId, input.taxId)
+        // createCustomer, so this covers the two ways an existing customer is used.
+        if (result?.success && !created) {
+            await backfillCustomerTaxId(agentId, customerId, input.mode === "attach" ? input.taxId : input.customer.taxId)
         }
 
         return { ...result, customerId, created }

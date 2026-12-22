@@ -381,7 +381,7 @@ function SignInForm() {
     return (
         <AuthShell panel={<TrustPanel variant="policyholder" />}>
             <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{t.auth.welcomeBack}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{copy.signInToContinue}</p>
+            <p className="mt-g-3 text-g-body text-fg-secondary">{callbackUrl.startsWith("/invite/") ? copy.signInToAccept : copy.signInToContinue}</p>
 
             {/* The same buttons as signup — «Συνέχεια με …» serves both, which
                 is the point (brief §2.3). No terms line here: signing in is

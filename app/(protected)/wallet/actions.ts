@@ -46,6 +46,7 @@ import { collaborationService } from "@/lib/services/collaboration.service"
 import { sendPolicyInviteEmail, sendPolicySharedAccessEmail } from "@/lib/email/invite-emails"
 import { PolicyAnalysisOrchestratorService } from "@/lib/services/analysis/policy-analysis-orchestrator.service"
 import { daysFromNow, POLICY_SHARE_EXPIRY_DAYS } from "@/lib/constants/time"
+import { openShareInvites } from "@/lib/invites/share-invites"
 import { buildPolicyReviewData, sumInsuredTargetPath } from "@/lib/wallet/policy-review"
 import { startOfAthensDay, startOfAthensMonth } from "@/lib/policy-status"
 import { isAcceptedImageFile, isPdfFile } from "@/lib/security/file-upload"
@@ -1251,14 +1252,7 @@ export async function sharePolicy(policyId: string, agentEmail: string, permissi
         // A repeat share to someone who has not answered yet renews the link they
         // already hold; it must not leave several live links to one policy.
         const pending = await db.invite.findFirst({
-            where: {
-                inviterUserId: authResult.dbUser.id,
-                inviteeEmail: agentEmail,
-                inviteType: 'share',
-                scope: `policy:${policyId}`,
-                consumedAt: null,
-                expiresAt: { gt: new Date() },
-            },
+            where: { ...openShareInvites(authResult.dbUser.id, policyId), inviteeEmail: agentEmail },
             select: { id: true },
         })
         const terms = { requestedPermissions: permissions, expiresAt: daysFromNow(POLICY_SHARE_EXPIRY_DAYS) }
@@ -1289,6 +1283,7 @@ export async function sharePolicy(policyId: string, agentEmail: string, permissi
                 to: agentEmail,
                 token: invite.token,
                 inviterName: displayPersonName(authResult.dbUser.name) || authResult.dbUser.email,
+                fromAdvisor: false,
                 language: resolveUserLanguage(authResult.dbUser.preferredLanguage),
             })
             emailDelivered = emailResult.success
@@ -1351,6 +1346,12 @@ export async function sharePolicy(policyId: string, agentEmail: string, permissi
         : null
 
     const createdRel = await db.$transaction(async (tx) => {
+        // They have access now. A link sent before they proved their address
+        // must not outlive a later withdrawal of it.
+        await tx.invite.updateMany({
+            where: { ...openShareInvites(authResult.dbUser.id, policyId), inviteeEmail: agentEmail },
+            data: { expiresAt: new Date() },
+        })
         // AccessGrant has no uniqueness constraint; a repeat share to the same
         // advisor used to add a second identical row every time.
         const existingGrant = await tx.accessGrant.findFirst({
@@ -1539,10 +1540,20 @@ export async function revokeShare(grantId: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
 
-    const grant = await db.accessGrant.update({
-        where: { id: grantId, granterUserId: authResult.dbUser.id },
-        data: { status: 'revoked', revokedAt: new Date() },
-        select: { granteeUserId: true, scope: true },
+    const grant = await db.$transaction(async (tx) => {
+        const revoked = await tx.accessGrant.update({
+            where: { id: grantId, granterUserId: authResult.dbUser.id },
+            data: { status: 'revoked', revokedAt: new Date() },
+            select: { granteeUserId: true, scope: true, grantee: { select: { email: true } } },
+        })
+        // An invitation still open to the same person would hand the access straight back.
+        if (revoked.scope?.startsWith("policy:") && revoked.grantee?.email) {
+            await tx.invite.updateMany({
+                where: { ...openShareInvites(authResult.dbUser.id, revoked.scope.slice("policy:".length)), inviteeEmail: normalizeEmail(revoked.grantee.email) },
+                data: { expiresAt: new Date() },
+            })
+        }
+        return revoked
     })
 
     // The grantee loses sight of the policy this instant. Until now nothing
@@ -1578,6 +1589,21 @@ export async function revokeShare(grantId: string) {
     // The agent's own list is cached separately; without this their book can
     // still show a policy they can no longer open until their next render.
     revalidatePath("/customers")
+    return { success: true }
+}
+
+/** Take back an invitation nobody has answered: its link stops working at once. */
+export async function cancelShareInvite(inviteId: string) {
+    const authResult = await getAuthenticatedUserOrNull()
+    if (!authResult) return { error: "Unauthorized" }
+    if (typeof inviteId !== "string") return { error: "NOT_FOUND" }
+
+    const { count } = await db.invite.updateMany({
+        where: { id: inviteId, inviterUserId: authResult.dbUser.id, inviteType: "share", consumedAt: null },
+        data: { expiresAt: new Date() },
+    })
+    if (count === 0) return { error: "NOT_FOUND" }
+    revalidatePath("/wallet")
     return { success: true }
 }
 

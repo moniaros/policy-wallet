@@ -7,7 +7,7 @@ import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { usePolling } from "@/hooks/usePolling"
 import { toast } from "sonner"
-import { CollaborationPanel } from "@/components/wallet/CollaborationPanel"
+import { CollaborationPanel, type PendingShare } from "@/components/wallet/CollaborationPanel"
 import { PolicyNoteCard } from "@/components/wallet/policy-detail/PolicyNoteCard"
 import { RenewalDifferentialCard } from "@/components/wallet/policy-detail/RenewalDifferentialCard"
 import type { PolicyholderComparison } from "@/lib/wallet/renewal-compare"
@@ -99,6 +99,8 @@ interface PolicyDetailsClientProps {
     /** Resolved server-side; see resolvePolicyGlossaryHints. */
     glossaryHints?: PolicyGlossaryHints | null
     serializedShares: any[]
+    /** The owner's unanswered invitations to this policy. */
+    pendingShares?: PendingShare[]
     aiUsageStats: {
         count: number
         limit: number | null
@@ -174,6 +176,7 @@ interface PolicyDetailsClientProps {
 export function PolicyDetailsClient({
     policy,
     serializedShares,
+    pendingShares = [],
     aiUsageStats,
     statusLabel,
     statusColor,
@@ -299,7 +302,7 @@ export function PolicyDetailsClient({
     }
 
     const canUseCollaboration = tierLimits?.agentCollaboration !== false
-    const canShowCollaborationPanel = (isOwner && canUseCollaboration) || (serializedShares?.length ?? 0) > 0
+    const canShowCollaborationPanel = (isOwner && canUseCollaboration) || (serializedShares?.length ?? 0) + pendingShares.length > 0
     const isFreeTier = tier === 'free'
     const canShowCollaborationTimeline = Boolean(relationshipId) && canUseCollaboration && !isFreeTier
 
@@ -795,6 +798,7 @@ export function PolicyDetailsClient({
         reviewItemCount: gapReportItems.length,
         unverified: policy.reviewState === "unconfirmed" || policy.reviewState === "flagged",
         unknownDuration: computedDaysLeft === null,
+        unchecked: findingsProvenance?.checked === false,
         renewalUnderReview,
         renewalMismatch,
     })
@@ -1581,6 +1585,7 @@ export function PolicyDetailsClient({
                                     canInvite={canUseCollaboration}
                                     shareRequest={shareRequest}
                                     initialShares={serializedShares || []}
+                                    pendingShares={pendingShares}
                                     isOwner={isOwner}
                                 />
                             )}

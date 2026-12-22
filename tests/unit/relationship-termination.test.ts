@@ -35,7 +35,7 @@ vi.mock('@/lib/db', () => ({
         accessGrant: { updateMany: (...a: unknown[]) => (grantUpdateMany as any)(...a) },
         healthShare: { updateMany: vi.fn(async () => ({ count: 0 })) },
         activityLog: { create: (...a: unknown[]) => (activityCreate as any)(...a) },
-        $transaction: vi.fn(async (ops: unknown[]) => Promise.all(ops as Promise<unknown>[])),
+        $transaction: vi.fn(async (ops: any) => typeof ops === 'function' ? ops((await import('@/lib/db')).db) : Promise.all(ops)),
     },
 }))
 vi.mock('@/lib/auth-helpers', () => ({

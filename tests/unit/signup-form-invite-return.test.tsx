@@ -26,8 +26,9 @@ vi.mock("@/app/auth/actions", () => ({ registerUser: (...a: unknown[]) => regist
 vi.mock("@/lib/landing/analytics", () => ({ trackLandingEvent: vi.fn() }))
 vi.mock("@/components/auth/AuthShell", () => ({ AuthShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }))
 vi.mock("@/components/auth/TrustPanel", () => ({ TrustPanel: () => null, MobileTrustFacts: () => null }))
-vi.mock("@/components/auth/SocialAuthRow", () => ({ SocialAuthRow: () => null }))
-vi.mock("@/lib/auth/social-providers", () => ({ liveProvidersFor: () => [] }))
+vi.mock("@/components/auth/SocialAuthRow", () => ({ SocialAuthRow: ({ next }: { next: string }) => <i data-testid="social" data-next={next} /> }))
+let providers: string[] = []
+vi.mock("@/lib/auth/social-providers", () => ({ liveProvidersFor: () => providers }))
 
 import { SignUpFormPage } from "@/app/auth/signup/SignupForm"
 
@@ -41,6 +42,7 @@ async function submit() {
 beforeEach(() => {
     vi.clearAllMocks()
     query = "token=abc123&email=maria%40example.gr"
+    providers = []
 })
 
 describe("the sign-in link keeps the invite (A18)", () => {
@@ -97,5 +99,29 @@ describe("selected plan before registration", () => {
         query = "plan=CustomTest"
         render(<SignUpFormPage fixedRole="policyholder" registrationsOpen checkoutBlock="unconfigured" />)
         expect(screen.queryByText(/CustomTest|online αγορές/)).toBeNull()
+    })
+})
+
+describe("an invited person is told who invited them, and Google does not lose it", () => {
+    it.each(["policy", "family", "client"] as const)("%s: the inviter and what it is for", (kind) => {
+        render(<SignUpFormPage fixedRole="policyholder" registrationsOpen invitation={{ kind, inviter: "Μαρία Παππά" }} />)
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Πρόσκληση από: Μαρία Παππά")
+        expect(screen.getByText(el.auth.invitation[kind])).toBeTruthy()
+    })
+
+    it("an inviter with no name is not invented", () => {
+        render(<SignUpFormPage fixedRole="agent" registrationsOpen invitation={{ kind: "advisor", inviter: null }} />)
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(el.auth.invitation.title)
+    })
+
+    // It went straight to /onboarding: the account was created and the invitation never accepted.
+    it("signing up with Google comes back to the invitation", () => {
+        providers = ["google"]
+        const { unmount } = render(<SignUpFormPage fixedRole="policyholder" registrationsOpen />)
+        expect(screen.getByTestId("social").dataset.next).toBe("/invite/abc123")
+        unmount()
+        query = ""
+        render(<SignUpFormPage fixedRole="policyholder" registrationsOpen />)
+        expect(screen.getByTestId("social").dataset.next).toBe("/onboarding")
     })
 })

@@ -21,3 +21,22 @@ it.each([
         vi.unstubAllEnvs()
     }
 })
+
+it("a production page may not evaluate strings, load plugins, move its base or be framed", async () => {
+    const policyIn = async (env: string) => {
+        vi.stubEnv("NODE_ENV", env)
+        vi.resetModules()
+        const config = (await import("../../next.config")).default
+        const headers = (await config.headers!()).flatMap(route => route.headers)
+        return headers.find(header => header.key === "Content-Security-Policy")!.value
+    }
+    try {
+        const production = await policyIn("production")
+        expect(production).not.toContain("unsafe-eval")
+        for (const rule of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]) expect(production).toContain(rule)
+        // `next dev` cannot render an error without it.
+        expect(await policyIn("development")).toContain("'unsafe-eval'")
+    } finally {
+        vi.unstubAllEnvs()
+    }
+})

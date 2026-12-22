@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4575
-# inline entries: 5491 across 259 files
+# bundle entries: 4591
+# inline entries: 5492 across 260 files
 # ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
 
@@ -741,6 +741,12 @@ bundle	auth.emailChange.invalidLink	"Ο σύνδεσμος δεν ισχύει. 
 bundle	auth.emailChange.signInBody	"Συνδεθείτε με τη σημερινή σας διεύθυνση και θα επιστρέψετε εδώ."
 bundle	auth.emailChange.signInTitle	"Συνδεθείτε για να αλλάξει το email σας"
 bundle	auth.google	"Google"
+bundle	auth.invitation.advisor	"Φτιάξτε λογαριασμό για να συνεργάζεστε με τον πελάτη σας."
+bundle	auth.invitation.client	"Φτιάξτε λογαριασμό για να έχετε τα ασφαλιστήριά σας μαζί με τον σύμβουλό σας."
+bundle	auth.invitation.family	"Φτιάξτε λογαριασμό για να μπείτε στο οικογενειακό πορτοφόλι."
+bundle	auth.invitation.policy	"Φτιάξτε λογαριασμό για να δείτε το ασφαλιστήριο που μοιράζεται μαζί σας."
+bundle	auth.invitation.title	"Έχετε μια πρόσκληση"
+bundle	auth.invitation.titleFrom	"Πρόσκληση από: {name}"
 bundle	auth.magicLinkSent	"Σας στείλαμε έναν σύνδεσμο σύνδεσης στο"
 bundle	auth.name	"Όνομα"
 bundle	auth.nextSteps	"Επόμενα βήματα"
@@ -804,6 +810,7 @@ bundle	auth.signInPage.resetUnavailable	"Η υπηρεσία επαναφορά�
 bundle	auth.signInPage.sendOtp	"Αποστολή"
 bundle	auth.signInPage.sending	"Αποστολή..."
 bundle	auth.signInPage.signInFailed	"Αποτυχία σύνδεσης."
+bundle	auth.signInPage.signInToAccept	"Έχετε μια πρόσκληση. Συνδεθείτε για να την αποδεχτείτε."
 bundle	auth.signInPage.signInToContinue	"Συνδεθείτε για να συνεχίσετε."
 bundle	auth.signInPage.signingIn	"Σύνδεση..."
 bundle	auth.signInPage.tooManyRequests	"Πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά."
@@ -3635,6 +3642,8 @@ bundle	wallet.batchUpload.summaryReady	"Έτοιμα για προσθήκη · 
 bundle	wallet.batchUpload.title	"Προσθήκη ασφαλιστηρίων"
 bundle	wallet.batchUpload.whatToDo	"Τι μπορείτε να κάνετε"
 bundle	wallet.batchUpload.whyItFailed	"Γιατί απέτυχε"
+bundle	wallet.cancelInvitation	"Ακύρωση πρόσκλησης"
+bundle	wallet.cancelInvitationNote	"Ο σύνδεσμος που στάλθηκε θα πάψει να ισχύει."
 bundle	wallet.card.expired	"Έληξε"
 bundle	wallet.card.seeDetails	"Λεπτομέρειες"
 bundle	wallet.closeChat	"Κλείσιμο συνομιλίας"
@@ -3830,9 +3839,13 @@ bundle	wallet.initialExtractionUsed	"Έχετε χρησιμοποιήσει τ�
 bundle	wallet.insurer	"Ασφαλιστική εταιρεία"
 bundle	wallet.insurerFilterLabel	"Φιλτράρισμα ανά εταιρεία"
 bundle	wallet.insurerProvider	"Ασφαλιστικός πάροχος"
-bundle	wallet.invitationCreated	"Η πρόσκληση δημιουργήθηκε. Στείλτε τον σύνδεσμο στον σύμβουλό σας."
+bundle	wallet.invitationCancelled	"Η πρόσκληση ακυρώθηκε."
+bundle	wallet.invitationCreated	"Η πρόσκληση στάλθηκε."
 bundle	wallet.invitationEmailFailed	"Το email δεν παραδόθηκε — αντιγράψτε τον σύνδεσμο και μοιραστείτε τον εσείς."
+bundle	wallet.invitationExpires	"Δεν έχει πρόσβαση ακόμη. Η πρόσκληση λήγει στις {date}."
 bundle	wallet.invitationLinkCreated	"Έτοιμος ο σύνδεσμος πρόσκλησης"
+bundle	wallet.invitationSentHint	"Αν δεν φτάσει, μπορείτε να στείλετε εσείς τον σύνδεσμο."
+bundle	wallet.invitationSentTo	"Στείλαμε την πρόσκληση στο {email}"
 bundle	wallet.lastCheck	"Τελευταίος έλεγχος"
 bundle	wallet.lineOfBusiness	"Κλάδος"
 bundle	wallet.linkCopied	"Αντιγράφηκε ο σύνδεσμος"
@@ -3883,6 +3896,7 @@ bundle	wallet.openChat	"Άνοιγμα συνομιλίας"
 bundle	wallet.openOriginal	"Άνοιγμα πρωτοτύπου σε νέα καρτέλα"
 bundle	wallet.optional	"Προαιρετικό"
 bundle	wallet.overview	"Επισκόπηση"
+bundle	wallet.pendingInvitations	"Περιμένουν απάντηση"
 bundle	wallet.plateNumber	"Αριθμός κυκλοφορίας"
 bundle	wallet.policyCard.back	"Πίσω στο ασφαλιστήριο"
 bundle	wallet.policyCard.copied	"Ο σύνδεσμος αντιγράφηκε"
@@ -4043,11 +4057,13 @@ bundle	wallet.policyDetailsPage.headAttention.expiring	"Λήγει σε {count} 
 bundle	wallet.policyDetailsPage.headAttention.items_to_review	"{count} σημεία αξίζουν έλεγχο με τον σύμβουλο ή τον ασφαλιστή σας."
 bundle	wallet.policyDetailsPage.headAttention.renewal_mismatch	"Το ανανεωτήριο που ανεβάσατε αναφέρει άλλο αριθμό ασφαλιστηρίου ({found}) από αυτόν που έχουμε καταχωρημένο ({expected}). Δεν το εφαρμόσαμε — το έγγραφο φυλάχθηκε. Ελέγξτε ότι ανεβάσατε το σωστό αρχείο· αν ο ασφαλιστής σας εξέδωσε νέο αριθμό, ενημερώστε τα στοιχεία του ασφαλιστηρίου."
 bundle	wallet.policyDetailsPage.headAttention.renewal_under_review	"Ανανεωτήριο παρελήφθη — το ελέγχουμε. Η κάλυψη θα ενημερωθεί μόλις ολοκληρωθεί ο έλεγχος."
+bundle	wallet.policyDetailsPage.headAttention.unchecked	"Δεν έχουμε ελέγξει τις καλύψεις αυτού του ασφαλιστηρίου."
 bundle	wallet.policyDetailsPage.headAttention.unverified	"Τα στοιχεία διαβάστηκαν αυτόματα και δεν έχουν επαληθευτεί."
 bundle	wallet.policyDetailsPage.headAttentionTitle	"Χρειάζεται προσοχή"
 bundle	wallet.policyDetailsPage.headAttentionTitleByKind.clear	"Τρέχουσα κατάσταση"
 bundle	wallet.policyDetailsPage.headAttentionTitleByKind.renewal_mismatch	"Δεν εφαρμόστηκε"
 bundle	wallet.policyDetailsPage.headAttentionTitleByKind.renewal_under_review	"Σε εξέλιξη"
+bundle	wallet.policyDetailsPage.headAttentionTitleByKind.unchecked	"Τρέχουσα κατάσταση"
 bundle	wallet.policyDetailsPage.headExpiredOn	"Έληξε στις"
 bundle	wallet.policyDetailsPage.headInForceUntil	"Ισχύει έως"
 bundle	wallet.policyDetailsPage.headInsuredPerson	"Ασφαλισμένος"
@@ -5192,6 +5208,7 @@ inline	lib/collaboration/status-labels.ts	status
 inline	lib/csv/parse-csv.ts	'Όνομα;Επώνυμο;Email;Τηλέφωνο;ΑΦΜ'
 inline	lib/email/form-emails.ts	{ subject: "Εγγραφήκατε στο newsletter του PolicyWallet", title: "Καλώς ήρθατε", description: "Η εγγραφή σας ολοκληρώθηκε. Θα λαμβάνετε πρακτικές συμβουλές για τα ασφαλιστήριά σας και ενημερώσεις για το PolicyWallet. Μπορείτε να διαγραφείτε όποτε θέλετε από κάθε email.", }
 inline	lib/email/form-emails.ts	{ subject: "Λάβαμε το μήνυμά σας — PolicyWallet", title: "Ευχαριστούμε για το μήνυμά σας", description: "Λάβαμε το αίτημά σας και η ομάδα μας θα επικοινωνήσει μαζί σας το συντομότερο δυνατό, συνήθως εντός δύο εργάσιμων ημερών. Δεν χρειάζεται να κάνετε κάτι άλλο.", }
+inline	lib/email/invite-emails.ts	{ advisor: "Τα στοιχεία σας δεν τα λάβαμε από εσάς αλλά από τον ασφαλιστικό σας σύμβουλο: ονοματεπώνυμο, email, τηλέφωνο, ΑΦΜ εφόσον δόθηκε, και τα ασφαλιστήρια που προσθέτει για λογαριασμό σας. Σκοπός είναι η διαχείριση του ασφαλιστικού σας χαρτοφυλακίου μαζί με τον σύμβουλό σας.", policyholder: "Το email σας δεν το λάβαμε από εσάς αλλά από το πρόσωπο που σας προσκάλεσε. Σκοπός είναι να σας στείλουμε την πρόσκληση και να τη συνδέσουμε με τον λογαριασμό σας, αν την αποδεχτείτε.", }
 inline	lib/email/templates/base-template.ts	{ rights: 'Με επιφύλαξη παντός δικαιώματος.', dashboard: 'Πίνακας ελέγχου', support: 'Υποστήριξη', privacy: 'Απόρρητο', preferences: 'Διαχείριση ειδοποιήσεων', }
 inline	lib/email/templates/dsr-emails.ts	"Για οποιαδήποτε ερώτηση σχετικά με τα δεδομένα σας: dpo@policywallet.gr"
 inline	lib/errors/i18n.ts	{ unauthorized: 'Πρέπει να συνδεθείτε για να εκτελέσετε αυτήν την ενέργεια', forbidden: 'Δεν έχετε δικαίωμα να εκτελέσετε αυτήν την ενέργεια', notFound: (resource: string) => `Δεν βρέθηκε ${resource}`, validationFailed: 'Η επικύρωση απέτυχε', conflict: 'Αυτή η λειτουργία έρχεται σε σύγκρουση με υπάρχοντα δεδομένα', rateLimited: (retryAfter?: number) => retryAfter ? `Πάρα πολλά αιτήματα. Παρακαλώ δοκιμάστε ξανά σε ${retryAfter} δευτερόλεπτα.` : 'Πάρα πολλά αιτήματα. Παρακαλώ δοκιμάστε ξανά αργότερα.', externalService: (service: string) => `Η υπηρεσία ${service} δεν είναι διαθέσιμη αυτή τη στιγμή. Παρακαλώ δοκιμάστε ξανά αργότερα.`, internalError: 'Παρουσιάστηκε ένα απροσδόκητο σφάλμα. Η ομάδα μας έχει ενημερωθεί.' }

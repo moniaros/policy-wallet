@@ -183,6 +183,8 @@ export interface ProvenanceLine {
     text: string
     tone: ProvenanceTone
     state: FindingsProvenanceState
+    /** A completed run has checked this policy at least once. */
+    checked: boolean
 }
 
 export function formatProvenanceDate(date: Date | null, locale: "el" | "en"): string {
@@ -207,23 +209,24 @@ export function findingsProvenanceLine(
     const date = formatProvenanceDate(p.findingsAt, locale)
     const latestDate = formatProvenanceDate(p.latestAttemptAt, locale)
     const fill = (s: string) => s.replace("{date}", date).replace("{latestDate}", latestDate)
+    const checked = p.findingsRunId !== null && p.state !== "unassessed"
     switch (p.state) {
         case "current":
-            return { text: fill(p.findingCount > 0 ? copy.current : copy.currentNoFindings), tone: "neutral", state: p.state }
+            return { text: fill(p.findingCount > 0 ? copy.current : copy.currentNoFindings), tone: "neutral", state: p.state, checked }
         case "partial":
-            return { text: fill(copy.partial), tone: "warning", state: p.state }
+            return { text: fill(copy.partial), tone: "warning", state: p.state, checked }
         case "unassessed":
-            return { text: fill(copy.unassessed), tone: "warning", state: p.state }
+            return { text: fill(copy.unassessed), tone: "warning", state: p.state, checked }
         case "stale_failed":
-            return { text: fill(copy.staleFailed), tone: "warning", state: p.state }
+            return { text: fill(copy.staleFailed), tone: "warning", state: p.state, checked }
         case "stale_blocked":
-            return { text: fill(copy.staleBlocked), tone: "warning", state: p.state }
+            return { text: fill(copy.staleBlocked), tone: "warning", state: p.state, checked }
         case "in_progress":
-            return { text: fill(p.findingsAt ? copy.inProgress : copy.inProgressNoPrior), tone: "muted", state: p.state }
+            return { text: fill(p.findingsAt ? copy.inProgress : copy.inProgressNoPrior), tone: "muted", state: p.state, checked }
         case "none_after_failure":
-            return { text: fill(copy.noneAfterFailure), tone: "warning", state: p.state }
+            return { text: fill(copy.noneAfterFailure), tone: "warning", state: p.state, checked }
         case "none":
         default:
-            return { text: fill(copy.none), tone: "muted", state: p.state }
+            return { text: fill(copy.none), tone: "muted", state: p.state, checked }
     }
 }

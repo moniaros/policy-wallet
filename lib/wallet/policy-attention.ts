@@ -29,6 +29,7 @@ export type AttentionKind =
     | "expiring"
     | "items_to_review"
     | "unverified"
+    | "unchecked"
     | "clear"
 
 export interface AttentionInput {
@@ -40,6 +41,8 @@ export interface AttentionInput {
     reviewItemCount: number
     /** Extraction is unconfirmed or flagged. */
     unverified: boolean
+    /** No completed run has ever checked this policy's cover, so finding nothing means nothing. */
+    unchecked?: boolean
     /** No trustworthy end date exists at all. */
     unknownDuration?: boolean
     /**
@@ -81,7 +84,8 @@ export interface Attention {
  *  3. `expiring` — a deadline the reader can still act on.
  *  4. `items_to_review` — findings, framed as items rather than verdicts.
  *  5. `unverified` — the data was read by a machine and not checked.
- *  6. `clear` — said out loud.
+ *  6. `unchecked` — nothing was found because nothing has looked.
+ *  7. `clear` — said out loud.
  *
  * `unknown_duration` deliberately does NOT outrank findings: a missing expiry
  * date is a data problem the review screen already chases, while a finding is
@@ -114,6 +118,7 @@ export function resolveAttention(input: AttentionInput): Attention {
         return { kind: "items_to_review", target: "review", count: input.reviewItemCount }
     }
     if (input.unverified) return { kind: "unverified", target: "documents" }
+    if (input.unchecked) return { kind: "unchecked", target: "review" }
     return { kind: "clear", target: null }
 }
 
@@ -161,6 +166,7 @@ export function resolvePrimaryAction(input: {
         case "items_to_review":
             return { kind: "review", target: "review" }
         case "unverified":
+        case "unchecked":
         case "clear":
         default:
             return input.hasDocument ? { kind: "download", target: null } : { kind: "share", target: null }

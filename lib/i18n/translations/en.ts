@@ -310,6 +310,7 @@ export const en: TranslationKeys = {
             resetFailed: 'Reset failed.',
             backHome: 'Home',
             signInToContinue: 'Sign in to continue.',
+            signInToAccept: 'You have an invitation. Sign in to accept it.',
             sending: 'Sending...',
             resendVerification: 'Resend verification',
             phoneTab: 'Phone',
@@ -389,6 +390,14 @@ export const en: TranslationKeys = {
         alreadyHaveAccount: 'Already have an account?',
         passwordRequirements: 'At least 6 characters',
         // Journeys audit A1 / A18 — see el.ts.
+        invitation: {
+            title: 'You have an invitation',
+            titleFrom: 'Invitation from: {name}',
+            policy: 'Create an account to see the policy they are sharing with you.',
+            family: 'Create an account to join the family wallet.',
+            client: 'Create an account to keep your policies together with your advisor.',
+            advisor: 'Create an account to work with your client.',
+        },
         claim: {
             emailSubject: 'Finish creating your account - PolicyWallet',
             emailHeading: 'Finish creating your account',
@@ -702,7 +711,14 @@ export const en: TranslationKeys = {
         sortByType: 'Insurance type',
         allInsurers: 'All insurers',
         insurerFilterLabel: 'Filter by insurer',
-        invitationCreated: 'Invitation created. Send the link to your advisor.',
+        invitationCreated: 'Invitation sent.',
+        invitationSentTo: 'We sent the invitation to {email}',
+        invitationSentHint: 'If it does not arrive, you can send the link yourself.',
+        pendingInvitations: 'Waiting for an answer',
+        invitationExpires: 'No access yet. The invitation expires on {date}.',
+        cancelInvitation: 'Cancel invitation',
+        cancelInvitationNote: 'The link that was sent will stop working.',
+        invitationCancelled: 'Invitation cancelled.',
         invitationEmailFailed: 'Email not delivered — copy the link below and share it yourself.',
         policyShared: 'Policy shared successfully',
         linkCopied: 'Link copied!',
@@ -854,6 +870,7 @@ export const en: TranslationKeys = {
             // renewal we are still reading is work in progress on our side.
             headAttentionTitleByKind: {
                 clear: "Current status",
+                unchecked: 'Current status',
                 renewal_mismatch: 'Not applied',
                 renewal_under_review: 'In progress',
             },
@@ -865,6 +882,7 @@ export const en: TranslationKeys = {
                 expiring: 'Expires in {count} days.',
                 items_to_review: '{count} items are worth checking with your advisor or insurer.',
                 unverified: 'These details were read automatically and have not been verified.',
+                unchecked: 'We have not checked the cover in this policy.',
                 clear: 'We found nothing that needs your attention right now.',
             },
             headAction: {

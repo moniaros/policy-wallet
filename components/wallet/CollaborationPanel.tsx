@@ -2,7 +2,7 @@
 
 import { formatDate } from "@/lib/i18n/format"
 import { useState, useEffect, useRef } from "react"
-import { sharePolicy, revokeShare } from "@/app/(protected)/wallet/actions"
+import { cancelShareInvite, sharePolicy, revokeShare } from "@/app/(protected)/wallet/actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -21,6 +21,14 @@ export interface Share {
     permissions?: "view" | "edit" | "manage"
 }
 
+/** An invitation nobody has answered yet: a link that works, and no access. */
+export interface PendingShare {
+    id: string
+    email: string
+    expiresAt: string
+    permissions: "view" | "edit"
+}
+
 const MANAGE_BADGE_COPY = {
     el: "Διαχειρίζεται το ασφαλιστήριο",
     en: "Manages this policy",
@@ -32,11 +40,19 @@ interface CollaborationPanelProps {
     canInvite?: boolean
     shareRequest?: number
     initialShares: Share[]
+    pendingShares?: PendingShare[]
     isOwner: boolean
 }
 
 const DEFAULT_WALLET_COPY = {
-    invitationCreated: "Invitation created. Send the link to your collaborator.",
+    invitationCreated: "Invitation sent.",
+    invitationSentTo: "We sent the invitation to {email}",
+    invitationSentHint: "If it does not arrive, you can send the link yourself.",
+    pendingInvitations: "Waiting for an answer",
+    invitationExpires: "No access yet. The invitation expires on {date}.",
+    cancelInvitation: "Cancel invitation",
+    cancelInvitationNote: "The link that was sent will stop working.",
+    invitationCancelled: "Invitation cancelled.",
     invitationEmailFailed: "Email not delivered — copy the link below and share it yourself.",
     policyShared: "Policy shared successfully.",
     linkCopied: "Link copied.",
@@ -73,7 +89,7 @@ const DEFAULT_WALLET_COPY = {
     },
 } as const
 
-export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, isOwner, canInvite = true, shareRequest = 0 }: CollaborationPanelProps) {
+export function CollaborationPanel({ policyId, policyNumber: _policyNumber, initialShares, pendingShares = [], isOwner, canInvite = true, shareRequest = 0 }: CollaborationPanelProps) {
     const { t, language } = useLanguage()
     const walletCopy = t.wallet ?? DEFAULT_WALLET_COPY
     const [revokingId, setRevokingId] = useState<string | null>(null)
@@ -83,8 +99,11 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
     const linkRef = useRef<HTMLInputElement>(null)
     const [error, setError] = useState("")
     const revokingShare = initialShares.find(share => share.id === revokingId)
+    const revokingInvite = pendingShares.find(invite => invite.id === revokingId)
     const [shares, setShares] = useState<Share[]>(initialShares)
     const [email, setEmail] = useState("")
+    /** Where the last invitation was emailed; null when only the link exists. */
+    const [inviteSentTo, setInviteSentTo] = useState<string | null>(null)
     const [permissions, setPermissions] = useState<"view" | "edit">("view")
     const [loading, setLoading] = useState(false)
     const [inviteLink, setInviteLink] = useState<string | null>(null)
@@ -126,6 +145,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             }
             if (res.link) {
                 setInviteLink(res.link)
+                setInviteSentTo(res.emailDelivered === false ? null : email.trim())
                 if (res.emailDelivered === false) {
                     toast.warning(walletCopy.invitationEmailFailed)
                 } else {
@@ -168,11 +188,13 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
         if (!revokingId || isRevoking) return
         setIsRevoking(true)
         try {
-            const res = await revokeShare(revokingId)
+            const res = await (revokingInvite ? cancelShareInvite(revokingId) : revokeShare(revokingId))
             if (res.success) {
                 setShares(prev => prev.filter(share => share.id !== revokingId))
                 setRevokingId(null)
-                toast.success(walletCopy.accessRevoked)
+                // The link in the box above may be the one that just died.
+                if (revokingInvite) setInviteLink(null)
+                toast.success(revokingInvite ? walletCopy.invitationCancelled : walletCopy.accessRevoked)
                 router.refresh()
             } else {
                 toast.error(mapWalletErrorToMessage(res.error, t, "revokeShare"))
@@ -257,7 +279,10 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             <CheckCircle2 className="w-5 h-5 text-primary dark:text-mint" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-status-success mb-2">{walletCopy.invitationLinkCreated}</p>
+                            <p className="text-sm font-bold text-status-success mb-2 [overflow-wrap:anywhere]">
+                                {inviteSentTo ? walletCopy.invitationSentTo.replace("{email}", inviteSentTo) : walletCopy.invitationLinkCreated}
+                            </p>
+                            {inviteSentTo && <p className="mb-2 text-xs text-muted-foreground">{walletCopy.invitationSentHint}</p>}
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <input
                                     ref={linkRef}
@@ -382,7 +407,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             )}
 
             <div className="p-3 sm:p-6">
-                {shares.length === 0 ? (showInviteForm || inviteLink ? null :
+                {shares.length === 0 ? (showInviteForm || inviteLink || pendingShares.length > 0 ? null :
                     <div className="text-center py-12">
                         <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                             <Users className="w-8 h-8 text-slate-500 dark:text-slate-400" />
@@ -458,6 +483,37 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                         ))}
                     </div>
                 )}
+                {pendingShares.length > 0 && (
+                    <div className={`space-y-3 ${shares.length > 0 ? "mt-6" : ""}`}>
+                        <h4 className="text-sm font-semibold text-foreground">{walletCopy.pendingInvitations}</h4>
+                        <ul className="space-y-3">
+                            {pendingShares.map(invite => (
+                                <li key={invite.id} className="pw-subcard flex items-start justify-between gap-1 p-3 sm:gap-4 sm:p-4">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="mb-1 flex flex-wrap items-center gap-2">
+                                            <p className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">{invite.email}</p>
+                                            {getPermissionBadge(invite.permissions)}
+                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            {walletCopy.invitationExpires.replace("{date}", formatDate(invite.expiresAt, language))}
+                                        </p>
+                                    </div>
+                                    {isOwner && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setRevokingId(invite.id)}
+                                            className="grid min-h-11 min-w-11 flex-shrink-0 place-items-center rounded-lg text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 dark:text-red-300 dark:hover:bg-red-950/30"
+                                            aria-label={`${walletCopy.cancelInvitation} · ${invite.email}`}
+                                            title={walletCopy.cancelInvitation}
+                                        >
+                                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
 
             {shares.length > 0 && (
@@ -472,13 +528,14 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             <Modal
                 isOpen={revokingId !== null}
                 onClose={() => { if (!isRevoking) setRevokingId(null) }}
-                ariaLabel={walletCopy.revokeAccess}
+                ariaLabel={revokingInvite ? walletCopy.cancelInvitation : walletCopy.revokeAccess}
                 closeLabel={t.common.cancel}
                 className="max-w-md"
             >
                 <div className="p-6 sm:p-7">
-                    <h2 className="text-lg font-black text-foreground">{walletCopy.revokeAccess}</h2>
-                    <p className="mt-2 text-sm text-muted-foreground break-all">{revokingShare?.email}</p>
+                    <h2 className="text-lg font-black text-foreground">{revokingInvite ? walletCopy.cancelInvitation : walletCopy.revokeAccess}</h2>
+                    <p className="mt-2 text-sm text-muted-foreground break-all">{revokingInvite?.email ?? revokingShare?.email}</p>
+                    {revokingInvite && <p className="mt-2 text-sm text-muted-foreground">{walletCopy.cancelInvitationNote}</p>}
                     <div className="mt-6 flex flex-col sm:flex-row gap-3">
                         <button
                             type="button"
@@ -486,7 +543,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             onClick={() => setRevokingId(null)}
                             className="flex-1 py-3 px-4 bg-muted text-foreground rounded-xl font-bold hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
-                            {t.common.cancel}
+                            {revokingInvite ? t.common.back : t.common.cancel}
                         </button>
                         <button
                             type="button"
@@ -494,7 +551,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                             disabled={isRevoking}
                             className="flex-1 py-3 px-4 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
                         >
-                            {walletCopy.revoke}
+                            {revokingInvite ? walletCopy.cancelInvitation : walletCopy.revoke}
                         </button>
                     </div>
                 </div>
