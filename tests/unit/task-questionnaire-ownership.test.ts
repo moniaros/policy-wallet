@@ -62,7 +62,7 @@ describe('createUserTask — recipient must be self or a related customer', () =
                 where: {
                     agentUserId: 'agent-1',
                     policyholderUserId: 'cust-2',
-                    status: { notIn: ['inactive', 'terminated'] },
+                    status: 'active',
                 },
             })
         )
@@ -85,10 +85,21 @@ describe('createUserTask — recipient must be self or a related customer', () =
         expect(mockRelFind).toHaveBeenCalledWith(
             expect.objectContaining({
                 where: expect.objectContaining({
-                    status: { notIn: ['inactive', 'terminated'] },
+                    status: 'active',
                 }),
             })
         )
+    })
+
+    it('a task leads only to a page of this app — never to an address the agent chose', async () => {
+        mockAuth.mockResolvedValue(AGENT)
+        mockRelFind.mockResolvedValue({ id: 'rel-1' } as any)
+        for (const actionUrl of ['https://attacker.example/login', '//attacker.example', '/\\attacker.example', 'javascript:alert(1)']) {
+            expect(await createUserTask({ userId: 'cust-2', title: 'x', actionUrl } as any)).toMatchObject({ success: false })
+        }
+        expect(mockTaskCreate).not.toHaveBeenCalled()
+        await createUserTask({ userId: 'cust-2', title: 'x', actionUrl: '/wallet/p1' } as any)
+        expect(mockTaskCreate.mock.calls[0][0].data).toMatchObject({ actionUrl: '/wallet/p1' })
     })
 
     it('allows self-assignment without a relationship lookup', async () => {
@@ -108,10 +119,26 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         expect(db.$transaction).not.toHaveBeenCalled()
     })
 
+    it.each([
+        ['dismissed', { agentUserId: 'agent-9', status: 'terminated' }],
+        ['replaced by a colleague', { agentUserId: 'agent-2', status: 'active' }],
+    ])('sends no answers to an advisor who has been %s', async (_how, relationship) => {
+        mockAuth.mockResolvedValue({ dbUser: { id: 'user-1' } } as any)
+        mockInstanceFind.mockResolvedValue({
+            sentToUserId: 'user-1', sentByUserId: 'agent-9', relationship,
+            template: { name: 'Health', questions: [{ id: 'notes', type: 'text' }] },
+        } as any)
+        await expect(submitQuestionnaireResponse('inst-1', { notes: 'x' } as any)).rejects.toThrow('not found')
+        expect(db.$transaction).not.toHaveBeenCalled()
+        expect(mockNotify).not.toHaveBeenCalled()
+    })
+
     it('rejects missing required choices even if the form is bypassed', async () => {
         mockAuth.mockResolvedValue({ dbUser: { id: 'user-1' } } as any)
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
+            sentByUserId: 'agent-9',
+            relationship: { agentUserId: 'agent-9', status: 'active' },
             template: { questions: [{ id: 'ok', type: 'boolean', required: true }, { id: 'notes' }] },
         } as any)
         await expect(submitQuestionnaireResponse('inst-1', { notes: 'filled' } as any)).rejects.toThrow('Incomplete')
@@ -123,6 +150,7 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
+            relationship: { agentUserId: 'agent-9', status: 'active' },
             template: { name: 'Motor Review', questions: [{ id: 'notes', type: 'text' }] },
         } as any)
         vi.mocked(db.$transaction).mockResolvedValue({ responseId: 'r-1' } as any)
@@ -158,6 +186,7 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
+            relationship: { agentUserId: 'agent-9', status: 'active' },
             template: { name: 'Motor Review', questions: [{ id: 'notes', type: 'text' }] },
         } as any)
         vi.mocked(db.$transaction).mockResolvedValue({ responseId: 'r-1' } as any)
@@ -179,6 +208,7 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
+            relationship: { agentUserId: 'agent-9', status: 'active' },
             template: {
                 name: 'Risk Profile',
                 questions: [
@@ -232,6 +262,7 @@ describe('submitQuestionnaireResponse — only the recipient may answer', () => 
         mockInstanceFind.mockResolvedValue({
             sentToUserId: 'user-1',
             sentByUserId: 'agent-9',
+            relationship: { agentUserId: 'agent-9', status: 'active' },
             template: { name: 'Notes', questions: [{ id: 'notes' }] },
         } as any)
 

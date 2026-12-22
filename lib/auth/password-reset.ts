@@ -69,6 +69,10 @@ export async function replaceIdentity(params: {
 }): Promise<{ success: true } | ResetFailure> {
     const { row, email, password, language, existingIdentityId } = params
     if (!passwordFitsAuthProvider(password)) return { success: false, code: "PASSWORD_TOO_LONG" }
+    // Whoever held the account before the inbox was proven may have enrolled a
+    // passkey, and a passkey signs in on its own. It goes with the identity.
+    await db.passkeyCredential.deleteMany({ where: { userId: row.id } })
+    await db.webAuthnChallenge.deleteMany({ where: { userId: row.id } })
     const admin = createAdminClient()
     if (existingIdentityId) {
         const { error: deleteError } = await admin.auth.admin.deleteUser(existingIdentityId)

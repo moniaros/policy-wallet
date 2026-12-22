@@ -2,7 +2,7 @@
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
-import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility"
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
 import { revalidatePath } from "next/cache"
 
 export type CreateTaskData = {
@@ -29,16 +29,19 @@ export async function createUserTask(data: CreateTaskData) {
             where: {
                 agentUserId: authResult.dbUser.id,
                 policyholderUserId: data.userId,
-                // The comment above said "active" long before the code did.
-                // Termination flips the status but never deletes the row, so
-                // without this an agent kept assigning tasks into a former
-                // customer's action list after being dismissed.
-                status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] },
+                // Accepted, as for a conversation, a questionnaire or a document
+                // request: an agent creates the relationship by typing an email,
+                // so anything less lets them write into any member's task list.
+                status: "active",
             },
             select: { id: true },
         })
         if (!relationship) return { success: false, error: "Unauthorized" }
     }
+    // A task opens a page of this app. The customer reads it as the platform's
+    // own instruction, so it cannot lead anywhere else.
+    const actionUrl = data.actionUrl ? safeInternalPath(data.actionUrl, "") : null
+    if (actionUrl === "") return { success: false, error: "Invalid link" }
 
     try {
         const task = await db.userTask.create({
@@ -50,7 +53,7 @@ export async function createUserTask(data: CreateTaskData) {
                 type: data.type || 'general',
                 priority: data.priority || 'medium',
                 dueDate: data.dueDate ? new Date(data.dueDate) : null,
-                actionUrl: data.actionUrl,
+                actionUrl,
                 actionLabel: data.actionLabel,
                 status: 'pending'
             }

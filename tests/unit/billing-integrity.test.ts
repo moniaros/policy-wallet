@@ -193,7 +193,7 @@ describe('handleSubscriptionSuccess', () => {
     it('grants before revoking: prior subs expire in the same transaction, Stripe cancel comes after', async () => {
         planFindUnique.mockResolvedValue(plan)
         subFindUnique.mockResolvedValue(null)
-        subFindMany.mockResolvedValue([{ id: 'prior-1', stripeSubscriptionId: 'sub_old' }])
+        subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'active', stripeSubscriptionId: 'sub_old' }])
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
@@ -211,16 +211,28 @@ describe('handleSubscriptionSuccess', () => {
             data: { status: 'expired', autoRenew: false },
         })
         // The remote cancel must happen only after the local grant is durable.
-        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old')
+        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old', { prorate: true, invoice_now: true })
         expect(stripeSubCancel.mock.invocationCallOrder[0]).toBeGreaterThan(
             subCreate.mock.invocationCallOrder[0]
         )
     })
 
+    it('replaces a past-due plan too, without crediting a period nobody paid for', async () => {
+        planFindUnique.mockResolvedValue(plan)
+        subFindUnique.mockResolvedValue(null)
+        subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'past_due', stripeSubscriptionId: 'sub_unpaid' }])
+        stripeSubRetrieve.mockResolvedValue({ customer: 'cus_1', status: 'active', cancel_at_period_end: false, current_period_start: nowSec, current_period_end: nowSec + 86400 })
+
+        await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_new')
+
+        expect(subFindMany.mock.calls[0][0].where.status).toEqual({ in: ['active', 'past_due'] })
+        expect(stripeSubCancel).toHaveBeenCalledWith('sub_unpaid')
+    })
+
     it('treats a P2002 on create as a concurrent grant: no double grant, but priors still converge', async () => {
         planFindUnique.mockResolvedValue(plan)
         subFindUnique.mockResolvedValueOnce(null).mockResolvedValue(grant)
-        subFindMany.mockResolvedValue([{ id: 'prior-1', stripeSubscriptionId: 'sub_old' }])
+        subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'active', stripeSubscriptionId: 'sub_old' }])
         stripeSubRetrieve.mockResolvedValue({
             customer: 'cus_1',
             status: 'active',
@@ -239,7 +251,7 @@ describe('handleSubscriptionSuccess', () => {
             where: { id: { in: ['prior-1'] } },
             data: { status: 'expired', autoRenew: false },
         })
-        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old')
+        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old', { prorate: true, invoice_now: true })
         expect(activityCreate).not.toHaveBeenCalled()
     })
 
@@ -263,7 +275,7 @@ describe('handleSubscriptionSuccess', () => {
     it('converges prior cleanup on the already-granted short-circuit', async () => {
         planFindUnique.mockResolvedValue(plan)
         subFindUnique.mockResolvedValue(grant)
-        subFindMany.mockResolvedValue([{ id: 'prior-1', stripeSubscriptionId: 'sub_old' }])
+        subFindMany.mockResolvedValue([{ id: 'prior-1', status: 'active', stripeSubscriptionId: 'sub_old' }])
         stripeSubCancel.mockResolvedValue({})
 
         await handleSubscriptionSuccess('user-1', 'ph-plus', 'sub_dup', 'cus_x')
@@ -276,7 +288,7 @@ describe('handleSubscriptionSuccess', () => {
             where: { id: { in: ['prior-1'] } },
             data: { status: 'expired', autoRenew: false },
         })
-        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old')
+        expect(stripeSubCancel).toHaveBeenCalledWith('sub_old', { prorate: true, invoice_now: true })
     })
 })
 

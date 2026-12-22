@@ -5,11 +5,11 @@ import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { sendEmail } from "@/lib/email/email-service"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
+import { getPasswordResetOtpIdentifier } from "@/lib/tokens"
 import { rowIsClaimed } from "@/lib/auth/account-claim"
 import { sendClaimLink } from "@/lib/auth/claim-email"
 import { existingIdentityFor, passwordFitsAuthProvider, resetClaimedAccountPassword, RESET_ROW_SELECT } from "@/lib/auth/password-reset"
 
-const OTP_IDENTIFIER_PREFIX = "password_reset_otp:"
 
 const languageSchema = z.enum(["el", "en"]).optional().default("el")
 
@@ -29,10 +29,6 @@ const resetWithOtpSchema = z.object({
 })
 
 const bodySchema = z.union([requestOtpSchema, resetWithOtpSchema])
-
-function getOtpIdentifier(email: string) {
-    return `${OTP_IDENTIFIER_PREFIX}${email}`
-}
 
 /**
  * Wrong guesses are counted PER ADDRESS in the database, across every IP,
@@ -58,13 +54,8 @@ function generateOtpCode() {
     return randomInt(0, 1_000_000).toString().padStart(6, "0")
 }
 
-async function recentWrongGuesses(email: string): Promise<number> {
-    return db.verificationToken.count({
-        where: { identifier: `${OTP_FAILURE_PREFIX}${email}`, expires: { gt: new Date() } },
-    })
-}
-
-async function recordWrongGuess(email: string): Promise<number> {
+/** Counts this guess and returns how many the window holds, this one included. */
+async function recordGuess(email: string): Promise<number> {
     await db.verificationToken.create({
         data: {
             identifier: `${OTP_FAILURE_PREFIX}${email}`,
@@ -72,7 +63,9 @@ async function recordWrongGuess(email: string): Promise<number> {
             expires: new Date(Date.now() + OTP_FAILURE_WINDOW_MS),
         },
     })
-    return recentWrongGuesses(email)
+    return db.verificationToken.count({
+        where: { identifier: `${OTP_FAILURE_PREFIX}${email}`, expires: { gt: new Date() } },
+    })
 }
 
 /** One answer for every address — known, unclaimed or unknown (review of #422, M-1). */
@@ -147,7 +140,7 @@ export async function POST(req: Request) {
                     return
                 }
                 const otp = generateOtpCode()
-                const identifier = getOtpIdentifier(email)
+                const identifier = getPasswordResetOtpIdentifier(email)
                 const token = hashOtp(identifier, otp)
                 await db.verificationToken.create({
                     data: { identifier, token, expires: new Date(Date.now() + 10 * 60 * 1000) },
@@ -167,8 +160,12 @@ export async function POST(req: Request) {
     const resetRate = await rateLimit(`auth:otp-reset-submit:${ip}:${parsedBody.email}`, 8, 15 * 60 * 1000)
     if (!resetRate.success) return resetRate.error!
 
-    const identifier = getOtpIdentifier(parsedBody.email)
-    if ((await recentWrongGuesses(parsedBody.email)) >= OTP_MAX_WRONG_GUESSES) {
+    const identifier = getPasswordResetOtpIdentifier(parsedBody.email)
+    // The guess is counted BEFORE it is compared: a burst of parallel guesses
+    // all passed a check that read the count first. A correct code clears the
+    // count at the end.
+    const guesses = await recordGuess(parsedBody.email)
+    if (guesses > OTP_MAX_WRONG_GUESSES) {
         await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
         return NextResponse.json(
             { success: false, code: "otp_expired", message: "Ο κωδικός OTP έληξε. Ζητήστε νέο κωδικό." },
@@ -185,8 +182,7 @@ export async function POST(req: Request) {
     if (!record) {
         // Counted per address in the database; the fifth wrong guess in the
         // window clears every live code for it (review of #422, H-2).
-        const wrong = await recordWrongGuess(parsedBody.email).catch(() => OTP_MAX_WRONG_GUESSES)
-        if (wrong >= OTP_MAX_WRONG_GUESSES) {
+        if (guesses >= OTP_MAX_WRONG_GUESSES) {
             await db.verificationToken.deleteMany({ where: { identifier } }).catch(() => { })
         }
         return NextResponse.json(

@@ -25,9 +25,43 @@ export { extractSubscriptionPeriod, vatInclusiveBreakdown, type VATBreakdown, sa
  * match the public pricing page so the amount charged equals what the visitor
  * was offered.
  */
-import { DEFAULT_ANNUAL_PRICE_BY_PLAN } from "@/lib/pricing/plan-defaults"
+import { CONTACT_ONLY_PLAN_IDS, DEFAULT_ANNUAL_PRICE_BY_PLAN } from "@/lib/pricing/plan-defaults"
 export const ANNUAL_PRICE_BY_PLAN: Record<string, number> = DEFAULT_ANNUAL_PRICE_BY_PLAN
 
+
+/**
+ * Open a checkout as the Stripe customer this person already is. Every purchase
+ * used to pass only an email, and Stripe made a new customer each time: the
+ * billing portal then showed the last one alone, and a credit left on the old
+ * one could never be spent. A customer Stripe no longer has (deleted, or made
+ * under the other key mode) falls back to the email.
+ */
+async function openCheckout(
+    user: { email: string | null; stripeCustomerId?: string | null },
+    params: Stripe.Checkout.SessionCreateParams
+): Promise<Stripe.Checkout.Session> {
+    // A production deployment configured against a SANDBOX cannot take money,
+    // and must not pretend to: this session would render a real-looking Stripe
+    // page, accept a card and return the visitor to a success screen having
+    // charged nothing. The public pricing card already withdraws the button;
+    // this is the same rule at the door every purchase goes through.
+    // Off production, sandbox checkout is exactly what test mode is for.
+    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
+
+    if (user.stripeCustomerId) {
+        try {
+            return await stripe.checkout.sessions.create({
+                ...params,
+                customer: user.stripeCustomerId,
+                ...(params.automatic_tax?.enabled ? { customer_update: { address: "auto" as const } } : {}),
+            })
+        } catch (error) {
+            if ((error as { code?: string })?.code !== "resource_missing") throw error
+            logger("warn", "Stripe no longer has this customer; opening checkout by email")
+        }
+    }
+    return stripe.checkout.sessions.create({ ...params, customer_email: user.email! })
+}
 
 /**
  * Create a real Stripe Checkout Session.
@@ -44,7 +78,7 @@ export async function createCheckoutSession(
     /** Feature the user upgraded from — makes the success page copy specific. */
     feature?: string | null
 ) {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, roles: true, stripeCustomerId: true } })
     const plan = await db.plan.findUnique({ where: { id: planId } })
 
     if (!plan || !user) throw new Error("Plan or User not found")
@@ -53,21 +87,16 @@ export async function createCheckoutSession(
     // billing — they own their Stripe price). `=== false` so legacy rows /
     // mocks without the column pass through.
     if (plan.isActive === false) throw new Error("Plan is not purchasable")
-
-    // A production deployment configured against a SANDBOX cannot take money,
-    // and must not pretend to: this session would render a real-looking Stripe
-    // page, accept a card and return the visitor to a success screen having
-    // charged nothing. The public pricing card already withdraws the button;
-    // this is the same rule at the door, because /account and any future
-    // upgrade surface reach checkout without passing that card.
-    // Off production, sandbox checkout is exactly what test mode is for.
-    const checkout = publicCheckoutAvailability()
-    if (!checkout.available) throw new Error("CHECKOUT_UNAVAILABLE")
+    // The pricing screens never offer these two; a direct request did reach
+    // Stripe: a plan sold only by conversation, and a professional plan bought
+    // by an account with no professional side to use it on.
+    if (CONTACT_ONLY_PLAN_IDS.has(planId)) throw new Error("Plan is not purchasable")
+    if (plan.planType === "agent" && !(user.roles ?? "").includes("agent")) throw new Error("Plan is not purchasable")
 
     // The public API and the account action share this guard. A change of
     // billing period must not create another subscription or restart a trial.
     const existing = await db.subscription.findFirst({
-        where: { userId, planId, status: { in: ["active", "past_due"] }, stripeSubscriptionId: { not: null } },
+        where: { userId, planId, status: { in: LIVE_SUBSCRIPTION_STATUSES }, stripeSubscriptionId: { not: null } },
         select: { id: true },
     })
     if (existing) throw new Error("SUBSCRIPTION_EXISTS")
@@ -103,7 +132,7 @@ export async function createCheckoutSession(
     // stays in place. Never use a personal-use code for professional plans.
     const taxCode = plan.planType === "policyholder" ? process.env.STRIPE_POLICYHOLDER_TAX_CODE?.trim() : undefined
     if (taxCode && !/^txcd_\d{8}$/.test(taxCode)) throw new Error("Invalid policyholder tax code")
-    const session = await stripe.checkout.sessions.create({
+    const session = await openCheckout(user, {
         ...(taxCode ? {
             automatic_tax: { enabled: true },
             billing_address_collection: "required" as const,
@@ -147,7 +176,6 @@ export async function createCheckoutSession(
         allow_promotion_codes: plan.planType === "agent" ? true : undefined,
         success_url: successUrl,
         cancel_url: cancelUrl,
-        customer_email: user.email!,
         metadata: {
             userId,
             planId,
@@ -182,12 +210,7 @@ export async function createTokenCheckoutSession(
     const pkg = TOKEN_PACKAGES[packageKey]
     if (!pkg) throw new Error("Unknown token package")
 
-    // The same door rule as createCheckoutSession: a deployment that cannot
-    // take money opens no checkout, one-off payments included (journeys audit
-    // 2026-11-25, A2 — every session creator in this file now asks).
-    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
-
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, stripeCustomerId: true } })
     if (!user) throw new Error("User not found")
 
     // Return targets must land on the canonical public site (policywallet.gr),
@@ -200,7 +223,7 @@ export async function createTokenCheckoutSession(
         (safeReturn ? `&return=${encodeURIComponent(safeReturn)}` : "")
     const cancelUrl = `${base}${safeReturn || "/account"}`
 
-    const session = await stripe.checkout.sessions.create({
+    const session = await openCheckout(user, {
         payment_method_types: ["card"],
         mode: "payment",
         line_items: [
@@ -217,7 +240,6 @@ export async function createTokenCheckoutSession(
         ],
         success_url: successUrl,
         cancel_url: cancelUrl,
-        customer_email: user.email!,
         metadata: {
             userId,
             tokenPackage: packageKey,
@@ -290,10 +312,7 @@ export async function createReportUnlockCheckoutSession(
     policyId: string,
     returnTo?: string | null
 ) {
-    // Same door rule as above: no checkout a deployment cannot complete.
-    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
-
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, stripeCustomerId: true } })
     if (!user) throw new Error("User not found")
 
     // Return targets must land on the canonical public site (policywallet.gr),
@@ -306,7 +325,7 @@ export async function createReportUnlockCheckoutSession(
         `&return=${encodeURIComponent(safeReturn)}`
     const cancelUrl = `${base}${safeReturn}`
 
-    const session = await stripe.checkout.sessions.create({
+    const session = await openCheckout(user, {
         payment_method_types: ["card"],
         mode: "payment",
         line_items: [
@@ -323,7 +342,6 @@ export async function createReportUnlockCheckoutSession(
         ],
         success_url: successUrl,
         cancel_url: cancelUrl,
-        customer_email: user.email!,
         metadata: {
             userId,
             policyId,
@@ -416,6 +434,9 @@ export async function persistStripeCustomerId(
     }
 }
 
+/** A subscription Stripe may still charge. `past_due` is one: it is retrying the card. */
+export const LIVE_SUBSCRIPTION_STATUSES = ["active", "past_due"]
+
 // A stale checkout URL or webhook must never retire a newer purchase.
 // Only the still-active grant can reconcile records created before it.
 async function reconcileExistingGrant(userId: string, planId: string, planType: string, stripeSubscriptionId: string) {
@@ -429,12 +450,12 @@ async function reconcileExistingGrant(userId: string, planId: string, planType: 
     const priors = await db.subscription.findMany({
         where: {
             userId,
-            status: "active",
+            status: { in: LIVE_SUBSCRIPTION_STATUSES },
             plan: { planType },
             createdAt: { lt: grant.createdAt },
             NOT: { stripeSubscriptionId },
         },
-        select: { id: true, stripeSubscriptionId: true },
+        select: { id: true, status: true, stripeSubscriptionId: true },
     })
     if (!priors.length) return true
     await db.subscription.updateMany({
@@ -445,13 +466,21 @@ async function reconcileExistingGrant(userId: string, planId: string, planType: 
     return true
 }
 
+/**
+ * Stop the replaced plans at Stripe. The unused part of a PAID period goes back
+ * to the customer as credit on their next invoice; ending it with a plain
+ * cancel kept the money for days they could no longer use. A past-due period
+ * was never paid, so it earns none.
+ */
 async function cancelPriorStripeSubscriptions(
-    priors: Array<{ stripeSubscriptionId: string | null }>
+    priors: Array<{ status: string; stripeSubscriptionId: string | null }>
 ) {
     for (const prior of priors) {
         if (!prior.stripeSubscriptionId) continue
         try {
-            await stripe.subscriptions.cancel(prior.stripeSubscriptionId)
+            await (prior.status === "active"
+                ? stripe.subscriptions.cancel(prior.stripeSubscriptionId, { prorate: true, invoice_now: true })
+                : stripe.subscriptions.cancel(prior.stripeSubscriptionId))
         } catch (error) {
             // Already canceled / gone on Stripe's side — expired locally anyway
             logger("warn", "Prior Stripe subscription cancel failed", {
@@ -509,16 +538,18 @@ export async function handleSubscriptionSuccess(
     }
 
     // Replace, don't stack: a new plan of the same type supersedes any prior
-    // active subscription of that type. Without this, a monthly→annual switch
+    // live subscription of that type — a past-due one included: Stripe still
+    // retries its card, and recovering it revived the old plan beside the new
+    // one. Without this, a monthly→annual switch
     // (or any re-purchase) left BOTH Stripe subscriptions billing.
     const priors = await db.subscription.findMany({
         where: {
             userId,
-            status: "active",
+            status: { in: LIVE_SUBSCRIPTION_STATUSES },
             plan: { planType: plan.planType },
             ...(stripeSubscriptionId ? { NOT: { stripeSubscriptionId } } : {}),
         },
-        select: { id: true, stripeSubscriptionId: true },
+        select: { id: true, status: true, stripeSubscriptionId: true },
     })
 
     // Grant before revoke, atomically: the replacement row is created in the

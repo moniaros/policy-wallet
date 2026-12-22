@@ -4,6 +4,8 @@ import { currentTaskLabels } from "@/lib/agent/review-tasks"
 import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
+import { safeInternalPath } from "@/lib/auth/safe-redirect"
+import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { db } from "@/lib/db"
@@ -48,13 +50,14 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
     const tr = getTranslations(resolveUserLanguage(authResult.dbUser.preferredLanguage))
 
     // 1. Fetch Pending Questionnaires
-    const questionnaires = await db.questionnaireInstance.findMany({
+    const questionnaires = (await db.questionnaireInstance.findMany({
         where: {
             sentToUserId: userId,
             status: 'pending'
         },
         include: {
             template: true,
+            relationship: LIVE_SENDER_SELECT.relationship,
             sender: {
                 select: {
                     name: true,
@@ -63,7 +66,7 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
             }
         },
         orderBy: { sentAt: 'desc' }
-    })
+    })).filter(senderStillAdvises)
 
     // 2. Fetch Pending UserTasks
     // Note: Use 'findMany' with 'as any' if types aren't generated yet, 
@@ -124,7 +127,8 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
             createdAt: t.createdAt,
             dueDate: t.dueDate || undefined,
             actionLabel: t.actionLabel || tr.tasks.markAsDone,
-            actionUrl: t.actionUrl || undefined,
+            // Rows written before the write side checked may still hold an outside link.
+            actionUrl: safeInternalPath(t.actionUrl, "") || undefined,
             metadata: {
                 creatorName: t.creator?.name,
                 creatorImage: t.creator?.image,
@@ -155,12 +159,13 @@ export async function submitQuestionnaireResponse(instanceId: string, answers: Q
         where: { id: instanceId },
         select: {
             sentToUserId: true,
-            sentByUserId: true,
+            ...LIVE_SENDER_SELECT,
             template: { select: { name: true, questions: true } },
         },
     })
     if (!instance) throw new Error("Questionnaire not found")
     if (instance.sentToUserId !== userId) throw new Error("Unauthorized")
+    if (!senderStillAdvises(instance)) throw new Error("Questionnaire not found")
 
     const fields = instance.template.questions
     if (!Array.isArray(fields) || !questionnaireProgress(fields as unknown as MappableQuestion[], answers).canSubmit) {

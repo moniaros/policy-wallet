@@ -25,6 +25,7 @@ const S = vi.hoisted(() => ({
     rels: [] as any[],
     policies: [] as any[],
     authUsers: [] as any[],
+    passkeys: [] as any[],
     mail: [] as any[],
     session: null as any,
     sbUser: null as any,
@@ -132,9 +133,11 @@ vi.mock("@/lib/db", () => {
         referral: table(() => sink, "ref"),
         agentProfile: table(() => sink, "ap"),
         policyholderProfile: table(() => sink, "pp"),
+        passkeyCredential: table(() => S.passkeys, "pk"),
+        webAuthnChallenge: table(() => sink, "wc"),
         $queryRaw: async () => [], // users.password IS NULL — true of every real account too
     }
-    db.$transaction = async (fn: any) => fn(db)
+    db.$transaction = async (work: any) => (typeof work === "function" ? work(db) : Promise.all(work))
     return { db }
 })
 
@@ -204,6 +207,7 @@ vi.mock("@/lib/supabase/admin", () => ({
                     S.calls.updateUserById.push({ id, attrs })
                     const u = S.authUsers.find((x) => x.id === id)
                     if (u && attrs.password) u.password = attrs.password
+                    if (u && attrs.email) u.email = attrs.email
                     return { data: { user: u }, error: null }
                 },
             },
@@ -317,7 +321,7 @@ async function sessionRow() {
 }
 
 beforeEach(() => {
-    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail"] as const) (S as any)[k].length = 0
+    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail", "passkeys"] as const) (S as any)[k].length = 0
     S.session = null
     S.sbUser = null
     S.failNextUserUpdate = false
@@ -595,6 +599,16 @@ describe("the emailed-code reset follows the same rules (app/api/auth/reset-pass
         expect(S.verificationTokens.filter((t) => String(t.identifier) === "password_reset_otp:known@example.gr")).toHaveLength(0)
     })
 
+    it("a parallel burst gets no more guesses than a slow one: each is counted before it is compared", async () => {
+        S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        await postReset({ action: "request_otp", email: "known@example.gr" })
+        await flushAfter()
+        const otp = /(\d{6})/.exec(S.mail.at(-1).text)![1]
+        const wrong = Array.from({ length: 30 }, (_, i) => String((Number(otp) + 1 + i) % 1_000_000).padStart(6, "0"))
+        const answers = await Promise.all(wrong.map((code) => postReset({ action: "reset_with_otp", email: "known@example.gr", otp: code, password: "guess-pw-1234" })))
+        expect(answers.filter((a) => a.body.code === "otp_invalid").length).toBeLessThanOrEqual(5)
+    })
+
     it("review of #422, H-2: only the newest code is live, and codes are salted per address", async () => {
         S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
         for (let i = 0; i < 3; i++) await postReset({ action: "request_otp", email: "known@example.gr" })
@@ -629,5 +643,56 @@ describe("the emailed-code reset follows the same rules (app/api/auth/reset-pass
         S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
         S.sbUser = S.authUsers.at(-1)
         await expect(sessionRow()).rejects.toThrow(/NEXT_REDIRECT \/auth\/claim/)
+    })
+})
+
+describe("changing the sign-in address does not carry the old proof (review 2026-12-22)", () => {
+    const eve = () => S.users.find((u) => u.id === "eve")
+    beforeEach(() => {
+        S.users.push({ id: "eve", email: "eve@own.example", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date(), preferredLanguage: "el" })
+        S.authUsers.push({ id: "sb-eve", email: "eve@own.example", password: "eve-pw-1234" })
+        S.session = { supabaseUser: { id: "sb-eve" }, dbUser: { ...eve() } }
+    })
+
+    it("the new address is unproven, gets a link, and cannot accept that person's advisor", async () => {
+        S.verificationTokens.push({ identifier: "password_reset:eve@own.example", token: "old-reset", expires: new Date(Date.now() + 60_000) })
+        const { updateEmail } = await import("@/app/(protected)/account/actions")
+        expect(await updateEmail(VICTIM_EMAIL)).toEqual({ success: true })
+        expect(eve()).toMatchObject({ email: VICTIM_EMAIL, emailVerified: null })
+        expect(S.mail.at(-1)).toMatchObject({ to: VICTIM_EMAIL })
+        expect(S.verificationTokens.some((t) => t.token === "old-reset")).toBe(false)
+
+        S.rels.push({ id: "rel-1", agentUserId: "advisor-1", policyholderUserId: "eve", status: "pending_activation", activationStatus: null })
+        S.session = { supabaseUser: { id: "sb-eve" }, dbUser: { ...eve() } }
+        const { acceptAdvisorRelationship } = await import("@/app/(protected)/agent/relationship-actions")
+        expect(await acceptAdvisorRelationship("rel-1")).not.toMatchObject({ success: true })
+        expect(S.rels[0].status).toBe("pending_activation")
+    })
+
+    it("the inbox owner's reset ends the squatter's identity and any passkey enrolled on the row", async () => {
+        const { updateEmail } = await import("@/app/(protected)/account/actions")
+        await updateEmail(VICTIM_EMAIL)
+        S.passkeys.push({ id: "pk-eve", userId: "eve", credentialID: "cred" })
+        const auth = await import("@/app/auth/actions")
+        await auth.resetPasswordForEmail(VICTIM_EMAIL, "el")
+        const token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: true })
+        expect(S.calls.deleteUser).toEqual(["sb-eve"])
+        expect(S.passkeys).toEqual([])
+    })
+
+    it("an address already in the app — an advisor's prepared wallet included — is refused before anything moves", async () => {
+        seedVictimPhantom()
+        const { updateEmail } = await import("@/app/(protected)/account/actions")
+        expect(await updateEmail(VICTIM_EMAIL)).toEqual({ error: "EMAIL_IN_USE" })
+        expect(S.calls.updateUserById).toEqual([])
+    })
+
+    it("a failed row update puts the sign-in address back", async () => {
+        S.failNextUserUpdate = true
+        const { updateEmail } = await import("@/app/(protected)/account/actions")
+        expect(await updateEmail(VICTIM_EMAIL)).toEqual({ error: "EMAIL_UPDATE_FAILED" })
+        expect(S.authUsers.find((u) => u.id === "sb-eve").email).toBe("eve@own.example")
+        expect(eve().email).toBe("eve@own.example")
     })
 })

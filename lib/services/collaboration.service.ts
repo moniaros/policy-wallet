@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { getPolicyAccess } from "@/lib/policy-access"
-import { ENDED_RELATIONSHIP_STATUSES, getAgentPolicyVisibilityWhere } from "@/lib/agent-visibility"
+import { ENDED_RELATIONSHIP_STATUSES, getAgentPolicyVisibilityWhere, relationshipEnded } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
 import type { Prisma } from "@prisma/client"
 import { sendNotification } from "@/lib/notifications"
@@ -393,7 +393,10 @@ export class CollaborationService {
         // ...and must not notify them. The notification body carries the first
         // 140 characters of the message, so sending it would have leaked the
         // private note's own contents to the person it was hidden from.
-        if (!isPrivate) {
+        // Nor does an advisor whose relationship has ended: the customer may
+        // still write in the old thread, and the notice carries their words.
+        const recipientStillThere = recipientId === thread.relationship.policyholderUserId || !relationshipEnded(thread.relationship.status)
+        if (!isPrivate && recipientStillThere) {
             await this.notifyCollabParticipant({
                 recipientId,
                 eventType: "collaboration_message",

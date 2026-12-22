@@ -2,6 +2,9 @@
 
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { resendVerificationEmail } from "@/app/auth/actions"
+import { emailTokenIdentifiers } from "@/lib/tokens"
+import { rateLimit } from "@/lib/rate-limit"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { logger } from "@/lib/logger"
@@ -281,12 +284,19 @@ export async function updateEmail(newEmail: string) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "INVALID_EMAIL" }
     if (email === (authResult.dbUser.email || "").toLowerCase()) return { success: true }
 
+    // Each change mails a stranger's address if the caller names one.
+    const changes = await rateLimit(`account:email-change:${authResult.dbUser.id}`, 5, 60 * 60 * 1000)
+    if (!changes.success) return { error: "EMAIL_UPDATE_FAILED" }
+
+    // An account — or a wallet an advisor prepared — already sits on this
+    // address. Asked before Supabase, which knows nothing of prepared rows:
+    // changing it there first left the caller signed in to neither.
+    const taken = await db.user.findUnique({ where: { email }, select: { id: true } })
+    if (taken) return { error: "EMAIL_IN_USE" }
+
     // The app resolves the DB user FROM the Supabase auth email, so the two must
-    // change together. The old code wrote only the DB column → on the next
-    // request the auth email no longer matched any row and the user was locked
-    // out. Update Supabase auth (the source of truth) first, then mirror to the
-    // DB. A verified-change email flow is a further enhancement; this at least
-    // never desyncs.
+    // change together: Supabase auth (the source of truth) first, then the row.
+    const oldEmail = authResult.dbUser.email
     const admin = createAdminClient()
     const { error } = await admin.auth.admin.updateUserById(authResult.supabaseUser.id, {
         email,
@@ -296,10 +306,30 @@ export async function updateEmail(newEmail: string) {
         return { error: /already|exists|registered/i.test(error.message) ? "EMAIL_IN_USE" : "EMAIL_UPDATE_FAILED" }
     }
 
-    await db.user.update({
-        where: { id: authResult.dbUser.id },
-        data: { email },
-    })
+    // Nobody has proven the new inbox yet. Keeping the old proof let anyone put
+    // another person's address on a verified account, and receive what that
+    // address is sent: calendar invitations, an advisor's documents. Links and
+    // codes mailed for either address stop working with the change.
+    try {
+        await db.$transaction([
+            db.user.update({ where: { id: authResult.dbUser.id }, data: { email, emailVerified: null } }),
+            db.verificationToken.deleteMany({ where: { identifier: { in: [oldEmail, email].flatMap(emailTokenIdentifiers) } } }),
+        ])
+    } catch (dbError) {
+        logger("error", "email change: the row did not follow; restoring the sign-in address", {
+            userId: authResult.dbUser.id,
+            error: dbError instanceof Error ? dbError.name : "unknown",
+        })
+        await admin.auth.admin.updateUserById(authResult.supabaseUser.id, { email: oldEmail, email_confirm: true })
+        return { error: "EMAIL_UPDATE_FAILED" }
+    }
+    // Checkout and receipts use the Stripe customer's own address.
+    if (authResult.dbUser.stripeCustomerId) {
+        await stripe.customers.update(authResult.dbUser.stripeCustomerId, { email }).catch(() => {
+            logger("warn", "email change: Stripe customer not updated", { userId: authResult.dbUser.id })
+        })
+    }
+    await resendVerificationEmail(email, resolveUserLanguage(authResult.dbUser.preferredLanguage))
 
     await db.securityEvent.create({
         data: {

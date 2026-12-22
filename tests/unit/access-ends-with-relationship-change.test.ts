@@ -66,6 +66,13 @@ describe("an agent's access ends when the relationship does", () => {
         ).toBe(true)
     })
 
+    it("transferCustomer takes the previous agent out of the customer's conversations, in the same transaction", () => {
+        const body = functionBody(read("lib/services/team.service.ts"), "transferCustomer")
+        const leave = body.indexOf("collaborationParticipant.deleteMany")
+        expect(leave, "a participant row opens a thread whoever the relationship belongs to").toBeGreaterThan(body.indexOf("$transaction"))
+        expect(leave).toBeLessThan(body.indexOf("// Notify new agent"))
+    })
+
     it("terminateRelationship still revokes (the path that always did)", () => {
         const source = read("app/(protected)/agent/relationship-actions.ts")
         expect(/accessGrant\.updateMany/.test(source)).toBe(true)

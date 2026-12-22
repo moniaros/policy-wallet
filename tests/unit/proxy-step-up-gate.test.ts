@@ -6,7 +6,8 @@ vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth: { getUser: 
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ success: true })) }))
 
 import { STEP_UP_COOKIE, issueStepUpToken } from "@/lib/auth/step-up"
-import { ROUTE_OWNERSHIP, proxy, stepUpRequired } from "@/proxy"
+import { ROUTE_OWNERSHIP, apiPathNeedsStepUp, proxy, stepUpRequired } from "@/proxy"
+import inventory from "../../scripts/api-route-policy-inventory.json"
 
 /**
  * PW-PROVENANCE-01 R-01 — the second factor is enforced in ONE place, for
@@ -67,6 +68,48 @@ describe("the step-up gate covers every route the ownership table names", () => 
             expect(location(passed), `${path} with cookie`).not.toContain("/auth/step-up")
         })
     }
+})
+
+/**
+ * The API is behind the same factor. Pages were gated and the API was not, so a
+ * password alone could download the full export — or delete the passkeys and
+ * switch the second factor off. The universe is the route inventory, which CI
+ * holds equal to the filesystem.
+ */
+describe("the step-up gate covers the signed-in API", () => {
+    const GRANTS_PROOF = ["auth/passkeys/challenge/route.ts", "auth/passkeys/verify/route.ts"]
+    const userRoutes = (inventory as { routes: { route: string; policy: { auth: { mode: string } } }[] }).routes
+        .filter((r) => ["user", "role"].includes(r.policy.auth.mode) && !GRANTS_PROOF.includes(r.route) && !r.route.startsWith("v1/jobs/"))
+        .map((r) => "/api/" + r.route.replace(/\/route\.ts$/, "").replace(/\[[^\]]+\]/g, "x"))
+
+    it("enumerates a non-trivial universe, the credential routes included", () => {
+        expect(userRoutes.length).toBeGreaterThan(40)
+        expect(userRoutes).toEqual(expect.arrayContaining(["/api/v1/me/data-export", "/api/auth/passkeys", "/api/auth/passkeys/x", "/api/auth/passkeys/register"]))
+    })
+
+    it("each answers 403 without proof and passes with it", async () => {
+        session()
+        const proof = await issueStepUpToken(SUPABASE_USER_ID)
+        for (const path of userRoutes) {
+            const blocked = await run(path)
+            expect(blocked.status, path).toBe(403)
+            expect((await blocked.json()).error.code, path).toBe("STEP_UP_REQUIRED")
+            expect((await run(path, proof)).status, path).not.toBe(403)
+        }
+    })
+
+    it("asks nothing of an account without a passkey, or while the flag is off", async () => {
+        session({ passkeys: 0 })
+        expect((await run("/api/v1/me/data-export")).status).not.toBe(403)
+        process.env.PASSKEYS_ENABLED = "0"
+        session()
+        expect((await run("/api/v1/me/data-export")).status).not.toBe(403)
+    })
+
+    it("only the challenge, its answer and the passkey sign-in are exempt", () => {
+        for (const path of ["challenge", "verify", "login/options", "login/verify"]) expect(apiPathNeedsStepUp(`/api/auth/passkeys/${path}`)).toBe(false)
+        for (const path of ["", "/options", "/register", "/some-id"]) expect(apiPathNeedsStepUp(`/api/auth/passkeys${path}`)).toBe(true)
+    })
 })
 
 describe("what does not count as proof", () => {

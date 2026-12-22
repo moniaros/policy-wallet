@@ -40,7 +40,6 @@ export type CoverageLineItem = (typeof GREEK_COVERAGE_MATRIX)[number]
 
 export interface CrossSellResult {
     customerId: string
-    customerName: string
     existingLines: string[]
     missingLines: Array<{
         lob: string
@@ -122,12 +121,6 @@ export async function runCrossSellForCustomer(
     if (!relationship) {
         throw new Error("No active relationship found")
     }
-
-    // Fetch customer info
-    const customer = await db.user.findUnique({
-        where: { id: policyholderUserId },
-        select: { id: true, name: true, email: true },
-    })
 
     // Only policies this agent may see, and only ones actually in force —
     // an expired policy is not coverage, and a policy the agent was never
@@ -240,7 +233,6 @@ export async function runCrossSellForCustomer(
 
     return {
         customerId: policyholderUserId,
-        customerName: customer?.name || customer?.email || "Unknown",
         existingLines,
         missingLines,
         coverageScore,

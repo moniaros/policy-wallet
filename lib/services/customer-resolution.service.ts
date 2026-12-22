@@ -1,3 +1,4 @@
+import { agentMaySeeCustomerIdentity } from "@/lib/agent-consent";
 import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { BaseService } from "./base.service";
 import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility";
@@ -152,20 +153,26 @@ export class CustomerResolutionService extends BaseService {
         const candidates: CustomerCandidate[] = [];
         for (const rel of rels) {
             const c = rel.customer;
+            const hasPassword = credentialPresence.has(c.id);
+            // A relationship the customer never accepted is not consent to be
+            // identified. The email the agent already has may match; a name,
+            // phone or ΑΦΜ match would confirm what that person's account
+            // holds, so none is reported and none is returned.
+            const identityVisible = agentMaySeeCustomerIdentity(rel, { hasPassword, emailVerified: c.emailVerified }, c.policiesOwned.length);
             let matchReason: CustomerMatchReason | null = null;
             let score = 0;
 
             const candTax = normalizeTaxId(c.taxId);
-            if (canVatMatch && candTax && candTax === taxId) {
+            if (identityVisible && canVatMatch && candTax && candTax === taxId) {
                 matchReason = "vat";
                 score = 100;
             } else if (email && normalizeEmail(c.email) === email) {
                 matchReason = "email";
                 score = 90;
-            } else if (phone && phonesMatch(c.phoneNumber, phone)) {
+            } else if (identityVisible && phone && phonesMatch(c.phoneNumber, phone)) {
                 matchReason = "phone";
                 score = 60;
-            } else if (name && nameMatches(c.name, name)) {
+            } else if (identityVisible && name && nameMatches(c.name, name)) {
                 matchReason = "name";
                 score = 40;
             }
@@ -174,15 +181,15 @@ export class CustomerResolutionService extends BaseService {
 
             candidates.push({
                 id: c.id,
-                name: c.name,
+                name: identityVisible ? c.name : null,
                 email: c.email,
-                phone: c.phoneNumber,
-                taxIdMasked: maskTaxId(c.taxId),
+                phone: identityVisible ? c.phoneNumber : null,
+                taxIdMasked: identityVisible ? maskTaxId(c.taxId) : null,
                 policyCount: c.policiesOwned.length,
                 status: rel.status,
                 matchReason,
                 score,
-                aiConsent: deriveAiConsentState({ ...c, hasPassword: credentialPresence.has(c.id) }),
+                aiConsent: deriveAiConsentState({ ...c, hasPassword }),
             });
         }
 

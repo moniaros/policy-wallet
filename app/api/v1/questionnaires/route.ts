@@ -1,3 +1,4 @@
+import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { db } from "@/lib/db"
 import { createApiResponse, createApiError } from "@/lib/api-utils"
 import { requireApiUser } from "@/lib/api-auth"
@@ -22,19 +23,21 @@ export async function GET(req: Request) {
     const { status } = queryParse.data
 
     try {
-        const questionnaires = await db.questionnaireInstance.findMany({
+        const instances = await db.questionnaireInstance.findMany({
             where: {
                 sentToUserId: authResult.dbUser.id,
                 status
             },
             include: {
                 template: true,
+                relationship: LIVE_SENDER_SELECT.relationship,
                 sender: {
                     select: { id: true, name: true, email: true }
                 }
             }
         })
 
+        const questionnaires = instances.filter((q) => q.status === "completed" || senderStillAdvises(q))
         return createApiResponse({
             questionnaires: questionnaires.map(q => ({
                 id: q.id,

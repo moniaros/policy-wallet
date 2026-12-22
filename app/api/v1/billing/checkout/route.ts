@@ -61,6 +61,10 @@ export const POST = withApiGuard(
                 return createApiError("SUBSCRIPTION_EXISTS", "Manage the existing subscription in your account", 409, null, language)
             }
 
+            if (message === "Plan is not purchasable") {
+                return createApiError("PLAN_NOT_PURCHASABLE", "This plan cannot be bought online", 400, null, language)
+            }
+
             // Not a failure: this deployment cannot take money at all
             // (lib/pricing/stripe-mode.ts), so every caller would fail the same
             // way. A 503 with its own code lets the surfaces that never pass

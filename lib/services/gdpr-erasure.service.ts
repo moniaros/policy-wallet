@@ -38,6 +38,7 @@
  * neither an erasure nor a documented exemption.
  */
 
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing"
 import { db } from "@/lib/db"
 import { Prisma } from "@prisma/client"
 import { stripe } from "@/lib/stripe"
@@ -105,8 +106,9 @@ export type ErasureSummary = {
 /** Step 1 — stop the money. Local-only cancellation was the exact bug the
  *  account cancel flow already fixed once; never reintroduce it here. */
 async function cancelStripeSubscriptions(userId: string): Promise<number> {
+    // A past-due subscription is still being retried against the card.
     const activeSubs = await db.subscription.findMany({
-        where: { userId, status: "active" },
+        where: { userId, status: { in: LIVE_SUBSCRIPTION_STATUSES } },
         select: { stripeSubscriptionId: true },
     })
 

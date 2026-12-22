@@ -72,6 +72,9 @@ export const PLAN_ID_BY_TIER_KEY: Record<TierKey, string> = {
     agency: "agent-agency",
 }
 
+/** Sold by conversation, never through checkout — the server refuses them too (lib/billing.ts). */
+export const CONTACT_ONLY_PLAN_IDS: ReadonlySet<string> = new Set([PLAN_ID_BY_TIER_KEY.agency])
+
 // ── B2C entitlement fallbacks ────────────────────────────────────────
 
 export const DEFAULT_ENTITLEMENT_LIMITS: Record<PlanTier, EntitlementLimits> = {

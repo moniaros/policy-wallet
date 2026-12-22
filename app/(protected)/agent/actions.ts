@@ -453,12 +453,6 @@ async function loadOpportunityNotes(opportunityId: string, agentUserId: string) 
             policyId: true,
             medic: true,
             relationship: { select: { agentUserId: true, policyholderUserId: true } },
-            policy: {
-                select: {
-                    insurerName: true, policyNumber: true, lineOfBusiness: true,
-                    startDate: true, endDate: true, premiumAmount: true, coverageSummary: true,
-                },
-            },
         },
     })
     if (!opp || opp.relationship?.agentUserId !== agentUserId) return null
@@ -548,18 +542,18 @@ export async function suggestQualificationFromNotes(opportunityId: string) {
         return { error: "TOKEN_LIMIT_BLOCKED" }
     }
 
-    // Reuse the metered Q&A path. Metadata comes from the linked policy when
-    // present; placeholder metadata otherwise — the prompt is self-contained
-    // and instructs the model to ignore the Q&A framing.
-    const p = loaded.opp.policy
+    // Reuse the metered Q&A path. The prompt is self-contained and tells the
+    // model to ignore the Q&A framing, so the policy fields it expects stay
+    // empty: the consent checked above is the advisor's, and does not reach the
+    // customer's policy.
     const metadata = {
-        insurerName: p?.insurerName ?? "—",
-        policyNumber: p?.policyNumber ?? "—",
-        lineOfBusiness: p?.lineOfBusiness ?? "other",
-        startDate: p?.startDate ?? new Date(0),
-        endDate: p?.endDate ?? new Date(0),
-        premiumAmount: p?.premiumAmount ? Number(p.premiumAmount) : null,
-        coverageSummary: p?.coverageSummary ?? null,
+        insurerName: "—",
+        policyNumber: "—",
+        lineOfBusiness: "other",
+        startDate: new Date(0),
+        endDate: new Date(0),
+        premiumAmount: null,
+        coverageSummary: null,
     }
 
     let raw: string

@@ -70,6 +70,8 @@ export interface PlanData {
         provider: string | null
         rate: SubscriptionRate | null
     } | null
+    /** The plan whose last charge failed: its features are paused until the card is updated. */
+    paymentFailedPlan: string | null
     /** Whether the payment provider has a customer record — no record, no portal. */
     hasBillingAccount: boolean
     withdrawal: WithdrawalDetails | null
@@ -97,7 +99,7 @@ export async function getPlanData(): Promise<PlanData> {
     // settings page load.
     await syncRevenueCatSubscription(dbUser.id)
 
-    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts] = await Promise.all([
+    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts, pastDue] = await Promise.all([
             resolveUserEntitlements(dbUser.id),
             db.subscription.findFirst({
                 where: { userId: dbUser.id, status: "active", plan: { planType: { not: "agent" } } },
@@ -120,6 +122,11 @@ export async function getPlanData(): Promise<PlanData> {
             where: { userId: dbUser.id, provider: "stripe", stripeSubscriptionId: { not: null }, plan: { planType: "policyholder" } },
             orderBy: { createdAt: "desc" },
             select: { id: true, createdAt: true, plan: { select: { displayName: true } } },
+        }),
+        db.subscription.findFirst({
+            where: { userId: dbUser.id, status: "past_due", plan: { planType: { not: "agent" } } },
+            orderBy: { createdAt: "desc" },
+            select: { plan: { select: { displayName: true } } },
         }),
     ])
 
@@ -160,6 +167,7 @@ export async function getPlanData(): Promise<PlanData> {
                   rate,
               }
             : null,
+        paymentFailedPlan: subscription ? null : (pastDue?.plan.displayName ?? null),
         hasBillingAccount: Boolean(dbUser.stripeCustomerId),
         withdrawal: contracts.length && dbUser.email ? {
             email: dbUser.email,

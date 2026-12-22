@@ -2,9 +2,19 @@ import { db } from "@/lib/db"
 import { v4 as uuidv4 } from "uuid"
 
 const PASSWORD_RESET_IDENTIFIER_PREFIX = "password_reset:"
+const PASSWORD_RESET_OTP_IDENTIFIER_PREFIX = "password_reset_otp:"
 
 export function getPasswordResetIdentifier(email: string) {
     return `${PASSWORD_RESET_IDENTIFIER_PREFIX}${email.trim().toLowerCase()}`
+}
+
+export function getPasswordResetOtpIdentifier(email: string) {
+    return `${PASSWORD_RESET_OTP_IDENTIFIER_PREFIX}${email}`
+}
+
+/** Every identifier a link or code mailed to this address is stored under. */
+export function emailTokenIdentifiers(email: string): string[] {
+    return [email, getPasswordResetIdentifier(email), getPasswordResetOtpIdentifier(email)]
 }
 
 export async function generateVerificationToken(email: string) {
