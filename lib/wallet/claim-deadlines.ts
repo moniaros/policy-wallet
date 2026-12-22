@@ -30,9 +30,13 @@ export function claimDeadlines(acordData: unknown, language: "el" | "en"): Claim
         const text = readable(pickLang(condition.summary, language))
         const stated = readable(condition.deadline) ?? readable(condition.value)
         const line = text ?? stated
-        if (!line || seen.has(line)) return []
-        seen.add(line)
-        return [{ text: line, limit: stated && !states(line, stated) ? stated : null }]
+        if (!line) return []
+        const limit = stated && !states(line, stated) ? stated : null
+        // «Δήλωση ζημιάς» can stand over two limits, three days for theft and eight for damage.
+        const key = JSON.stringify([line, limit])
+        if (seen.has(key) || (limit === null && seen.has(line))) return []
+        seen.add(key).add(line)
+        return [{ text: line, limit }]
     })
 }
 

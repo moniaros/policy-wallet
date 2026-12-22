@@ -33,6 +33,7 @@ function build(over: { policies?: TodoPolicy[]; requests?: TodoRequest[]; findin
         findings: over.findings ?? 0,
         language,
         copy: getTranslations(language).todo,
+        unreadReasons: getTranslations(language).policyholderExperience.analysisRow,
         deepAnalysisAvailable: true,
         now,
     })
@@ -62,6 +63,22 @@ describe("the to-do list", () => {
         expect(build({ review: review(ending("2027-01-05")) }).now.map((i) => i.kind)).toEqual(["ending"])
         expect(build({ review: review(ending("2027-02-20")) }).soon.map((i) => i.kind)).toEqual(["ending"])
         expect(build({ review: review(ending("2027-06-20")) })).toMatchObject({ now: [], soon: [], anytime: [] })
+    })
+
+    it("lists a reminder due months from now with its day, instead of dropping it", () => {
+        const list = build({ requests: [{ id: "far", source: "task", title: "ΚΤΕΟ", dueDate: new Date("2027-04-22T09:00:00Z") }] })
+        expect(list.anytime).toMatchObject([{ kind: "reminder", taskId: "far", when: { day: "2027-04-22", overdue: false } }])
+    })
+
+    it("says why a document was not read beside the form that replaces it", () => {
+        const blocked = policy({ status: "action_needed", lastAnalyzedAt: null, acordData: { processingError: { code: "TOKEN_LIMIT_BLOCKED" } } })
+        const [item] = build({ policies: [blocked] }).anytime
+        expect(item).toMatchObject({ kind: "details", href: "/wallet/car/edit" })
+        expect(item.context).toContain("εξαντλήθηκε το μηνιαίο όριο")
+    })
+
+    it("does not count a cancelled policy, or one still being read, as checked", () => {
+        expect(build({ policies: [policy(), policy({ id: "b", status: "cancelled" }), policy({ id: "c", status: "analyzing" })] }).checked).toBe(1)
     })
 
     it("puts an advisor's questionnaire among what waits now, date or not", () => {

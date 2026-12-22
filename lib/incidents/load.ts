@@ -34,6 +34,7 @@ export async function loadIncidentPolicies(userId: string): Promise<IncidentPoli
     const ownerName = new Map(wallets.map((wallet) => [wallet.ownerUserId, wallet.ownerLabel]))
     return [
         ...own.map((row) => ({ ...row, sharedBy: null })),
-        ...shared.map((row) => ({ ...row, sharedBy: ownerName.get(row.ownerUserId) ?? null })),
+        // One still being read has placeholder dates; the owner's own arm leaves it out in the query.
+        ...shared.filter((row) => row.status !== "analyzing").map((row) => ({ ...row, sharedBy: ownerName.get(row.ownerUserId) ?? null })),
     ]
 }

@@ -32,7 +32,7 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
 
     const policy = await db.policy.findUnique({
         where: { id },
-        select: { id: true, insurerName: true, policyNumber: true, lineOfBusiness: true, status: true, endDate: true, acordData: true, nickname: true },
+        select: { id: true, insurerName: true, policyNumber: true, lineOfBusiness: true, status: true, startDate: true, endDate: true, acordData: true, nickname: true },
     })
     if (!policy) notFound()
 
@@ -46,6 +46,14 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
     const catalogue = await loadCatalogueInsurers()
     const phones = offlineCardRows([policy], (name) => matchVerifiedCallCentre(catalogue, name))[0]?.phones ?? []
     const endDate = lifecycle.endDate ? formatDate(lifecycle.endDate, language) : null
+    const over = lifecycle.status === "expired" || lifecycle.status === "cancelled"
+    const validity = lifecycle.status === "cancelled"
+        ? copy.cancelled
+        : !endDate
+          ? null
+          : lifecycle.status === "upcoming" && policy.startDate
+            ? copy.validFrom.replace("{start}", formatDate(policy.startDate, language)).replace("{date}", endDate)
+            : (over ? t.incident.endedOn : copy.validUntil).replace("{date}", endDate)
 
     return (
         <div className="mx-auto w-full max-w-md px-4 py-6 print:max-w-none">
@@ -54,10 +62,8 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
                 <h1 className="mt-1 text-title font-semibold text-foreground">{[named.title, named.mark].filter(Boolean).join(" · ")}</h1>
                 <p className="text-sm text-muted-foreground">{named.detail ?? copy.unknownInsurer}</p>
                 {/* A card for cover that has ended must not say it is valid until a date gone by. */}
-                {endDate && (
-                    <p className={lifecycle.status === "expired" ? "mt-2 text-sm font-semibold text-status-danger" : "mt-2 text-sm text-foreground"}>
-                        {(lifecycle.status === "expired" ? t.incident.endedOn : copy.validUntil).replace("{date}", endDate)}
-                    </p>
+                {validity && (
+                    <p className={over ? "mt-2 text-sm font-semibold text-status-danger" : "mt-2 text-sm text-foreground"}>{validity}</p>
                 )}
                 {policyNumber && (
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-3">

@@ -11,6 +11,7 @@ import { findIncident } from "@/lib/incidents/catalogue"
 import { describePolicy, policiesFor } from "@/lib/incidents/guide"
 import { loadIncidentPolicies } from "@/lib/incidents/load"
 import { rights } from "@/lib/review/service"
+import { selectPremiumBearingPolicies } from "@/lib/wallet/premium-footprint"
 import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
 
 /** One incident: who to call, what the person's own policy says, and the first steps. */
@@ -31,7 +32,10 @@ export default async function IncidentGuidePage({ params }: { params: Promise<{ 
     const view = (row: (typeof rows)[number]) =>
         describePolicy(incident, row, language, (name) => matchVerifiedCallCentre(catalogue, name))
     // The record belongs to the policy's owner, so a shared policy cannot start one.
-    const own = current.find((row) => row.ownerUserId === dbUser.id)
+    // The claim page lists what the review counts as active; a policy it leaves out would be a dead end.
+    const mine = rows.filter((row) => row.ownerUserId === dbUser.id)
+    const recordable = new Set(selectPremiumBearingPolicies(mine).policies.map((row) => row.id))
+    const own = current.find((row) => recordable.has(row.id))
 
     const nextLink = "pw-card flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 

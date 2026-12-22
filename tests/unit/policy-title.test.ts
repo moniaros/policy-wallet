@@ -54,6 +54,11 @@ describe("a reporting deadline is said once", () => {
         expect(claimDeadlines(stating("Δήλωση ζημιάς εντός 48 ωρών", "8 ημέρες"), "el")[0].limit).toBe("8 ημέρες")
     })
 
+    it("keeps two limits that share a sentence", () => {
+        const two = { notableConditions: ["3 ημέρες", "8 ημέρες", "8 ημέρες"].map((deadline) => stating("Δήλωση ζημιάς", deadline).notableConditions[0]) }
+        expect(claimDeadlines(two, "el").map((d) => d.limit).sort()).toEqual(["3 ημέρες", "8 ημέρες"])
+    })
+
     it("does not show an English reader the Greek repeat", () => {
         expect(claimDeadlines(stating("Δήλωση ζημιάς", "8 εργάσιμες ημέρες"), "en")).toEqual([{ text: "Claims must be declared within 8 working days.", limit: null }])
     })

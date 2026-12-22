@@ -39,6 +39,7 @@ export async function loadTodo(user: { id: string; roles: string }, language: "e
         }),
         resolveUserEntitlements(user.id),
     ])
+    const t = getTranslations(language)
     const list = buildTodo({
         review,
         policies: rows.map(({ _count, ...policy }) => ({ ...policy, documentCount: _count.documents })),
@@ -46,9 +47,10 @@ export async function loadTodo(user: { id: string; roles: string }, language: "e
         requests,
         findings: gapsOnActiveCoverage(gaps, rows, now).length,
         language,
-        copy: getTranslations(language).todo,
+        copy: t.todo,
+        unreadReasons: t.policyholderExperience.analysisRow,
         deepAnalysisAvailable: deepAnalysisAvailableFor({ tier: entitlements.tier, roles: user.roles }),
         now,
     })
-    return { list, hasActiveCover: rows.some((row) => isPolicyCoverageActive(row, now)) }
+    return { list, policyCount: rows.length, hasActiveCover: rows.some((row) => isPolicyCoverageActive(row, now)) }
 }

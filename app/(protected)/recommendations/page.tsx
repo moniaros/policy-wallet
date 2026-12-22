@@ -51,7 +51,8 @@ export default async function RecommendationsPage() {
         : []
     const waiting = groups.length > 0
     const hasPolicies = todo?.hasActiveCover ?? true
-    const policyCount = todo?.list.checked ?? 0
+    const policyCount = todo?.policyCount ?? 0
+    const checked = todo?.list.checked ?? 0
     const profileIncomplete = snapshot !== null && snapshot.profileCompleteness < 80
     const inactiveWallet = !hasPolicies && policyCount ? t.protection.nextStep.check_dates : undefined
 
@@ -75,11 +76,11 @@ export default async function RecommendationsPage() {
                     </div>
                 )}
                 {/* Says what was looked at. Without a policy there was nothing to look at. */}
-                {todo && !waiting && policyCount > 0 && (
+                {todo && !waiting && checked > 0 && (
                     <div className="pw-card pw-pad" role="status">
                         <p className="text-body font-semibold text-foreground">{t.todo.noneTitle}</p>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                            {policyCount === 1 ? t.todo.noneOne : t.todo.noneMany.replace('{count}', String(policyCount))}
+                            {checked === 1 ? t.todo.noneOne : t.todo.noneMany.replace('{count}', String(checked))}
                         </p>
                     </div>
                 )}

@@ -94,10 +94,15 @@ describe("which policies a guide opens with", () => {
     })
 
     it("puts what the wallet has a policy for first and drops nothing", () => {
-        const { held, other } = arrangeIncidents([row()], "el", now)
+        const { held, other } = arrangeIncidents([row()], "el", now, "Από {name}")
         expect(held.map((r) => r.incident.id)).toContain("crash")
         expect(held.find((r) => r.incident.id === "crash")!.names).toEqual(["Toyota Yaris"])
         expect(held.length + other.length).toBe(INCIDENTS.length)
+    })
+
+    it("says whose a shared policy is", () => {
+        const { held } = arrangeIncidents([row({ sharedBy: "Μαρία" })], "el", now, "Από {name}")
+        expect(held.find((r) => r.incident.id === "crash")!.names).toEqual(["Toyota Yaris (Από Μαρία)"])
     })
 })
 
@@ -122,5 +127,20 @@ describe("what a policy says, and what it does not", () => {
     it("never shows a placeholder as a number", () => {
         const masked = row({ policyNumber: "PENDING-123", acordData: { vehicle: { accidentDeclarationPhone: "XXXX" } } })
         expect(describePolicy(crash, masked, "el")).toMatchObject({ phones: [], number: null })
+    })
+
+    it("calls the policy's own roadside line before the insurer's general one after a crash", () => {
+        const withRoadside = row({ acordData: { vehicle: { roadsideAssistancePhone: "210 1111111" } } })
+        const phones = describePolicy(crash, withRoadside, "el", () => ({ phone: "210 9999999" })).phones
+        expect(phones.map((phone) => phone.kind)).toEqual(["roadside", "insurer"])
+    })
+
+    it("cuts a long list from the covers, never from what is left out, and says it was cut", () => {
+        const cover = (name: string, isIncluded: boolean) => ({ name, isIncluded, included: isIncluded, status: isIncluded ? "included" : "excluded" })
+        const names = ["Αστική ευθύνη ατυχήματος", "Προσωπικό ατύχημα οδηγού", "Φροντίδα ατυχήματος", "Νομική προστασία ατυχήματος", "Ατύχημα επιβατών"]
+        const view = describePolicy(crash, row({ acordData: { coverages: [...names.map((n) => cover(n, true)), cover("Ίδιες ζημιές από σύγκρουση", false)] } }), "el")
+        expect(view.mentions).toHaveLength(4)
+        expect(view.mentions[0]).toMatchObject({ name: "Ίδιες ζημιές από σύγκρουση", status: "out" })
+        expect(view.moreMentions).toBe(2)
     })
 })

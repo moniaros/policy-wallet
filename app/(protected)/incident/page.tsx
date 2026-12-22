@@ -23,7 +23,7 @@ export default async function IncidentPage() {
     const language = resolveUserLanguage(dbUser.preferredLanguage)
     const t = getTranslations(language)
     const copy = t.incident
-    const { held, other } = arrangeIncidents(await loadIncidentPolicies(dbUser.id), language, new Date())
+    const { held, other } = arrangeIncidents(await loadIncidentPolicies(dbUser.id), language, new Date(), t.wallet.fromFamilyMember)
 
     const tile = (incident: Incident, note: string) => (
         <li key={incident.id} className="min-w-0">
@@ -74,7 +74,7 @@ export default async function IncidentPage() {
                     {other.map(({ incident }) => tile(incident, incident.hint[language]))}
                 </ul>
             </section>
-            <SavedForOffline message={copy.savedOffline} />
+            <SavedForOffline policyIds={[...new Set(held.flatMap((row) => row.policyIds))]} copy={copy} />
         </div>
     )
 }

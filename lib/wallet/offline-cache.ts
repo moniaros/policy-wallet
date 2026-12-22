@@ -1,5 +1,8 @@
 import { getOrRegisterServiceWorker } from "@/lib/push/register"
 
+/** The one personal response public/sw.js keeps. */
+export const OFFLINE_CARD_URL = "/api/v1/me/offline-card"
+
 /** An advisor's questionnaire, saved as it is typed until it is sent. */
 export const QUESTIONNAIRE_DRAFT_PREFIX = "pw-questionnaire-draft-"
 
@@ -23,7 +26,7 @@ export async function clearDeviceCopies() {
 export async function clearOfflineCard() {
     try {
         navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_OFFLINE_CARD" })
-        await (await caches.open("pw-offline-v1")).delete("/api/v1/me/offline-card")
+        await (await caches.open("pw-offline-v1")).delete(OFFLINE_CARD_URL)
     } catch {
         // Browsers with storage disabled must still be able to sign out.
     }
@@ -38,7 +41,7 @@ export async function saveOfflineCard(signal: AbortSignal): Promise<void> {
     const registration = await getOrRegisterServiceWorker()
     if (!registration || signal.aborted) return
     const save = () => {
-        void fetch("/api/v1/me/offline-card", { cache: "no-store", signal }).catch(() => undefined)
+        void fetch(OFFLINE_CARD_URL, { cache: "no-store", signal }).catch(() => undefined)
     }
     if (navigator.serviceWorker.controller) save()
     else navigator.serviceWorker.addEventListener("controllerchange", save, { once: true, signal })

@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { resolvePolicyLifecycle, NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
-import { policyTitleLine } from "@/lib/wallet/policy-title"
+import { policyTitleLines } from "@/lib/wallet/policy-title"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { ENDED_RELATIONSHIP_STATUSES, resolvePolicyAdvisors } from "@/lib/agent-visibility"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
@@ -58,6 +58,7 @@ export default async function WellnessPage() {
     ])
 
     const health = policies.filter((p) => resolvePolicyLifecycle(p, now).status !== "upcoming" && (p.acordData as any)?.health?.annualCheckupIncluded !== undefined)
+    const names = policyTitleLines(health, lang)
     const catalogue = health.length ? await loadCatalogueInsurers() : []
     const benefits: BenefitView[] = await Promise.all(
         health.map(async (p) => {
@@ -66,7 +67,7 @@ export default async function WellnessPage() {
             const value = (p.acordData as any)?.health?.annualCheckupIncluded
             return {
                 policyId: p.id,
-                label: policyTitleLine(p, lang),
+                label: names.get(p.id)!,
                 benefit,
                 value: typeof value === "boolean" ? value : null,
                 // Fallback only: the document's own coordination-centre number wins.

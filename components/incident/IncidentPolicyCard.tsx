@@ -92,7 +92,7 @@ export function IncidentPolicyCard({
                     <>
                         <ul className="mt-2 space-y-2">
                             {policy.deadlines.map((deadline) => (
-                                <li key={deadline.text} className="text-sm leading-relaxed text-foreground">
+                                <li key={`${deadline.limit} ${deadline.text}`} className="text-sm leading-relaxed text-foreground">
                                     {deadline.limit && <strong className="block text-body">{deadline.limit}</strong>}
                                     {deadline.text}
                                 </li>
@@ -130,6 +130,11 @@ export function IncidentPolicyCard({
                                 </li>
                             ))}
                         </ul>
+                        {policy.moreMentions > 0 && (
+                            <p className="mt-1 text-sm text-foreground">
+                                {policy.moreMentions === 1 ? copy.mentionsMoreOne : copy.mentionsMore.replace("{count}", String(policy.moreMentions))}
+                            </p>
+                        )}
                     </>
                 ) : (
                     <p className="text-sm leading-relaxed text-foreground">

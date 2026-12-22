@@ -54,6 +54,8 @@ export interface IncidentPolicyView {
     phones: OfflinePhone[]
     deadlines: ClaimDeadline[]
     mentions: IncidentMention[]
+    /** Related covers the card does not list; the policy page has them all. */
+    moreMentions: number
     /** False when no cover was read from this policy, so finding no mention means nothing. */
     coverRead: boolean
     /** The document's own end date, when it has one. */
@@ -111,6 +113,9 @@ export function describePolicy(
     callCentreFor: CallCentre = () => null
 ): IncidentPolicyView {
     const cover = explore(row.acordData, language, incident.mentions)
+    // What the policy leaves out is never the part that gets cut from a short list.
+    const out = cover.rows.filter((mention) => mention.status === "out")
+    const mentions = [...out, ...cover.rows.filter((mention) => mention.status !== "out").slice(0, Math.max(0, MENTION_LIMIT - out.length))]
     const { title, mark, detail } = policyTitle(row, language)
     const stated = (row.acordData as { coverages?: unknown } | null)?.coverages
     return {
@@ -122,19 +127,22 @@ export function describePolicy(
         number: displayPolicyNumber(row.policyNumber),
         phones: phonesFor(incident, row, callCentreFor),
         deadlines: claimDeadlines(row.acordData, language),
-        mentions: cover.rows
-            .slice(0, MENTION_LIMIT)
-            .map(({ name, status, limit, deductible }) => ({ name, status, limit, deductible })),
+        mentions: mentions.map(({ name, status, limit, deductible }) => ({ name, status, limit, deductible })),
+        moreMentions: cover.rows.length - mentions.length,
         coverRead: Array.isArray(stated) && stated.length > 0,
         endDate: resolvePolicyLifecycle(row).endDate,
     }
 }
 
 /** The chooser: what this wallet has a policy for comes first, everything else stays reachable. */
-export function arrangeIncidents(rows: readonly IncidentPolicyRow[], language: Language, now: Date) {
+export function arrangeIncidents(rows: readonly IncidentPolicyRow[], language: Language, now: Date, sharedLabel: string) {
     const all = INCIDENTS.map((incident) => {
-        const names = policiesFor(incident, rows, now).current.map((row) => policyTitle(row, language).title)
-        return { incident, names: [...new Set(names)] }
+        const policies = policiesFor(incident, rows, now).current
+        const names = policies.map((row) => {
+            const { title } = policyTitle(row, language)
+            return row.sharedBy ? `${title} (${sharedLabel.replace("{name}", row.sharedBy)})` : title
+        })
+        return { incident, names: [...new Set(names)], policyIds: policies.map((row) => row.id) }
     })
     return { held: all.filter((row) => row.names.length > 0), other: all.filter((row) => row.names.length === 0) }
 }

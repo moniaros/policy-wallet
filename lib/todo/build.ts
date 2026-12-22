@@ -1,6 +1,6 @@
 import type { Translations } from "@/contexts/LanguageContext"
 import { formatDate } from "@/lib/i18n/format"
-import { isPolicyCoverageActive, resolvePolicyLifecycle } from "@/lib/policy-status"
+import { NON_LIVE_POLICY_STATUSES, isPolicyCoverageActive, resolvePolicyLifecycle } from "@/lib/policy-status"
 import { agenda } from "@/lib/review/agenda"
 import { inDays } from "@/lib/review/rules"
 import type { AgendaData } from "@/lib/review/signals"
@@ -104,6 +104,9 @@ function relativeDay(days: number, copy: Translations["todo"]): string {
     return (days > 0 ? copy.inDays : copy.daysAgo).replace("{days}", String(Math.abs(days)))
 }
 
+/** Neither has terms to check: one is over by choice, the other is still being read. */
+const UNCHECKED: ReadonlySet<string> = new Set(NON_LIVE_POLICY_STATUSES)
+
 export function buildTodo({
     review,
     policies,
@@ -112,6 +115,7 @@ export function buildTodo({
     findings,
     language,
     copy,
+    unreadReasons,
     deepAnalysisAvailable,
     now,
 }: {
@@ -124,19 +128,21 @@ export function buildTodo({
     findings: number
     language: Language
     copy: Translations["todo"]
+    /** Why a document was not read, in the words the wallet uses. */
+    unreadReasons: Record<"initial_used" | "blocked_quota", string>
     deepAnalysisAvailable: boolean
     now: Date
 }): TodoList {
     const today = athensDate(now)
-    const list: TodoList = { now: [], soon: [], anytime: [], ideas: [], checked: policies.length }
+    const list: TodoList = { now: [], soon: [], anytime: [], ideas: [], checked: policies.filter((policy) => !UNCHECKED.has(String(policy.status))).length }
     const when = (day: string) => {
         const days = inDays(day, today)
         return { day, label: `${formatDate(day, language)} · ${relativeDay(days, copy)}`, overdue: days < 0 }
     }
     const place = (item: TodoItem) => {
         const days = item.when ? inDays(item.when.day, today) : null
-        const group = days === null ? "anytime" : days <= NOW_DAYS ? "now" : days <= SOON_DAYS ? "soon" : null
-        if (group) list[group].push(item)
+        // A date further out still waits for the person: it is listed with its day, never dropped.
+        list[days === null || days > SOON_DAYS ? "anytime" : days <= NOW_DAYS ? "now" : "soon"].push(item)
     }
 
     for (const policy of endedWithoutSuccessor(policies, now)) {
@@ -156,12 +162,14 @@ export function buildTodo({
     for (const policy of policies) {
         const state = resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })
         const context = names.get(policy.id) ?? null
-        if (needsScheduleReview(policy) || state === "initial_used" || state === "blocked_quota") {
+        const unread = state === "initial_used" || state === "blocked_quota" ? state : null
+        if (needsScheduleReview(policy) || unread) {
             list.anytime.push({
                 id: `details-${policy.id}`,
                 kind: "details",
                 title: copy.details,
-                context,
+                // Typing them in is what the person can do; why nothing was read is said beside it.
+                context: [context, unread && unreadReasons[unread]].filter(Boolean).join(" · ") || null,
                 when: null,
                 href: `/wallet/${policy.id}/edit`,
             })

@@ -90,7 +90,8 @@ export const INCIDENTS: readonly Incident[] = [
         lines: ["motor"],
         emergency: ["ambulance", "police", "any"],
         emergencyWhen: { el: "Αν υπάρχει τραυματίας, αυτή είναι η πρώτη κλήση.", en: "If anyone is hurt, make this call first." },
-        phones: ["accident", "insurer", "roadside"],
+        // The numbers the policy states come before the insurer's general line.
+        phones: ["accident", "roadside", "insurer"],
         steps: [
             {
                 el: "Σταματήστε με ασφάλεια, ανάψτε τα αλάρμ και τοποθετήστε το τρίγωνο.",
@@ -136,8 +137,8 @@ export const INCIDENTS: readonly Incident[] = [
                 en: "Get out of the traffic lane if you can, turn on the hazard lights and set out the triangle.",
             },
             {
-                el: "Καλέστε την οδική βοήθεια του ασφαλιστηρίου σας πριν από ιδιωτικό γερανό. Η ρυμούλκηση χωρίς συνεννόηση συνήθως δεν αποζημιώνεται.",
-                en: "Call your policy's roadside assistance before a private tow truck. A tow nobody agreed to is usually not reimbursed.",
+                el: "Καλέστε την οδική βοήθεια του ασφαλιστηρίου σας πριν από ιδιωτικό γερανό και ρωτήστε τι ισχύει για τα έξοδα ρυμούλκησης.",
+                en: "Call your policy's roadside assistance before a private tow truck and ask how towing costs are handled.",
             },
             {
                 el: "Πείτε την ακριβή τοποθεσία, την πινακίδα και τι συμβαίνει στο όχημα.",

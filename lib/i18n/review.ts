@@ -18,7 +18,7 @@ export const labels = {
     claim: { en: "Prepare a claim", el: "Προετοιμασία αποζημίωσης" },
     packet: { en: "Advisor review", el: "Έλεγχος με σύμβουλο" },
     settings: { en: "Monitoring & alerts", el: "Έλεγχος και ειδοποιήσεις" },
-    benefits: { en: "Benefits you have used", el: "Παροχές που χρησιμοποιήσατε" },
+    benefits: { en: "Benefits and use", el: "Παροχές και χρήση" },
     noPolicy: {
         en: "Add a policy in the wallet or check its dates to start a review.",
         el: "Προσθέστε ασφαλιστήριο στο πορτοφόλι ή ελέγξτε τις ημερομηνίες του για να ξεκινήσετε.",

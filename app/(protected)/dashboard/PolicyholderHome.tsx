@@ -79,7 +79,7 @@ import { toLifeContext } from "@/lib/services/gap-engine/life-context"
 import { areaForLob, areaForRisk } from "@/lib/protection/domains"
 import { loadAttentionAreas } from "@/lib/protection/load-attention-areas"
 import { partitionByProvenance, provenanceOf } from "@/lib/gaps/provenance"
-import { classifiedRecommendations, readLiveGapRows } from "@/lib/gaps/gap-rows"
+import { classifiedRecommendations, isReportableGap, readLiveGapRows } from "@/lib/gaps/gap-rows"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { greekVocative } from "@/lib/i18n/greek-vocative"
 import { NextStepBanner, type NextStepView } from "@/components/dashboard/home/NextStepBanner"
@@ -1059,9 +1059,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         policies: policies.map((p) => ({ ...p, documentCount: p.documents.length })),
         names,
         requests: openRequests,
-        findings: classifiedGapCount,
+        findings: liveGaps.filter(isReportableGap).length,
         language: lang,
         copy: t.todo,
+        unreadReasons: t.policyholderExperience.analysisRow,
         deepAnalysisAvailable,
         now,
     })

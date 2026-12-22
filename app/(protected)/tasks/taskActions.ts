@@ -90,6 +90,7 @@ export async function createSelfTask(data: Omit<CreateTaskData, "userId">) {
 export async function updateTaskStatus(taskId: string, status: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { success: false, error: "Unauthorized" }
+    if (status !== "pending" && status !== "completed") return { success: false, error: "Invalid status" }
 
     try {
         // Evaluate permissions? 
