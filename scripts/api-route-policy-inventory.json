@@ -645,6 +645,25 @@
       }
     },
     {
+      "route": "v1/billing/intelligence/webhook/route.ts",
+      "methods": [
+        "POST"
+      ],
+      "policy": {
+        "auth": {
+          "mode": "webhook"
+        },
+        "rateLimit": {
+          "required": true,
+          "profile": "webhook"
+        },
+        "validation": {
+          "required": false,
+          "profile": "optional"
+        }
+      }
+    },
+    {
       "route": "v1/billing/webhook/route.ts",
       "methods": [
         "POST"

@@ -59,6 +59,7 @@ function SignupConfirmationContent() {
     const queryEmail = searchParams.get("email")?.trim().toLowerCase() || ""
     const rawPlan = searchParams.get("plan") || ""
     const selectedPlan: ValidPlanId | "" = (VALID_PLAN_IDS as readonly string[]).includes(rawPlan) ? (rawPlan as ValidPlanId) : ""
+    const intelligence = role === "agent" && !selectedPlan && searchParams.get("source") === "intelligence"
     const selectedBilling: BillingPeriod | "" = searchParams.get("billing") === "annual" ? "annual" : searchParams.get("billing") === "monthly" ? "monthly" : ""
     const planDisplayName = selectedPlan ? resolvePlanDisplayName(selectedPlan, language) : null
     // Family carries a trial: say so, with the price that follows it (PW-C02-D10).
@@ -255,6 +256,10 @@ function SignupConfirmationContent() {
             const qs = onboardingParams.toString()
             // Each audience has its own onboarding flow — agents must not land
             // in the policyholder flow (it would create a PolicyholderProfile).
+            if (intelligence) {
+                router.push("/market-desk")
+                return
+            }
             const onboardingPath = role === "agent" ? "/onboarding/agent" : "/onboarding"
             router.push(`${onboardingPath}${qs ? `?${qs}` : ""}`)
         } catch {
@@ -291,7 +296,7 @@ function SignupConfirmationContent() {
                                 {copy.authMissing}
                             </div>
                             <Link
-                                href={authHref("/auth/signin", authLocale)}
+                                href={authHref(intelligence ? "/auth/signin?callbackUrl=%2Fmarket-desk" : "/auth/signin", authLocale)}
                                 className={AUTH_PRIMARY_LINK_CLASS}
                             >
                                 {copy.signin}

@@ -237,14 +237,32 @@
     color: #e4f9ef;
     font-size: 0.94rem;
 }
-.offer:hover strong {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+.billing {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
 }
-.wrap .offer:focus-visible {
-    outline-color: #b4edcf;
+.billing button {
+    min-height: 44px;
 }
-.intro .actions a {
+.plan {
+    margin: 20px 0 16px;
+    padding: 14px 16px;
+    background: var(--soft);
+    border-radius: 12px;
+    font-size: 0.96rem;
+}
+.plan strong {
+    color: var(--primary);
+    font-size: 1.55rem;
+    margin-inline-end: 6px;
+}
+.intro .actions :is(a, button) {
     max-width: 100%;
     white-space: normal;
     height: auto;

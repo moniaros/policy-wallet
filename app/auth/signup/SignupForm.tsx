@@ -132,9 +132,10 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
     // an existing account that signs in from here lands on /invite/{token},
     // which redeems it. Without it the invite was never accepted.
     const signinBase = authHref("/auth/signin", locale)
+    const intelligence = fixedRole === "agent" && !token && !selectedPlan && source === "intelligence"
     const signinHref = token
         ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
-        : signinBase
+        : intelligence ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale) : signinBase
 
     const role = fixedRole
     const otherRole = role === "policyholder" ? "agent" : "policyholder"
@@ -212,7 +213,11 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
                       `${FREE_PLAN_LIMIT.en}. No card. ${DELETION_ON_REQUEST.en}`,
                   ),
               }
-            : {
+            : intelligence ? {
+                  h1: "Insurance Intelligence",
+                  sub: t("Δημιουργήστε λογαριασμό ασφαλιστή για να δείτε τη μηνιαία τιμή και να προχωρήσετε στην πληρωμή.", "Create an agent account to review the monthly price and continue to payment."),
+                  underCta: t("Η εγγραφή δεν σας χρεώνει. Η ανάλυση ανοίγει μετά την πληρωμή της συνδρομής.", "Creating an account does not charge you. Access to the analysis starts after payment."),
+              } : {
                   h1: t("Δείτε τι λείπει από τους πελάτες σας.", "See what your clients are missing."),
                   sub: t(
                       "Ο πελάτης σας μοιράζεται όσα θέλει. Εσείς βλέπετε κενά, λήξεις και τι αξίζει να ρωτήσετε.",
@@ -224,7 +229,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
     const policyholderPlan = role === "policyholder" && !token
         ? selectedPlan === "ph-plus" ? "Plus" : selectedPlan === "ph-pro" ? "Family" : null
         : null
-    const oauthNext = role === "agent" ? "/onboarding/agent" : "/onboarding"
+    const oauthNext = intelligence ? "/market-desk" : role === "agent" ? "/onboarding/agent" : "/onboarding"
     const hasSocial = liveProvidersFor(role).length > 0
     const crossQuery = searchParams.toString()
     const crossHref = authHref(`/auth/signup/${otherRole}`, locale) + (crossQuery ? `${authHref(`/auth/signup/${otherRole}`, locale).includes("?") ? "&" : "?"}${crossQuery}` : "")
@@ -281,7 +286,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
             trackLandingEvent("signup_completed", { role, source, locale: language, identifier_type: "email" })
             trackLandingEvent("signup_complete", { role, source, locale: language, identifier_type: "email" })
             setSignupSuccess(true)
-            router.push(result.redirect || "/onboarding")
+            router.push(intelligence && result.redirect?.startsWith("/auth/signup/confirmation?") ? result.redirect + "&source=intelligence" : result.redirect || "/onboarding")
         } catch {
             setServerError(t("Κάτι πήγε στραβά. Δοκιμάστε ξανά.", "Something went wrong. Please try again."))
             setIsSubmitting(false)

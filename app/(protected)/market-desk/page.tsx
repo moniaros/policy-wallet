@@ -9,7 +9,8 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { visibleAgencyTotals } from "@/lib/intelligence/agent-book"
 import { createMarket } from "@/lib/intelligence/market"
 import { hasPaidIntelligenceSeat } from "@/lib/intelligence/access"
-import { IntelligenceOffer } from "@/components/intelligence/IntelligenceOffer"
+import { intelligenceBilling } from "@/lib/intelligence/billing"
+import { IntelligenceOffer, ManageBilling, BillingNotice } from "@/components/intelligence/IntelligenceOffer"
 import { MarketReport } from "@/components/intelligence/MarketReport"
 import { Benchmark } from "@/components/intelligence/Benchmark"
 import s from "@/components/intelligence/market.module.css"
@@ -28,11 +29,19 @@ export default async function MarketDeskPage({
     if (active !== "agent" || !parseRoles(dbUser.roles).includes("agent")) redirect("/dashboard")
 
     const language = resolveUserLanguage(dbUser.preferredLanguage)
-    if (!hasPaidIntelligenceSeat(supabaseUser, dbUser.id)) {
+    const t = (el: string, en: string) => (language === "el" ? el : en)
+    const params = await searchParams
+    const status = typeof params.billing === "string" ? params.billing : undefined
+    const legacy = hasPaidIntelligenceSeat(supabaseUser, dbUser.id)
+    const billing =
+        legacy && !supabaseUser.app_metadata?.insurance_intelligence_customer
+            ? {}
+            : await intelligenceBilling(supabaseUser, dbUser.id)
+    if (!legacy && !billing.paid) {
         return (
             <div className="pw-page-shell">
                 <div className={s.wrap}>
-                    <IntelligenceOffer language={language} locked />
+                    <IntelligenceOffer language={language} locked billing={billing} status={status} />
                 </div>
             </div>
         )
@@ -40,7 +49,6 @@ export default async function MarketDeskPage({
 
     const { default: edition } = await import("@/lib/intelligence/edition.json")
     const { readWatchlist } = createMarket(edition)
-    const params = await searchParams
     const list = readWatchlist(
         typeof params.ranking === "string" ? params.ranking : undefined,
         typeof params.watch === "string" ? params.watch : undefined,
@@ -49,6 +57,23 @@ export default async function MarketDeskPage({
     return (
         <div className="pw-page-shell">
             <div className={s.wrap}>
+                {billing.portal && (
+                    <div className={s.billing}>
+                        {billing.paid && (
+                            <p>
+                                {billing.ending
+                                    ? t("Πρόσβαση έως", "Access until")
+                                    : t("Επόμενη ανανέωση", "Next renewal")}{" "}
+                                {new Intl.DateTimeFormat(t("el-GR", "en-GB"), {
+                                    dateStyle: "long",
+                                    timeZone: "Europe/Athens",
+                                }).format(billing.paid.end * 1000)}
+                            </p>
+                        )}
+                        <ManageBilling language={language} />
+                        <BillingNotice language={language} status={status} />
+                    </div>
+                )}
                 <MarketReport edition={edition} language={language} watchlist={list} key={JSON.stringify(list)}>
                     <Benchmark edition={edition} language={language} book={book} />
                 </MarketReport>

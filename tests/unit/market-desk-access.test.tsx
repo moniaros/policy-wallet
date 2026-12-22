@@ -11,6 +11,7 @@ const fixture = vi.hoisted(() => ({
 }))
 
 vi.unmock("next/navigation")
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn() }))
 vi.mock("server-only", () => ({}))
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: fixture.active }) }) }))
 vi.mock("@/lib/auth-helpers", () => ({
@@ -33,7 +34,6 @@ import MarketDeskPage from "@/app/(protected)/market-desk/page"
 import { IntelligenceLanding } from "@/components/intelligence/IntelligenceLanding"
 import { IntelligenceOffer } from "@/components/intelligence/IntelligenceOffer"
 import { hasPaidIntelligenceSeat } from "@/lib/intelligence/access"
-import { quoteHref, quoteMessage } from "@/lib/intelligence/quotes"
 
 const paid = {
     accountId: "agent-1",
@@ -48,21 +48,32 @@ async function renderReport() {
 }
 
 describe("Insurance Intelligence sales and access", () => {
-    it.each(["el", "en"] as const)("shows quotes without pricing or analysis in %s", (language) => {
+    it.each(["el", "en"] as const)("shows self-service without leaking pricing or analysis in %s", (language) => {
         const pages = [
             renderToStaticMarkup(<IntelligenceLanding language={language} />),
             renderToStaticMarkup(<IntelligenceOffer language={language} locked />),
         ]
         for (const html of pages) {
-            for (const product of ["intelligence-solo", "intelligence-agency", "intelligence-report"] as const) {
-                expect(html).toContain(quoteHref(language, product))
-                expect(quoteMessage(language, product)).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)/i)
-            }
-            expect(html).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)|checkout|free trial|δωρεάν|\/auth\/signup/i)
+            expect(html).toContain("Stripe")
+            expect(html).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)|checkout|free trial|δωρεάν|contact|quote|προσφορά|Ρωτήστε μας/i)
             expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|aagora\.gr|\/report\.policywallet\.gr/i)
         }
-        expect(pages[0]).toContain("/market-desk")
+        expect(pages[0]).toContain("source=intelligence")
+        expect(pages[0]).toContain("market-desk")
         expect(pages[1]).not.toContain("/market-desk")
+    })
+
+    it.each([
+        ["el", "Συνέχεια για πληρωμή", "Διαχείριση συνδρομής"],
+        ["en", "Continue to payment", "Manage subscription"],
+    ] as const)("shows monthly pricing and management only in the authenticated view in %s", (language, buy, manage) => {
+        const html = renderToStaticMarkup(
+            <IntelligenceOffer language={language} locked billing={{ amount: 2650, portal: true }} />,
+        )
+        expect(html).toMatch(/26[.,]50/)
+        expect(html).toContain(buy)
+        expect(html).toContain(manage)
+        expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|interest=intelligence|contact|προσφορά/i)
     })
 
     it("opens on the paid start date and closes at the exact end of a paid term", () => {
@@ -114,8 +125,8 @@ describe("Market Desk role and policy visibility", () => {
     ])("offers a quote but no report or portfolio for %s seats, even with matching user metadata", async (_, seat) => {
         fixture.seat = seat
         const html = await renderReport()
-        expect(html).toContain("Active licence required")
-        expect(html).toContain("/en/contact?interest=intelligence-agency")
+        expect(html).toContain("Active subscription required")
+        expect(html).not.toContain("/en/contact")
         expect(html).not.toMatch(/id="(market|benchmark|rankings|outlook)"|Premium\.csv|Annual estimate|receiptRef/)
         expect(fixture.grants).not.toHaveBeenCalled()
         expect(fixture.policies).not.toHaveBeenCalled()

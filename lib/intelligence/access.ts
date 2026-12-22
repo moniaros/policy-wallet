@@ -1,7 +1,7 @@
 import "server-only"
 import { z } from "zod"
 
-// An operator records each named seat after confirming a paid invoice.
+// Honour pre-existing individually invoiced seats until their paid term ends.
 // Auth's admin-managed app_metadata is read by auth.getUser() on this request.
 // Never authorize from a cached JWT, user_metadata, query string or a CRM plan.
 const paidSeat = z.object({

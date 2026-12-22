@@ -158,7 +158,7 @@ async function deleteStripeCustomer(stripeCustomerId: string | null): Promise<bo
 /** Step 2 — delete the Supabase auth identity. The DB user is linked to auth
  *  by EMAIL (User.id is a cuid, not the auth uid), so resolve by the
  *  pre-anonymization email. Absent = already deleted on a prior attempt. */
-async function deleteSupabaseAuthUser(email: string): Promise<boolean> {
+async function deleteSupabaseAuthUser(email: string, account: string): Promise<boolean> {
     if (isAnonymizedEmail(email)) return false // prior attempt already renamed the row
 
     const admin = createAdminClient()
@@ -172,6 +172,10 @@ async function deleteSupabaseAuthUser(email: string): Promise<boolean> {
         }
         const match = data.users.find((u) => u.email?.toLowerCase() === target)
         if (match) {
+            if (match.app_metadata?.insurance_intelligence_customer) {
+                const { eraseIntelligenceCustomer } = await import("@/lib/intelligence/billing")
+                await eraseIntelligenceCustomer(match, account)
+            }
             const { error: deleteError } = await admin.auth.admin.deleteUser(match.id)
             if (deleteError) {
                 throw new Error(`Supabase auth deleteUser failed: ${deleteError.message}`)
@@ -636,7 +640,7 @@ export async function eraseUserData(userId: string): Promise<ErasureSummary> {
     // 2026-11-25, C1). Unclaimed, such a session is refused and the row can be
     // completed only through its inbox — and the retry finishes the erasure.
     await db.user.update({ where: { id: userId }, data: { termsVersionAccepted: null } })
-    const authUserDeleted = await deleteSupabaseAuthUser(user.email)
+    const authUserDeleted = await deleteSupabaseAuthUser(user.email, userId)
     const storageFilesDeleted = await deleteOwnedFiles(userId)
     const dbSummary = await anonymizeDatabaseRecords(userId, user.email)
 

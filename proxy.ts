@@ -411,6 +411,7 @@ export async function proxy(request: NextRequest) {
         // redirect here silently kills event delivery. The routes verify the
         // Stripe-Signature header themselves (defense in depth).
         "/api/v1/billing/webhook",
+        "/api/v1/billing/intelligence/webhook",
         "/api/stripe/webhook",
         // Crawl infrastructure + link previews: redirecting these to the
         // sign-in page hides the whole site from search and AI crawlers
