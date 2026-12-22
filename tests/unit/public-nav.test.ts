@@ -24,6 +24,7 @@ describe("canonical public navigation", () => {
             // the explanatory pages on purpose: it is the one thing a stranger
             // can use before deciding anything about PolicyWallet.
             "needs",
+            "intelligence",
             "guides",
             // "company" is deliberately absent: /company is a footer
             // destination, not a primary nav one. It still exists, is still

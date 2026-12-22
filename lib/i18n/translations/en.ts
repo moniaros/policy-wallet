@@ -241,6 +241,7 @@ export const en: TranslationKeys = {
         agentShort: 'Advisor',
         policies: 'Policies',
         coverage: 'Coverage',
+        marketDesk: 'Market intelligence',
         advisorBook: 'Your book',
         notifications: 'Notifications',
         openMenu: 'Open menu',

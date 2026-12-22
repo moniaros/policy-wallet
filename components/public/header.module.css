@@ -205,9 +205,9 @@
 .bottom { padding: 16px 24px max(20px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .bottom .signup { width: 100%; min-height: 48px; }
 
-@media (max-width: 84rem) {
-    .bar { padding-inline: clamp(32px, 18vw - 184px, 56px); }
-    .desktopNav { gap: 18px; font-size: 14px; }
+@media (max-width: 92rem) {
+    .bar { padding-inline: clamp(18px, 12vw - 120px, 52px); }
+    .desktopNav { gap: clamp(10px, 1.8vw - 10px, 16px); font-size: 14px; }
     .actions { gap: 10px; }
     .login, .signup { padding-inline: 14px; font-size: 14px; }
     .brand { font-size: 22px; }
