@@ -1,9 +1,11 @@
 # Status
 
 ## Current phase
+The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
+- Dec 22 — Whole-app review. Closed: access that outlived its proof, relationship or payment; paid explanations sent to the browser; an advisor reading unverified members' details; analysis runs overwriting each other; personal data in prompts and recordings. A new sign-in email now takes effect only when its link is opened. Phone layouts, contrast, dead links and mixed languages fixed. [Findings, tests and what remains](audits/whole-app-review-2026-12-22.md).
 - Dec 20 UTC — Fixed the lost reminder destination after sign-in. The live scheduler delivered one Gmail message and one in-app alert per plan. Verified links for Free, Plus and Family and restored all test accounts to Free.
 - Dec 18 UTC — Verified separate visits and claim evidence in production. Two 120-check production matrices passed. Restored all QA accounts to Free. The local build, 8,998 unit tests and verification of all 89 migrations passed. See the [scorecard](../PRODUCT_QUALITY_SCORECARD.md).
 
@@ -77,6 +79,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
 
 ## Top risks ranked
+- Row-level security is off on 86 of 97 tables. All access goes through the server, so this is a missing second layer, not an open door.
 - Production has optional personalization off. Verified citations and shared calendar grants still have only local coverage. Scheduled prevention email passed in production.
 
 <details>
@@ -92,5 +95,5 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 
 ## Next 3 actions
 1. Verify sourced policy links and shared calendar grants on an authorized fixture before expanding personalization. Keep checkout paused.
-2. Owner decisions listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
+2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

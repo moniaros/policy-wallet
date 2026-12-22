@@ -15,11 +15,11 @@ export function isShownInGreek(language: Language, ...texts: Array<string | null
     return language === "en" && texts.some((text) => detectSummaryLanguage(text) === "el")
 }
 
-/** «Shown in Greek» — says it, so Greek text on an English page does not read as a broken page. */
-export function ShownInGreekNote({ language, className }: { language: Language; className?: string }) {
+/** «Shown in Greek» — says it, so Greek text on an English page does not read as a broken page. English readers only (`isShownInGreek`). */
+export function ShownInGreekNote({ className }: { className?: string }) {
     return (
         <span data-shown-in-greek="" className={cn("mt-1 block text-caption font-medium text-muted-foreground", className)}>
-            {getTranslations(language).analysis.translationDeferred}
+            {getTranslations("en").analysis.translationDeferred}
         </span>
     )
 }

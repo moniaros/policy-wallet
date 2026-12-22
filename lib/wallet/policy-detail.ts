@@ -126,7 +126,7 @@ export function formatPolicyDate(value: unknown, locale: string): string {
     // disagree with the Athens-computed day counts shown alongside.
     // Two-digit like formatDate: el-GR's own default is 3/9/2026, and the policy
     // page printed that beside formatDate's 03/09/2026.
-    return parsed.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: APP_TIME_ZONE })
+    return parsed.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: "2-digit", month: "2-digit", year: "numeric" })
 }
 
 /** Resolve a bilingual {en, el} value for the active language, falling back across languages. */

@@ -177,7 +177,7 @@ export function GapList({ items, underReview, unverified = [], lockedCount, prov
                                 <div className="mt-3">
                                     <p className="text-caption font-semibold text-foreground">{copy.meaning}</p>
                                     <p className="mt-0.5 text-sm leading-relaxed text-foreground/85">{item.meaning}</p>
-                                    {item.meaningShownInGreek && <ShownInGreekNote language="en" />}
+                                    {item.meaningShownInGreek && <ShownInGreekNote />}
                                 </div>
                             )}
                             <div className="mt-3">

@@ -50,7 +50,7 @@ export async function lockUnpaidProse<T extends Row>(
  */
 export async function ownerLockedGapIds(userId: string): Promise<Set<string>> {
     const { tier } = await resolveUserEntitlements(userId)
-    if (tier !== "free") return new Set()
+    if (computeReportUnlocked({ isOwner: true, tier, reportUnlockedAt: null })) return new Set()
     const rows = await readLiveGapRows({
         scope: "disclosed",
         where: { policy: { ownerUserId: userId, reportUnlockedAt: null } },

@@ -19,7 +19,7 @@ describe("Greek analysis text on an English page says so", () => {
     })
 
     it("renders the wording the analysis page already uses", () => {
-        expect(render(<ShownInGreekNote language="en" />).container.textContent).toBe("Shown in Greek")
+        expect(render(<ShownInGreekNote />).container.textContent).toBe("Shown in Greek")
     })
 
     it("is wired into every surface that prints a stored recommendation or finding meaning", () => {

@@ -192,7 +192,7 @@ export function AttentionList({
                                                 {item.reason}
                                             </span>
                                         )}
-                                        {isShownInGreek(language, item.reason) && <ShownInGreekNote language={language} />}
+                                        {isShownInGreek(language, item.reason) && <ShownInGreekNote />}
                                         {item.citation && (
                                             <span data-fact="gap.citation" className="mt-0.5 block text-caption leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                                                 {item.citation}

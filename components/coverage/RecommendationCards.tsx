@@ -423,7 +423,7 @@ export function RecommendationCards({
                                     >
                                         {checkFirst ? (compulsory ? prompts.checkLiability : prompts.checkCover) : rec.personalReason[lang] || rec.personalReason.en}
                                     </p>
-                                    {!checkFirst && isShownInGreek(lang, rec.personalReason[lang] || rec.personalReason.en) && <ShownInGreekNote language={lang} />}
+                                    {!checkFirst && isShownInGreek(lang, rec.personalReason[lang] || rec.personalReason.en) && <ShownInGreekNote />}
 
                                     {/* Source evidence + next step — soft-locked on the free tier (Trigger C) */}
                                     {checkFirst ? null : smart && evidenceLocked ? (
@@ -498,7 +498,7 @@ export function RecommendationCards({
                                             <p className="text-xs text-muted-foreground leading-relaxed">
                                                 {rec.description[lang] || rec.description.en}
                                             </p>
-                                            {isShownInGreek(lang, rec.description[lang] || rec.description.en) && <ShownInGreekNote language={lang} />}
+                                            {isShownInGreek(lang, rec.description[lang] || rec.description.en) && <ShownInGreekNote />}
 
                                             {/* The badge says there is a deadline; this says what
                                                 it is. A deadline asserted without a reason is
