@@ -1,7 +1,6 @@
 "use server"
 
 import { alertPasswordChanged } from "@/lib/auth/password-changed-alert"
-import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
@@ -9,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
-import { rateLimit } from "@/lib/rate-limit"
+import { verifyCurrentPassword } from "@/lib/auth/verify-current-password"
 
 /**
  * Security actions that actually do what their labels say.
@@ -69,11 +68,7 @@ export type ChangePasswordError =
  * The underlying `updatePassword` action has existed and worked for months
  * with no UI, and it took a new password on its own — an open tab on a shared
  * machine was enough to lock the owner out of their own account. Re-authenticate
- * first.
- *
- * The check runs on a throwaway client with `persistSession: false`: signing in
- * on the request-scoped SSR client would write a second set of session cookies
- * as a side effect of a password check.
+ * first (lib/auth/verify-current-password.ts).
  */
 export async function changePassword(
     currentPassword: string,
@@ -88,20 +83,8 @@ export async function changePassword(
     if (String(newPassword || "").length < 8) return { error: "WEAK_PASSWORD" }
     if (currentPassword === newPassword) return { error: "SAME_PASSWORD" }
 
-    // Password guessing against a known-good email is the whole attack here.
-    const limit = await rateLimit(`account:password-change:${authResult.dbUser.id}`, 5, 15 * 60 * 1000)
-    if (!limit.success) return { error: "RATE_LIMITED" }
-
-    const verifier = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        { auth: { autoRefreshToken: false, persistSession: false } }
-    )
-    const { error: signInError } = await verifier.auth.signInWithPassword({
-        email,
-        password: currentPassword,
-    })
-    if (signInError) return { error: "WRONG_PASSWORD" }
+    const check = await verifyCurrentPassword({ id: authResult.dbUser.id, email }, currentPassword)
+    if (check !== "ok") return { error: check }
 
     const admin = createAdminClient()
     const { error } = await admin.auth.admin.updateUserById(authResult.supabaseUser.id, {

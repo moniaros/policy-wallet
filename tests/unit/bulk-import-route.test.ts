@@ -92,7 +92,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
     })
 
     it('links an existing user without creating one, and never touches an existing relationship', async () => {
-        userFindMany.mockResolvedValue([{ id: 'u-existing', email: 'maria@x.gr' }, { id: 'u-linked', email: 'linked@x.gr' }])
+        userFindMany.mockResolvedValue([{ id: 'u-existing', email: 'maria@x.gr', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }, { id: 'u-linked', email: 'linked@x.gr', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }])
         relFindMany.mockResolvedValue([{ policyholderUserId: 'u-linked', status: 'active' }])
 
         const res = await POST(request({ customers: [
@@ -110,7 +110,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
     })
 
     it('does not re-open an ended relationship', async () => {
-        userFindMany.mockResolvedValue([{ id: 'u-gone', email: 'gone@x.gr' }])
+        userFindMany.mockResolvedValue([{ id: 'u-gone', email: 'gone@x.gr', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }])
         relFindMany.mockResolvedValue([{ policyholderUserId: 'u-gone', status: 'terminated' }])
 
         const res = await POST(request({ customers: [{ name: 'Gone', email: 'gone@x.gr' }] }))
@@ -122,7 +122,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
 
     it('counts only genuinely new customers against the headroom', async () => {
         canAgentAddCustomer.mockResolvedValue({ allowed: true, current: 99, limit: 100 })
-        userFindMany.mockResolvedValue([{ id: 'u-linked', email: 'linked@x.gr' }])
+        userFindMany.mockResolvedValue([{ id: 'u-linked', email: 'linked@x.gr', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }])
         relFindMany.mockResolvedValue([{ policyholderUserId: 'u-linked', status: 'active' }])
 
         const ok = await POST(request({ customers: [{ name: 'L', email: 'linked@x.gr' }, { name: 'N', email: 'new@x.gr' }] }))
@@ -172,19 +172,23 @@ describe('POST /api/v1/customers/bulk-import', () => {
     })
 
     it('backfills an existing PHANTOM without one, but never an activated account', async () => {
+        const mine = { customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }
         userFindMany.mockResolvedValue([
-            // Phantom (no password, never verified), no ΑΦΜ yet → written.
-            { id: 'u-phantom', email: 'phantom@x.gr', termsVersionAccepted: null, taxId: null },
-            // Activated (verified) → the customer's to set; ignored.
-            { id: 'u-live', email: 'live@x.gr', termsVersionAccepted: '2026-01', taxId: null },
+            // Phantom this agent prepared, no ΑΦΜ yet → written.
+            { id: 'u-phantom', email: 'phantom@x.gr', termsVersionAccepted: null, taxId: null, ...mine },
+            // Claimed → the customer's to set; ignored.
+            { id: 'u-live', email: 'live@x.gr', termsVersionAccepted: '2026-01', taxId: null, ...mine },
             // Phantom that already has one → never overwritten.
-            { id: 'u-has', email: 'has@x.gr', termsVersionAccepted: null, taxId: '999999999' },
+            { id: 'u-has', email: 'has@x.gr', termsVersionAccepted: null, taxId: '999999999', ...mine },
+            // Another advisor's phantom → theirs to complete.
+            { id: 'u-theirs', email: 'theirs@x.gr', termsVersionAccepted: null, taxId: null, customerRelationshipsAsCustomer: [{ agentUserId: 'agent-2' }] },
         ])
 
         const res = await POST(request({ customers: [
             { name: 'P', email: 'phantom@x.gr', taxId: '123456783' },
             { name: 'L', email: 'live@x.gr', taxId: '123456783' },
             { name: 'H', email: 'has@x.gr', taxId: '123456783' },
+            { name: 'T', email: 'theirs@x.gr', taxId: '123456783' },
         ] }))
         expect(res.status).toBe(200)
 
@@ -217,7 +221,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
     })
 
     it('creates no profile for a row that only links an existing user', async () => {
-        userFindMany.mockResolvedValue([{ id: 'u-existing', email: 'maria@x.gr' }])
+        userFindMany.mockResolvedValue([{ id: 'u-existing', email: 'maria@x.gr', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }])
         await POST(request({ customers: [{ name: 'Maria', email: 'maria@x.gr' }] }))
         expect(txUserCreateManyAndReturn).not.toHaveBeenCalled()
         expect(txProfileCreateMany).not.toHaveBeenCalled()
@@ -263,7 +267,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
 
     it('two agents importing the same no-email customer converge on one row', async () => {
         // The second agent's import finds the phantom the first one created.
-        userFindMany.mockResolvedValue([{ id: 'u-shared', email: 'noemail+123456783@customers.policywallet.invalid', termsVersionAccepted: null, taxId: '123456783' }])
+        userFindMany.mockResolvedValue([{ id: 'u-shared', email: 'noemail+123456783@customers.policywallet.invalid', termsVersionAccepted: null, taxId: '123456783', customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }] }])
         const res = await POST(request({ customers: [{ name: 'Kostas', email: '', taxId: '123456783', phone: '6912345678' }] }))
         const body = await res.json()
         expect(body.data.outcomes[0]).toMatchObject({ status: 'imported', code: 'IMPORTED' })

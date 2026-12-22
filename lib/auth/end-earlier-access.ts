@@ -21,7 +21,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { db } from "@/lib/db"
 import { PASSKEY_CLAIM, syncPasskeyClaim } from "@/lib/auth/passkeys"
 
-export async function endEarlierAccess(supabase: Pick<SupabaseClient, "auth">, userId: string): Promise<boolean> {
+/** `userId` is null when the address has no account row yet: the identity alone can predate it. */
+export async function endEarlierAccess(supabase: Pick<SupabaseClient, "auth">, userId: string | null): Promise<boolean> {
     try {
         // A password nobody knows. The suffix satisfies any character-class rule.
         const { data, error } = await supabase.auth.updateUser({ password: `${randomBytes(24).toString("base64url")}aA1!` })
@@ -34,6 +35,7 @@ export async function endEarlierAccess(supabase: Pick<SupabaseClient, "auth">, u
             console.error("[end-earlier-access] other sessions not ended", { code: othersError.code, status: othersError.status })
             return false
         }
+        if (!userId) return true
         // A passkey signs in on its own.
         await db.passkeyCredential.deleteMany({ where: { userId } })
         await db.webAuthnChallenge.deleteMany({ where: { userId } })

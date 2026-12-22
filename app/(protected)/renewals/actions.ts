@@ -151,7 +151,7 @@ export async function updateRenewalOutcome(
     })
 
     if (!renewal) {
-        return { success: false, error: "Renewal not found" }
+        return { success: false, error: "NOT_FOUND" }
     }
 
     const isRenewed = data.outcome === "renewed_same_insurer" || data.outcome === "renewed_different_insurer"
@@ -298,7 +298,7 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     // Starter can read the expiring list but not send from it.
     const { canAgentUseFeature } = await import("@/lib/subscription-entitlements")
     if (!(await canAgentUseFeature(dbUser.id, "renewalAutomation"))) {
-        return { success: false, sent: 0, error: "Batch renewal reminders require the Pro plan or higher." }
+        return { success: false, sent: 0, error: "PLAN_REQUIRED" }
     }
     const { sendNotification } = await import("@/lib/notifications")
 

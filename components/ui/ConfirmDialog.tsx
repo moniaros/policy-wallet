@@ -14,6 +14,10 @@ interface ConfirmDialogProps {
     description?: ReactNode
     /** Bulleted consequences — use for irreversible actions. */
     consequences?: string[]
+    /** Anything the decision needs, e.g. the current password. */
+    children?: ReactNode
+    /** Blocks confirming while `children` is incomplete. */
+    confirmDisabled?: boolean
     /** Defaults to t.common.confirm. */
     confirmLabel?: string
     /** Defaults to t.common.cancel. */
@@ -43,6 +47,8 @@ export function ConfirmDialog({
     title,
     description,
     consequences,
+    children,
+    confirmDisabled = false,
     confirmLabel,
     cancelLabel,
     destructive = false,
@@ -96,6 +102,8 @@ export function ConfirmDialog({
                     </ul>
                 )}
 
+                {children && <div className="mt-4">{children}</div>}
+
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button
                         type="button"
@@ -108,7 +116,7 @@ export function ConfirmDialog({
                     <button
                         type="button"
                         onClick={handleConfirm}
-                        disabled={pending}
+                        disabled={pending || confirmDisabled}
                         className={`rounded-full px-5 py-2.5 text-sm font-bold transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${destructive
                             ? "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
                             : "bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary dark:text-[#1A2420]"

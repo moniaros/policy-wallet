@@ -1,7 +1,8 @@
 import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { BaseService } from "./base.service";
 import { liveAgentRelationshipsWhere, agentPolicyVisibilityWhere, getGrantedPolicyIds, isPolicyVisibleToAgent } from "@/lib/agent-visibility";
-import { agentMaySeeCustomerIdentity, isPhantomCustomer } from "@/lib/agent-consent";
+import { agentMaySeeCustomerIdentity, CUSTOMER_IDENTITY_SIGNAL, isPhantomCustomer } from "@/lib/agent-consent";
+import { isPlaceholderCreator } from "@/lib/auth/account-claim";
 import { effectivePolicyStatus, isPolicyCoverageActive, isCoveredByEndDate, resolvePolicyLifecycle } from "@/lib/policy-status";
 import { normalizeTaxId } from "@/lib/identity/tax-id";
 import { normalizeEmail } from "@/lib/identity/normalize-email";
@@ -77,7 +78,7 @@ export class CustomerService extends BaseService {
                             createdAt: true,
                             // Consent signals — an unconsented real account must
                             // not leak its name/phone/image (see agent-consent).
-                            termsVersionAccepted: true,
+                            ...CUSTOMER_IDENTITY_SIGNAL,
                             // Only what the agent may see: policies they
                             // uploaded, or ones the owner explicitly granted.
                             // coverageEndDate (denormalized) lets us judge "in
@@ -178,7 +179,7 @@ export class CustomerService extends BaseService {
                         phoneNumber: true,
                         image: true,
                         // The identity rule's signal.
-                        termsVersionAccepted: true,
+                        ...CUSTOMER_IDENTITY_SIGNAL,
                         policiesOwned: {
                             where: visibilityWhere,
                             orderBy: { startDate: 'desc' },
@@ -373,12 +374,11 @@ export class CustomerService extends BaseService {
                 select: CREATOR_SELECT,
             });
         } else if (taxId && !user.taxId) {
-            // Backfill ΑΦΜ only onto a PHANTOM the agent side owns (no
-            // person has claimed it — nobody else to consent), and
-            // only when the record has none. This runs BEFORE any relationship
-            // exists, so for a claimed account it would let anyone who
-            // knows an email write a tax id onto a stranger's profile.
-            if (isPhantomCustomer(user)) {
+            // Backfill ΑΦΜ only onto a PHANTOM THIS agent prepared (no person
+            // has claimed it — nobody else to consent), and only when the
+            // record has none. Otherwise anyone who knows an email could write
+            // a tax id onto a stranger's profile, or another advisor's customer.
+            if (isPhantomCustomer(user) && (await isPlaceholderCreator(this.db, agentUserId, user.id))) {
                 await this.db.user.update({
                     where: { id: user.id },
                     data: { taxId },
@@ -426,123 +426,5 @@ export class CustomerService extends BaseService {
         });
 
         return { ...relationship, taxIdIgnored };
-    }
-
-    /**
-     * Get Dashboard Stats for Mission Control
-     */
-    async getDashboardStats(agentUserId: string) {
-        // Relationship counts by status — one grouped query. (The old `overview`
-        // and `recentActivity` blocks were computed and then discarded by the
-        // only caller, which reads .summary — including an expensive
-        // acordData-laden policy scan and a conversionRate:0 placeholder.)
-        const statusGroups = await this.db.customerRelationship.groupBy({
-            by: ['status'],
-            where: { agentUserId },
-            _count: { _all: true }
-        });
-
-        const statusCount = (status: string) =>
-            statusGroups.find((g) => g.status === status)?._count._all ?? 0;
-
-        return {
-            summary: {
-                activated: statusCount('active'),
-                invited: statusCount('pending_activation'),
-                inactive: statusCount('inactive')
-            }
-        };
-    }
-
-    /**
-     * Get Actionable Priorities for Agent
-     */
-    async getAgentPriorities(agentUserId: string) {
-        const priorities: Array<{
-            id: string;
-            type: 'open_opportunity' | 'follow_up' | 'pending_invite';
-            customerId: string;
-            customerName: string;
-            message: string;
-            priority: number;
-            dueDate: Date | null;
-        }> = [];
-
-        // 1. Open Opportunities
-        const openOpps = await this.db.opportunity.findMany({
-            where: {
-                ownerAgentUserId: agentUserId,
-                status: 'open'
-            },
-            include: {
-                relationship: {
-                    select: { policyholderUserId: true, customer: { select: { name: true } } }
-                },
-                gapInstance: {
-                    include: { definition: true }
-                }
-            },
-            take: 5
-        });
-
-        openOpps.forEach(opp => {
-            priorities.push({
-                id: opp.id,
-                type: 'open_opportunity',
-                customerId: opp.relationship.policyholderUserId,
-                customerName: opp.relationship.customer?.name || 'Unknown',
-                message: `New risk gap detected: ${opp.gapInstance?.definition.title || 'Coverage Gap'}`,
-                // Severity is not an ordering axis (PW-TRANSPARENCY-02 B1).
-                priority: 2,
-                dueDate: opp.nextActionAt ?? opp.createdAt,
-            });
-        });
-
-        // 2. Follow-up Needed (7 days inactivity)
-        const followUps = await this.db.customerRelationship.findMany({
-            where: {
-                agentUserId,
-                status: 'active',
-                lastInteractionAt: { lte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }
-            },
-            include: { customer: { select: { name: true } } },
-            take: 5
-        });
-
-        followUps.forEach(rel => {
-            priorities.push({
-                id: rel.id,
-                type: 'follow_up',
-                customerId: rel.policyholderUserId,
-                customerName: rel.customer?.name || 'Unknown',
-                message: "Customer hasn't been contacted in over a week.",
-                priority: 3,
-                dueDate: rel.lastInteractionAt ? new Date(rel.lastInteractionAt.getTime() + 7 * 24 * 60 * 60 * 1000) : null,
-            });
-        });
-
-        // 3. Pending Invites (3+ days)
-        const pendingInvites = await this.db.invite.findMany({
-            where: {
-                inviterUserId: agentUserId,
-                consumedAt: null,
-                createdAt: { lte: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) }
-            },
-            take: 5
-        });
-
-        pendingInvites.forEach(inv => {
-            priorities.push({
-                id: inv.id,
-                type: 'pending_invite',
-                customerId: '',
-                customerName: inv.inviteeEmail,
-                message: "Invitation sent 3+ days ago but not yet opened.",
-                priority: 4,
-                dueDate: inv.expiresAt,
-            });
-        });
-
-        return priorities.sort((a, b) => a.priority - b.priority);
     }
 }

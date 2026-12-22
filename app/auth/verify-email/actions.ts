@@ -1,6 +1,5 @@
 "use server"
 
-import { disconnectFromAgent } from "@/app/(protected)/agent/relationship-actions"
 import { db } from "@/lib/db"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
@@ -150,32 +149,15 @@ export async function confirmEmailChange(token: string, email: string, language:
         const { id, email: current, stripeCustomerId, emailVerified } = session.dbUser
         const result = await applyEmailChange({
             supabaseUserId: session.supabaseUser.id,
-            account: { id, email: current, stripeCustomerId },
+            account: { id, email: current, stripeCustomerId, emailVerified },
             newEmail: normalizeEmail(email),
             token,
             language,
-            // An advisor's pending request was made to the OLD address. If that
-            // was never proven, proving another one must not be the way to
-            // accept it (acceptAdvisorRelationship refuses the unproven).
-            beforeMove: async () => {
-                if (!emailVerified) await declinePendingRequests(id)
-            },
         })
         if (result.success) return { success: true as const }
         return { success: false as const, error: { INVALID_LINK: copy.invalidLink, EMAIL_IN_USE: copy.inUse, FAILED: copy.failed }[result.code] }
     } catch (error) {
         console.error("Email change confirmation failed:", error instanceof Error ? error.name : "unknown")
         return { success: false as const, error: copy.failed }
-    }
-}
-
-async function declinePendingRequests(userId: string) {
-    const pending = await db.customerRelationship.findMany({
-        where: { policyholderUserId: userId, status: "pending_activation" },
-        select: { id: true },
-    })
-    for (const { id } of pending) {
-        const declined = await disconnectFromAgent(id)
-        if (!declined.success) throw new Error("a pending advisor request could not be declined")
     }
 }

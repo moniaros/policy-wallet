@@ -114,6 +114,7 @@ export async function getTeamPipeline() {
     const { dbUser } = await getAuthenticatedUser()
     const { getTeamMemberIds, isTeamManager } = await import("@/lib/services/team.service")
     const { db } = await import("@/lib/db")
+    const { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } = await import("@/lib/agent-consent")
 
     const canSeeAll = await isTeamManager(dbUser.id)
     const memberIds = canSeeAll ? await getTeamMemberIds(dbUser.id) : [dbUser.id]
@@ -124,7 +125,7 @@ export async function getTeamPipeline() {
             owner: { select: { id: true, name: true, image: true } },
             relationship: {
                 include: {
-                    customer: { select: { id: true, name: true, email: true, termsVersionAccepted: true } },
+                    customer: { select: { id: true, name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL } },
                 },
             },
         },
@@ -135,7 +136,6 @@ export async function getTeamPipeline() {
     // The identity rule, judged for the advisor who owns each opportunity: a
     // person who never accepted them shows as the email that advisor typed.
     const { getVisiblePolicyCountsByOwner } = await import("@/lib/agent-visibility")
-    const { presentCustomerIdentity } = await import("@/lib/agent-consent")
     const customerIds = [...new Set(opportunities.map((o) => o.relationship.customer.id))]
     const visibleByAgent = new Map(await Promise.all([...new Set(opportunities.map((o) => o.ownerAgentUserId))].map(
         async (agentId) => [agentId, await getVisiblePolicyCountsByOwner(agentId, customerIds)] as const

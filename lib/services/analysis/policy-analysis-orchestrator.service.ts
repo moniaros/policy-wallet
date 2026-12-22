@@ -1266,8 +1266,9 @@ export class PolicyAnalysisOrchestratorService {
             reaped += 1
 
             // Nobody ever opened this document, so nothing says a re-upload
-            // would go better: keep it, and the policy offers the retry.
-            if (run.status === "queued" && !options?.runIds?.length) continue
+            // would go better: keep it, and the policy offers the retry. True
+            // whoever reports it, the queue's own failure callback included.
+            if (run.status === "queued") continue
 
             // Process death is the one failure path no in-process handler can
             // cover, so the discard rule is applied here too: a policy that is

@@ -3,7 +3,7 @@
 import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import { opportunityStatusLabel } from '@/lib/opportunity/status-labels'
 import { db as prisma } from '@/lib/db'
-import { presentCustomerIdentity } from '@/lib/agent-consent'
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from '@/lib/agent-consent'
 import { getVisiblePolicyCountsByOwner } from '@/lib/agent-visibility'
 import { presentStoredNotification } from '@/lib/notifications/stored-content'
 
@@ -30,7 +30,7 @@ const CUSTOMER_IDENTITY_SELECT = {
     id: true,
     name: true,
     email: true,
-    termsVersionAccepted: true,
+    ...CUSTOMER_IDENTITY_SIGNAL,
 } as const
 
 export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
@@ -55,6 +55,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             where: { agentUserId: agentId },
             select: {
                 id: true,
+                agentUserId: true,
                 activationStatus: true,
                 createdAt: true,
                 lastInteractionAt: true,
@@ -73,6 +74,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 updatedAt: true,
                 relationship: {
                     select: {
+                        agentUserId: true,
                         activationStatus: true,
                         policyholderUserId: true,
                         customer: { select: CUSTOMER_IDENTITY_SELECT },
@@ -89,7 +91,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 sentAt: true,
                 completedAt: true,
                 template: { select: { name: true } },
-                relationship: { select: { activationStatus: true, policyholderUserId: true } },
+                relationship: { select: { agentUserId: true, activationStatus: true, policyholderUserId: true } },
                 receiver: { select: CUSTOMER_IDENTITY_SELECT },
             },
             orderBy: { sentAt: 'desc' },
@@ -110,8 +112,8 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
     ]
     const visibleCounts = await getVisiblePolicyCountsByOwner(agentId, customerOwnerIds)
     const nameFor = (
-        rel: { activationStatus?: string | null } | null | undefined,
-        customer: { id: string; name: string | null; email: string; termsVersionAccepted: string | null },
+        rel: Parameters<typeof presentCustomerIdentity>[0],
+        customer: Parameters<typeof presentCustomerIdentity>[1],
         ownerUserId: string
     ) => presentCustomerIdentity(rel, customer, visibleCounts.get(ownerUserId) ?? 0).name
 

@@ -12,7 +12,7 @@ import { db } from "@/lib/db"
 import { toLifeContext, totalDependents } from "./life-context"
 import type { ConversionLikelihood } from "./opportunity-scoring"
 import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility"
-import { isConsentedRelationship, isPhantomCustomer } from "@/lib/agent-consent"
+import { agentMaySeeCustomerIdentity, CUSTOMER_IDENTITY_SIGNAL, isConsentedRelationship } from "@/lib/agent-consent"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 
 // ── Types ────────────────────────────────────────────────────────────
@@ -289,7 +289,7 @@ export async function generatePlaybook(
             policyholderUserId: clientUserId,
             status: { not: "terminated" },
         },
-        select: { id: true, activationStatus: true },
+        select: { id: true, activationStatus: true, agentUserId: true },
     })
     if (!relationship) {
         throw new Error("Unauthorized: no agent-client relationship")
@@ -301,7 +301,7 @@ export async function generatePlaybook(
     const [clientUser, clientProfile, matchedProduct, visiblePolicyCount] = await Promise.all([
         db.user.findUnique({
             where: { id: clientUserId },
-            select: { id: true, name: true, termsVersionAccepted: true },
+            select: { id: true, name: true, ...CUSTOMER_IDENTITY_SIGNAL },
         }),
         // The whole profile is genuinely needed: it feeds `toLifeContext`,
         // which reads across dependents, residence, income, mortgage AND the
@@ -328,11 +328,10 @@ export async function generatePlaybook(
             }))(),
     ])
 
-    if (
-        !isConsentedRelationship(relationship) &&
-        (!clientUser || !isPhantomCustomer(clientUser)) &&
-        visiblePolicyCount === 0
-    ) {
+    const mayRead = clientUser
+        ? agentMaySeeCustomerIdentity(relationship, clientUser, visiblePolicyCount)
+        : isConsentedRelationship(relationship) || visiblePolicyCount > 0
+    if (!mayRead) {
         throw new Error("Unauthorized: no consent or visible policy for this client")
     }
 

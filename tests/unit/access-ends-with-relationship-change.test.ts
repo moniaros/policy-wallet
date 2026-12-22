@@ -75,9 +75,16 @@ describe("an agent's access ends when the relationship does", () => {
     })
 
     it("terminateRelationship still revokes (the path that always did)", () => {
-        const source = read("app/(protected)/agent/relationship-actions.ts")
+        // The writes live in one list, used by every way a relationship ends by status.
+        const source = read("lib/relationships/end-relationship.ts")
         expect(/accessGrant\.updateMany/.test(source)).toBe(true)
         expect(/status:\s*["']revoked["']/.test(source)).toBe(true)
+        for (const ender of ["app/(protected)/agent/relationship-actions.ts", "lib/auth/email-change.ts"]) {
+            const calls = read(ender)
+            const tx = calls.indexOf("$transaction")
+            expect(tx, ender).toBeGreaterThan(-1)
+            expect(calls.indexOf("endRelationshipWrites(", tx), ender).toBeGreaterThan(tx)
+        }
     })
 
     /**

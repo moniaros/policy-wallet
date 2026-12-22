@@ -1,8 +1,8 @@
 # Whole-app review: security and usability (22 December 2026)
 
-**Scope.** Everything at `14158729`: sign-in, access rules, billing, uploads and analysis, scheduled jobs, notifications, the advisor and admin sides, public pages. Security was read area by area, then every fix was read again by a reviewer who had not written it. Usability was walked in a browser against a local copy of the stack, in Greek, at phone and desktop widths, signed in as each role.
+**Scope.** Everything at `14158729`: sign-in, access rules, billing, uploads and analysis, scheduled jobs, notifications, the advisor and admin sides, public pages. Security was read area by area, then the sign-in, advisor and analysis fixes were read again by a reviewer who had not written them; what that found is fixed too, and marked **(second read)**. Usability was walked in a browser against a local copy of the stack, in Greek, at phone and desktop widths, signed in as each role.
 
-**Not covered.** Live Stripe, live email or push delivery, and a real model provider. Dark mode was not walked page by page.
+**Not covered.** Live Stripe, live email or push delivery, a real model provider, and the production Supabase Auth settings. The second reader did not go deep on erasure, the passkey step-up or the emailed reset route. Dark mode was not walked page by page.
 
 **Rule (CLAUDE.md).** Part A ("broken / insecure") gates launch. Part B ("usability") does not. Part C is what remains, and why.
 
@@ -11,12 +11,17 @@
 ### Sign-in and accounts
 | Finding | Fix | Test |
 |---|---|---|
+| An address registered at Supabase directly, before any account existed, kept its first password after the owner's first Google sign-in: two people held the new account **(second read)** | The earlier password and sessions end before the account is created; if that fails, no account is created | `account-takeover-regressions` |
+| A password session could finish claiming an advisor-prepared wallet once the owner had linked Google to the same identity | The provider's word counts only for a session opened through that provider | `account-claim-proof`, `account-takeover-regressions` |
 | Whoever registered an address first kept their password, session and passkey after the inbox owner arrived by emailed link or Google | The first proof of the inbox replaces the password, ends every other session and removes passkeys. If that fails, nothing is marked proven. The person is told their old password is gone | `account-takeover-regressions` |
 | Changing the sign-in email took effect at once: a typo locked the owner out, and the "verified" mark moved to an address nobody had proven | The address changes only when its link is opened by the same signed-in account. The old address keeps working until then and is told afterwards | `account-takeover-regressions` |
-| An unproven account could change to an address it did own, then accept an advisor's request sent to the first one | Those requests are declined before the change | `account-takeover-regressions` |
+| Changing the sign-in email needed only an open session, and whoever holds that address can reset the password **(second read)** | It asks for the current password, on the same guess budget as changing the password | `account-takeover-regressions` |
+| A failure half way through the change could leave the app and Supabase on different addresses, or an advisor's request ended for nothing **(second read)** | One transaction, with Supabase last; whatever fails, both keep the old address | `account-takeover-regressions` |
+| An unproven account could change to an address it did own, then accept an advisor's request sent to the first one | Those requests end with the change. The advisor is told the request expired, not that the customer refused it | `account-takeover-regressions` |
+| Someone else's unused registration of an address blocked its owner: «account exists» at sign-up, and no mail from «forgot password» | Signing up replaces an identity that has no account | `account-takeover-regressions` |
 | «Ο κωδικός σας άλλαξε» was declared live and never sent; the code behind it had been deleted | Sent on every password change and reset | `change-password-tells-the-owner`, `account-takeover-regressions` |
 | Emailed reset codes were counted after the comparison, so parallel guesses went uncounted | Each guess is recorded before it is compared | `account-takeover-regressions` |
-| A new advisor could mark their own profile verified during onboarding | Onboarding writes only its own fields | `onboarding-agent-actions` |
+| A new advisor could mark their own profile verified during onboarding, and an approved one could change agency name or licence number and keep the mark **(second read)** | Onboarding writes only its own fields; a new name or licence goes back for review | `onboarding-agent-actions` |
 | The passkey step-up covered pages but not the API, nor jobs an admin starts by hand | Both answer 403 `STEP_UP_REQUIRED` until it is done. Passkeys are off in production | `proxy-step-up-gate` |
 | Three public routes nobody calls (`/api/auth/verify`, `/api/stripe/checkout`, `/api/v1/upload`) | Deleted | `audit:api-auth` |
 
@@ -32,6 +37,8 @@
 | Finding | Fix | Test |
 |---|---|---|
 | An advisor who typed the email of any member who had not clicked the verification link got their name, phone and tax number | Only a row nobody has claimed counts as a prepared customer | `customer-resolution`, `signup-phantom-claim` |
+| Any advisor who typed the email of a customer another advisor had prepared saw the name, phone and photo recorded there, and could write their tax number **(second read)** | Both belong to the advisor who prepared the customer. Anyone else sees the email they typed | `agent-consent`, `create-customer-status`, `bulk-import-route` |
+| An endpoint no page used, and the notifications page, still sent customer names past that rule | The endpoint is deleted; the name is no longer sent | — |
 | Bulk import revealed which addresses already had accounts | The answer is the same either way | `bulk-import-route` |
 | The customer could read an advisor's private notes through the proposal endpoint | The conversation is no longer in that response | `proposal-response-route` |
 | An advisor could put a task with any link in a stranger's list | Needs an accepted relationship; a task links only inside the app | `task-questionnaire-ownership` |
@@ -42,7 +49,7 @@
 | Finding | Fix | Test |
 |---|---|---|
 | An older analysis run could overwrite a newer run's findings, and a finished run could be executed again | A run is claimed once, with its lease; only queued or running runs execute | `analysis-run-lifecycle` |
-| A run the queue never started stayed «σε ανάλυση» forever | It is closed after 30 minutes without a queue, 24 hours with one, and its document is kept | `analysis-run-lifecycle`, `reap-stale-analyses-job` |
+| A run the queue never started stayed «σε ανάλυση» forever | It is closed after 30 minutes without a queue, 24 hours with one, and its document is kept, also when the queue itself reports the failure **(second read)** | `analysis-run-lifecycle`, `reap-stale-analyses-job` |
 | Any signed-in user could trigger the clean-up of other people's runs through `process-policy` | It touches only the caller's policy, after the owner check | `process-policy-reaps-own-runs-only` |
 | Prompts for questions, gaps and explanations carried names, contact details and tax numbers | Removed before anything is sent | `acord-sections` |
 | Session recordings sent to Sentry could carry tokens and addresses in URLs | Scrubbed at any encoding depth | `sentry-replay-scrub` |
@@ -67,6 +74,8 @@
 | Wide admin tables could not be scrolled from a keyboard | Named, focusable regions |
 | Greek text appeared unannounced on English pages; dates were written three ways on one page | Marked «Shown in Greek»; one date format |
 | A person signed in to an account with another role was never told | A notice says so |
+| Advisors saw «Unknown» for a customer whose name is not theirs to see, and some errors in English or as codes | The email or ΑΦΜ they typed stands in; the messages are in the reader's language |
+| Switched-off automations in the admin area were faded below readable contrast | Marked with a dashed outline |
 
 ## Part C: what remains, and why
 
@@ -85,6 +94,7 @@
 5. Refunds and disputes do not end access; two checkout pages open at once can both be paid. Both need Stripe test mode. Checkout is paused.
 
 **Small, left as is**
+- Someone who has only used Google cannot use the Google button after changing their sign-in email: Google vouches for the old address. They sign in with the password the change asked them to set.
 - After a customer transfer the new advisor inherits the previous one's private notes. The transfer screen is not reachable today.
 - Moderate advisories remain inside Sentry's own dependencies.
 - A newer hooks lint rule flags 11 existing lines. The plugin is pinned at the version lint was already using.
@@ -92,4 +102,4 @@
 ## Decisions taken
 - The personal-data export still includes explanations the plan locks. The right of access (Art. 15) covers what we hold about someone, paid or not.
 - When Stripe cannot be read while a plan is replaced, the remainder is credited: otherwise the customer pays for our failure.
-- Asking to move to an address an advisor prepared answers the same as any other address. The refusal appears only to whoever opens the link.
+- Asking to move to an address that already has a row gives one answer, whether a person holds it or an advisor prepared it. Sign-up does the same, so neither form reveals which.

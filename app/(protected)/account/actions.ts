@@ -3,7 +3,7 @@
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { rowIsClaimed } from "@/lib/auth/account-claim"
+import { verifyCurrentPassword } from "@/lib/auth/verify-current-password"
 import { sendEmailChangeLink } from "@/lib/auth/email-change"
 import { clearEmailChange } from "@/lib/tokens"
 import { rateLimit } from "@/lib/rate-limit"
@@ -283,8 +283,14 @@ export async function updateProfile({ name, phone }: { name?: string; phone?: st
  * NEW address is opened from this account (confirmEmailChange): moving first
  * left whoever mistyped an address locked out of their own wallet, and put
  * other people's addresses on accounts that had never seen their inbox.
+ *
+ * It asks for the password, as changing the password does: whoever holds the
+ * sign-in address can reset the password, so an open tab must not be enough to
+ * move it. An account that has only ever used Google or LinkedIn sets one first
+ * through «Ξεχάσατε τον κωδικό» — it will need it, because that provider
+ * vouches for the old address.
  */
-export async function updateEmail(newEmail: string) {
+export async function updateEmail(newEmail: string, currentPassword: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { error: "Unauthorized" }
     const { dbUser } = authResult
@@ -296,6 +302,10 @@ export async function updateEmail(newEmail: string) {
         return { success: true }
     }
 
+    if (typeof currentPassword !== "string" || !currentPassword) return { error: "WRONG_PASSWORD" }
+    const check = await verifyCurrentPassword({ id: dbUser.id, email: dbUser.email }, currentPassword)
+    if (check !== "ok") return { error: check }
+
     // Each request mails an address the caller names.
     const [byAccount, byAddress] = await Promise.all([
         rateLimit(`account:email-change:${dbUser.id}`, 5, 60 * 60 * 1000),
@@ -303,11 +313,10 @@ export async function updateEmail(newEmail: string) {
     ])
     if (!byAccount.success || !byAddress.success) return { error: "EMAIL_UPDATE_FAILED" }
 
-    // Signup already says when a person holds an account on an address. That an
-    // ADVISOR prepared one there is nobody's to learn by typing it, so it is
-    // told only to whoever opens the link.
-    const holder = await db.user.findUnique({ where: { email }, select: { termsVersionAccepted: true } })
-    if (holder && rowIsClaimed(holder)) return { error: "EMAIL_IN_USE" }
+    // The answer signup gives for ANY address with a row. A different one for a
+    // wallet an advisor prepared would tell whoever types an address, by
+    // comparing the two, that an advisor holds this person as a client.
+    if (await db.user.findUnique({ where: { email }, select: { id: true } })) return { error: "EMAIL_IN_USE" }
 
     if (!(await sendEmailChangeLink(dbUser.id, email, resolveUserLanguage(dbUser.preferredLanguage)))) {
         return { error: "EMAIL_UPDATE_FAILED" }

@@ -1,7 +1,8 @@
 "use client"
 
 import { IdCard, Languages, UserRound } from "lucide-react"
-import { useRef, useState } from "react"
+import Link from "next/link"
+import { useId, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { SettingsSection, SettingsRowList } from "@/components/settings/SettingsSection"
@@ -25,6 +26,17 @@ export function ProfileSection({ data }: { data: ProfileData }) {
     // of throwing the user back to a read-only row.
     const [emailConfirmOpen, setEmailConfirmOpen] = useState(false)
     const emailDecision = useRef<((approved: boolean) => void) | null>(null)
+    // Whoever holds the sign-in address can reset the password, so an open tab
+    // must not be enough to move it (account/actions.ts updateEmail).
+    // The row saves from the render that opened the dialog, so what was typed
+    // since reaches it through the ref.
+    const [password, setPasswordState] = useState("")
+    const passwordRef = useRef("")
+    const setPassword = (value: string) => {
+        passwordRef.current = value
+        setPasswordState(value)
+    }
+    const passwordId = useId()
 
     const settleEmailConfirm = (approved: boolean) => {
         setEmailConfirmOpen(false)
@@ -99,15 +111,18 @@ export function ProfileSection({ data }: { data: ProfileData }) {
                         confirm={() =>
                             new Promise<boolean>((resolve) => {
                                 emailDecision.current = resolve
+                                setPassword("")
                                 setEmailConfirmOpen(true)
                             })
                         }
                         serverErrorLabel={t.settings.updateFailed}
                         onSave={async (email) => {
-                            const result = await updateEmail(email)
+                            const result = await updateEmail(email, passwordRef.current)
                             if ("error" in result && result.error) {
                                 if (result.error === "EMAIL_IN_USE") return copy.emailInUse
                                 if (result.error === "INVALID_EMAIL") return copy.emailInvalid
+                                if (result.error === "WRONG_PASSWORD") return t.settings.security.passwordWrong
+                                if (result.error === "RATE_LIMITED") return t.settings.security.passwordRateLimited
                                 return t.settings.updateFailed
                             }
                             router.refresh()
@@ -138,8 +153,36 @@ export function ProfileSection({ data }: { data: ProfileData }) {
                 title={copy.emailConfirmTitle}
                 description={copy.emailConfirmBody}
                 confirmLabel={copy.emailConfirmCta}
+                confirmDisabled={!password}
                 onConfirm={() => settleEmailConfirm(true)}
-            />
+            >
+                <form
+                    className="space-y-1.5"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        if (password) settleEmailConfirm(true)
+                    }}
+                >
+                    <label htmlFor={passwordId} className="ml-1 block text-caption font-medium text-muted-foreground">
+                        {t.settings.security.currentPassword}
+                    </label>
+                    <input
+                        id={passwordId}
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                        className="pw-input pw-input-sm min-h-11 w-full"
+                    />
+                    <p className="ml-1 text-caption text-muted-foreground">
+                        {copy.emailNoPassword}{" "}
+                        <Link href="/auth/forgot-password" className="inline-flex min-h-6 items-center font-semibold text-primary underline dark:text-mint">
+                            {t.settings.security.forgotPasswordCta}
+                        </Link>
+                    </p>
+                </form>
+            </ConfirmDialog>
         </>
     )
 }

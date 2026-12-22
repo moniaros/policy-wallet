@@ -22,7 +22,7 @@ import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getAgentPortalData } from "@/lib/services/agent-portal.service"
 import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
-import { presentCustomerIdentity } from "@/lib/agent-consent"
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem, AgentTaskItem } from "@/components/agent/types"
 import { calendarDaysUntil, startOfAthensDay, endOfAthensDay } from "@/lib/policy-status"
 import { excludeUnderReview } from "@/lib/gaps/provenance"
@@ -36,10 +36,6 @@ export default async function DashboardPage() {
         redirect(role === "admin" ? "/admin/dashboard" : "/dashboard")
     }
 
-    // getAuthenticatedUser() already redirected anonymous callers and the role
-    // is verified above, so the previous getDashboardData() auth/null gate was
-    // redundant — and it re-queried the whole book (summary + priorities) only
-    // to discard the result. Dropped it: two DB round-trips saved per load.
     const agentId = dbUser.id
 
     // Resolve agent tier
@@ -94,7 +90,7 @@ export default async function DashboardPage() {
                         name: true,
                         email: true,
                         image: true,
-                        termsVersionAccepted: true,
+                        ...CUSTOMER_IDENTITY_SIGNAL,
                     },
                 },
             },

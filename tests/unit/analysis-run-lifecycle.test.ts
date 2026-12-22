@@ -174,6 +174,14 @@ describe("the reaper finds a run that never started", () => {
         expect(discardFailedPolicy).not.toHaveBeenCalled()
     })
 
+    it("keeps an unopened upload when the queue itself reports the run lost", async () => {
+        // The queue's failure callback names its runs; that used to delete the upload.
+        store.runs = [run("named", { createdAt: ago(NEVER_STARTED_QUEUED_GRACE_MS + MIN) })]
+        await service.reapStaleRuns({ runIds: ["named"] })
+        expect(store.runs[0].status).toBe("failed")
+        expect(discardFailedPolicy).not.toHaveBeenCalled()
+    })
+
     it("waits a day when a queue may still hold the run", async () => {
         vi.stubEnv("QSTASH_TOKEN", "test")
         vi.stubEnv("QSTASH_CALLBACK_BASE_URL", "https://example.test")

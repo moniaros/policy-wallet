@@ -15,6 +15,8 @@ import { logger } from "@/lib/logger"
 import { NOTIFICATION_EVENTS } from "@/lib/notifications/registry"
 import { stripe } from "@/lib/stripe"
 import { sendEmail } from "@/lib/email/email-service"
+import { emit } from "@/lib/notifications/dispatch"
+import { endRelationshipWrites } from "@/lib/relationships/end-relationship"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { clearEmailChange, consumeEmailChangeToken, emailTokenIdentifiers, generateEmailChangeToken } from "@/lib/tokens"
 
@@ -52,17 +54,22 @@ export async function sendEmailChangeLink(userId: string, newEmail: string, lang
     return false
 }
 
+/** Supabase would not take the address: the transaction around it rolls back. */
+class AddressRefused extends Error {
+    constructor(readonly inUse: boolean) {
+        super("the auth server refused the address")
+    }
+}
+
 /** Move the account to the proven address. `token` is spent whatever follows. */
 export async function applyEmailChange(params: {
     supabaseUserId: string
-    account: { id: string; email: string; stripeCustomerId: string | null }
+    account: { id: string; email: string; stripeCustomerId: string | null; emailVerified: Date | null }
     newEmail: string
     token: string
     language: Language
-    /** Runs once the link has proved good and before anything moves. Throwing stops the change. */
-    beforeMove: () => Promise<void>
 }): Promise<{ success: true } | { success: false; code: "INVALID_LINK" | "EMAIL_IN_USE" | "FAILED" }> {
-    const { supabaseUserId, account, token, language, beforeMove } = params
+    const { supabaseUserId, account, token, language } = params
     const newEmail = normalizeEmail(params.newEmail)
     if (!(await consumeEmailChangeToken(account.id, newEmail, token))) return { success: false, code: "INVALID_LINK" }
 
@@ -70,28 +77,56 @@ export async function applyEmailChange(params: {
     // address. Asked before Supabase, which knows nothing of prepared rows:
     // changing it there first left the caller signed in to neither.
     if (await db.user.findUnique({ where: { email: newEmail }, select: { id: true } })) return { success: false, code: "EMAIL_IN_USE" }
-    await beforeMove()
 
-    // The app resolves the DB user FROM the Supabase auth email, so the two must
-    // change together: Supabase auth (the source of truth) first, then the row.
+    // The app finds the row FROM the Supabase address, so the two change
+    // together. Supabase goes last inside the transaction: whatever the database
+    // refuses is refused before the sign-in address moves, and whatever Supabase
+    // refuses undoes the rest. Only a failed commit can still separate them.
     const admin = createAdminClient()
-    const { error } = await admin.auth.admin.updateUserById(supabaseUserId, { email: newEmail, email_confirm: true })
-    if (error) return { success: false, code: /already|exists|registered/i.test(error.message) ? "EMAIL_IN_USE" : "FAILED" }
-
+    let moved = false
+    let voided: { id: string; agentUserId: string }[] = []
     try {
-        await db.$transaction([
-            db.user.update({ where: { id: account.id }, data: { email: newEmail, emailVerified: new Date() } }),
+        await db.$transaction(async (tx) => {
+            await tx.user.update({ where: { id: account.id }, data: { email: newEmail, emailVerified: new Date() } })
             // Links and codes mailed for either address stop working with the change.
-            db.verificationToken.deleteMany({ where: { identifier: { in: [account.email, newEmail].flatMap(emailTokenIdentifiers) } } }),
-        ])
-    } catch (dbError) {
-        logger("error", "email change: the row did not follow; restoring the sign-in address", {
-            userId: account.id,
-            error: dbError instanceof Error ? dbError.name : "unknown",
-        })
-        await admin.auth.admin.updateUserById(supabaseUserId, { email: account.email, email_confirm: true })
-        return { success: false, code: "FAILED" }
+            await tx.verificationToken.deleteMany({ where: { identifier: { in: [account.email, newEmail].flatMap(emailTokenIdentifiers) } } })
+            // An advisor's pending request was made to the OLD address. If that
+            // was never proven, proving another one must not be the way to accept
+            // it (acceptAdvisorRelationship refuses the unproven).
+            if (!account.emailVerified) {
+                const pending = await tx.customerRelationship.findMany({
+                    where: { policyholderUserId: account.id, status: "pending_activation" },
+                    select: { id: true, agentUserId: true, policyholderUserId: true, agent: { select: { email: true } } },
+                })
+                for (const relationship of pending) {
+                    await Promise.all(endRelationshipWrites(tx, { ...relationship, customer: { email: account.email } }, account.id, "customer"))
+                }
+                voided = pending
+            }
+            const { error } = await admin.auth.admin.updateUserById(supabaseUserId, { email: newEmail, email_confirm: true })
+            if (error) throw new AddressRefused(/already|exists|registered/i.test(error.message))
+            moved = true
+        }, { timeout: 20_000 })
+    } catch (error) {
+        if (moved) await restoreSignInAddress(supabaseUserId, account)
+        const inUse = error instanceof AddressRefused ? error.inUse : (error as { code?: string })?.code === "P2002"
+        if (!inUse) {
+            logger("error", "email change: nothing was changed", { userId: account.id, error: error instanceof Error ? error.name : "unknown" })
+        }
+        return { success: false, code: inUse ? "EMAIL_IN_USE" : "FAILED" }
     }
+
+    // The customer did not refuse these advisors, so nobody is told they did.
+    await Promise.all(voided.map((relationship) => emit({
+        event: "advisor_relationship_ended",
+        userId: relationship.agentUserId,
+        title: { el: "Το αίτημα σύνδεσης έληξε", en: "Your connection request has expired" },
+        message: {
+            el: `Το αίτημά σας προς ${account.email} δεν ισχύει πλέον.`,
+            en: `Your request to ${account.email} is no longer valid.`,
+        },
+        dedupeKey: `relationship_ended:${relationship.id}`,
+    }).catch(() => logger("warn", "email change: an advisor was not told their request expired", { relationshipId: relationship.id }))))
 
     // Checkout and receipts use the Stripe customer's own address.
     if (account.stripeCustomerId) {
@@ -114,4 +149,14 @@ export async function applyEmailChange(params: {
 
     revalidatePath("/account")
     return { success: true }
+}
+
+/** The commit failed after Supabase moved: put the old address back, or nobody reaches this account. */
+async function restoreSignInAddress(supabaseUserId: string, account: { id: string; email: string }): Promise<void> {
+    const admin = createAdminClient()
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const { error } = await admin.auth.admin.updateUserById(supabaseUserId, { email: account.email, email_confirm: true })
+        if (!error) return
+    }
+    logger("error", "email change: the sign-in address was NOT restored; this account cannot sign in until it is", { userId: account.id })
 }

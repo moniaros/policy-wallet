@@ -27,6 +27,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  *     token → a password the person chooses, with their own terms acceptance.
  */
 
+vi.mock("@/lib/stripe", () => ({ stripe: {} }))
 const supabaseMock = vi.hoisted(() => ({
     signUp: vi.fn(),
     signInWithPassword: vi.fn(),

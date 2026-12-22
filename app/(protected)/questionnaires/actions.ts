@@ -1,6 +1,7 @@
 "use server"
 
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
+import { addressAsName } from "@/lib/identity/synthetic-email"
 
 import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -178,7 +179,7 @@ export async function getSentQuestionnaires(): Promise<InstanceData[]> {
         include: {
             template: { select: { id: true, name: true, isSystem: true } },
             relationship: LIVE_SENDER_SELECT.relationship,
-            receiver: { select: { name: true } },
+            receiver: { select: { name: true, email: true } },
             responses: { select: { answers: true } },
         },
         orderBy: { sentAt: "desc" },
@@ -188,7 +189,7 @@ export async function getSentQuestionnaires(): Promise<InstanceData[]> {
     return instances.filter(senderStillAdvises).map((i) => ({
         id: i.id,
         templateName: questionnaireTitle(i.template, dbUser.preferredLanguage),
-        customerName: i.receiver.name || "Unknown",
+        customerName: i.receiver.name || addressAsName(i.receiver.email),
         status: i.status,
         sentAt: i.sentAt.toISOString(),
         completedAt: i.completedAt?.toISOString() || null,

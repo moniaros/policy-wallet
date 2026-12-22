@@ -1,4 +1,4 @@
-import { agentMaySeeCustomerIdentity } from "@/lib/agent-consent";
+import { agentMaySeeCustomerIdentity, CUSTOMER_IDENTITY_SIGNAL } from "@/lib/agent-consent";
 import { rowIsClaimed, type ClaimSignal } from "@/lib/auth/account-claim";
 import { BaseService } from "./base.service";
 import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility";
@@ -133,7 +133,7 @@ export class CustomerResolutionService extends BaseService {
                         // Whether an AI analysis can actually run for this
                         // customer — see deriveAiConsentState.
                         aiProcessingConsentVersion: true,
-                        termsVersionAccepted: true,
+                        ...CUSTOMER_IDENTITY_SIGNAL,
                         // Only agent-visible policies, mirroring getCustomers.
                         policiesOwned: { where: visibilityWhere, select: { id: true } },
                     },

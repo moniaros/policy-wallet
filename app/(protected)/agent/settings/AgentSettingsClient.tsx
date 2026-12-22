@@ -76,7 +76,7 @@ export function AgentSettingsClient({
         const result = await updateAgentProfile({ agencyName, licenseNumber, commissionRates })
         setSaving(null)
         if (result.success) toast.success(copy.updatedSuccess)
-        else toast.error(result.error || copy.updatedError)
+        else toast.error(copy.updatedError)
     }
 
     const saveButton = (which: "profile" | "commissions", label: string) => (
@@ -163,6 +163,8 @@ export function AgentSettingsClient({
                             className="pw-input pw-input-sm min-h-11 w-full"
                         />
                     </div>
+
+                    {verified && <p className="ml-1 text-caption text-muted-foreground">{copy.reviewAgain}</p>}
 
                     <div className="pt-1">{saveButton("profile", copy.saveChanges)}</div>
                 </div>

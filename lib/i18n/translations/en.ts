@@ -3588,6 +3588,7 @@ export const en: TranslationKeys = {
             emailConfirmTitle: 'Change your sign-in address?',
             emailConfirmBody: 'We will send a link to the new address. Once you open it, you sign in with that one.',
             emailConfirmCta: 'Send the link',
+            emailNoPassword: 'No password, or you forgot it?',
             emailLinkSent: 'Link sent',
             emailPending: 'We sent a link to {email}. Once you open it, you sign in with that address. It is valid for one hour.',
             emailInvalid: 'Enter a valid email address.',

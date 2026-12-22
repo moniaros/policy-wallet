@@ -60,18 +60,22 @@ describe('CustomerService.createCustomer — never unilaterally active', () => {
 
 /**
  * The ΑΦΜ backfill runs BEFORE any relationship exists, so it must be limited
- * to phantoms the agent side owns. Otherwise anyone who knows an email can
+ * to phantoms THIS agent prepared. Otherwise anyone who knows an email can
  * write a tax id onto a stranger's activated account (reachable from
  * addCustomerManually and commitScannedPolicy).
  */
 describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', () => {
-    const baseDb = (user: Record<string, unknown>) => {
+    const baseDb = (user: Record<string, unknown>, preparedBy = 'agent-1') => {
         const update = vi.fn()
         return {
             update,
             db: {
                 user: { findUnique: vi.fn(async () => user), update },
-                customerRelationship: { findUnique: vi.fn(async () => null), create: relCreate() },
+                customerRelationship: {
+                    findUnique: vi.fn(async () => null),
+                    findFirst: vi.fn(async () => ({ agentUserId: preparedBy })),
+                    create: relCreate(),
+                },
                 activityLog: { create: vi.fn(async () => ({})) },
             },
         }
@@ -86,6 +90,13 @@ describe('CustomerService.createCustomer — ΑΦΜ backfill is phantom-only', (
 
         const result = await svc.createCustomer('agent-1', { email: 'real@x.com', name: 'Real', taxId: '123456783' } as any)
 
+        expect(update).not.toHaveBeenCalled()
+        expect(result.taxIdIgnored).toBe(true)
+    })
+
+    it("does not write taxId onto another advisor's prepared customer", async () => {
+        const { db, update } = baseDb({ id: 'p-1', email: 'p@x.com', taxId: null, termsVersionAccepted: null }, 'agent-2')
+        const result = await new CustomerService(db as any).createCustomer('agent-1', { email: 'p@x.com', name: 'Phantom', taxId: '123456783' } as any)
         expect(update).not.toHaveBeenCalled()
         expect(result.taxIdIgnored).toBe(true)
     })

@@ -37,6 +37,10 @@ const S = vi.hoisted(() => ({
     failUpdateUser: false,
     failNextUserUpdate: false,
     failNextCreateUser: false,
+    /** The database commit fails after everything inside the transaction worked. */
+    failNextCommit: false,
+    /** Supabase's answer to the next address change. */
+    refuseAddress: null as null | { message: string },
     afterTasks: [] as Array<() => unknown>,
     seq: 0,
 }))
@@ -90,7 +94,6 @@ vi.mock("@/lib/db", () => {
         update: async ({ where, data, select }: any) => {
             if (prefix === "user" && S.failNextUserUpdate) {
                 S.failNextUserUpdate = false
-    S.failNextCreateUser = false
                 throw new Error("simulated transient database failure")
             }
             const row = rows().find((r) => match(r, where))
@@ -141,7 +144,23 @@ vi.mock("@/lib/db", () => {
         healthShare: table(() => sink, "hs"),
         $queryRaw: async () => [], // users.password IS NULL — true of every real account too
     }
-    db.$transaction = async (work: any) => (typeof work === "function" ? work(db) : Promise.all(work))
+    // An interactive transaction rolls its rows back when it throws, as Postgres does.
+    db.$transaction = async (work: any) => {
+        if (typeof work !== "function") return Promise.all(work)
+        const tables = [S.users, S.verificationTokens, S.rels, S.grants, S.invites, S.passkeys]
+        const before = tables.map((rows) => structuredClone(rows))
+        try {
+            const result = await work(db)
+            if (S.failNextCommit) {
+                S.failNextCommit = false
+                throw new Error("simulated commit failure")
+            }
+            return result
+        } catch (error) {
+            tables.forEach((rows, i) => rows.splice(0, rows.length, ...before[i]))
+            throw error
+        }
+    }
     return { db }
 })
 
@@ -189,6 +208,17 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
 }))
 
+// The throwaway client that checks a current password (lib/auth/verify-current-password.ts).
+vi.mock("@supabase/supabase-js", () => ({
+    createClient: () => ({
+        auth: {
+            signInWithPassword: async ({ email, password }: any) =>
+                S.authUsers.some((u) => u.email === email && u.password === password) ? { error: null } : { error: { code: "invalid_credentials" } },
+        },
+    }),
+}))
+vi.mock("@/lib/stripe", () => ({ stripe: { customers: { update: async () => ({}) } } }))
+
 vi.mock("@/lib/supabase/admin", () => ({
     lookupSupabaseAuthUserByEmail: async (email: string) => {
         const u = S.authUsers.find((x) => x.email === email.trim().toLowerCase())
@@ -218,6 +248,11 @@ vi.mock("@/lib/supabase/admin", () => ({
                 },
                 updateUserById: async (id: string, attrs: any) => {
                     S.calls.updateUserById.push({ id, attrs })
+                    if (attrs.email && S.refuseAddress) {
+                        const error = S.refuseAddress
+                        S.refuseAddress = null
+                        return { data: { user: null }, error }
+                    }
                     const u = S.authUsers.find((x) => x.id === id)
                     if (u && attrs.password) u.password = attrs.password
                     if (u && attrs.email) u.email = attrs.email
@@ -339,6 +374,9 @@ beforeEach(() => {
     S.session = null
     S.sbUser = null
     S.failNextUserUpdate = false
+    S.failNextCreateUser = false
+    S.failNextCommit = false
+    S.refuseAddress = null
     S.calls = { signUp: [], signIn: [], createUser: [], updateUserById: [], deleteUser: [], signOut: 0, signOutScopes: [] }
     S.failUpdateUser = false
     S.amr = []
@@ -667,7 +705,7 @@ describe("the sign-in address changes only once the new inbox confirms it (revie
     const eve = () => S.users.find((u) => u.id === "eve")
     const linkToken = () => /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
     const signedInAsEve = () => { S.session = { supabaseUser: { id: "sb-eve" }, dbUser: { ...eve() } } }
-    const ask = async (address: string) => (await import("@/app/(protected)/account/actions")).updateEmail(address)
+    const ask = async (address: string, password = "eve-pw-1234") => (await import("@/app/(protected)/account/actions")).updateEmail(address, password)
     const open = async (token: string, address: string) => (await import("@/app/auth/verify-email/actions")).confirmEmailChange(token, address, "el")
     beforeEach(() => {
         S.users.push({ id: "eve", email: OWN, roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date("2026-01-01"), preferredLanguage: "el" })
@@ -716,23 +754,62 @@ describe("the sign-in address changes only once the new inbox confirms it (revie
         expect(eve().email).toBe(OWN)
     })
 
-    it("an advisor's prepared wallet is not given away by asking, and never taken over", async () => {
-        seedVictimPhantom()
-        expect(await ask(VICTIM_EMAIL)).toEqual({ success: true, pendingEmail: VICTIM_EMAIL })
-        expect(await open(linkToken(), VICTIM_EMAIL)).toMatchObject({ success: false })
-        expect(eve().email).toBe(OWN)
-        expect(S.calls.updateUserById).toEqual([])
-        // A person's own account on the address is refused at once, as signup does.
-        S.users.find((u) => u.id === "victim-row").termsVersionAccepted = "GR-GA-2026.10.22"
-        expect(await ask(VICTIM_EMAIL)).toEqual({ error: "EMAIL_IN_USE" })
+    it("an open tab is not enough: the current password is asked before anything is mailed", async () => {
+        expect(await ask(NEW, "a-guess-1234")).toEqual({ error: "WRONG_PASSWORD" })
+        expect(await ask(NEW, "")).toEqual({ error: "WRONG_PASSWORD" })
+        // The action is a public endpoint: whatever the browser sends.
+        expect(await ask(NEW, { $ne: null } as any)).toEqual({ error: "WRONG_PASSWORD" })
+        expect(S.mail).toEqual([])
+        expect(S.verificationTokens).toEqual([])
     })
 
-    it("a failed row update puts the sign-in address back", async () => {
+    it("an address with a wallet an advisor prepared answers like one with an account, and is never taken over", async () => {
+        await ask(VICTIM_EMAIL)
+        const token = linkToken()
+        // Prepared between the request and the click: the link refuses.
+        seedVictimPhantom()
+        expect(await open(token, VICTIM_EMAIL)).toMatchObject({ success: false })
+        expect(eve().email).toBe(OWN)
+        expect(S.calls.updateUserById).toEqual([])
+
+        // Signup refuses both the same way, so a different answer here would
+        // say, to whoever types an address, that an advisor holds this person.
+        const prepared = await ask(VICTIM_EMAIL)
+        S.users.find((u) => u.id === "victim-row").termsVersionAccepted = "GR-GA-2026.10.22"
+        expect(await ask(VICTIM_EMAIL)).toEqual(prepared)
+        expect(prepared).toEqual({ error: "EMAIL_IN_USE" })
+    })
+
+    it("whatever fails, both records keep the old address and nothing around them is lost", async () => {
+        eve().emailVerified = null
+        S.users.push({ id: "advisor-1", email: "advisor@agency.example", roles: "agent", termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.rels.push({ id: "rel-1", agentUserId: "advisor-1", policyholderUserId: "eve", status: "pending_activation", activationStatus: null, agent: { email: "advisor@agency.example" }, customer: { email: OWN } })
+        signedInAsEve()
+        const unchanged = () => {
+            expect(S.authUsers.find((u) => u.id === "sb-eve").email).toBe(OWN)
+            expect(eve()).toMatchObject({ email: OWN, emailVerified: null })
+            expect(S.rels[0].status).toBe("pending_activation")
+            expect(S.emitted).toEqual([])
+        }
+
+        // The database refuses first: Supabase is never asked.
         await ask(NEW)
         S.failNextUserUpdate = true
         expect(await open(linkToken(), NEW)).toMatchObject({ success: false })
-        expect(S.authUsers.find((u) => u.id === "sb-eve").email).toBe(OWN)
-        expect(eve().email).toBe(OWN)
+        expect(S.calls.updateUserById).toEqual([])
+        unchanged()
+
+        // Supabase refuses: the database rolls back, advisor requests included.
+        await ask(NEW)
+        S.refuseAddress = { message: "A user with this email address has already been registered" }
+        expect(await open(linkToken(), NEW)).toMatchObject({ success: false })
+        unchanged()
+
+        // Supabase moved and the commit failed: the sign-in address goes back.
+        await ask(NEW)
+        S.failNextCommit = true
+        expect(await open(linkToken(), NEW)).toMatchObject({ success: false })
+        unchanged()
     })
 
     it("a request sent to an unproven address cannot be accepted by proving a different one", async () => {
@@ -745,9 +822,32 @@ describe("the sign-in address changes only once the new inbox confirms it (revie
         expect(await open(linkToken(), NEW)).toEqual({ success: true })
         expect(S.rels[0].status).toBe("terminated")
         expect(S.grants[0].status).toBe("revoked")
+        expect(S.emitted).toEqual([{ event: "advisor_relationship_ended", userId: "advisor-1" }])
         signedInAsEve()
         const { acceptAdvisorRelationship } = await import("@/app/(protected)/agent/relationship-actions")
         expect(await acceptAdvisorRelationship("rel-1")).toMatchObject({ success: false, error: "NOT_PENDING" })
+    })
+})
+
+describe("an identity with no account does not keep its address from the owner (review 2026-12-22)", () => {
+    const signUp = async () => (await import("@/app/auth/actions")).registerUser(signupForm({ email: VICTIM_EMAIL, password: "maria-pw-12" }))
+    const squat = (ageMs: number) => S.authUsers.push({ id: "sb-squat", email: VICTIM_EMAIL, password: "eve-pw-1234", created_at: new Date(Date.now() - ageMs).toISOString() })
+
+    it("signing up replaces it", async () => {
+        squat(60 * 60_000)
+        expect(await signUp()).toMatchObject({ redirect: expect.any(String) })
+        expect(S.calls.deleteUser).toEqual(["sb-squat"])
+        expect(S.authUsers.map((u) => u.password)).toEqual(["maria-pw-12"])
+        expect(S.users.map((u) => u.email)).toEqual([VICTIM_EMAIL])
+    })
+
+    it("but not one that is seconds old (its row may be on the way), nor one with an account", async () => {
+        squat(5_000)
+        expect(await signUp()).toMatchObject(ACCOUNT_EXISTS_ANSWER)
+        S.authUsers[0].created_at = new Date(0).toISOString()
+        S.users.push({ id: "row", email: VICTIM_EMAIL, roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22" })
+        expect(await signUp()).toMatchObject(ACCOUNT_EXISTS_ANSWER)
+        expect(S.calls.deleteUser).toEqual([])
     })
 })
 
@@ -821,6 +921,48 @@ describe("the first proof of an inbox ends whoever held the address before (revi
         expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: true })
         expect(S.calls.deleteUser).toEqual([])
         expect(S.emitted).toEqual([{ event: "password_change", userId: "row" }])
+    })
+
+    // Independent review, C-1: the same squat with no account row yet.
+    const google = { id: "sb-google", email: VICTIM_EMAIL, password: "eve-pw-1234", user_metadata: {}, identities: [
+        { provider: "email", identity_data: { email: VICTIM_EMAIL } },
+        { provider: "google", identity_data: { email: VICTIM_EMAIL, email_verified: true } },
+    ] }
+    const arrivesWithGoogle = () => {
+        S.sbUser = { ...google }
+        S.authUsers.push(S.sbUser)
+        S.amr = [{ method: "oauth", timestamp: 1 }]
+        S.intent = { role: "policyholder", locale: "el", termsVersion: "GR-GA-2026.10.22", next: "/dashboard" }
+    }
+
+    it("a first Google sign-in over an address registered at Supabase directly ends that password before the account exists", async () => {
+        arrivesWithGoogle()
+        const res = await callback()
+        expect(res.headers.get("location")).not.toMatch(/auth-code-error/)
+        expect(S.users.find((u) => u.email === VICTIM_EMAIL).termsVersionAccepted).toBe("GR-GA-2026.10.22")
+        expect(S.sbUser.password).not.toBe("eve-pw-1234")
+        expect(S.calls.signOutScopes).toEqual(["others"])
+    })
+
+    it("and creates no account when it cannot", async () => {
+        arrivesWithGoogle()
+        S.failUpdateUser = true
+        const res = await callback()
+        expect(res.headers.get("location")).toMatch(/auth-code-error/)
+        expect(S.users).toEqual([])
+        expect(S.sbUser).toBeNull()
+    })
+
+    it("a password session does not borrow the owner's Google proof on the claim page", async () => {
+        seedVictimPhantom()
+        S.sbUser = { ...google }
+        S.authUsers.push(S.sbUser)
+        S.amr = [{ method: "password", timestamp: 1 }]
+        const auth = await import("@/app/auth/actions")
+        // The inbox gets a link; the session gets nothing.
+        expect(await auth.claimAccountFromSession({ termsAccepted: true })).toEqual({ success: true, code: "LINK_SENT" })
+        expect(S.mail.at(-1)).toMatchObject({ to: VICTIM_EMAIL })
+        expect(S.users.find((u) => u.id === "victim-row").termsVersionAccepted ?? null).toBeNull()
     })
 
     it("fails closed: if the earlier access may still stand, nothing is marked proven or claimed", async () => {

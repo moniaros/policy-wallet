@@ -92,6 +92,7 @@ const copy = {
         cancel: "Cancel",
         outcomeRecorded: "Outcome recorded",
         actionFailed: "Failed",
+        remindersNeedPlan: "Sending reminders from here needs the Agent Pro plan.",
     },
     el: {
         title: "Ανανεώσεις",
@@ -148,6 +149,7 @@ const copy = {
         cancel: "Ακύρωση",
         outcomeRecorded: "Αποτέλεσμα καταγράφηκε",
         actionFailed: "Αποτυχία",
+        remindersNeedPlan: "Η αποστολή υπενθυμίσεων από εδώ χρειάζεται το πρόγραμμα Agent Pro.",
     },
 }
 
@@ -244,7 +246,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
             })
 
             if (!result.success) {
-                toast.error(result.error || t.actionFailed)
+                toast.error(t.actionFailed)
                 return
             }
 
@@ -280,7 +282,7 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
             const result = await sendBatchRenewalReminder(Array.from(selectedIds))
 
             if (!result.success) {
-                toast.error(result.error || t.actionFailed)
+                toast.error(result.error === "PLAN_REQUIRED" ? t.remindersNeedPlan : t.actionFailed)
                 return
             }
 

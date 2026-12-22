@@ -4,6 +4,7 @@ import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } fr
 
 
 import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
+import { AGENT_VERIFICATION_STATUS, credentialsChanged } from "@/lib/agent/verification"
 import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { storedDocumentLabel } from "@/lib/wallet/document-label"
@@ -43,7 +44,7 @@ import { hasAnyRole } from "@/lib/api-auth";
 import { validateUploadFile, sanitizeDisplayName, REJECTION_MESSAGES } from "@/lib/security/file-upload";
 import { buildCloseFields, recordStageTransition } from "@/lib/agent/opportunity-lifecycle";
 import { normalizeEmail } from "@/lib/identity/normalize-email";
-import { isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email";
+import { addressAsName, isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email";
 import { isPhantomCustomer } from "@/lib/agent-consent";
 import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility";
 import { AppError } from "@/lib/errors";
@@ -147,28 +148,6 @@ async function markPolicyAnalysisBlockedByQuota(policyId: string, reason: string
 }
 
 /**
- * AGENT DASHBOARD ACTIONS
- */
-
-export async function getDashboardData() {
-    const authResult = await getAuthenticatedUserOrNull()
-    if (!authResult) return null
-    if (!isAgentRole(authResult.dbUser.roles)) return null
-
-    const agentId = authResult.dbUser.id
-
-    const [stats, priorities] = await Promise.all([
-        customerService.getDashboardStats(agentId),
-        customerService.getAgentPriorities(agentId)
-    ]);
-
-    return {
-        summary: stats.summary,
-        priorities: priorities
-    }
-}
-
-/**
  * CUSTOMER MANAGEMENT
  */
 
@@ -187,7 +166,7 @@ export async function getCustomers(query?: string): Promise<Customer[]> {
     })
 
     return result.data.map((c: any) => {
-        const nameParts = (c.name || 'Unknown').split(' ')
+        const nameParts = (c.name || addressAsName(c.email)).split(' ')
         const firstName = nameParts[0]
         const lastName = nameParts.slice(1).join(' ') || ''
 
@@ -229,7 +208,7 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
     try {
         const profile = await customerService.getCustomerProfile(authResult.dbUser.id, customerId)
 
-        const nameParts = (profile.customer.name || 'Unknown').split(' ')
+        const nameParts = (profile.customer.name || addressAsName(profile.customer.email)).split(' ')
 
         // Build real interaction timeline from collaboration messages + invite events
         const [messages, invites] = await Promise.all([
@@ -1645,18 +1624,18 @@ export async function scanPolicyForResolution(formData: FormData) {
 
 /**
  * Backfill a customer's ΑΦΜ only when the record has none — never overwrite —
- * and only onto a PHANTOM (a row no person has claimed). A claimed
- * account's tax id is the customer's to set; an agent who knows the email
- * must not be able to annotate it.
+ * and only onto a PHANTOM (a row no person has claimed) this agent prepared. A
+ * claimed account's tax id is the customer's to set, and another advisor's
+ * customer is theirs; knowing the email is not a right to annotate either.
  */
-async function backfillCustomerTaxId(customerId: string, rawTaxId?: string | null) {
+async function backfillCustomerTaxId(agentId: string, customerId: string, rawTaxId?: string | null) {
     const taxId = normalizeTaxId(rawTaxId)
     if (!taxId) return
     const user = await db.user.findUnique({
         where: { id: customerId },
         select: { taxId: true, termsVersionAccepted: true },
     })
-    if (user && !user.taxId && isPhantomCustomer(user)) {
+    if (user && !user.taxId && isPhantomCustomer(user) && (await isPlaceholderCreator(db, agentId, customerId))) {
         await db.user.update({ where: { id: customerId }, data: { taxId } })
     }
 }
@@ -1769,7 +1748,7 @@ export async function commitScannedPolicy(
         // before the relationship gate ran. create_new already backfilled via
         // createCustomer, so this covers the attach path only.
         if (result?.success && input.mode === "attach") {
-            await backfillCustomerTaxId(customerId, input.taxId)
+            await backfillCustomerTaxId(agentId, customerId, input.taxId)
         }
 
         return { ...result, customerId, created }
@@ -1909,6 +1888,8 @@ export async function updateAgentProfile(data: {
         if (data.agencyName !== undefined) updateData.agencyName = data.agencyName
         if (data.licenseNumber !== undefined) updateData.licenseNumber = data.licenseNumber
         if (data.commissionRates !== undefined) updateData.commissionRates = data.commissionRates
+        const current = await db.agentProfile.findUnique({ where: { userId: agentId }, select: { agencyName: true, licenseNumber: true } })
+        if (credentialsChanged(current, data)) updateData.verificationStatus = AGENT_VERIFICATION_STATUS.pending
 
         await db.agentProfile.upsert({
             where: { userId: agentId },

@@ -28,6 +28,7 @@ import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
 import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
+import { removeOrphanIdentity } from "@/lib/auth/orphan-identity"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
 import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
@@ -290,7 +291,7 @@ export async function registerUser(formData: FormData) {
             return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
         }
 
-        const { data: authData, error: authError } = await supabase.auth.signUp({
+        const signUp = () => supabase.auth.signUp({
             email: authEmail,
             password,
             options: {
@@ -303,6 +304,12 @@ export async function registerUser(formData: FormData) {
                 },
             },
         })
+        let { data: authData, error: authError } = await signUp()
+        // «Already registered», though no account holds the address (checked
+        // above): an identity nobody can use is standing in the owner's way.
+        if (authError && signupErrorMessage(language, authError).code === "ACCOUNT_EXISTS" && (await removeOrphanIdentity(authEmail))) {
+            ({ data: authData, error: authError } = await signUp())
+        }
 
         if (authError) {
             return { success: false, ...signupErrorMessage(language, authError) }

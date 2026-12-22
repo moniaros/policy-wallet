@@ -14,7 +14,7 @@
 
 import { db } from "@/lib/db"
 import { ENDED_RELATIONSHIP_STATUSES, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
-import { presentCustomerIdentity } from "@/lib/agent-consent"
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import { getRiskIntelligence } from "./service"
 import { advisoryImpact, bookOverview, type AdvisoryImpact, type BookOverview } from "./advisory-impact"
 
@@ -49,8 +49,8 @@ export async function getAdvisorBook(agentUserId: string, now: Date = new Date()
         db.customerRelationship.findMany({
             where,
             select: {
-                policyholderUserId: true, activationStatus: true,
-                customer: { select: { name: true, email: true, termsVersionAccepted: true } },
+                policyholderUserId: true, activationStatus: true, agentUserId: true,
+                customer: { select: { name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL } },
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             skip: (page - 1) * BOOK_SCORING_LIMIT,

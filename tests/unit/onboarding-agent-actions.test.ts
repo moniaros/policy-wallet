@@ -111,6 +111,37 @@ describe('onboarding/agent server actions — identity is derived from the sessi
         })
     })
 
+    // An admin approves a licence number against an agency name; customers read
+    // the mark beside that name.
+    describe('the verified mark follows what was checked', () => {
+        const stored = (row: Record<string, unknown>) => vi.mocked(db.agentProfile.findUnique).mockResolvedValue(row as any)
+        beforeEach(() => {
+            mockAuth.mockResolvedValue(AGENT)
+            mockUpdate.mockResolvedValue({} as any)
+        })
+
+        it('a new agency name goes back for review; the same one, or a logo colour, does not', async () => {
+            stored({ agencyName: 'Checked Agency', licenseNumber: '123', verificationStatus: 'approved' })
+            await updateAgentProfile({ agencyName: 'Another Agency' })
+            expect(mockUpdate.mock.calls[0][0].data).toEqual({ agencyName: 'Another Agency', verificationStatus: 'pending' })
+            await updateAgentProfile({ agencyName: ' Checked Agency ' })
+            expect(mockUpdate.mock.calls[1][0].data).not.toHaveProperty('verificationStatus')
+            const { credentialsChanged } = await import('@/lib/agent/verification')
+            expect(credentialsChanged({ agencyName: 'A', licenseNumber: '123' }, { licenseNumber: '124' })).toBe(true)
+            expect(credentialsChanged({ agencyName: null, licenseNumber: null }, { agencyName: '' })).toBe(false)
+            expect(credentialsChanged(null, { agencyName: 'A' })).toBe(false)
+        })
+
+        it('finishing onboarding again keeps an approval, and resubmits a rejection', async () => {
+            stored({ verificationStatus: 'approved' })
+            await completeOnboarding()
+            expect(mockUpdate.mock.calls[0][0].data).not.toHaveProperty('verificationStatus')
+            stored({ verificationStatus: 'rejected' })
+            await completeOnboarding()
+            expect(mockUpdate.mock.calls[1][0].data).toMatchObject({ verificationStatus: 'pending' })
+        })
+    })
+
     describe('sendClientInvite (impersonation vector)', () => {
         it('rejects an unauthenticated caller — no invite created, no email sent', async () => {
             mockAuth.mockResolvedValue(null)

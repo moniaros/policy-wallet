@@ -98,6 +98,15 @@ export async function GET(request: Request) {
                 return NextResponse.redirect(`${origin}/auth/signup`)
             }
 
+            // No row does not mean nobody got here first: anyone can register
+            // the address at Supabase directly, and a provider sign-in joins
+            // THAT identity. Its password and sessions end before the account
+            // exists, or its first holder shares it from day one.
+            if (addressProven && !(await endEarlierAccess(supabase, null))) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
+            }
+
             // ── First OAuth arrival: the row is born here ──
             const role = intent?.role ?? (user.user_metadata?.role === "agent" ? "agent" : "policyholder")
             const locale: "el" | "en" = intent?.locale === "en" ? "en" : "el"

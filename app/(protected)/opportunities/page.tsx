@@ -2,7 +2,7 @@ export const runtime = 'nodejs'
 
 import { db } from "@/lib/db"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { presentCustomerIdentity } from "@/lib/agent-consent"
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import { getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
 import { OpportunitiesClient } from "./OpportunitiesClient"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
@@ -15,12 +15,13 @@ export default async function OpportunitiesPage() {
         include: {
             relationship: {
                 select: {
+                    agentUserId: true,
                     activationStatus: true,
                     policyholderUserId: true,
-                    // termsVersionAccepted: the signal of the identity
+                    // CUSTOMER_IDENTITY_SIGNAL: what the identity
                     // rule (lib/agent-consent) — never serialized to the client.
                     customer: {
-                        select: { id: true, name: true, email: true, termsVersionAccepted: true }
+                        select: { id: true, name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL }
                     }
                 }
             },
