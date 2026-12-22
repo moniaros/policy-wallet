@@ -1,6 +1,7 @@
 import { db } from "@/lib/db"
 import { createApiResponse, createApiError } from "@/lib/api-utils"
 import { enqueueAnalysisRun } from "@/lib/services/analysis/analysis-queue"
+import { reapOwnStaleRuns } from "@/lib/services/analysis/reap-own-stale-runs"
 import { rateLimit } from "@/lib/rate-limit"
 import { logger } from "@/lib/logger"
 import { requireApiUser } from "@/lib/api-auth"
@@ -29,32 +30,6 @@ export async function POST(req: Request) {
         // did, and how long it took — and so an operator can pause it
         // without a redeploy.
         const { result, paused } = await withJobRun("process-policy", async () => {
-            // Pre-flight: reap stale runs whose serverless lease timed out — they
-            // would block this user's new attempt via the in-flight guard below.
-            // Uses the orchestrator's reaper (NOT an inline updateMany) so the
-            // policy and documents are reset too; the old inline version failed
-            // only the run and left the policy stuck 'analyzing' forever. The
-            // short grace protects a lease mid-handover to a QStash redelivery.
-            try {
-                const { PolicyAnalysisOrchestratorService } = await import(
-                    "@/lib/services/analysis/policy-analysis-orchestrator.service"
-                )
-                const preflight = await new PolicyAnalysisOrchestratorService().reapStaleRuns({
-                    graceMs: 2 * 60 * 1000,
-                    limit: 25,
-                })
-                if (preflight.reaped > 0) {
-                    logger("warn", "Reaped stale analysis runs in pre-flight", {
-                        reaped: preflight.reaped,
-                    })
-                }
-            } catch (reapError) {
-                // Best-effort: a reaper hiccup must not block a fresh analysis.
-                logger("warn", "Pre-flight stale-run reap failed", {
-                    error: reapError instanceof Error ? reapError.message : String(reapError),
-                })
-            }
-
             const { policyId } = processPolicySchema.parse(await req.json())
 
             // Ensure user owns the policy
@@ -64,6 +39,15 @@ export async function POST(req: Request) {
 
             if (!policy || policy.ownerUserId !== authResult.dbUser.id) {
                 return createApiError("FORBIDDEN", "Access denied", 403)
+            }
+
+            // A run of THIS policy whose executor died would hold the in-flight
+            // guard below. Only after the ownership check, and only this policy:
+            // the unscoped reap that ran here let any signed-in caller fail
+            // other people's runs. The cron sweeps the rest. Never throws.
+            const reaped = await reapOwnStaleRuns(authResult.dbUser.id, [policyId])
+            if (reaped > 0) {
+                logger("warn", "Reaped stale analysis runs in pre-flight", { policyId, reaped })
             }
 
             // M3: Idempotency guard — skip if an analysis is already in-flight for this policy

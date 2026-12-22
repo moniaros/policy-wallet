@@ -100,21 +100,20 @@ const contactConfirmationCopy: Record<Language, { subject: string; title: string
     },
 }
 
+/**
+ * Nothing the submitter typed goes in here: the address is unverified, so any
+ * text we repeated would be a stranger's message, sent under our name.
+ */
 export async function sendContactConfirmation(params: {
     to: string
-    name: string
     language?: Language
 }): Promise<EmailResult> {
     const copy = contactConfirmationCopy[params.language || "el"]
-    const greeting = escapeHtml(params.name)
 
     return await sendEmail({
         to: params.to,
         subject: copy.subject,
-        html: getBaseTemplate({
-            title: copy.title,
-            description: `${greeting ? `<strong>${greeting}</strong>, ` : ""}${copy.description}`,
-        }),
+        html: getBaseTemplate({ title: copy.title, description: copy.description }),
     })
 }
 

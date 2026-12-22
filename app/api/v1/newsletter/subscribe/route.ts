@@ -5,6 +5,7 @@ import { db } from "@/lib/db"
 import { rateLimit } from "@/lib/rate-limit"
 import { createBrevoContact } from "@/lib/brevo"
 import { sendFormAdminAlert, sendNewsletterWelcome } from "@/lib/email/form-emails"
+import { mayAutoReply } from "@/lib/email/auto-reply-throttle"
 
 // PUBLIC_ENDPOINT_AUTH_STRATEGY: rate_limit + zod_payload_validation + honeypot + db_persist + brevo_list_sink
 
@@ -86,12 +87,14 @@ export async function POST(req: Request) {
         })
     }
 
-    const welcome = await sendNewsletterWelcome({ to: email, language: locale })
-    if (!welcome.success) {
-        Sentry.captureMessage(`Newsletter welcome email failed: ${welcome.error}`, {
-            level: "warning",
-            tags: { context: "newsletter_welcome", submission_id: submissionId },
-        })
+    if (await mayAutoReply("newsletter", email, submissionId)) {
+        const welcome = await sendNewsletterWelcome({ to: email, language: locale })
+        if (!welcome.success) {
+            Sentry.captureMessage(`Newsletter welcome email failed: ${welcome.error}`, {
+                level: "warning",
+                tags: { context: "newsletter_welcome", submission_id: submissionId },
+            })
+        }
     }
 
     return createApiResponse({ subscribed: true }, locale)

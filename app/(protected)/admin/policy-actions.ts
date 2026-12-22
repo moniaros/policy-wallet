@@ -8,6 +8,7 @@
  * and write a logAdminAction audit row.
  */
 
+import { after } from "next/server"
 import { z } from "zod"
 import * as Sentry from "@sentry/nextjs"
 import { db } from "@/lib/db"
@@ -130,7 +131,9 @@ export async function getPoliciesForAdmin(input: {
 /**
  * Unstick + re-analyze a policy: reap any orphaned run scoped to this policy
  * (graceMs 0 = now), then start a fresh run and enqueue it on the same QStash
- * path the wallet uses. The GDPR AI-consent gate in createRun still applies —
+ * path the wallet uses — or, when there is no queue or it refused, run it after
+ * the response as the wallet does, so a requeue never leaves a run nobody will
+ * execute. The GDPR AI-consent gate in createRun still applies —
  * a run for an owner without consent comes back 'blocked' and is NOT queued.
  */
 export async function requeuePolicy(policyId: string): Promise<PolicyActionResult<{ runId: string; queued: boolean }>> {
@@ -157,6 +160,15 @@ export async function requeuePolicy(policyId: string): Promise<PolicyActionResul
 
         const language = resolveUserLanguage(policy.owner?.preferredLanguage)
         const queued = await enqueueAnalysisRun(run.id, language)
+        if (!queued) {
+            after(async () => {
+                try {
+                    await orchestrator.executeRun(run.id, language)
+                } catch (error) {
+                    Sentry.captureException(error, { extra: { policyId, runId: run.id } })
+                }
+            })
+        }
 
         await logAdminAction(
             admin.id,

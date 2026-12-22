@@ -6,6 +6,7 @@ vi.mock('@/lib/db', () => ({
         formSubmission: {
             create: vi.fn(async () => ({ id: 'sub_1' })),
             update: vi.fn(async () => ({})),
+            findFirst: vi.fn(async () => ({ id: 'sub_1' })),
         },
     },
 }))
@@ -45,6 +46,7 @@ beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(rateLimit).mockResolvedValue({ success: true, count: 1, limit: 8 } as any)
     vi.mocked(db.formSubmission.create).mockResolvedValue({ id: 'sub_1' } as any)
+    vi.mocked(db.formSubmission.findFirst).mockResolvedValue({ id: 'sub_1' } as any)
     vi.mocked(sendFormAdminAlert).mockResolvedValue({ success: true, messageId: 'm1' })
     vi.mocked(sendContactConfirmation).mockResolvedValue({ success: true, messageId: 'm2' })
     vi.mocked(sendNewsletterWelcome).mockResolvedValue({ success: true, messageId: 'm3' })
@@ -217,6 +219,43 @@ describe('POST /api/v1/newsletter/subscribe', () => {
         expect(payload.data.subscribed).toBe(true)
         expect(db.formSubmission.create).toHaveBeenCalledOnce()
         expect(db.formSubmission.update).not.toHaveBeenCalled()
+    })
+})
+
+// Anybody can type anybody's address into these forms.
+describe('the automatic reply to an unverified address', () => {
+    const contact = () => contactPOST(postRequest('http://localhost/api/contact', { ...VALID_CONTACT, email: 'Giannis@Example.gr' }))
+    const newsletter = () =>
+        newsletterPOST(postRequest('http://localhost/api/v1/newsletter/subscribe', { email: 'Giannis@Example.gr' }))
+
+    it.each([
+        ['contact', contact, sendContactConfirmation],
+        ['newsletter', newsletter, sendNewsletterWelcome],
+    ] as const)('%s: goes to the first submission of the day only', async (formType, submit, reply) => {
+        await submit()
+        expect(reply).toHaveBeenCalledOnce()
+        const { where, orderBy } = vi.mocked(db.formSubmission.findFirst).mock.calls[0][0] as any
+        expect(where).toMatchObject({ formType, email: 'giannis@example.gr' })
+        expect(Date.now() - where.createdAt.gte.getTime()).toBeGreaterThanOrEqual(24 * 60 * 60 * 1000 - 5000)
+        expect(orderBy[0]).toEqual({ createdAt: 'asc' })
+
+        // An earlier submission for the same address is still in the window.
+        vi.mocked(db.formSubmission.findFirst).mockResolvedValue({ id: 'sub_0' } as any)
+        const again = await submit()
+        expect(again.status).toBe(200)
+        expect(reply).toHaveBeenCalledOnce()
+        expect(sendFormAdminAlert).toHaveBeenCalledTimes(2)
+    })
+
+    it('is not sent, and the submission still succeeds, when the history cannot be read', async () => {
+        vi.mocked(db.formSubmission.findFirst).mockRejectedValue(new Error('db'))
+        expect((await contact()).status).toBe(200)
+        expect(sendContactConfirmation).not.toHaveBeenCalled()
+    })
+
+    it('carries nothing the submitter typed', async () => {
+        await contact()
+        expect(sendContactConfirmation).toHaveBeenCalledWith({ to: 'giannis@example.gr', language: 'el' })
     })
 })
 

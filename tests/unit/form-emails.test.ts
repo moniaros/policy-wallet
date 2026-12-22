@@ -69,12 +69,12 @@ describe('sendFormAdminAlert', () => {
 
 describe('submitter-facing emails', () => {
     it('sends the contact confirmation in Greek by default', async () => {
-        await sendContactConfirmation({ to: CONTACT.email, name: CONTACT.name })
+        await sendContactConfirmation({ to: CONTACT.email })
 
         const options = vi.mocked(sendEmail).mock.calls[0][0]
         expect(options.to).toBe(CONTACT.email)
         expect(options.subject).toBe('Λάβαμε το μήνυμά σας — PolicyWallet')
-        expect(options.html).toContain('Μαρία Ιωάννου')
+        expect(options.html).toContain('Λάβαμε το αίτημά σας')
     })
 
     it('sends the newsletter welcome in the requested language', async () => {

@@ -88,6 +88,8 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
         process.env.VAPID_SUBJECT = "mailto:test@policywallet.gr"
 
         globalThis.fetch = (async (url: string, init: RequestInit) => {
+            // Never follow a redirect: the allowlist vouches for this host only.
+            expect(init.redirect).toBe("manual")
             captured = {
                 url: String(url),
                 headers: init.headers as Record<string, string>,
@@ -104,7 +106,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
 
         const result = await withStubbedOutboundTransport(() => sendWebPush(
             {
-                endpoint: "https://push.example.com/send/abc123",
+                endpoint: "https://fcm.googleapis.com/send/abc123",
                 p256dh: b64url(subscriber.publicKey),
                 auth: b64url(subscriber.authSecret),
             },
@@ -124,7 +126,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
     it("uses a fresh salt and ephemeral key every send", async () => {
         const subscriber = makeSubscriberKeys()
         const sub = {
-            endpoint: "https://push.example.com/send/abc123",
+            endpoint: "https://fcm.googleapis.com/send/abc123",
             p256dh: b64url(subscriber.publicKey),
             auth: b64url(subscriber.authSecret),
         }
@@ -145,7 +147,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
         const subscriber = makeSubscriberKeys()
         await withStubbedOutboundTransport(() => sendWebPush(
             {
-                endpoint: "https://push.example.com/send/abc123",
+                endpoint: "https://fcm.googleapis.com/send/abc123",
                 p256dh: b64url(subscriber.publicKey),
                 auth: b64url(subscriber.authSecret),
             },
@@ -163,7 +165,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
         const subscriber = makeSubscriberKeys()
         await withStubbedOutboundTransport(() => sendWebPush(
             {
-                endpoint: "https://push.example.com/send/abc123",
+                endpoint: "https://fcm.googleapis.com/send/abc123",
                 p256dh: b64url(subscriber.publicKey),
                 auth: b64url(subscriber.authSecret),
             },
@@ -180,7 +182,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
         const payload = JSON.parse(fromB64url(payloadB64).toString())
         // Audience is the push service ORIGIN, not the full endpoint — a token
         // scoped to the whole URL is rejected by every push service.
-        expect(payload.aud).toBe("https://push.example.com")
+        expect(payload.aud).toBe("https://fcm.googleapis.com")
         expect(payload.sub).toBe("mailto:test@policywallet.gr")
         expect(payload.exp).toBeGreaterThan(Math.floor(Date.now() / 1000))
 
@@ -213,7 +215,7 @@ describe("Web Push encryption is actually decryptable by a subscriber", () => {
 
         const result = await withStubbedOutboundTransport(() => sendWebPush(
             {
-                endpoint: "https://push.example.com/send/dead",
+                endpoint: "https://fcm.googleapis.com/send/dead",
                 p256dh: b64url(subscriber.publicKey),
                 auth: b64url(subscriber.authSecret),
             },

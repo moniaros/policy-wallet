@@ -134,6 +134,15 @@ export function pickLang(value: Partial<Bilingual> | undefined | null, lang: "el
 }
 
 /**
+ * A contact link the model read off the document, if it may become a link:
+ * https only, so a `javascript:` or `data:` value in a crafted PDF never does.
+ */
+function safeContactUrl(value: unknown): string | undefined {
+    const url = typeof value === "string" ? value.trim() : ""
+    return /^https:\/\//i.test(url) ? url : undefined
+}
+
+/**
  * Read the extracted narrative sections out of acordData, dropping malformed
  * items so legacy or partially-extracted policies never break the page.
  */
@@ -156,9 +165,9 @@ export function extractPolicySections(acord: unknown): PolicySections {
             riskLevel: RISK_LEVELS.includes(f.riskLevel) ? f.riskLevel : "info",
         }))
 
-    const perks = asArray<PolicyPerk>(data.perksAndBenefits).filter(
-        (p) => p && typeof p.perkType === "string" && p.name && typeof p.name === "object"
-    )
+    const perks = asArray<PolicyPerk>(data.perksAndBenefits)
+        .filter((p) => p && typeof p.perkType === "string" && p.name && typeof p.name === "object")
+        .map((p) => ({ ...p, contactUrl: safeContactUrl(p.contactUrl) }))
 
     return { exclusions, notableConditions, finePrintClauses, perks }
 }

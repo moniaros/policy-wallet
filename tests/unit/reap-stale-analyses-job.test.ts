@@ -110,16 +110,17 @@ describe('PolicyAnalysisOrchestratorService.reapStaleRuns', () => {
 
         expect(summary).toEqual({ staleCandidates: 1, reaped: 1, discarded: 0 })
 
-        // Scan is bounded and only looks at running runs past the grace cutoff.
+        // Scan is bounded and only looks at runs past their grace (which rows
+        // match is analysis-run-lifecycle.test.ts).
         const findArgs = runFindMany.mock.calls[0]![0]
-        expect(findArgs.where.status).toBe('running')
-        expect(findArgs.where.executionLeaseExpiresAt.lt).toBeInstanceOf(Date)
+        expect(findArgs.where.OR[0].status).toBe('running')
+        expect(findArgs.where.OR[0].executionLeaseExpiresAt.lt).toBeInstanceOf(Date)
         expect(findArgs.take).toBe(50)
 
         // Guarded fail with failRun-parity fields (remediationSummary carries
         // the i18n key the UI reads).
         const runArgs = txRunUpdateMany.mock.calls[0]![0]
-        expect(runArgs.where).toMatchObject({ id: 'run-1', status: 'running' })
+        expect(runArgs.where).toEqual({ id: 'run-1', OR: findArgs.where.OR })
         expect(runArgs.data).toMatchObject({ status: 'failed', failureCode: 'LEASE_EXPIRED' })
         expect(runArgs.data.remediationSummary.finalUserMessageKey).toBe('analysis.errors.generic')
 

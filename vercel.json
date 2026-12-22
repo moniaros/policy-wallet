@@ -12,10 +12,6 @@
     },
     "app/api/policies/extract/route.ts": {
       "maxDuration": 120
-    },
-    "app/api/v1/upload/route.ts": {
-      "maxDuration": 60,
-      "memory": 1024
     }
   },
   "regions": [

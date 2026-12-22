@@ -24,8 +24,8 @@
  * `request.url`, its Referer, and every navigation/fetch breadcrumb quote the
  * URL whole. Only the VALUES of the parameters in `SENSITIVE_QUERY_PARAMS` are
  * replaced; the path, the other parameters and the breadcrumb trail survive,
- * because they are the diagnosis. `scrubBreadcrumb` is wired as
- * `beforeBreadcrumb` so the trail is clean before Session Replay sees it too.
+ * because they are the diagnosis. Session Replay goes through none of the
+ * `before*` hooks an event does — see `scrubReplayRecordingEvent`.
  */
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
@@ -114,9 +114,13 @@ export const FILTERED = "[Filtered]"
  * so a link quoted inside another URL (`?callbackUrl=%2Fauth%2Freset-password
  * %3Ftoken%3D…`) is caught as well. The boundary is what keeps `mytoken=` and
  * `postcode=` intact. The value runs to the next separator, whitespace or quote.
+ *
+ * `%(?:25)*` is "encoded any number of times": each further encoding of `%3F`
+ * only turns its `%` into `%25` (`%253F`, `%25253F`), so one pattern covers
+ * every depth a chain of redirects can produce, without decoding the string.
  */
 const SENSITIVE_QUERY_PARAM_PATTERN = new RegExp(
-    `((?:^|[?&#]|%3F|%26|%23)(?:${SENSITIVE_QUERY_PARAMS.join("|")})(?:=|%3D))(?:(?!%26|%23)[^&#\\s"'<>])+`,
+    `((?:^|[?&#]|%(?:25)*(?:3F|26|23))(?:${SENSITIVE_QUERY_PARAMS.join("|")})(?:=|%(?:25)*3D))(?:(?!%(?:25)*(?:26|23))[^&#\\s"'<>])+`,
     "gi",
 )
 
@@ -138,7 +142,7 @@ export function redactSensitiveQueryParams(value: string): string {
  */
 export const SENSITIVE_PATH_SEGMENTS = ["invite"] as const
 const SENSITIVE_PATH_SEGMENT_PATTERN = new RegExp(
-    `((?:^|/|%2F)(?:${SENSITIVE_PATH_SEGMENTS.join("|")})(?:/|%2F))(?!\\[Filtered\\])[^/?#&\\s"'<>%]+`,
+    `((?:^|/|%(?:25)*2F)(?:${SENSITIVE_PATH_SEGMENTS.join("|")})(?:/|%(?:25)*2F))(?!\\[Filtered\\])[^/?#&\\s"'<>%]+`,
     "gi",
 )
 
@@ -276,15 +280,79 @@ export function scrubEvent<T extends Record<string, any>>(event: T): T {
         }
 
         // A transaction event (`beforeSendTransaction`) quotes URLs in its
-        // spans' and its root span's data.
+        // spans' and its root span's data, and a fetch span is NAMED after its
+        // URL's path — `GET /invite/<token>` for a prefetch of that page.
         if (Array.isArray(e.spans)) {
-            for (const span of e.spans) scrubUrlishData(span?.data)
+            for (const span of e.spans) {
+                scrubUrlishData(span?.data)
+                if (typeof span?.description === "string") span.description = redactSensitiveQueryParams(span.description)
+            }
         }
         scrubUrlishData(e.contexts?.trace?.data)
+
+        // A `replay_event` lists every URL and route the recording visited.
+        redactUrlsDeep(e.urls)
+        redactUrlsDeep(e.segment_names)
     } catch {
         // Never lose an error report to the scrubber.
     }
     return event
+}
+
+/**
+ * Session Replay. A recording is not an event: `beforeSend`, `beforeSendTransaction`
+ * and `beforeBreadcrumb` never see it, and it quotes the page URL in three places
+ * of its own — the recorder's page events (`Meta.href` and every link in a DOM
+ * snapshot), the replay's own breadcrumb/navigation events, and the `urls` list
+ * of the `replay_event` that announces it. Masking covers text and inputs, not
+ * addresses. Each place needs its own hook:
+ *
+ *   - `scrubReplayRecorder(integration)` — the recorder's events. The SDK's
+ *     `beforeAddRecordingEvent` is called for custom events ONLY (10.78,
+ *     `maybeApplyCallback`), so this goes in as a recorder plugin through the
+ *     integration's private options. tests/unit/sentry-replay-scrub.test.ts runs
+ *     the real SDK, so an upgrade that moves them fails there.
+ *   - `beforeAddRecordingEvent: scrubReplayRecordingEvent` — the custom events.
+ *   - `replayEventScrub` — the `replay_event`.
+ */
+export function scrubReplayRecordingEvent<T>(event: T): T {
+    redactUrlsDeep(event)
+    return event
+}
+
+/** Every string below `node`, in place. Stylesheet text is large and carries no link of ours. */
+function redactUrlsDeep(node: unknown): void {
+    if (!node || typeof node !== "object") return
+    const record = node as Record<string, unknown>
+    for (const key of Object.keys(record)) {
+        const value = record[key]
+        if (typeof value === "string") {
+            if (key === "_cssText") continue
+            const redacted = redactSensitiveQueryParams(value)
+            if (redacted !== value) record[key] = redacted
+        } else {
+            redactUrlsDeep(value)
+        }
+    }
+}
+
+export function scrubReplayRecorder<T extends object>(integration: T): T {
+    const { _recordingOptions: options } = integration as { _recordingOptions?: { plugins?: unknown[] } }
+    if (options) {
+        options.plugins = [
+            ...(options.plugins ?? []),
+            { name: "policywallet/scrub-urls", options: {}, eventProcessor: scrubReplayRecordingEvent },
+        ]
+    }
+    return integration
+}
+
+/** An SDK integration, because `prepareEvent` is the one hook a `replay_event` passes. */
+export const replayEventScrub = {
+    name: "ReplayEventScrub",
+    processEvent<T extends { type?: string }>(event: T): T {
+        return event.type === "replay_event" ? scrubEvent(event) : event
+    },
 }
 
 // next start also uses NODE_ENV=production. Skip initialization entirely
