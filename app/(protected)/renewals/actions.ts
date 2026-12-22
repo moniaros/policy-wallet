@@ -306,22 +306,20 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     let sent = 0
     // Each renewal once per call, and once per day per customer: the list comes
     // from the caller, and a repeated id was a repeated email.
-    for (const id of [...new Set(renewalIds)].slice(0, 500)) {
-        const renewal = await db.policyRenewal.findFirst({
-            where: { id, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
-            include: {
-                policy: {
-                    select: {
-                        id: true,
-                        policyNumber: true,
-                        insurerName: true,
-                        owner: { select: { id: true, preferredLanguage: true } },
-                    },
+    const renewals = await db.policyRenewal.findMany({
+        where: { id: { in: [...new Set(renewalIds)] }, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
+        include: {
+            policy: {
+                select: {
+                    id: true,
+                    policyNumber: true,
+                    insurerName: true,
+                    owner: { select: { id: true, preferredLanguage: true } },
                 },
             },
-        })
-        if (!renewal) continue
-
+        },
+    })
+    for (const renewal of renewals) {
         const isEl = renewal.policy.owner.preferredLanguage === "el"
         // Athens-zone, like the automated policy_expiring reminder in
         // renewal.service.ts (and the wallet). A bare toLocaleDateString renders

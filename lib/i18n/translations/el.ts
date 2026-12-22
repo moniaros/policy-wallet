@@ -3496,6 +3496,7 @@ export const el = {
             rowAlreadyLinked: 'Παραλείφθηκε — ήδη στο πελατολόγιό σας',
             rowRelationshipEnded: 'Παραλείφθηκε — η σχέση έχει τερματιστεί',
             rowDuplicateInFile: 'Παραλείφθηκε — διπλότυπο στο αρχείο',
+            rowLimitReached: 'Φτάσατε το όριο πελατών του πλάνου σας',
             rowWriteFailed: 'Απέτυχε — δοκιμάστε ξανά αργότερα',
             rowValidationError: 'Απέτυχε — μη έγκυρα στοιχεία (ελέγξτε email και όνομα)',
             rowNotAttempted: 'Δεν εισήχθη — διορθώστε τις γραμμές με σφάλμα και δοκιμάστε ξανά',

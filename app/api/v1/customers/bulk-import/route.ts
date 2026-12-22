@@ -47,7 +47,7 @@ type RowOutcome = {
     row: number
     email: string
     status: 'imported' | 'skipped' | 'failed'
-    code: 'IMPORTED' | 'ALREADY_LINKED' | 'RELATIONSHIP_ENDED' | 'DUPLICATE_IN_FILE' | 'WRITE_FAILED'
+    code: 'IMPORTED' | 'ALREADY_LINKED' | 'RELATIONSHIP_ENDED' | 'DUPLICATE_IN_FILE' | 'CUSTOMER_LIMIT_REACHED' | 'WRITE_FAILED'
 }
 
 export async function POST(req: Request) {
@@ -195,10 +195,12 @@ export async function POST(req: Request) {
 
         for (let start = 0; start < pending.length; start += CHUNK_SIZE) {
             const chunk = pending.slice(start, start + CHUNK_SIZE)
+            let full = false
             try {
                 await db.$transaction(async (tx) => {
                     if (!await customerPlacesAvailable(tx, agentId, customerCheck.limit, chunk.length)) {
-                        throw new Error("CUSTOMER_HEADROOM_EXCEEDED")
+                        full = true
+                        throw new Error("CUSTOMER_LIMIT_REACHED")
                     }
                     const toCreate = chunk.filter((p) => !p.userId)
                     if (toCreate.length > 0) {
@@ -258,6 +260,10 @@ export async function POST(req: Request) {
                 }
             } catch (error) {
                 for (const p of chunk) {
+                    if (full) {
+                        outcomes.push({ row: p.row, email: p.email, status: 'failed', code: 'CUSTOMER_LIMIT_REACHED' })
+                        continue
+                    }
                     Sentry.captureException(error, {
                         tags: {
                             endpoint: '/api/v1/customers/bulk-import',

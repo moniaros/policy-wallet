@@ -43,6 +43,7 @@ type RowOutcomeCode =
     | 'ALREADY_LINKED'
     | 'RELATIONSHIP_ENDED'
     | 'DUPLICATE_IN_FILE'
+    | 'CUSTOMER_LIMIT_REACHED'
     | 'WRITE_FAILED'
     | 'VALIDATION_ERROR'
     /** The request was refused as a whole; this row was never attempted. */
@@ -321,6 +322,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }: BulkImportModalP
             case 'ALREADY_LINKED': return tt.rowAlreadyLinked
             case 'RELATIONSHIP_ENDED': return tt.rowRelationshipEnded
             case 'DUPLICATE_IN_FILE': return tt.rowDuplicateInFile
+            case 'CUSTOMER_LIMIT_REACHED': return tt.rowLimitReached
             case 'WRITE_FAILED': return tt.rowWriteFailed
             case 'VALIDATION_ERROR': return tt.rowValidationError
             case 'NOT_ATTEMPTED': return tt.rowNotAttempted

@@ -12,6 +12,7 @@ function agentEmailOrigin(): string {
     return (process.env.NEXT_PUBLIC_APP_URL || getSiteOrigin()).replace(/\/$/, '')
 }
 
+import { escapeHtml } from '../escape-html'
 import { getBaseEmailTemplate } from './base-template'
 
 export interface AgentApprovalEmailData {
@@ -34,13 +35,13 @@ export function getAgentApprovalEmail(data: AgentApprovalEmailData) {
     const content = `
     <h2>🎉 Welcome to PolicyWallet!</h2>
     
-    <p>Dear ${agentName},</p>
+    <p>Dear ${escapeHtml(agentName)},</p>
     
     <p>
       Great news! Your agent application has been <span class="badge success-badge">Approved</span>.
     </p>
     
-    ${agencyName ? `<p>Your agency <strong>${agencyName}</strong> is now registered in our system.</p>` : ''}
+    ${agencyName ? `<p>Your agency <strong>${escapeHtml(agencyName)}</strong> is now registered in our system.</p>` : ''}
     
     <p>As a verified PolicyWallet agent, you can now:</p>
     
@@ -96,7 +97,7 @@ export function getAgentRejectionEmail(data: AgentRejectionEmailData) {
     const content = `
     <h2>Update on Your Agent Application</h2>
     
-    <p>Dear ${agentName},</p>
+    <p>Dear ${escapeHtml(agentName)},</p>
     
     <p>
       Thank you for your interest in becoming a PolicyWallet agent.
@@ -108,7 +109,7 @@ export function getAgentRejectionEmail(data: AgentRejectionEmailData) {
     
     <div style="background-color: #FEF3C7; border-left: 4px solid #F59E0B; padding: 16px; margin: 24px 0; border-radius: 4px;">
       <p style="margin: 0; font-weight: 600; color: #92400E;">Reason for Rejection:</p>
-      <p style="margin: 8px 0 0 0; color: #78350F;">${reason}</p>
+      <p style="margin: 8px 0 0 0; color: #78350F;">${escapeHtml(reason)}</p>
     </div>
     
     <p>
@@ -128,7 +129,7 @@ export function getAgentRejectionEmail(data: AgentRejectionEmailData) {
       <li><strong>Use as Policyholder</strong> - Continue using PolicyWallet for personal insurance management</li>
     </ul>
     
-    <a href="mailto:${siteConfig.contactEmail}?subject=Agent Application - ${agentName}" class="button">
+    <a href="mailto:${siteConfig.contactEmail}?subject=${encodeURIComponent(`Agent Application - ${agentName}`)}" class="button">
       Contact Support
     </a>
     
@@ -156,7 +157,7 @@ export function getAgentWelcomeEmail(agentName: string) {
     const content = `
     <h2>Welcome to the PolicyWallet Agent Network!</h2>
     
-    <p>Hi ${agentName},</p>
+    <p>Hi ${escapeHtml(agentName)},</p>
     
     <p>
       We're excited to have you join our growing network of insurance professionals.

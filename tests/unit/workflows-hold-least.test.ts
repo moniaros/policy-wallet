@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 /**
@@ -37,10 +37,10 @@ function problems(source: string): string[] {
     }
     for (const script of scripts(source)) {
         if (script.includes("${{")) out.push("an expression is pasted into a script; pass it through env")
-        for (const [, name] of script.matchAll(/\bnpx\s+(?:--yes|-y)\s+(\S+)/g)) {
-            if (!/@\d+\.\d+\.\d+$/.test(name)) out.push(`downloads ${name} without an exact version`)
+        // In CI npx downloads whatever the lockfile did not install, asked or not.
+        for (const [, name] of script.matchAll(/\bnpx\s+(?:-\S+\s+)*(\S+)/g)) {
+            if (!/@\d+\.\d+\.\d+$/.test(name) && !existsSync(`node_modules/.bin/${name}`)) out.push(`downloads ${name} without an exact version`)
         }
-        if (/\bnpx\b[^\n]*@latest\b/.test(script)) out.push("runs whatever was published last")
     }
     return out
 }
@@ -63,7 +63,8 @@ describe("GitHub workflows", () => {
             "workflow_run accepts a run that no push started",
             "workflow_run accepts another repository",
             "an expression is pasted into a script; pass it through env",
-            "runs whatever was published last",
+            "downloads vercel@latest without an exact version",
+            "downloads vercel without an exact version",
             "downloads vercel without an exact version",
         ])
     })

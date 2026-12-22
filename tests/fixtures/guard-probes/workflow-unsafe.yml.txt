@@ -15,3 +15,4 @@ jobs:
           echo "${{ github.event.workflow_run.head_branch }}"
       - run: npx vercel@latest deploy --prod --token="$VERCEL_TOKEN"
       - run: npx --yes vercel deploy
+      - run: npx vercel deploy

@@ -130,7 +130,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         txRelCount.mockResolvedValue(10) // another import finished since the first count
         const res = await POST(request({ customers: [{ name: 'Nikos', surname: '', email: 'nikos@x.gr' }] }))
         const { data } = await res.json()
-        expect(data).toMatchObject({ imported: 0, failed: 1 })
+        expect(data).toMatchObject({ imported: 0, failed: 1, outcomes: [{ code: 'CUSTOMER_LIMIT_REACHED' }] })
         expect(txUserCreateManyAndReturn).not.toHaveBeenCalled()
         expect(txLock.mock.invocationCallOrder[0]).toBeLessThan(txRelCount.mock.invocationCallOrder[0])
     })

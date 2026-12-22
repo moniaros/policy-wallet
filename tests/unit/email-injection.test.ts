@@ -10,6 +10,7 @@ vi.mock("@/lib/email/email-service", () => ({ sendEmail: send }))
 
 import * as invites from "@/lib/email/invite-emails"
 import { getWeeklyDigestEmail } from "@/lib/email/templates/weekly-digest"
+import { getAgentApprovalEmail, getAgentRejectionEmail, getAgentWelcomeEmail } from "@/lib/email/templates/agent-emails"
 import { getWelcomeEmail } from "@/lib/email/templates/engagement-drip"
 import { getBaseTemplate } from "@/lib/mail-templates"
 
@@ -39,6 +40,14 @@ describe("text somebody typed never becomes markup in our emails", () => {
         const html = getBaseTemplate({ title: POISON, description: POISON, actionLabel: POISON, actionUrl: `https://x.gr/"><b>`, footerText: POISON })
         expect(html).not.toContain("<a class=\"button\" href=\"https://evil.example\"")
         expect(html).not.toContain(`"><b>`)
+    })
+
+    it("the letters to advisors escape names, agencies and the reason", () => {
+        const agent = { agentName: POISON, agentEmail: "a@example.gr" }
+        for (const mail of [getAgentApprovalEmail({ ...agent, agencyName: POISON }), getAgentRejectionEmail({ ...agent, reason: POISON }), getAgentWelcomeEmail(POISON)]) {
+            expect(mail.html).not.toContain(POISON)
+            expect(mail.html).toContain("&lt;a class=")
+        }
     })
 
     it("the digest and the greeting do too", () => {

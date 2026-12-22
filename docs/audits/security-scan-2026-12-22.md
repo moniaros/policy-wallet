@@ -10,7 +10,7 @@ Follow-up to the [whole-app review](whole-app-review-2026-12-22.md) of the same 
 |---|---|---|
 | Critical | **Account takeover from an email address alone.** Emailed reset codes and sign-up links share a table. The public verify-email action looked up any entry its caller named, so a stranger could try all million codes there, uncounted, and tell a hit from the wording. The five-guess limit applied only to the reset form. | The action refuses every entry that is not a plain address and gives one answer to all failures. Reset codes are stored under a server secret, so they cannot be computed outside. |
 | High | **Sharing with an address gave access to whoever had registered it**, proven or not. | An unproven account gets the emailed invitation; access waits for the inbox. The second share route, which no screen used and which also skipped the plan check, is deleted (closes SHARE-ROUTE-ENTITLEMENT-GAP). |
-| Medium | **Phishing from our own address.** A profile name went into invitation emails as HTML. | The shared email shell escapes everything it is given. Names are one line and at most 80 characters in emails. Names in the digest, the greetings and admin-written notifications are escaped too. |
+| Medium | **Phishing from our own address.** A profile name went into invitation emails as HTML. | The shared email shell escapes everything it is given. Names are one line and at most 80 characters in emails. Names in the digest, the greetings and admin-written notifications are escaped too, as are the approval and rejection letters to advisors. |
 | Medium | **Reset links and invitations reached Google Analytics and Vercel** as page addresses. | Both receive addresses with tokens and emails removed, through the filter Sentry already used. |
 | Medium | A team seat could be taken by whoever had registered the invited address. | It needs a proven inbox. |
 | Medium | `POST /api/v1/policies` ignored the plan's policy limit. | Same check and same lock as the app's own form. |
@@ -36,6 +36,8 @@ Follow-up to the [whole-app review](whole-app-review-2026-12-22.md) of the same 
 
 - Job and webhook secrets are compared with `===`. Guessing a random secret by timing over the internet is not practical; the change would touch 20 files.
 - The queue's signature check does not include the destination address. Reuse would need a message our own queue signed.
+- Accepting an emailed share gives access to that policy without creating an advisor relationship, as before. The customer can withdraw it on the policy. Creating one would give the advisor more than was shared.
+- Accepting an invitation does not mark the email address as proven: the sharer sees the same link, so opening it proves nothing about the inbox.
 - `createAgentInvite` and scan-to-create can still pass the customer limit by a few in parallel. The first is limited to 20 an hour.
 - Five moderate advisories inside Sentry's build tools. The fix is Sentry's next major version.
 - GitHub's own actions are pinned by version tag, not by commit.

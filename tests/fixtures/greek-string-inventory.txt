@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4574
+# bundle entries: 4575
 # inline entries: 5491 across 259 files
 # ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
@@ -192,6 +192,7 @@ bundle	agentModals.bulkImport.rowAlreadyLinked	"Παραλείφθηκε — ή�
 bundle	agentModals.bulkImport.rowDuplicateInFile	"Παραλείφθηκε — διπλότυπο στο αρχείο"
 bundle	agentModals.bulkImport.rowFailed	"Απέτυχε"
 bundle	agentModals.bulkImport.rowImported	"Εισήχθη"
+bundle	agentModals.bulkImport.rowLimitReached	"Φτάσατε το όριο πελατών του πλάνου σας"
 bundle	agentModals.bulkImport.rowNotAttempted	"Δεν εισήχθη — διορθώστε τις γραμμές με σφάλμα και δοκιμάστε ξανά"
 bundle	agentModals.bulkImport.rowRelationshipEnded	"Παραλείφθηκε — η σχέση έχει τερματιστεί"
 bundle	agentModals.bulkImport.rowValidationError	"Απέτυχε — μη έγκυρα στοιχεία (ελέγξτε email και όνομα)"

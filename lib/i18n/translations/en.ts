@@ -3372,6 +3372,7 @@ export const en: TranslationKeys = {
             rowAlreadyLinked: 'Skipped — already in your book',
             rowRelationshipEnded: 'Skipped — the relationship has ended',
             rowDuplicateInFile: 'Skipped — duplicate in the file',
+            rowLimitReached: 'Your plan’s customer limit is reached',
             rowWriteFailed: 'Failed — try again later',
             rowValidationError: 'Failed — invalid details (check email and name)',
             rowNotAttempted: 'Not imported — fix the rows in error and try again',

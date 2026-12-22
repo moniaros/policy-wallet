@@ -19,7 +19,7 @@ vi.mock("@/lib/subscription-entitlements", async (original) => ({ ...(await orig
 vi.mock("@/lib/agent/renewal-access", () => ({ visibleRenewalPolicies: vi.fn(async () => ({})) }))
 vi.mock("@/lib/db", () => ({
     db: {
-        policy: { findFirst: m.policyFind }, policyAnalysisRun: { findFirst: m.runFind }, policyRenewal: { findFirst: m.renewalFind },
+        policy: { findFirst: m.policyFind }, policyAnalysisRun: { findFirst: m.runFind }, policyRenewal: { findMany: m.renewalFind },
         user: { update: m.userUpdate }, opportunity: { findUnique: m.opportunity },
         collaborationThread: { findFirst: m.threadFind, create: vi.fn(async () => ({ id: "own-thread" })) },
         collaborationMessage: { create: m.message },
@@ -45,7 +45,7 @@ describe("renewal reminders", () => {
     const renewal = { id: "r1", policyEndDate: new Date("2027-01-10"), policy: { id: "p1", policyNumber: "1", insurerName: "X", owner: { id: "c1", preferredLanguage: "el" } } }
 
     it("sends one per renewal however often its id is repeated, and one a day", async () => {
-        m.renewalFind.mockResolvedValue(renewal)
+        m.renewalFind.mockImplementation(async ({ where }) => where.id.in.map((id: string) => ({ ...renewal, id })))
         const { sendBatchRenewalReminder } = await import("@/app/(protected)/renewals/actions")
         expect(await sendBatchRenewalReminder(Array(5000).fill("r1"))).toMatchObject({ success: true, sent: 1 })
         expect(m.notify).toHaveBeenCalledOnce()
