@@ -148,8 +148,12 @@ export const marineCargoContent: BranchContent = {
         {
             id: 'marine_cargo_review_period',
             label: { el: 'Ελέγξτε αν η κάλυψη αφορά ένα ταξίδι ή περίοδο', en: 'Check whether cover is per voyage or per period' },
-            href: '/renewals',
-            ctaType: 'renewals',
+            href: null,
+            ctaType: 'askAi',
+            question: {
+                el: 'Η κάλυψη αφορά ένα συγκεκριμένο ταξίδι ή μια χρονική περίοδο;',
+                en: 'Does the cover apply to a single voyage or to a period of time?',
+            },
         },
         {
             id: 'marine_cargo_ask_agent_open_cover',

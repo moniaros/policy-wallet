@@ -123,6 +123,20 @@ describe('voice guards (PW-VOICE-01 §7)', () => {
         expect(filtered, `singular register outside onboarding (V4):\n${filtered.join('\n')}`).toEqual([])
     })
 
+    it('register-guard, auth pages — an ambiguous imperative that opens a string is a command', () => {
+        // «Χρησιμοποίησε» is also "they used", so the list above cannot hold it, and
+        // «Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες» stayed on the reset page. The auth
+        // pages never narrate a third person, so there the first word settles it.
+        const OPENS_WITH_COMMAND = /["'`>]\s*(Χρησιμοποίησε|Ολοκλήρωσε|Επιβεβαίωσε|Δοκίμασε|Ζήτησε|Ζήτα|Έλεγξε|Συνέχισε|Συμπλήρωσε|Πληκτρολόγησε|Όρισε|Άνοιξε|Διάλεξε|Περίμενε|Δημιούργησε)(?!\p{L})/u
+        const AUTH = /^(app|components)\/auth\//
+        const auth = LINES.filter((l) => AUTH.test(l.file))
+        expect(auth.length).toBeGreaterThan(50)
+        const bad = auth.filter((l) => OPENS_WITH_COMMAND.test(l.text)).map((l) => `${l.file}:${l.line}  ${l.text.trim().slice(0, 100)}`)
+        expect(bad, `singular command on an auth page:\n${bad.join('\n')}`).toEqual([])
+        const probe = readFileSync('tests/fixtures/guard-probes/voice-register-auth.ts.txt', 'utf-8').split('\n')
+        expect(probe.filter((l) => OPENS_WITH_COMMAND.test(l))).toHaveLength(2)
+    })
+
     it('locale-purity-guard — Latin runs in Greek copy beyond the allowlist (metric 6)', () => {
         const ALLOW = new Set('PolicyWallet AI PDF IDD GDPR EU email e-mail Email Google Apple Stripe Family Plus Starter Pro Agent Agency URL OK PIN OTP QR SMS IBAN VAT VIN HR CEO ID app App portal Portal site cookies Cookies cookie Excel CSV JSON API MB KB GB JPG PNG Schengen ransomware cyber Cyber premium Premium DPO Art CRM online Online push Push credits tokens Wi-Fi iOS Android FAQ HTTPS Face Touch Vercel Sentry Supabase PayPal Pay Wallet wallet Unit-Linked MEDIC ACORD AES- PCI DSS YTD spam gov Allianz Eurolife maria example jet ski analytics marketing web banking Web Banking IRIS Tip claim updates TLS emails Interamerican Ethniki Generali NN Groupama Hellas Eurobank Alpha Piraeus Anytime Ergo Hospital Line Europ Assistance Eurolife FFH ERB Allianz Direct Ydrogios Minetta Syneteristiki Atlantiki Enosi Dynamis Interlife Personal Orizon Prime KATO Visa Mastercard American Express WhatsApp Discord Safari Chrome iPhone iPad myAADE DORA Act Lux WEBP HEIC EUR VAPID PWA PIR EET newsletter cloud phishing cyberbullying Level eu-west- XXXX'.split(' '))
         // D-V11 settled the product noun, so Latin `wallet` is no longer allowed on its

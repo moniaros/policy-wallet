@@ -458,7 +458,7 @@ export default async function AgentPolicyDetailPage({ params }: { params: Promis
                         <div className="flex items-center justify-between mb-6">
                             <h3 className="text-sm font-black text-neutral-500 dark:text-neutral-400 uppercase tracking-widest">{pd.documents}</h3>
                             {/* The same count the customer's documents heading carries (A-14). */}
-                            <a href="#documents" data-count="document.count" className="-my-2.5 inline-flex min-h-11 items-center text-sm font-bold tabular-nums text-neutral-500 dark:text-neutral-400 hover:underline">
+                            <a href="#documents" data-count="document.count" className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-bold tabular-nums text-neutral-500 dark:text-neutral-400 hover:underline">
                                 {policy.documents.length}
                             </a>
                         </div>

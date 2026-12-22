@@ -81,7 +81,7 @@ export default async function TriggersPage() {
                         <h2 className="px-5 py-3 font-semibold text-stone-900 dark:text-white border-b border-stone-200 dark:border-stone-700">
                             {CATEGORY_TITLES[category]}
                         </h2>
-                        <div className="overflow-x-auto">
+                        <div role="region" aria-label={`${category} triggers`} tabIndex={0} className="overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead className="bg-stone-50 dark:bg-stone-900 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">
                                     <tr>
@@ -143,7 +143,7 @@ export default async function TriggersPage() {
                                             <td className="px-5 py-3 text-right">
                                                 {event.transactional ? (
                                                     <span
-                                                        className="text-xs text-stone-400"
+                                                        className="text-xs text-stone-500 dark:text-stone-400"
                                                         title="Transactional events cannot be switched off — a customer never agreed to stop being told about this."
                                                     >
                                                         always on

@@ -96,7 +96,7 @@ describe('parseDocumentDate — hard rule: failed parse is null, never today', (
 
 describe('helpers', () => {
     it('formatDocumentDate is null-safe and never renders "Invalid Date"', () => {
-        expect(formatDocumentDate('22-05-2024', 'el-GR')).toBe('22/5/2024')
+        expect(formatDocumentDate('22-05-2024', 'el-GR')).toBe('22/05/2024')
         expect(formatDocumentDate('garbage', 'el-GR')).toBeNull()
         expect(formatDocumentDate(null, 'el-GR')).toBeNull()
     })

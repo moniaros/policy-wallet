@@ -26,7 +26,8 @@ export type BranchActionType =
     | 'askAgent'   // hand off to the connected advisor
     | 'askAi'      // open policy Q&A (deep-links with a prefilled question)
     | 'profile'    // complete the risk profile
-    | 'renewals'   // renewal timeline / reminders
+    | 'renewals'   // the customer's own review: dates (/review) or document comparison (/review?view=cost).
+                   // Never /renewals: that page is the advisor's, and the proxy sends a customer home.
     | 'task'       // create a self-assigned UserTask (see ./self-tasks.ts)
 
 export interface BranchAction {

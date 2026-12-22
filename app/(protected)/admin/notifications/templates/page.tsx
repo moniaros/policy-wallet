@@ -65,7 +65,7 @@ export default async function TemplatesIndexPage() {
             </div>
 
             <section className={`${card} overflow-hidden`}>
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Templates" tabIndex={0} className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead className="bg-stone-50 dark:bg-stone-900 text-xs uppercase tracking-wide text-stone-500 dark:text-stone-400">
                             <tr>

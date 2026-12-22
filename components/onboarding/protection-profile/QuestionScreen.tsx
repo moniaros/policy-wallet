@@ -84,7 +84,8 @@ export const QuestionScreen = forwardRef<HTMLHeadingElement, QuestionScreenProps
             {aside ? (
                 <div className="rounded-2xl bg-primary-soft p-4 mb-5" data-testid="onboarding-upload-first">
                     <p className="text-body-sm font-semibold text-foreground">{aside.title}</p>
-                    <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{aside.body}</p>
+                    {/* Not text-muted-foreground: it measures 4.47:1 on this green. */}
+                    <p className="mt-1 text-caption leading-relaxed text-foreground/80">{aside.body}</p>
                     <button type="button" disabled={saving} onClick={aside.onAction} className="pw-primary-button mt-3 min-h-11 w-full">
                         {aside.actionLabel}
                     </button>

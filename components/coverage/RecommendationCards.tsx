@@ -33,6 +33,7 @@ import { LockedInsightPreview } from "@/components/monetization/LockedInsightPre
 import { reviewBeforeWarning } from "@/lib/wallet/recommendation-review"
 import { reasonCountKey } from "@/lib/instrumentation/reason-count-keys"
 import { CardHead } from "@/components/dashboard/home/CardHead"
+import { isShownInGreek, ShownInGreekNote } from "@/components/ui/ShownInGreekNote"
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -422,6 +423,7 @@ export function RecommendationCards({
                                     >
                                         {checkFirst ? (compulsory ? prompts.checkLiability : prompts.checkCover) : rec.personalReason[lang] || rec.personalReason.en}
                                     </p>
+                                    {!checkFirst && isShownInGreek(lang, rec.personalReason[lang] || rec.personalReason.en) && <ShownInGreekNote language={lang} />}
 
                                     {/* Source evidence + next step — soft-locked on the free tier (Trigger C) */}
                                     {checkFirst ? null : smart && evidenceLocked ? (
@@ -496,6 +498,7 @@ export function RecommendationCards({
                                             <p className="text-xs text-muted-foreground leading-relaxed">
                                                 {rec.description[lang] || rec.description.en}
                                             </p>
+                                            {isShownInGreek(lang, rec.description[lang] || rec.description.en) && <ShownInGreekNote language={lang} />}
 
                                             {/* The badge says there is a deadline; this says what
                                                 it is. A deadline asserted without a reason is

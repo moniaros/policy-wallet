@@ -138,7 +138,7 @@ describe("every door out of the server applies it", () => {
         ["app/api/v1/policies/[id]/route.ts", /items: gaps\.map/, /policy\.gapInstances\.map/],
         ["app/api/v1/policies/[id]/gaps/route.ts", /const gaps = await lockUnpaidProse\(liveGaps/, /ordered = orderByProvenance\(liveGaps/],
         ["app/(protected)/wallet/[id]/page.tsx", /lockedIds\.has\(g\.id\) \? withoutPaidProse\(g\)/, /gapReportItems=\{allGapReportItems\}/],
-        ["app/(protected)/protection/page.tsx", /meaning: lockedGaps\.has\(g\.id\) \? null/, /items: gapItems,/],
+        ["app/(protected)/protection/page.tsx", /const meaning = lockedGaps\.has\(g\.id\) \? null/, /items: gapItems,/],
     ])("%s", (file, applied, bypass) => {
         const source = readFileSync(file, "utf-8")
         expect(source).toMatch(applied)

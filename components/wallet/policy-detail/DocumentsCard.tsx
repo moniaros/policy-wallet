@@ -81,7 +81,7 @@ export function DocumentsCard({ policyId, documents, isFreeTier, copy, locale = 
                 {copy.documentsArea}
                 {/* The document count, once per policy page on both lenses (PW-BRIDGE-01 A-14);
                     a door to the list it heads, like every count. */}
-                <a href="#documents" data-count="document.count" className="ml-auto -my-2.5 inline-flex min-h-11 items-center text-caption font-medium tabular-nums text-muted-foreground hover:underline">
+                <a href="#documents" data-count="document.count" className="ml-auto -my-2.5 inline-flex min-h-11 min-w-11 items-center justify-end text-caption font-medium tabular-nums text-muted-foreground hover:underline">
                     {documents.length}
                 </a>
             </h3>

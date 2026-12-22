@@ -1,4 +1,5 @@
 import { getGuideSummaries } from '@/lib/guides/content'
+import { getHelpAudience } from '@/lib/help-audience'
 import { HelpClient } from './HelpClient'
 
 /**
@@ -7,6 +8,6 @@ import { HelpClient } from './HelpClient'
  * bilingual title + summary and reading time cross into the browser. Same
  * discipline the glossary hints follow.
  */
-export default function HelpPage() {
-    return <HelpClient guideSummaries={getGuideSummaries()} />
+export default async function HelpPage() {
+    return <HelpClient guideSummaries={getGuideSummaries()} audience={await getHelpAudience()} />
 }

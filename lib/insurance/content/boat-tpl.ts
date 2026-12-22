@@ -149,7 +149,7 @@ export const boatTplContent: BranchContent = {
         {
             id: 'boat_tpl_review_dates',
             label: { el: 'Συγκρίνετε τις ημερομηνίες λήξης των δύο καλύψεων', en: 'Compare the expiry dates of the two covers' },
-            href: '/renewals',
+            href: '/review',
             ctaType: 'renewals',
         },
         {

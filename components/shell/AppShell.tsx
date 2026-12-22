@@ -563,7 +563,9 @@ export function AppShell({
                            the page stays tappable either side of the pill. */
                         className="pw-above-consent lg:hidden fixed bottom-0 left-0 right-0 z-40 flex justify-center px-2 sm:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pointer-events-none"
                     >
-                        <div className="pointer-events-auto relative flex w-full max-w-md items-stretch rounded-2xl bg-foreground p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
+                        {/* p-1 below 360px: at p-1.5 the five Greek labels were wider than their
+                            tabs on a 320px phone and «Πορτοφόλι» spilled out of its pill. */}
+                        <div className="pointer-events-auto relative flex w-full max-w-md items-stretch rounded-2xl bg-foreground p-1 min-[360px]:p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.28)]">
                             {bottomNavItems.map((item) => {
                                 const Icon = item.icon
                                 const isActive = !item.opensDrawer && routeMatches(pathname, item.href)

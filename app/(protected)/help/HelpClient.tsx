@@ -7,11 +7,13 @@ import { CardHead } from '@/components/dashboard/home/CardHead'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { helpArticles } from '@/lib/help-content'
 import type { GuideSummary } from '@/lib/guides/content'
+import type { HelpAudience } from '@/lib/help-audience'
 // The published contact route: Terms and the privacy policy both name this
 // address, and /contact renders it. The Help page offered a .com address on a
 // domain the company does not own — so the one CTA a stuck policyholder reaches
 // for sent their mail nowhere.
 import { siteConfig } from '@/lib/seo/site'
+import { cn } from '@/lib/utils'
 import {
     Search,
     Upload,
@@ -84,7 +86,8 @@ function getCategoryIcon(category: CategoryKey) {
     }
 }
 
-export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] }) {
+export function HelpClient({ guideSummaries, audience }: { guideSummaries: GuideSummary[]; audience: HelpAudience }) {
+    const forAgent = audience === 'agent'
     const { t, language } = useLanguage()
     const router = useRouter()
 
@@ -155,7 +158,40 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
         })
     }, [articles, query, activeCategory])
 
-    const taskShortcuts = [
+    const billingShortcut = {
+        id: 'billing-plans',
+        icon: CreditCard,
+        label: t.help.shortcuts.billingLabel,
+        desc: t.help.shortcuts.billingDesc,
+        href: '/account',
+    }
+
+    // The customer's shortcuts lead to pages the proxy sends an advisor home
+    // from, so each audience has its own list.
+    const taskShortcuts = forAgent ? [
+        {
+            id: 'agent-customers',
+            icon: Users,
+            label: t.help.agent.customersLabel,
+            desc: t.help.agent.customersDesc,
+            href: '/customers',
+        },
+        {
+            id: 'agent-renewals',
+            icon: Bell,
+            label: t.help.agent.renewalsLabel,
+            desc: t.help.agent.renewalsDesc,
+            href: '/renewals',
+        },
+        {
+            id: 'agent-profile',
+            icon: Shield,
+            label: t.help.agent.profileLabel,
+            desc: t.help.agent.profileDesc,
+            href: '/agent/settings',
+        },
+        billingShortcut,
+    ] : [
         {
             id: 'wallet-upload',
             icon: Upload,
@@ -177,13 +213,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
             desc: t.help.shortcuts.shareDesc,
             href: '/help/article/sharing-access',
         },
-        {
-            id: 'billing-plans',
-            icon: CreditCard,
-            label: t.help.shortcuts.billingLabel,
-            desc: t.help.shortcuts.billingDesc,
-            href: '/account',
-        },
+        billingShortcut,
     ]
 
     const hasFilters = query.trim().length > 0 || activeCategory !== 'all'
@@ -206,7 +236,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                                     {t.help.todayTitle}
                                 </h2>
                                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                                    {t.help.todaySubtitle}
+                                    {forAgent ? t.help.agent.todaySubtitle : t.help.todaySubtitle}
                                 </p>
                             </div>
                             {/* One action here — the page's one primary. The email CTA
@@ -215,10 +245,10 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                                 in the support band. */}
                             <button
                                 type="button"
-                                onClick={() => router.push('/wallet')}
+                                onClick={() => router.push(forAgent ? '/customers' : '/wallet')}
                                 className="pw-primary-button pw-btn-sm shrink-0 cursor-pointer"
                             >
-                                {t.help.openWallet}
+                                {forAgent ? t.help.agent.openCustomers : t.help.openWallet}
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </button>
                         </div>
@@ -345,7 +375,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                         )}
                     </section>
 
-                    <section className="grid grid-cols-1 gap-3 xl:grid-cols-3" aria-label={t.help.emailSupport}>
+                    <section className={cn("grid grid-cols-1 gap-3", forAgent ? "xl:grid-cols-2" : "xl:grid-cols-3")} aria-label={t.help.emailSupport}>
                         <div className="pw-card pw-pad flex flex-col">
                             <CardHead icon={GraduationCap} title={t.help.dictionaryTitle} as="h3" />
                             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.help.dictionaryDesc}</p>
@@ -368,7 +398,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                             </div>
                         </div>
 
-                        <div className="pw-card pw-pad flex flex-col">
+                        {!forAgent && <div className="pw-card pw-pad flex flex-col">
                             <CardHead icon={MessageCircle} title={t.help.communityChat} as="h3" />
                             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.help.communityDesc}</p>
                             <div className="mt-auto pt-4">
@@ -377,7 +407,7 @@ export function HelpClient({ guideSummaries }: { guideSummaries: GuideSummary[] 
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                             </div>
-                        </div>
+                        </div>}
                     </section>
                 </div>
             </div>

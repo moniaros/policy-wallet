@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4560
-# inline entries: 5486 across 258 files
+# bundle entries: 4573
+# inline entries: 5487 across 258 files
 # ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
 
@@ -1153,6 +1153,7 @@ bundle	composition.indeterminate	"{count} δεν μπόρεσαν να ελεγ�
 bundle	composition.notCovered	"{count} δεν καλύπτονται"
 bundle	composition.notRecorded	"{count} δεν καταγράφονται"
 bundle	composition.prePlan	"Ευρήματα από την ανάλυση της {date}. Η ανάλυση αυτή προηγείται του σχεδίου ελέγχων, οπότε δεν μπορεί να δηλωθεί τι ακριβώς ελέγχθηκε — τα ευρήματα δεν αποτελούν πλήρη αξιολόγηση."
+bundle	composition.prePlanAfterProvenance	"Η ανάλυση αυτή προηγείται του σχεδίου ελέγχων, οπότε δεν μπορεί να δηλωθεί τι ακριβώς ελέγχθηκε — τα ευρήματα δεν αποτελούν πλήρη αξιολόγηση."
 bundle	composition.prePlanNoDate	"Ευρήματα από παλαιότερη ανάλυση που προηγείται του σχεδίου ελέγχων: δεν μπορεί να δηλωθεί τι ακριβώς ελέγχθηκε — τα ευρήματα δεν αποτελούν πλήρη αξιολόγηση."
 bundle	composition.recorded	"{count} καταγράφονται"
 bundle	composition.recordingChecked	"Στοιχεία εγγράφου — ελέγξαμε αν καταγράφονται {checked}:"
@@ -1746,6 +1747,14 @@ bundle	gapProvenance.partial	"Η ανάλυση της {date} ολοκληρώθ
 bundle	gapProvenance.staleBlocked	"Η τελευταία προσπάθεια ανάλυσης ({latestDate}) δεν εκτελέστηκε. Βλέπετε τα ευρήματα της ανάλυσης της {date} — δεν είναι τρέχοντα."
 bundle	gapProvenance.staleFailed	"Η τελευταία προσπάθεια ανάλυσης ({latestDate}) απέτυχε. Βλέπετε τα ευρήματα της προηγούμενης ολοκληρωμένης ανάλυσης ({date}) — δεν είναι τρέχοντα."
 bundle	gapProvenance.unassessed	"Δεν έχουν οριστεί ακόμη έλεγχοι για αυτόν τον τύπο ασφαλιστηρίου. Δεν το έχουμε αξιολογήσει."
+bundle	help.agent.customersDesc	"Ασφαλιστήρια, έγγραφα και συνομιλίες ανά πελάτη."
+bundle	help.agent.customersLabel	"Οι πελάτες σας"
+bundle	help.agent.openCustomers	"Άνοιγμα πελατών"
+bundle	help.agent.profileDesc	"Γραφείο, αριθμός άδειας και στοιχεία επικοινωνίας."
+bundle	help.agent.profileLabel	"Επαγγελματικό προφίλ"
+bundle	help.agent.renewalsDesc	"Ποια ασφαλιστήρια λήγουν και πότε."
+bundle	help.agent.renewalsLabel	"Ανανεώσεις"
+bundle	help.agent.todaySubtitle	"Βρείτε οδηγούς για τα ασφαλιστήρια των πελατών σας, τις κοινοποιήσεις και τον λογαριασμό σας."
 bundle	help.article.actions	"Ενέργειες"
 bundle	help.article.backToHelp	"Επιστροφή στο κέντρο βοήθειας"
 bundle	help.article.contactSupport	"Επικοινωνία με υποστήριξη"
@@ -4425,6 +4434,7 @@ bundle	wellness.benefit.detailLabels.tests	"Εξετάσεις"
 bundle	wellness.benefit.detailLabels.waitingPeriodDays	"Αναμονή"
 bundle	wellness.benefit.detailsIntro	"Όπως αναγράφονται στο ασφαλιστήριο:"
 bundle	wellness.benefit.expired	"Το ασφαλιστήριο {label} έχει λήξει. Ο έλεγχος που ανέφερε ίσχυε για την περίοδο κάλυψης."
+bundle	wellness.benefit.expiredMany	"Τα παρακάτω ασφαλιστήρια έχουν λήξει. Ο έλεγχος που ανέφεραν ίσχυε για την περίοδο κάλυψης."
 bundle	wellness.benefit.fromDocument	"Από το ασφαλιστήριο"
 bundle	wellness.benefit.homeCta	"Δείτε την παροχή"
 bundle	wellness.benefit.intentLabel	"Τι θέλετε να κάνετε;"
@@ -4439,14 +4449,17 @@ bundle	wellness.benefit.noHealthPolicy	"Όταν προσθέσετε ασφαλ
 bundle	wellness.benefit.noPhone	"Το ασφαλιστήριο δεν καταγράφει τηλέφωνο κέντρου συντονισμού."
 bundle	wellness.benefit.noPolicy	"Προσθέστε το πρώτο σας ασφαλιστήριο για να δείτε τις παροχές του."
 bundle	wellness.benefit.notRecorded	"Δεν καταγράφηκε αν το ασφαλιστήριο {label} περιλαμβάνει ετήσιο έλεγχο. Αυτό δεν σημαίνει ότι δεν καλύπτεται."
+bundle	wellness.benefit.notRecordedMany	"Δεν καταγράφηκε αν τα παρακάτω ασφαλιστήρια περιλαμβάνουν ετήσιο έλεγχο. Αυτό δεν σημαίνει ότι δεν καλύπτεται."
 bundle	wellness.benefit.pageAbbrev	"σελ."
 bundle	wellness.benefit.remindPrompt	"Πότε να σας το θυμίσουμε;"
 bundle	wellness.benefit.remindSave	"Αποθήκευση"
 bundle	wellness.benefit.statedNotIncluded	"Το ασφαλιστήριο {label} αναφέρει ότι δεν περιλαμβάνει ετήσιο έλεγχο."
+bundle	wellness.benefit.statedNotIncludedMany	"Τα παρακάτω ασφαλιστήρια αναφέρουν ότι δεν περιλαμβάνουν ετήσιο έλεγχο."
 bundle	wellness.benefit.termUnverified	"δεν εντοπίστηκε αυτούσιο στο έγγραφο"
 bundle	wellness.benefit.title	"Ετήσιος έλεγχος υγείας"
 bundle	wellness.benefit.undo	"Αναίρεση"
 bundle	wellness.benefit.unverifiedFalse	"Δεν είναι σαφές αν το ασφαλιστήριο {label} περιλαμβάνει ετήσιο έλεγχο. Χρειάζεται επιβεβαίωση από τους όρους ή τον ασφαλιστή σας."
+bundle	wellness.benefit.unverifiedFalseMany	"Δεν είναι σαφές αν τα παρακάτω ασφαλιστήρια περιλαμβάνουν ετήσιο έλεγχο. Χρειάζεται επιβεβαίωση από τους όρους ή τον ασφαλιστή σας."
 bundle	wellness.bookVia	"Κλήση στο κέντρο συντονισμού"
 bundle	wellness.calendarNeedsAssessment	"Το ημερολόγιο εμφανίζεται μετά την αυτοαξιολόγηση, γιατί εξαρτάται από την ηλικία και το φύλο που δηλώνετε."
 bundle	wellness.calendarSource	"Γενικές οδηγίες πρόληψης για ενήλικες. Το αν καλύπτεται κάποιος έλεγχος το ορίζει το ασφαλιστήριό σας — επιβεβαιώστε με τον γιατρό και τον ασφαλιστή σας."
@@ -4938,7 +4951,7 @@ inline	app/auth/reset-password/page.tsx	"Νέος κωδικός"
 inline	app/auth/reset-password/page.tsx	"Νέος σύνδεσμος"
 inline	app/auth/reset-password/page.tsx	"Ο κωδικός ενημερώθηκε"
 inline	app/auth/reset-password/page.tsx	"Οι κωδικοί δεν ταιριάζουν"
-inline	app/auth/reset-password/page.tsx	"Χρησιμοποίησε τουλάχιστον 8 χαρακτήρες"
+inline	app/auth/reset-password/page.tsx	"Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες"
 inline	app/auth/signup/SignupForm.tsx	"Για να συνεχίσετε, αποδεχθείτε τους όρους."
 inline	app/auth/signup/SignupForm.tsx	"Γράψτε το ονοματεπώνυμό σας — το βλέπουν οι πελάτες σας."
 inline	app/auth/signup/SignupForm.tsx	"Ελέγξτε τη διεύθυνση email — δεν φαίνεται πλήρης."
@@ -7444,6 +7457,7 @@ inline	lib/insurance/content/marine-cargo.ts	'Ζητήστε να αναγράφ
 inline	lib/insurance/content/marine-cargo.ts	'Η ανεπαρκής ή ακατάλληλη συσκευασία εξαιρείται όταν έγινε από τον ασφαλισμένο ή το προσωπικό του. Πολλά ασφαλιστήρια προσθέτουν και θετικό όρο επαγγελματικής συσκευασίας και ασφαλούς πρόσδεσης — η ίδια απαίτηση, γραμμένη δύο φορές.'
 inline	lib/insurance/content/marine-cargo.ts	'Η αποθετική ζημιά — καθυστέρηση, χαμένη πώληση, ποινική ρήτρα προς πελάτη — εξαιρείται σχεδόν πάντα, ακόμη κι όταν προκλήθηκε από καλυπτόμενο κίνδυνο.'
 inline	lib/insurance/content/marine-cargo.ts	'Η επαγγελματική συσκευασία και η ασφαλής πρόσδεση ενδέχεται να είναι όροι κάλυψης. Χωρίς φωτογραφίες ή παραστατικά, η απόδειξη γίνεται δύσκολη μετά το συμβάν.'
+inline	lib/insurance/content/marine-cargo.ts	'Η κάλυψη αφορά ένα συγκεκριμένο ταξίδι ή μια χρονική περίοδο;'
 inline	lib/insurance/content/marine-cargo.ts	'Η κάλυψη είναι δεμένη σε συγκεκριμένο ταξίδι και μέσο. Μια αλλαγή διαδρομής, μια ενδιάμεση αποθήκευση ή μια δεύτερη φόρτωση που δεν είχε δηλωθεί μπορούν να βγάλουν το φορτίο εκτός.'
 inline	lib/insurance/content/marine-cargo.ts	'Η καθυστέρηση παράδοσης και οι συνέπειές της προς τον πελάτη συνήθως εξαιρούνται, ακόμη κι όταν η αιτία καλύπτεται.'
 inline	lib/insurance/content/marine-cargo.ts	'Καλύπτεται η ζημιά κατά τη φορτοεκφόρτωση;'

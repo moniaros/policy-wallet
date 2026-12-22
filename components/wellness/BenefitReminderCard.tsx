@@ -104,7 +104,7 @@ export function BenefitReminderCard({ policyId, label, benefit, value, insurerCa
                     {copy.kicker}
                 </span>
             )}
-            <p className="mt-2 text-sm font-semibold text-foreground">{sentence}</p>
+            <p className={`${actionable ? "mt-2 " : ""}text-sm font-semibold text-foreground`}>{sentence}</p>
 
             {actionable && benefit.citation && (
                 <SourceSnippetBox className="mt-3" snippet={benefit.citation.snippet} page={benefit.citation.page} labels={{ fromDocument: copy.fromDocument, pageAbbrev: copy.pageAbbrev }} />

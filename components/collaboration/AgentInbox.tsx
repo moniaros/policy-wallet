@@ -174,11 +174,12 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
             </div>
 
             {/* Search & Filters */}
-            <div className="flex items-center gap-2">
-                <div className="relative flex-1">
+            <div className="grid grid-cols-2 gap-2 md:flex md:items-center">
+                <div className="relative col-span-2 min-w-0 md:flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500 dark:text-neutral-400" />
                     <input
-                        type="text"
+                        type="search"
+                        aria-label={t.collaboration.inbox.searchThreads}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={t.collaboration.inbox.searchThreads}
@@ -189,7 +190,7 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
                     aria-label={t.collaboration.timeline.filterByType}
                     value={filterType || ""}
                     onChange={(e) => setFilterType(e.target.value || null)}
-                    className="pw-input pw-input-sm"
+                    className="pw-input pw-input-sm min-w-0 md:w-48"
                 >
                     <option value="">{t.collaboration.inbox.allTypes}</option>
                     {Object.entries(THREAD_TYPE_LABELS).map(([key, labels]) => (
@@ -202,7 +203,7 @@ export function AgentInbox({ onSelectThread, onCreateThread, relationshipId }: A
                     aria-label={t.collaboration.timeline.filterByStatus}
                     value={filterStatus || ""}
                     onChange={(e) => setFilterStatus(e.target.value || null)}
-                    className="pw-input pw-input-sm"
+                    className="pw-input pw-input-sm min-w-0 md:w-48"
                 >
                     <option value="">{t.collaboration.inbox.statusFilterAll}</option>
                     <option value="open">{t.collaboration.inbox.open}</option>

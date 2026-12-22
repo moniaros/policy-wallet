@@ -203,7 +203,7 @@ export default function DsrQueueClient({ dataExports, deletionRequests, summary 
                     <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Data Export Requests</h2>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Data export requests" tabIndex={0} className="overflow-x-auto">
                     <table className="w-full">
                         <thead className="bg-stone-50 dark:bg-stone-900 border-b border-stone-200 dark:border-stone-700">
                             <tr>
@@ -281,7 +281,7 @@ export default function DsrQueueClient({ dataExports, deletionRequests, summary 
                     <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Deletion Requests</h2>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Deletion requests" tabIndex={0} className="overflow-x-auto">
                     <table className="w-full">
                         <thead className="bg-stone-50 dark:bg-stone-900 border-b border-stone-200 dark:border-stone-700">
                             <tr>

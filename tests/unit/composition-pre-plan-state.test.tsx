@@ -53,6 +53,19 @@ describe("the pre-plan state", () => {
         expect(render(<CoverageComposition composition={{ kind: "unauthored", lineOfBusiness: "renters" }} copy={el.composition} />).container.textContent).toBe("")
     })
 
+    it("under the provenance line it does not repeat the run date, and still says what cannot be stated", () => {
+        const state: Composition = { kind: "pre_plan", lineOfBusiness: "motor", runFinishedAt: "2026-09-05T00:03:01.873Z", runDateLabel: "5 Σεπτεμβρίου 2026" }
+        for (const copy of [el.composition, en.composition]) {
+            const { container, unmount } = render(<CoverageComposition composition={state} copy={copy} afterProvenance />)
+            const text = container.querySelector('[data-fact="composition.prePlan"]')!.textContent!
+            expect(text).toBe(copy.prePlanAfterProvenance)
+            expect(text).not.toMatch(/\d/)
+            expect(copy.prePlan.endsWith(text)).toBe(true)
+            unmount()
+        }
+        expect(readFileSync("app/(protected)/wallet/[id]/AnalysisCard.tsx", "utf8")).toMatch(/afterProvenance=\{Boolean\(findingsProvenance\)\}/)
+    })
+
     it("every surface that renders findings routes the completed run into the state: both policy pages, the findings card, the report", () => {
         expect(readFileSync("app/(protected)/wallet/[id]/page.tsx", "utf8")).toMatch(/completedRun:/)
         expect(readFileSync("app/(protected)/customers/[id]/policy/[policyId]/page.tsx", "utf8")).toMatch(/completedRun:/)

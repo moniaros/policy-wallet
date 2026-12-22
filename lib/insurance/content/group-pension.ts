@@ -143,7 +143,7 @@ export const groupPensionContent: BranchContent = {
         {
             id: 'group_pension_check_dates',
             label: { el: 'Σημειώστε ημερομηνίες ωρίμανσης και προθεσμίες', en: 'Note maturity dates and deadlines' },
-            href: '/renewals',
+            href: '/review',
             ctaType: 'renewals',
         },
         {
