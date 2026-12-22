@@ -77,6 +77,8 @@
 | Advisors saw «Unknown» for a customer whose name is not theirs to see, and some errors in English or as codes | The email or ΑΦΜ they typed stands in; the messages are in the reader's language |
 | The advisor's activity list was always in English, and said a customer had connected as soon as the advisor added them | In the reader's language; «Προσθήκη πελάτη» until the customer accepts |
 | On a phone the bottom bar covered the message under an open settings field | It scrolls into view |
+| Advisor pages printed what the server returned: «SCAN_FAILED» on an unreadable upload, English on questionnaire templates, and a broken page when a document request or proposal failed | A sentence in the reader's language; `action-errors-are-translated.test.ts` covers every screen outside the admin area |
+| With the shared rate-limit store unreachable, every limited request waited 4.3 seconds before the local fallback | One quick retry, then the fallback |
 | Switched-off automations in the admin area were faded below readable contrast | Marked with a dashed outline |
 
 ## Part C: what remains, and why

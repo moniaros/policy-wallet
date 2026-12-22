@@ -4,6 +4,7 @@ import { inviteCustomer } from "@/app/(protected)/agent/actions"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { describeActionError, type ActionErrorDetail } from "@/lib/i18n/action-error"
 
 import { Alert } from "@/components/ui/Alert"
 import { CheckCircle2 } from "lucide-react"
@@ -32,10 +33,12 @@ export default function InviteCustomerPage() {
                 // Rejections (rate limit, customer limit, auth) return
                 // {success:false, error} — previously the form just stopped
                 // spinning with no feedback at all.
-                setError(('error' in result && result.error) || inv_t.errorFallback)
+                const described = describeActionError(t, 'error' in result ? result.error : null,
+                    'details' in result ? (result.details as ActionErrorDetail[]) : null, result as Record<string, unknown>)
+                setError(described.fieldErrors.email ?? described.message)
             }
-        } catch (err: any) {
-            setError(err.message || inv_t.errorFallback)
+        } catch {
+            setError(inv_t.errorFallback)
         } finally {
             setIsPending(false)
         }

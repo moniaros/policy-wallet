@@ -15,6 +15,7 @@ import { AgentInbox } from "@/components/collaboration/AgentInbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FloatingActionButton, type FABAction } from "@/components/ui/FloatingActionButton"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { describeActionError } from "@/lib/i18n/action-error"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { toast } from "sonner"
 import { FileText, Send, Plus, ClipboardList, Sparkles } from "lucide-react"
@@ -112,7 +113,7 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
         try {
             const result = await updateOpportunityStatus(opportunityId, status, notes)
             if (result && "error" in result && result.error) {
-                toast.error(String(result.error))
+                toast.error(describeActionError(t, result.error).message)
                 return
             }
             router.refresh()
@@ -203,10 +204,9 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                 fetchDocumentRequests()
             } else {
                 // Surface the failure instead of silently leaving the popup open.
-                const json = await res.json().catch(() => null)
                 const message = res.status === 403
                     ? PROFILE_COPY.docRequestUpgrade[language]
-                    : (json?.error || PROFILE_COPY.sendFailed[language])
+                    : PROFILE_COPY.sendFailed[language]
                 toast.error(message)
             }
         } catch {
@@ -238,10 +238,9 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                 setIsProposalFormOpen(false)
                 fetchProposals()
             } else {
-                const json = await res.json().catch(() => null)
                 const message = res.status === 403
                     ? PROFILE_COPY.proposalUpgrade[language]
-                    : (json?.error || PROFILE_COPY.sendFailed[language])
+                    : PROFILE_COPY.sendFailed[language]
                 toast.error(message)
             }
         } catch {

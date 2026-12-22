@@ -11,6 +11,9 @@ if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
     redis = new Redis({
         url: env.UPSTASH_REDIS_REST_URL,
         token: env.UPSTASH_REDIS_REST_TOKEN,
+        // The client's default waits 4.3 s over five retries, on every limited
+        // request, before the in-memory fallback below takes over.
+        retry: { retries: 1, backoff: () => 50 },
     })
 }
 

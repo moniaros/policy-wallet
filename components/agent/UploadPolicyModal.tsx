@@ -194,16 +194,16 @@ export function UploadPolicyModal({ isOpen, onClose, onSuccess, presetCustomerId
     }
 
     // Server codes this surface can name in the agent's language. Everything
-    // else falls through to the upload-rejection localiser and its fallback.
+    // else falls through to the upload-rejection localiser and its fallback
+    // sentence — never to the code itself.
     const scanErrorCopy = (code: string | null | undefined): string | null => {
         if (code === 'AI_CONSENT_REQUIRED') return t.apiErrors.aiConsentRequired
         if (code === 'AGENT_ATTESTATION_REQUIRED') return t.apiErrors.agentAttestationRequired
-        // The scan's spend bounds (lib/ai-spend): said in the agent's language,
-        // never the raw code the fallback below would otherwise print.
+        // The scan's spend bounds (lib/ai-spend).
         if (code === 'SCAN_DAILY_LIMIT') return t.apiErrors.scanDailyLimit
         if (code === 'SCAN_RATE_LIMITED') return t.apiErrors.scanRateLimited
         if (code === 'TOKEN_LIMIT_BLOCKED') return t.wallet.errors.tokenLimit
-        if (code === 'AI_UNAVAILABLE') return t.apiErrors.aiNotConfigured
+        if (code === 'AI_UNAVAILABLE' || code === 'AI_NOT_CONFIGURED') return t.apiErrors.aiNotConfigured
         return null
     }
 
@@ -333,7 +333,7 @@ export function UploadPolicyModal({ isOpen, onClose, onSuccess, presetCustomerId
                 if (!afterConsent) { setConsentOpen(true); return }
                 setConsentLink(true)
             }
-            setError(scanErrorCopy(res.error) ?? uploadRejectionMessage(t, (res as any).errorCode, res.error || up.scanError, SCAN_MAX_BYTES))
+            setError(scanErrorCopy(res.error) ?? uploadRejectionMessage(t, (res as any).errorCode, up.scanError, SCAN_MAX_BYTES))
             return
         }
 
@@ -445,7 +445,7 @@ export function UploadPolicyModal({ isOpen, onClose, onSuccess, presetCustomerId
         setLoading(false)
         if (!consentResult || ("error" in consentResult && consentResult.error)) {
             // Rate limit / auth failure — do NOT render "consent sent".
-            toast.error((consentResult && "error" in consentResult && consentResult.error) || t.agentDashboard.consentRequestFailed)
+            toast.error(t.agentDashboard.consentRequestFailed)
             return
         }
         if ("emailDelivered" in consentResult && consentResult.emailDelivered === false) {
