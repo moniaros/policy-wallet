@@ -218,6 +218,9 @@ vi.mock("@supabase/supabase-js", () => ({
     }),
 }))
 vi.mock("@/lib/stripe", () => ({ stripe: { customers: { update: async () => ({}) } } }))
+// Both read lib/env, which needs a real environment; billing plays no part here.
+vi.mock("@/lib/billing", () => ({ createCheckoutSession: async () => ({}) }))
+vi.mock("@/lib/billing/customer-portal", () => ({ openCustomerPortal: async () => ({}) }))
 
 vi.mock("@/lib/supabase/admin", () => ({
     lookupSupabaseAuthUserByEmail: async (email: string) => {

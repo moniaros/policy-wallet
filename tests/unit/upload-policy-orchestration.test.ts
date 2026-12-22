@@ -136,7 +136,7 @@ beforeEach(() => {
     canAgentAddPolicyForCustomer.mockResolvedValue({ allowed: true })
     canAgentRunAnalysis.mockResolvedValue({ allowed: true })
     // A usable relationship so addPolicyForCustomer's gate passes.
-    relFindFirst.mockResolvedValue({ id: 'rel-1', status: 'active' })
+    relFindFirst.mockResolvedValue({ id: 'rel-1', status: 'active', agentUserId: 'agent-1' })
     relUpdate.mockResolvedValue({})
     notifCreate.mockResolvedValue({})
     userUpdate.mockResolvedValue({})
@@ -230,6 +230,13 @@ describe('commitScannedPolicy', () => {
         expect(userUpdate).toHaveBeenCalledWith(expect.objectContaining({
             where: { id: 'cust-9' }, data: { taxId: '123456783' },
         }))
+    })
+
+    it("attach: does NOT write an ΑΦΜ onto a customer another advisor prepared", async () => {
+        userFindUnique.mockImplementation(async ({ select }: any) => (select?.taxId ? { taxId: null } : null))
+        relFindFirst.mockResolvedValue({ id: 'rel-1', status: 'active', agentUserId: 'agent-2' })
+        await commitScannedPolicy({ mode: 'attach', customerId: 'cust-9', taxId: '123456783' }, POLICY)
+        expect(userUpdate).not.toHaveBeenCalled()
     })
 
     it('attach: does NOT overwrite an ΑΦΜ the customer already has', async () => {

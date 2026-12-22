@@ -21,6 +21,7 @@ const VALID_AFM = '123456783'
 const OTHER_AFM = '090000045' // also valid, different person
 
 const customer = (over: Record<string, unknown> = {}) => ({
+    agentUserId: 'agent-1',
     status: 'active',
     customer: {
         id: 'c1',
@@ -29,6 +30,7 @@ const customer = (over: Record<string, unknown> = {}) => ({
         phoneNumber: '+30 210 000 0000',
         taxId: null,
         policiesOwned: [{ id: 'p1' }],
+        customerRelationshipsAsCustomer: [{ agentUserId: 'agent-1' }],
         ...over,
     },
 })

@@ -9,13 +9,15 @@
  */
 
 import { db } from "@/lib/db"
+import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { createAdminClient, lookupSupabaseAuthUserByEmail } from "@/lib/supabase/admin"
 
 /** A signup in flight has an identity a moment before it has a row (a double tap on the button). */
 const SIGNUP_IN_FLIGHT_MS = 2 * 60 * 1000
 
 /** Free `email` for a new signup. True only when an identity with no account was removed. */
-export async function removeOrphanIdentity(email: string): Promise<boolean> {
+export async function removeOrphanIdentity(address: string): Promise<boolean> {
+    const email = normalizeEmail(address)
     const lookup = await lookupSupabaseAuthUserByEmail(email)
     if (lookup.status !== "found") return false
     const createdAt = Date.parse(lookup.user.created_at ?? "")

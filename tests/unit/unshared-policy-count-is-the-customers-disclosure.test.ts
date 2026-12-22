@@ -116,6 +116,7 @@ vi.mock("@/lib/agent-visibility", () => ({
 vi.mock("@/lib/agent-consent", () => ({
     agentMaySeeCustomerIdentity: () => true,
     isPhantomCustomer: () => false,
+    CUSTOMER_IDENTITY_SIGNAL: { termsVersionAccepted: true },
 }))
 
 import { db } from "@/lib/db"

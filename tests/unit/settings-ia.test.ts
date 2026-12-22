@@ -143,9 +143,20 @@ describe('settings never renders a control nothing backs', () => {
     it('re-authenticates before changing the password', () => {
         // updatePassword was reachable with only a length check: an open tab on
         // a shared machine was enough to lock the owner out of their account.
-        const actions = strip(readFileSync('app/(protected)/account/security-actions.ts', 'utf-8'))
-        expect(actions).toMatch(/signInWithPassword/)
-        expect(actions).toMatch(/WRONG_PASSWORD/)
-        expect(actions).toMatch(/rateLimit\(/)
+        // The sign-in email leads to the password, so it asks the same question.
+        const check = strip(readFileSync('lib/auth/verify-current-password.ts', 'utf-8'))
+        expect(check).toMatch(/signInWithPassword/)
+        expect(check).toMatch(/WRONG_PASSWORD/)
+        expect(check).toMatch(/rateLimit\(/)
+        for (const [file, name, write] of [
+            ['app/(protected)/account/security-actions.ts', 'changePassword', 'updateUserById('],
+            ['app/(protected)/account/actions.ts', 'updateEmail', 'sendEmailChangeLink('],
+        ]) {
+            const source = strip(readFileSync(file, 'utf-8'))
+            const body = source.slice(source.indexOf(`export async function ${name}(`))
+            const asked = body.indexOf('await verifyCurrentPassword(')
+            expect(asked, name).toBeGreaterThan(-1)
+            expect(asked, name).toBeLessThan(body.indexOf(write))
+        }
     })
 })

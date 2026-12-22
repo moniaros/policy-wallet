@@ -291,7 +291,7 @@ export async function registerUser(formData: FormData) {
             return { success: false, error: getTranslations(language).auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" as const }
         }
 
-        const signUp = () => supabase.auth.signUp({
+        const credentials = {
             email: authEmail,
             password,
             options: {
@@ -303,12 +303,12 @@ export async function registerUser(formData: FormData) {
                     ...(selectedBilling ? { selected_billing: selectedBilling } : {}),
                 },
             },
-        })
-        let { data: authData, error: authError } = await signUp()
+        }
+        let { data: authData, error: authError } = await supabase.auth.signUp(credentials)
         // «Already registered», though no account holds the address (checked
         // above): an identity nobody can use is standing in the owner's way.
         if (authError && signupErrorMessage(language, authError).code === "ACCOUNT_EXISTS" && (await removeOrphanIdentity(authEmail))) {
-            ({ data: authData, error: authError } = await signUp())
+            ({ data: authData, error: authError } = await supabase.auth.signUp(credentials))
         }
 
         if (authError) {
