@@ -45,6 +45,7 @@ export async function buildUserDataExportPayload(userId: string) {
         policyNotes,
         healthShares,
         partnerReferrals,
+        documentRequests,
     ] = await Promise.all([
         db.user.findUnique({
             where: { id: userId },
@@ -602,6 +603,25 @@ export async function buildUserDataExportPayload(userId: string) {
         db.policyNote.findMany({ where: { userId }, select: { policyId: true, body: true, createdAt: true, updatedAt: true } }),
         db.healthShare.findMany({ where: { userId }, select: { scope: true, status: true, snapshot: true, consentVersion: true, createdAt: true, revokedAt: true, lastViewedAt: true, agent: { select: { name: true } } } }),
         db.partnerReferral.findMany({ where: { userId }, select: { method: true, createdAt: true, offer: { select: { slug: true } } } }),
+        // Documents an advisor asked this person for, and what they sent.
+        db.documentRequest.findMany({
+            where: { relationship: { policyholderUserId: userId } },
+            select: {
+                id: true,
+                threadId: true,
+                documentType: true,
+                instruction: true,
+                urgency: true,
+                status: true,
+                dueDate: true,
+                createdAt: true,
+                completedAt: true,
+                uploadedDocumentUrl: true,
+                relationship: { select: { status: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 500,
+        }),
     ])
 
     if (!user) {
@@ -743,6 +763,18 @@ export async function buildUserDataExportPayload(userId: string) {
         collaborationThreads: collaborationThreads.map((t) => ({
             ...t,
             createdAt: toIso(t.createdAt),
+        })),
+        documentRequests: documentRequests.map(({ uploadedDocumentUrl, relationship, ...r }) => ({
+            ...r,
+            dueDate: toIso(r.dueDate),
+            createdAt: toIso(r.createdAt),
+            completedAt: toIso(r.completedAt),
+            fileHeld: Boolean(uploadedDocumentUrl),
+            // The route that hands the file over answers only while connected.
+            downloadUrl:
+                uploadedDocumentUrl && r.status === "uploaded" && relationship.status === "active"
+                    ? `${getSiteOrigin()}/api/v1/collaboration/document-requests/${encodeURIComponent(r.id)}`
+                    : null,
         })),
         referralsMade: referralsMade.map((r) => ({
             ...r,

@@ -92,7 +92,8 @@ export function ProfileSection({ data }: { data: ProfileData }) {
                         type="email"
                         inputMode="email"
                         autoComplete="email"
-                        hint={copy.emailHint}
+                        hint={data.pendingEmail ? copy.emailPending.replace("{email}", data.pendingEmail) : copy.emailHint}
+                        savedLabel={copy.emailLinkSent}
                         editHint={copy.emailEditHint}
                         validate={(value) => (EMAIL_PATTERN.test(value) ? null : copy.emailInvalid)}
                         confirm={() =>
@@ -136,7 +137,6 @@ export function ProfileSection({ data }: { data: ProfileData }) {
                 }}
                 title={copy.emailConfirmTitle}
                 description={copy.emailConfirmBody}
-                consequences={[copy.emailEditHint]}
                 confirmLabel={copy.emailConfirmCta}
                 onConfirm={() => settleEmailConfirm(true)}
             />

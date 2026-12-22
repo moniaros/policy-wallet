@@ -436,5 +436,10 @@
   "bundle:wellness.benefit.statedNotIncludedMany::Τα παρακάτω ασφαλιστήρια αναφέρουν ότι δεν περιλαμβάνουν ετήσιο έλεγχο.",
   "bundle:wellness.benefit.unverifiedFalseMany::Δεν είναι σαφές αν τα παρακάτω ασφαλιστήρια περιλαμβάνουν ετήσιο έλεγχο. Χρειάζεται επιβεβαίωση από τους όρους ή τον ασφαλιστή σας.",
   "inline:app/auth/reset-password/page.tsx::Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες",
-  "inline:lib/insurance/content/marine-cargo.ts::Η κάλυψη αφορά ένα συγκεκριμένο ταξίδι ή μια χρονική περίοδο;"
+  "inline:lib/insurance/content/marine-cargo.ts::Η κάλυψη αφορά ένα συγκεκριμένο ταξίδι ή μια χρονική περίοδο;",
+  "inline:lib/notifications/registry.ts::Παροχές στο ασφαλιστήριό σας",
+  "inline:lib/notifications/registry.ts::Ένα ασφαλιστήριό σας καταγράφει παροχές που μπορείτε να χρησιμοποιήσετε. Δείτε ποιες είναι και με ποιους όρους.",
+  "inline:lib/services/gap-engine/recommendation-generator.ts::Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.",
+  "bundle:settings.profile.emailConfirmCta::Αποστολή συνδέσμου",
+  "bundle:settings.profile.emailEditHint::Θα στείλουμε σύνδεσμο στη νέα διεύθυνση. Μέχρι να τον ανοίξετε, συνδέεστε με τη σημερινή."
 ]

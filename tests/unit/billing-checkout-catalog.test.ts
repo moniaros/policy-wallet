@@ -158,6 +158,7 @@ describe("inclusive tax for individual subscriptions", () => {
     it.each(["unset", "agent"])("leaves %s checkout unchanged", async mode => {
         if (mode === "agent") vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", "txcd_10103000")
         planFindUnique.mockResolvedValue(plan({ planType: mode === "agent" ? mode : "policyholder" }))
+        userFindUnique.mockResolvedValue({ email: "user@example.com", roles: mode === "agent" ? "agent" : "policyholder" })
         await createCheckoutSession("user-1", mode === "agent" ? "agent-pro" : "ph-pro")
         expect(createdSessionArg()).not.toHaveProperty("automatic_tax")
         expect(createdSessionArg().line_items[0].price_data).not.toHaveProperty("tax_behavior")
@@ -168,5 +169,55 @@ describe("inclusive tax for individual subscriptions", () => {
         planFindUnique.mockResolvedValue(plan())
         await expect(createCheckoutSession("user-1", "ph-pro")).rejects.toThrow("Invalid policyholder tax code")
         expect(sessionCreate).not.toHaveBeenCalled()
+    })
+})
+
+describe("what the pricing screens never offer, the server refuses", () => {
+    it("a contact-only plan and a professional plan on a personal account open no checkout", async () => {
+        planFindUnique.mockResolvedValue(plan({ id: "agent-agency", planType: "agent" }))
+        userFindUnique.mockResolvedValue({ email: "a@example.com", roles: "agent" })
+        await expect(createCheckoutSession("user-1", "agent-agency")).rejects.toThrow("not purchasable")
+        planFindUnique.mockResolvedValue(plan({ id: "agent-pro", planType: "agent" }))
+        userFindUnique.mockResolvedValue({ email: "a@example.com", roles: "policyholder" })
+        await expect(createCheckoutSession("user-1", "agent-pro")).rejects.toThrow("not purchasable")
+        expect(sessionCreate).not.toHaveBeenCalled()
+
+        userFindUnique.mockResolvedValue({ email: "a@example.com", roles: "agent,policyholder" })
+        await createCheckoutSession("user-1", "agent-pro")
+        expect(sessionCreate).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("one person, one Stripe customer", () => {
+    beforeEach(() => planFindUnique.mockResolvedValue(plan()))
+
+    it("a first purchase goes by email, a later one as the same customer", async () => {
+        await createCheckoutSession("user-1", "ph-pro")
+        expect(sessionCreate.mock.calls[0][0]).toMatchObject({ customer_email: "user@example.com" })
+        expect(sessionCreate.mock.calls[0][0]).not.toHaveProperty("customer")
+
+        userFindUnique.mockResolvedValue({ email: "user@example.com", stripeCustomerId: "cus_1" })
+        await createCheckoutSession("user-1", "ph-pro")
+        expect(sessionCreate.mock.calls[1][0]).toMatchObject({ customer: "cus_1" })
+        // Stripe refuses a session that names both.
+        expect(sessionCreate.mock.calls[1][0]).not.toHaveProperty("customer_email")
+    })
+
+    it("with automatic tax the address collected is saved on that customer (Stripe requires it)", async () => {
+        vi.stubEnv("STRIPE_POLICYHOLDER_TAX_CODE", "txcd_10000000")
+        userFindUnique.mockResolvedValue({ email: "user@example.com", stripeCustomerId: "cus_1" })
+        await createCheckoutSession("user-1", "ph-pro")
+        expect(sessionCreate.mock.calls[0][0]).toMatchObject({ customer: "cus_1", customer_update: { address: "auto" } })
+    })
+
+    it("a customer Stripe no longer has falls back to email; any other failure is not retried", async () => {
+        userFindUnique.mockResolvedValue({ email: "user@example.com", stripeCustomerId: "cus_gone" })
+        sessionCreate.mockRejectedValueOnce(Object.assign(new Error("No such customer"), { code: "resource_missing" }))
+        await createCheckoutSession("user-1", "ph-pro")
+        expect(sessionCreate.mock.calls[1][0]).toMatchObject({ customer_email: "user@example.com" })
+
+        sessionCreate.mockReset().mockRejectedValue(new Error("rate limited"))
+        await expect(createCheckoutSession("user-1", "ph-pro")).rejects.toThrow("rate limited")
+        expect(sessionCreate).toHaveBeenCalledTimes(1)
     })
 })

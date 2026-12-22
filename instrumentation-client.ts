@@ -10,7 +10,7 @@
 // never applied.
 
 import * as Sentry from "@sentry/nextjs";
-import { scrubEventForBrowser, scrubEvent, scrubBreadcrumb, isLocalTelemetryOrigin, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
+import { scrubEventForBrowser, scrubEvent, scrubBreadcrumb, scrubReplayRecorder, scrubReplayRecordingEvent, replayEventScrub, isLocalTelemetryOrigin, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
 if (!isLocalTelemetryOrigin(typeof location === "undefined" ? undefined : location.origin, process.env.NEXT_PUBLIC_SITE_URL)) Sentry.init({
   dsn: resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN)
@@ -38,12 +38,18 @@ if (!isLocalTelemetryOrigin(typeof location === "undefined" ? undefined : locati
   // Masking is explicit rather than inherited: a replay of an insurance wallet
   // shows policy numbers, premiums and names, and relying on a library default
   // for that is not a decision anyone made.
+  //
+  // Masking hides text, not addresses: the recording quotes the page URL, and a
+  // reset, verify or invite link IS the credential. Three hooks, because a
+  // replay passes none of the `before*` ones below — see sentry-scrub.ts.
   integrations: [
-    Sentry.replayIntegration({
+    scrubReplayRecorder(Sentry.replayIntegration({
       maskAllText: true,
       maskAllInputs: true,
       blockAllMedia: true,
-    }),
+      beforeAddRecordingEvent: scrubReplayRecordingEvent,
+    })),
+    replayEventScrub,
   ],
 
   // 10% traced in production; override with NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE.

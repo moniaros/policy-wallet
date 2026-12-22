@@ -1,0 +1,2 @@
+// A recommendation copies the finding's paid text out of its gap row.
+export const toCard = (gap: { aiExplanationEl: string | null }) => ({ reason: gap.aiExplanationEl })

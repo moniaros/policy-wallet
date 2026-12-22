@@ -15,7 +15,6 @@
 import { db } from "@/lib/db"
 import { ENDED_RELATIONSHIP_STATUSES, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
 import { presentCustomerIdentity } from "@/lib/agent-consent"
-import { passwordPresence } from "@/lib/services/credential-signals"
 import { getRiskIntelligence } from "./service"
 import { advisoryImpact, bookOverview, type AdvisoryImpact, type BookOverview } from "./advisory-impact"
 
@@ -51,7 +50,7 @@ export async function getAdvisorBook(agentUserId: string, now: Date = new Date()
             where,
             select: {
                 policyholderUserId: true, activationStatus: true,
-                customer: { select: { name: true, email: true, emailVerified: true } },
+                customer: { select: { name: true, email: true, termsVersionAccepted: true } },
             },
             orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             skip: (page - 1) * BOOK_SCORING_LIMIT,
@@ -60,9 +59,7 @@ export async function getAdvisorBook(agentUserId: string, now: Date = new Date()
         db.customerRelationship.count({ where }),
     ])
     const ids = scoped.map(r => r.policyholderUserId)
-    const [counts, credentials] = await Promise.all([
-        getVisiblePolicyCountsByOwner(agentUserId, ids), passwordPresence(db, ids),
-    ])
+    const counts = await getVisiblePolicyCountsByOwner(agentUserId, ids)
     let failedCount = 0
 
     const households: ScoredHousehold[] = []
@@ -74,7 +71,7 @@ export async function getAdvisorBook(agentUserId: string, now: Date = new Date()
                 userId: relationship.policyholderUserId,
                 // Email as the fallback identity: an unnamed customer still has
                 // to be findable, and "Unknown" is not a person an advisor can call.
-                name: presentCustomerIdentity(relationship, { ...relationship.customer, hasPassword: credentials.has(relationship.policyholderUserId) }, counts.get(relationship.policyholderUserId) ?? 0).name,
+                name: presentCustomerIdentity(relationship, relationship.customer, counts.get(relationship.policyholderUserId) ?? 0).name,
                 impact: advisoryImpact({
                     userId: relationship.policyholderUserId,
                     dimensions: intelligence.dimensions,

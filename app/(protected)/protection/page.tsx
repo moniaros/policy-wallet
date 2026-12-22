@@ -27,6 +27,7 @@ import { chooseProtectionNextStep } from "@/lib/protection/next-step"
 import { partitionByAssessment } from "@/lib/gaps/assessment-coverage"
 import { isShownInGreek } from "@/components/ui/ShownInGreekNote"
 import { attemptedRuleCountOf, describeFindingsProvenance, findingsProvenanceLine, formatProvenanceDate } from "@/lib/gaps/findings-provenance"
+import { ownerLockedGapIds } from "@/lib/gaps/paid-report-lock"
 import { orderByProvenance } from "@/lib/gaps/provenance"
 import { provenanceLabelWithCitation } from "@/components/gaps/provenance-label"
 import { resolveGapContent } from "@/lib/wallet/gap-report"
@@ -51,6 +52,9 @@ import { deepAnalysisAvailableFor, deepAnalysisPlanName } from "@/lib/wallet/ana
  */
 /** The model's stored prose, with policy placeholders and fixture tokens redacted; null stays null. */
 const scrubProse = (text: string | null) => (text ? scrubRenderableText(text) : null)
+
+/** Findings the free plan lists here; the rest are counted beside the upgrade link. */
+const FREE_FINDINGS_SHOWN = 2
 
 export default async function ProtectionPage({
     searchParams,
@@ -301,6 +305,8 @@ export default async function ProtectionPage({
     // The findings on active coverage, explained: the rule's authored words for
     // «what it means», the provenance class in plain language for «why», the
     // area of life it concerns. Under review is listed apart, never counted.
+    // What the free plan has not unlocked never reaches the page payload.
+    const lockedGaps = await ownerLockedGapIds(dbUser.id)
     const gapViews = orderByProvenance(gapInstances, (g) => g.definition.slug).map((g) => {
         const lob = g.policy?.lineOfBusiness ?? null
         const branch = normalizeBranch(lob)
@@ -316,7 +322,7 @@ export default async function ProtectionPage({
         // placeholder («Unknown Insurer», «PENDING-…») verbatim, and nothing
         // downstream reads the identity columns to catch it. Real extracted
         // names pass untouched (owner decision 2026-09-07).
-        const meaning = scrubProse(lang === 'el' ? g.aiSuggestionEl || null : g.definition.description || g.aiSuggestion || null)
+        const meaning = lockedGaps.has(g.id) ? null : scrubProse(lang === 'el' ? g.aiSuggestionEl || null : g.definition.description || g.aiSuggestion || null)
         return {
             id: g.id,
             policyId: g.policyId ?? g.policy?.id ?? null,
@@ -336,6 +342,7 @@ export default async function ProtectionPage({
         }
     })
     const gapItems = gapViews.filter((v) => !v.underReview && !v.unverified)
+    const shownGapItems = entitlements.tier === 'free' ? gapItems.slice(0, FREE_FINDINGS_SHOWN) : gapItems
     const underReviewItems = gapViews.filter((v) => v.underReview)
     const unverifiedItems = gapViews.filter((v) => v.unverified)
     const gapState = !hasPolicies ? 'no_policies' : !hasDeepAnalysis ? 'not_analysed' : gapViews.length === 0 ? 'clear' : 'findings'
@@ -411,10 +418,10 @@ export default async function ProtectionPage({
             engineUnavailableText={t.protection.gaps.engineUnavailable}
             summary={{ summary: coverage.summary, heldElsewhereLabels, copy: { ...t.protection.summary, status: t.protection.status } }}
             gaps={{
-                items: gapItems,
+                items: shownGapItems,
                 underReview: underReviewItems,
                 unverified: unverifiedItems,
-                visibleLimit: entitlements.tier === 'free' ? 2 : null,
+                lockedCount: gapItems.length - shownGapItems.length,
                 provenanceLine,
                 state: gapState,
                 isDeepAnalysisLocked: !canRunDeepAnalysis(entitlements.tier),

@@ -62,8 +62,6 @@ const ALLOWED: Array<{ file: string; snippet: string; reason: string }> = [
     { file: "app/api/v1/policies/[id]/report-unlock/route.ts", snippet: 'tier !== "free"', reason: "€3 report unlock exists for the free tier only" },
     { file: "app/api/v1/me/subscription/route.ts", snippet: 'tier === "free"', reason: "plan display name" },
     { file: "app/api/v1/tokens/purchase/route.ts", snippet: 'tier === "free"', reason: "token top-ups are a paid-plan feature (token_topup gate)" },
-    { file: "app/api/stripe/checkout/route.ts", snippet: "tier === 'pro'", reason: "checkout: tier → Stripe price mapping" },
-    { file: "app/api/stripe/checkout/route.ts", snippet: "tier === 'plus'", reason: "checkout: tier → Stripe price mapping" },
     { file: "app/(protected)/account/family/actions.ts", snippet: 'tier === "free"', reason: "family-wallet invite is a paid-plan action (spec v2 §21.2); the section itself is never gated" },
     { file: "app/(protected)/account/family/page.tsx", snippet: 'tier !== "free"', reason: "renders the invite form vs the plans link — the same paid-plan rule as the action" },
     { file: "lib/subscription-entitlements.ts", snippet: 'tier !== "free"', reason: "isPaid derivation" },

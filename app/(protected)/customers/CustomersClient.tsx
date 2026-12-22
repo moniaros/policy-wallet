@@ -1,5 +1,6 @@
 "use client"
 
+import { csvCell } from "@/lib/csv/csv-cell"
 import { useState, useMemo } from "react"
 import { CustomerList, AddCustomerModal } from "@/components/agent"
 import { customerHasNoEmail } from "@/components/agent/CustomerList"
@@ -71,7 +72,6 @@ export function CustomersClient({ initialCustomers, portalStats }: Props) {
 
         if (action === 'export') {
             // Real client-side CSV download of the selected customers.
-            const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
             const header = ['Name', 'Email', 'Phone', 'Policies', 'Status']
             const rows = selected.map((c) => [
                 `${c.name} ${c.surname}`.trim(),

@@ -19,9 +19,9 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4555
-# inline entries: 5486 across 258 files
-# ternary entries: 300 across 51 files
+# bundle entries: 4573
+# inline entries: 5487 across 258 files
+# ternary entries: 299 across 51 files
 # call entries: 1067 across 80 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -192,7 +192,6 @@ bundle	agentModals.bulkImport.rowAlreadyLinked	"Παραλείφθηκε — ή�
 bundle	agentModals.bulkImport.rowDuplicateInFile	"Παραλείφθηκε — διπλότυπο στο αρχείο"
 bundle	agentModals.bulkImport.rowFailed	"Απέτυχε"
 bundle	agentModals.bulkImport.rowImported	"Εισήχθη"
-bundle	agentModals.bulkImport.rowLinked	"Εισήχθη — ο λογαριασμός υπήρχε ήδη"
 bundle	agentModals.bulkImport.rowNotAttempted	"Δεν εισήχθη — διορθώστε τις γραμμές με σφάλμα και δοκιμάστε ξανά"
 bundle	agentModals.bulkImport.rowRelationshipEnded	"Παραλείφθηκε — η σχέση έχει τερματιστεί"
 bundle	agentModals.bulkImport.rowValidationError	"Απέτυχε — μη έγκυρα στοιχεία (ελέγξτε email και όνομα)"
@@ -727,6 +726,19 @@ bundle	auth.confirmPassword	"Επιβεβαίωση κωδικού"
 bundle	auth.createAccount	"Δημιουργία λογαριασμού"
 bundle	auth.didntReceiveEmail	"Δεν λάβατε το email;"
 bundle	auth.emailAddress	"Διεύθυνση email"
+bundle	auth.emailChange.doneBody	"Από εδώ και πέρα συνδέεστε με το {email}."
+bundle	auth.emailChange.doneCta	"Επιστροφή στις ρυθμίσεις"
+bundle	auth.emailChange.doneTitle	"Το email σας άλλαξε"
+bundle	auth.emailChange.emailBody	"Ζητήθηκε να γίνει αυτή η διεύθυνση το email σύνδεσης ενός λογαριασμού PolicyWallet. Πατήστε τον σύνδεσμο μέσα σε μία ώρα, συνδεδεμένοι στον λογαριασμό σας."
+bundle	auth.emailChange.emailCta	"Επιβεβαίωση email"
+bundle	auth.emailChange.emailHeading	"Επιβεβαιώστε το νέο email σας"
+bundle	auth.emailChange.emailIgnore	"Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Δεν θα αλλάξει τίποτα."
+bundle	auth.emailChange.emailSubject	"Επιβεβαιώστε το νέο email σας - PolicyWallet"
+bundle	auth.emailChange.failed	"Το email δεν άλλαξε. Ζητήστε νέο σύνδεσμο από τις Ρυθμίσεις."
+bundle	auth.emailChange.inUse	"Υπάρχει ήδη λογαριασμός με αυτό το email. Δεν άλλαξε τίποτα."
+bundle	auth.emailChange.invalidLink	"Ο σύνδεσμος δεν ισχύει. Ζητήστε νέο από τις Ρυθμίσεις του λογαριασμού που αλλάζει email."
+bundle	auth.emailChange.signInBody	"Συνδεθείτε με τη σημερινή σας διεύθυνση και θα επιστρέψετε εδώ."
+bundle	auth.emailChange.signInTitle	"Συνδεθείτε για να αλλάξει το email σας"
 bundle	auth.google	"Google"
 bundle	auth.magicLinkSent	"Σας στείλαμε έναν σύνδεσμο σύνδεσης στο"
 bundle	auth.name	"Όνομα"
@@ -739,6 +751,8 @@ bundle	auth.nextStepsPolicyholder[0]	"Επαλήθευστε τη διεύθυν
 bundle	auth.nextStepsPolicyholder[1]	"Συνδεθείτε στον λογαριασμό σας"
 bundle	auth.nextStepsPolicyholder[2]	"Προσθέστε την πρώτη σας ασφάλεια"
 bundle	auth.nextStepsPolicyholder[3]	"Εξερευνήστε τις πληροφορίες κάλυψης"
+bundle	auth.notices.accessReset	"Το email σας επιβεβαιώθηκε. Για ασφάλεια, ο παλιός κωδικός και οι άλλες συνδέσεις έπαψαν να ισχύουν. Για νέο κωδικό, πατήστε «Ξεχάσατε τον κωδικό» στη σύνδεση."
+bundle	auth.notices.roleMismatch	"Υπάρχει ήδη λογαριασμός με αυτό το email, με άλλον ρόλο. Συνδεθήκατε σε αυτόν."
 bundle	auth.orContinueWith	"Ή συνεχίστε με"
 bundle	auth.password	"Κωδικός"
 bundle	auth.passwordRequirements	"Τουλάχιστον 6 χαρακτήρες"
@@ -3138,6 +3152,8 @@ bundle	settings.plan.freeForever	"Χωρίς χρέωση και χωρίς ημ
 bundle	settings.plan.includedPastTitle	"Τι περιλάμβανε"
 bundle	settings.plan.includedTitle	"Τι περιλαμβάνει"
 bundle	settings.plan.openPortal	"Άνοιγμα σελίδας χρέωσης"
+bundle	settings.plan.paymentFailedBody	"Όσα περιλαμβάνει το πλάνο {plan} είναι σε παύση. Ενημερώστε την κάρτα σας στη σελίδα χρέωσης για να συνεχιστούν."
+bundle	settings.plan.paymentFailedTitle	"Η τελευταία πληρωμή δεν ολοκληρώθηκε"
 bundle	settings.plan.perMonth	"τον μήνα"
 bundle	settings.plan.perYear	"τον χρόνο"
 bundle	settings.plan.policiesUnlimited	"Απεριόριστα"
@@ -3180,13 +3196,15 @@ bundle	settings.profile.accountTitle	"Ο λογαριασμός σας"
 bundle	settings.profile.detailsDesc	"Πώς σας απευθυνόμαστε και πού μπορούμε να σας βρούμε."
 bundle	settings.profile.detailsTitle	"Τα στοιχεία σας"
 bundle	settings.profile.email	"Email"
-bundle	settings.profile.emailConfirmBody	"Στο εξής θα συνδέεστε με τη νέα διεύθυνση. Η αλλαγή ισχύει αμέσως."
-bundle	settings.profile.emailConfirmCta	"Αλλαγή email"
+bundle	settings.profile.emailConfirmBody	"Στέλνουμε σύνδεσμο στη νέα διεύθυνση. Το email αλλάζει μόλις τον ανοίξετε."
+bundle	settings.profile.emailConfirmCta	"Αποστολή συνδέσμου"
 bundle	settings.profile.emailConfirmTitle	"Αλλαγή της διεύθυνσης σύνδεσης;"
-bundle	settings.profile.emailEditHint	"Η αλλαγή ισχύει αμέσως και δεν στέλνουμε email επιβεβαίωσης. Βεβαιωθείτε ότι έχετε πρόσβαση στη νέα διεύθυνση."
+bundle	settings.profile.emailEditHint	"Θα στείλουμε σύνδεσμο στη νέα διεύθυνση. Μέχρι να τον ανοίξετε, συνδέεστε με τη σημερινή."
 bundle	settings.profile.emailHint	"Η διεύθυνση με την οποία συνδέεστε."
 bundle	settings.profile.emailInUse	"Αυτό το email χρησιμοποιείται ήδη σε άλλον λογαριασμό."
 bundle	settings.profile.emailInvalid	"Δώστε μια έγκυρη διεύθυνση email."
+bundle	settings.profile.emailLinkSent	"Ο σύνδεσμος στάλθηκε"
+bundle	settings.profile.emailPending	"Στείλαμε σύνδεσμο στο {email}. Μόλις τον ανοίξετε, θα συνδέεστε με αυτή τη διεύθυνση. Ισχύει για μία ώρα."
 bundle	settings.profile.english	"Αγγλικά"
 bundle	settings.profile.fullName	"Ονοματεπώνυμο"
 bundle	settings.profile.greek	"Ελληνικά"
@@ -9122,7 +9140,7 @@ inline	lib/services/engagement-drip.service.ts	`Η εικόνα σας μετά 
 inline	lib/services/engagement-drip.service.ts	getDay3Email("el", user.name || undefined).subject
 inline	lib/services/engagement-drip.service.ts	getDay7Email("el", user.name || undefined, snapshot).subject
 inline	lib/services/engagement-drip.service.ts	getWelcomeEmail("el", user.name || undefined).subject
-inline	lib/services/export-review-entries.ts	"Πολύ μεγάλο για αυτό το αρχείο. Κατεβάστε το από το PolicyWallet, στις αποθηκευμένες καταγραφές του ελέγχου (/review)."
+inline	lib/services/export-review-entries.ts	"Πολύ μεγάλο για αυτό το αρχείο. Κατεβάστε το από το PolicyWallet, στις αποθηκευμένες καταγραφές του ελέγχου."
 inline	lib/services/gap-engine/agent-playbook.ts	"Αναφέρετε εν συντομία κατά την επόμενη ανανέωση"
 inline	lib/services/gap-engine/agent-playbook.ts	"Αναφερθείτε σε συγκεκριμένο γεγονός ζωής ή παράγοντα κινδύνου"
 inline	lib/services/gap-engine/agent-playbook.ts	"Αποστολή ειδοποίησης εντός εφαρμογής για την ευκαιρία κάλυψης"
@@ -9273,12 +9291,13 @@ inline	lib/services/gap-engine/recommendation-context.ts	"Τα βήματα στ
 inline	lib/services/gap-engine/recommendation-context.ts	"Το αν η κάλυψη είναι διαθέσιμη με κανονικούς όρους είναι ζήτημα ανάληψης κινδύνου, που η ανάλυση αυτή δεν μπορεί να κρίνει. Ένας σύμβουλος μπορεί να ελέγξει την αγορά πριν υποβάλετε αίτηση, ώστε να μην καταγραφεί απόρριψη στο ιστορικό σας."
 inline	lib/services/gap-engine/recommendation-context.ts	"Το ασφαλιστήριο που κάλυπτε αυτόν τον κίνδυνο έχει λήξει, οπότε η έκθεση είναι ανοιχτή αυτή τη στιγμή."
 inline	lib/services/gap-engine/recommendation-context.ts	`Βρίσκεστε στην ηλικιακή ζώνη όπου οι όροι σε αυτόν τον κλάδο στενεύουν, και πολλές ελληνικές ασφαλιστικές σταματούν να δέχονται νέες αιτήσεις γύρω στα ${window.to}. Μια αίτηση νωρίτερα συνήθως κοστίζει λιγότερο και γίνεται πιο εύκολα δεκτή.`
+inline	lib/services/gap-engine/recommendation-generator.ts	"Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης."
 inline	lib/services/gap-engine/recommendation-generator.ts	"Με βάση όσα ξέρουμε για τη ζωή σας και τα ασφαλιστήριά σας."
 inline	lib/services/gap-engine/recommendation-generator.ts	"Νέα πρόταση για εσάς"
 inline	lib/services/gap-engine/recommendation-generator.ts	`${created} νέες προτάσεις για εσάς`
 inline	lib/services/gap-engine/recommendation-generator.ts	content.titleEl
 inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiExplanationEl || gi.definition.description || content.titleEl
-inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiSuggestionEl || (insurer ? `Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.` : `Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.`)
+inline	lib/services/gap-engine/recommendation-generator.ts	gi.aiSuggestionEl || (insurer ? `Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.` : REVIEW_THIS_POLICY.el)
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν απαιτείται ενέργεια."
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν καταγράφεται έκθεση."
 inline	lib/services/gap-engine/risk-assessment.ts	"Δεν μπορούμε να το υπολογίσουμε μέχρι να μάθουμε περισσότερα για την κατάστασή σας."
@@ -10250,7 +10269,6 @@ ternary	lib/services/gap-engine/profile-gap-rules.ts	"ελεύθερος επα�
 ternary	lib/services/gap-engine/profile-gap-rules.ts	"εργαζόμενος"
 ternary	lib/services/gap-engine/profile-gap-rules.ts	"ιδιοκτήτης ακινήτου"
 ternary	lib/services/gap-engine/recommendation-generator.ts	`Ελέγξτε το ασφαλιστήριο ${insurer} για αυτό το κενό κάλυψης.`
-ternary	lib/services/gap-engine/recommendation-generator.ts	`Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.`
 ternary	lib/services/gap-engine/risk-catalog.ts	" και "
 ternary	lib/services/gap-engine/risk-catalog.ts	"Ένας πελάτης που ισχυρίζεται ότι η εργασία σας του προκάλεσε ζημιά σας ενάγει προσωπικά. Τα έξοδα υπεράσπισης τρέχουν πολύ πριν κριθεί η ευθύνη."
 ternary	lib/services/gap-engine/risk-catalog.ts	"Έχετε επιχείρηση, οπότε αξιώσεις από τη δραστηριότητά της μπορούν να σας φτάσουν."

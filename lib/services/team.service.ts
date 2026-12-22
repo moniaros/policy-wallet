@@ -386,6 +386,11 @@ export async function transferCustomer(
             where: { userId: relationship.policyholderUserId, agentUserId: previousAgent, status: "active" },
             data: { status: "revoked", snapshot: Prisma.DbNull, revokedAt: new Date() },
         }),
+        // A participant row opens a conversation on its own, whoever the
+        // relationship now belongs to.
+        db.collaborationParticipant.deleteMany({
+            where: { userId: previousAgent, thread: { relationshipId } },
+        }),
         db.opportunity.updateMany({
             where: {
                 relationshipId,

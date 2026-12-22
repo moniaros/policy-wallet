@@ -12,7 +12,7 @@ import { join, relative, sep } from "node:path"
  * passed the first page: the link-based password reset answered «Δεν βρέθηκε
  * λογαριασμός» (app/auth/actions.ts), the verify-email action quietly skipped
  * confirming the Supabase user (app/auth/verify-email/actions.ts), the public
- * verify route did the same (app/api/auth/verify/route.ts), and an operator
+ * verify route did the same (since removed: nothing called it), and an operator
  * script reported «all in sync» over a fraction of the users.
  * `lib/supabase/admin.ts` had documented the defect and offered the paginated
  * lookup for months; the callers were never moved.
@@ -118,7 +118,7 @@ describe("Supabase listUsers is always paginated", () => {
     })
 
     it("the auth paths this audit found now go through the helper", () => {
-        for (const file of ["app/auth/actions.ts", "app/auth/verify-email/actions.ts", "app/api/auth/verify/route.ts"]) {
+        for (const file of ["app/auth/actions.ts", "app/auth/verify-email/actions.ts"]) {
             expect(listUsersCalls(readFileSync(join(ROOT, file), "utf8")), file).toEqual([])
         }
     })

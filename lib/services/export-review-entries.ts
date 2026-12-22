@@ -15,7 +15,7 @@ export const EXPORT_INLINE_ATTACHMENT_BYTES = 2_000_000
 
 export const ATTACHMENT_IN_APP = {
     en: "Too large for this file. Download it in PolicyWallet, under Review › Saved records (/review).",
-    el: "Πολύ μεγάλο για αυτό το αρχείο. Κατεβάστε το από το PolicyWallet, στις αποθηκευμένες καταγραφές του ελέγχου (/review).",
+    el: "Πολύ μεγάλο για αυτό το αρχείο. Κατεβάστε το από το PolicyWallet, στις αποθηκευμένες καταγραφές του ελέγχου.",
 } as const
 
 interface OwnedEntry {

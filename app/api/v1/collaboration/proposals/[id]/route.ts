@@ -1,3 +1,4 @@
+import { relationshipEnded } from "@/lib/agent-visibility"
 import { z } from "zod"
 import { withApiGuard } from "@/lib/api-guard"
 import { db as prisma } from "@/lib/db"
@@ -22,14 +23,6 @@ export const GET = withApiGuard(
         const proposal = await prisma.proposal.findUnique({
             where: { id },
             include: {
-                thread: {
-                    include: {
-                        messages: {
-                            orderBy: { createdAt: "asc" },
-                            include: { sender: { select: { id: true, name: true } } },
-                        },
-                    },
-                },
                 relationship: true,
                 createdBy: { select: { id: true, name: true, email: true } },
             },
@@ -41,13 +34,17 @@ export const GET = withApiGuard(
 
         // Verify access
         const userId = auth!.dbUser.id
-        const isAgent = proposal.relationship.agentUserId === userId
+        // The advisor's access ends with the relationship; the customer keeps theirs.
+        const isAgent = proposal.relationship.agentUserId === userId && !relationshipEnded(proposal.relationship.status)
         const isClient = proposal.relationship.policyholderUserId === userId
 
         if (!isAgent && !isClient) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 })
         }
 
+        // The conversation is read through its own door (getThreadDetail),
+        // which withholds the advisor's private notes. This used to return the
+        // whole thread, notes included, to the customer.
         return NextResponse.json(proposal)
     }
 )

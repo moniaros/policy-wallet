@@ -1816,7 +1816,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         expiresAfterHours: null,
         audit: "activity_log",
         status: "live",
-        emittedBy: "lib/services/security.service.ts",
+        emittedBy: "app/auth/callback/route.ts",
     },
 
     password_change: {
@@ -1837,7 +1837,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         expiresAfterHours: 90 * DAY,
         audit: "activity_log",
         status: "live",
-        emittedBy: "lib/services/security.service.ts",
+        emittedBy: "lib/auth/password-changed-alert.ts",
         note: "Never suppressible. This is the notification that lets someone discover an account takeover.",
     },
 
@@ -1859,7 +1859,7 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         expiresAfterHours: 90 * DAY,
         audit: "activity_log",
         status: "live",
-        emittedBy: "lib/services/security.service.ts",
+        emittedBy: "lib/auth/email-change.ts",
     },
 
     // ── Administrative ───────────────────────────────────────────────────────

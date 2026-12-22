@@ -14,9 +14,10 @@ import { Prisma } from "@prisma/client"
 import { initialExtractionState } from "@/lib/ai-spend/initial-extraction"
 import { db } from "@/lib/db"
 import { decideGapsForPolicy, GAP_ENGINE_VERSION } from "@/lib/gap-detection"
-import { planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
+import { hasNewerAnalysisRun, planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
 import { gapProseRequest } from "@/lib/gaps/gap-prose-request"
 import { composeAnalysisAcord } from "./analysis-acord"
+import { analysisQueueConfigured } from "./analysis-queue"
 import { env } from "@/lib/env"
 import { logger } from "@/lib/logger"
 import { canUserUseTokens, reserveTokens, releaseTokenReservation } from "@/lib/token-tracking"
@@ -216,6 +217,26 @@ export class OrchestrationError extends Error {
         this.remediationProviderAttempts = options.remediationProviderAttempts
     }
 }
+
+/** The only statuses an executor may pick up; every other one is an ending. */
+const EXECUTABLE_RUN_STATUSES = ["queued", "running"] as const
+
+function isExecutableRunStatus(status: string): boolean {
+    return (EXECUTABLE_RUN_STATUSES as readonly string[]).includes(status)
+}
+
+/**
+ * How long a run may sit with nobody holding it before the reaper calls it lost.
+ *
+ * Without a queue a run starts right after the request that made it, so half an
+ * hour means its process died. WITH one it may be waiting its turn (the queue
+ * caps how many run at once) and the run record cannot say so; the queue tells
+ * us itself when it gives up (jobs/analysis-failed), and a day is only the net
+ * under that. Reaping waiting runs after 30 minutes was tried and reverted
+ * (docs/audits/round2-security-review-2026-11-25.md, H-1).
+ */
+export const NEVER_STARTED_RUN_GRACE_MS = 30 * 60 * 1000
+export const NEVER_STARTED_QUEUED_GRACE_MS = 48 * NEVER_STARTED_RUN_GRACE_MS
 
 /**
  * Whether a failed pipeline attempt earns another WHOLE run attempt.
@@ -1044,6 +1065,10 @@ export class PolicyAnalysisOrchestratorService {
         const acquired = await db.policyAnalysisRun.updateMany({
             where: {
                 id: runId,
+                // Part of the claim, not a check before it: a finished run has
+                // no lease either, so "no lease" alone let a late delivery
+                // execute a failed run again.
+                status: { in: [...EXECUTABLE_RUN_STATUSES] },
                 OR: [
                     { executionLeaseId: null },
                     { executionLeaseExpiresAt: null },
@@ -1098,7 +1123,8 @@ export class PolicyAnalysisOrchestratorService {
     /**
      * Fail runs whose execution lease expired without a resume — the holder
      * died (serverless kill) and QStash's redeliveries were exhausted inside
-     * the lease window. Everything for one run happens in ONE transaction so a
+     * the lease window — and runs nobody holds that no executor started or
+     * came back for, which have no lease to expire. Everything for one run happens in ONE transaction so a
      * crash mid-reap cannot leave the run 'failed' but the policy stuck
      * 'analyzing' — a state no later pass would ever revisit. The failure
      * shape mirrors failRun (remediationSummary + acordData.analysis.pipeline
@@ -1127,20 +1153,35 @@ export class PolicyAnalysisOrchestratorService {
         const limit = options?.limit ?? 50
         const cutoff = new Date(Date.now() - graceMs)
         const failureCode = options?.failureCode ?? "LEASE_EXPIRED"
-        const failureMessage =
-            options?.failureMessage ?? "Analysis executor died and the run was never resumed"
+        const neverStarted = new Date(
+            Date.now() - (analysisQueueConfigured() ? NEVER_STARTED_QUEUED_GRACE_MS : NEVER_STARTED_RUN_GRACE_MS)
+        )
 
-        const staleWhere: Prisma.PolicyAnalysisRunWhereInput = options?.runIds?.length
-            ? { id: { in: options.runIds }, status: { in: ["queued", "running"] } }
+        // What makes a run stale — used by the scan and again, word for word, by
+        // the guarded update inside the transaction.
+        const stale: Prisma.PolicyAnalysisRunWhereInput = options?.runIds?.length
+            ? { status: { in: [...EXECUTABLE_RUN_STATUSES] } }
             : {
-                status: "running",
-                executionLeaseExpiresAt: { lt: cutoff },
-                ...(options?.policyIds?.length ? { policyId: { in: options.policyIds } } : {}),
+                OR: [
+                    { status: "running", executionLeaseExpiresAt: { lt: cutoff } },
+                    {
+                        status: "queued",
+                        createdAt: { lt: neverStarted },
+                        OR: [{ executionLeaseId: null }, { executionLeaseExpiresAt: { lt: cutoff } }],
+                    },
+                    // Let go mid-attempt for a redelivery that never came.
+                    { status: "running", executionLeaseId: null, leaseHeartbeatAt: { lt: neverStarted } },
+                ],
             }
 
         const staleRuns = await db.policyAnalysisRun.findMany({
-            where: staleWhere,
-            select: { id: true, policyId: true, provider: true },
+            where: {
+                ...stale,
+                ...(options?.runIds?.length
+                    ? { id: { in: options.runIds } }
+                    : options?.policyIds?.length ? { policyId: { in: options.policyIds } } : {}),
+            },
+            select: { id: true, policyId: true, provider: true, status: true },
             orderBy: { executionLeaseExpiresAt: "asc" },
             take: limit,
         })
@@ -1148,6 +1189,11 @@ export class PolicyAnalysisOrchestratorService {
         let reaped = 0
         let discarded = 0
         for (const run of staleRuns) {
+            const failureMessage =
+                options?.failureMessage ??
+                (run.status === "queued"
+                    ? "Analysis was queued but no executor ever started it"
+                    : "Analysis executor died and the run was never resumed")
             const remediationSummary: PipelineRemediationSummary = {
                 providerAttempts: [],
                 degradedSteps: [],
@@ -1157,17 +1203,11 @@ export class PolicyAnalysisOrchestratorService {
                 retryScope: "full",
             }
             const didReap = await db.$transaction(async (tx) => {
-                // Guarded: only reap if the run is STILL running with the same
-                // expired lease — a redelivery that resumed it in the meantime
-                // has refreshed the lease and must not be clobbered.
+                // Guarded: only reap if the run is STILL stale — a redelivery
+                // that resumed it in the meantime has refreshed the lease and
+                // must not be clobbered.
                 const failed = await tx.policyAnalysisRun.updateMany({
-                    where: options?.runIds?.length
-                        ? { id: run.id, status: { in: ["queued", "running"] } }
-                        : {
-                            id: run.id,
-                            status: "running",
-                            executionLeaseExpiresAt: { lt: cutoff },
-                        },
+                    where: { id: run.id, ...stale },
                     data: {
                         status: "failed",
                         failureCode,
@@ -1224,6 +1264,10 @@ export class PolicyAnalysisOrchestratorService {
             })
             if (!didReap) continue
             reaped += 1
+
+            // Nobody ever opened this document, so nothing says a re-upload
+            // would go better: keep it, and the policy offers the retry.
+            if (run.status === "queued" && !options?.runIds?.length) continue
 
             // Process death is the one failure path no in-process handler can
             // cover, so the discard rule is applied here too: a policy that is
@@ -1316,11 +1360,10 @@ export class PolicyAnalysisOrchestratorService {
         if (!existing) {
             throw new Error("Analysis run not found")
         }
-        if (
-            existing.status === "blocked" ||
-            existing.status === "completed" ||
-            existing.status === "completed_with_warnings"
-        ) {
+        // Only a queued or running run executes. `failed` is terminal too: the
+        // queue can deliver a run hours after it was reaped or gave up, and the
+        // person has retried — with a new run — since.
+        if (!isExecutableRunStatus(existing.status)) {
             return existing
         }
 
@@ -1367,6 +1410,9 @@ export class PolicyAnalysisOrchestratorService {
                 executionLeaseId: currentRun?.executionLeaseId || null,
                 executionLeaseExpiresAt: currentRun?.executionLeaseExpiresAt || null,
             })
+            // Ended between the read and the claim: nothing holds it, so asking
+            // the queue to come back would only repeat this answer.
+            if (currentRun && !isExecutableRunStatus(currentRun.status)) return currentRun
             if (options?.throwOnLeaseHeld) {
                 throw new OrchestrationError("Run execution lease held by another executor", {
                     code: "RUN_LEASE_HELD",
@@ -2347,6 +2393,7 @@ export class PolicyAnalysisOrchestratorService {
                 decidedGapSlugs = await this.persistAnalysisArtifacts({
                     documentId: docStep.result.documentId,
                     runId,
+                    leaseId,
                     language,
                     policy,
                     extraction: extractionStep.result,
@@ -3535,6 +3582,7 @@ export class PolicyAnalysisOrchestratorService {
     private async persistAnalysisArtifacts(params: {
         documentId: string
         runId: string
+        leaseId: string
         language: "en" | "el"
         policy: any
         extraction: AIPolicyExtractionResponse
@@ -3553,6 +3601,7 @@ export class PolicyAnalysisOrchestratorService {
     }) {
         const {
             runId,
+            leaseId,
             language,
             policy,
             extraction,
@@ -3808,6 +3857,18 @@ export class PolicyAnalysisOrchestratorService {
             ? metadata.endDate
             : policy.endDate
         await db.$transaction(async (tx) => {
+            // First write of the transaction: this run must still hold its
+            // lease, or nothing below is its to write. (The gap writer at the
+            // end refuses a run older than the one whose findings are live,
+            // which rolls the policy fields back with it.)
+            const held = await tx.policyAnalysisRun.updateMany({
+                where: { id: runId, executionLeaseId: leaseId, status: "running" },
+                data: { leaseHeartbeatAt: now },
+            })
+            if (held.count !== 1) {
+                throw new OrchestrationError("Run execution lease lost before persisting", { code: "RUN_LEASE_LOST" })
+            }
+
             await tx.policy.update({
                 where: { id: policy.id },
                 data: {
@@ -3962,6 +4023,17 @@ export class PolicyAnalysisOrchestratorService {
                 runId,
                 status,
                 leaseId: leaseId || null,
+            })
+            return
+        }
+
+        // The policy's state belongs to its newest run. An older one that ends
+        // late records its own failure above and nothing more.
+        if (await hasNewerAnalysisRun(db, { policyId: run.policyId, runId })) {
+            logger("warn", "Outdated analysis run failed; the policy keeps its newer run's state", {
+                runId,
+                policyId: run.policyId,
+                code: error.code,
             })
             return
         }

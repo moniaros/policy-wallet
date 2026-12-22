@@ -133,19 +133,52 @@ export interface WriteRuleDecidedGapsParams {
     acordData?: unknown
 }
 
-type WriterClient = Pick<Prisma.TransactionClient, "gapInstance" | "gapDefinition">
+type WriterClient = Pick<Prisma.TransactionClient, "gapInstance" | "gapDefinition" | "policyAnalysisRun">
+
+/**
+ * Whether the policy has an analysis run created after this one. With
+ * `evaluatedOnly`, one that already wrote its findings: `attemptedRules.phase`
+ * turns `evaluated` in the same transaction as the rows, so it also covers a
+ * newer run that found nothing and left no row to compare with.
+ */
+export async function hasNewerAnalysisRun(
+    client: { policyAnalysisRun: Prisma.TransactionClient["policyAnalysisRun"] | typeof db.policyAnalysisRun },
+    params: { policyId: string; runId: string; evaluatedOnly?: boolean }
+): Promise<boolean> {
+    const run = await client.policyAnalysisRun.findUnique({
+        where: { id: params.runId },
+        select: { createdAt: true },
+    })
+    if (!run) return false
+    const newer = await client.policyAnalysisRun.findFirst({
+        where: {
+            policyId: params.policyId,
+            id: { not: params.runId },
+            createdAt: { gt: run.createdAt },
+            ...(params.evaluatedOnly ? { attemptedRules: { path: ["phase"], equals: "evaluated" } } : {}),
+        },
+        select: { id: true },
+    })
+    return newer !== null
+}
 
 /**
  * Supersede the policy's live rows and write this run's findings.
  *
  * Call inside the transaction that also marks the run complete, so a run and
- * its rows land together or not at all.
+ * its rows land together or not at all. Throws when a newer run already wrote
+ * its findings: "a later run supersedes" is about when the run was asked for,
+ * not about which executor happened to finish last.
  */
 export async function writeRuleDecidedGaps(
     tx: WriterClient,
     params: WriteRuleDecidedGapsParams
 ): Promise<{ superseded: number; written: number }> {
     const now = params.now ?? new Date()
+
+    if (await hasNewerAnalysisRun(tx, { policyId: params.policyId, runId: params.runId, evaluatedOnly: true })) {
+        throw new Error("Outdated analysis run: a newer run already wrote this policy's findings")
+    }
 
     // W2-01: the logic each decided definition read, so the evidence is
     // computed against the same fields the rule looked at. One query, by id.

@@ -71,6 +71,21 @@ describe('POST /api/v1/consents — ai_processing capture', () => {
         )
     })
 
+    it('records the version in force, whatever version the request names', async () => {
+        mockAuth.mockResolvedValue({ dbUser: { id: 'user-1' } } as any)
+
+        const res = await (POST as any)(makeCtx({
+            consentType: 'ai_processing',
+            policyVersion: '9999-99',
+            locale: 'el',
+            source: 'wallet_add_policy',
+        }))
+
+        expect((mockAuditCreate.mock.calls[0]![0] as any).data.policyVersion).toBe('2026-11')
+        expect((mockUserUpdate.mock.calls[0]![0] as any).data.aiProcessingConsentVersion).toBe('2026-11')
+        expect(JSON.stringify(await res.json())).not.toContain('9999-99')
+    })
+
     it('rejects anonymous ai_processing consent with 401 and writes nothing', async () => {
         mockAuth.mockResolvedValue(null)
 

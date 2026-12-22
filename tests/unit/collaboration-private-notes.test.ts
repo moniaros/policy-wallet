@@ -116,3 +116,15 @@ describe("collaborationService.addMessage — private notes", () => {
         ).resolves.toBeTruthy()
     })
 })
+
+describe("the advisor's side of a conversation closes with the relationship", () => {
+    it("a message the customer writes afterwards is stored and mailed to nobody", async () => {
+        vi.spyOn(collaborationService as any, "assertThreadAccess").mockResolvedValue({
+            ...thread,
+            relationship: { ...thread.relationship, status: "terminated" },
+        })
+        await collaborationService.addMessage(CUSTOMER, "policyholder", "thr-1", "my surgery is in May")
+        expect(db.collaborationMessage.create).toHaveBeenCalled()
+        expect((collaborationService as any).notifyCollabParticipant).not.toHaveBeenCalled()
+    })
+})

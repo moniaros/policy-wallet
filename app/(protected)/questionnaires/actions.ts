@@ -2,6 +2,7 @@
 
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
+import { LIVE_SENDER_SELECT, senderStillAdvises } from "@/lib/questionnaires/live-sender"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
@@ -176,6 +177,7 @@ export async function getSentQuestionnaires(): Promise<InstanceData[]> {
         where: { sentByUserId: dbUser.id },
         include: {
             template: { select: { id: true, name: true, isSystem: true } },
+            relationship: LIVE_SENDER_SELECT.relationship,
             receiver: { select: { name: true } },
             responses: { select: { answers: true } },
         },
@@ -183,7 +185,7 @@ export async function getSentQuestionnaires(): Promise<InstanceData[]> {
         take: 50,
     })
 
-    return instances.map((i) => ({
+    return instances.filter(senderStillAdvises).map((i) => ({
         id: i.id,
         templateName: questionnaireTitle(i.template, dbUser.preferredLanguage),
         customerName: i.receiver.name || "Unknown",
@@ -229,12 +231,12 @@ export async function analyzeQuestionnaireResponse(instanceId: string) {
             template: true,
             receiver: { select: { name: true } },
             responses: { orderBy: { submittedAt: "desc" }, take: 1 },
-            relationship: { select: { policyholderUserId: true } },
+            relationship: { select: { policyholderUserId: true, agentUserId: true, status: true } },
         },
     })
 
     if (!instance) return { error: "Instance not found" }
-    if (instance.sentByUserId !== dbUser.id) return { error: "Permission denied" }
+    if (instance.sentByUserId !== dbUser.id || !senderStillAdvises(instance)) return { error: "Permission denied" }
     if (instance.responses.length === 0) return { error: "No responses yet" }
 
     const questions = instance.template.questions as unknown as TemplateQuestion[]

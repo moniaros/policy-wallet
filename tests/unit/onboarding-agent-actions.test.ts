@@ -67,6 +67,13 @@ describe('onboarding/agent server actions — identity is derived from the sessi
             expect(mockUpdate).not.toHaveBeenCalled()
         })
 
+        it('writes only the profile fields: nobody verifies themselves', async () => {
+            mockAuth.mockResolvedValue(AGENT)
+            mockUpdate.mockResolvedValue({} as any)
+            await updateAgentProfile({ agencyName: 'A', verificationStatus: 'approved', userId: 'someone', logoUrl: 'x' } as any)
+            expect(mockUpdate.mock.calls[0][0].data).toEqual({ agencyName: 'A' })
+        })
+
         it('scopes the write to the SESSION user id, ignoring any caller-supplied id', async () => {
             mockAuth.mockResolvedValue(AGENT)
             mockUpdate.mockResolvedValue({} as any)

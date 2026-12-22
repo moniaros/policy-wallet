@@ -27,6 +27,7 @@ import { signupAllowedFor } from "@/lib/auth/registration-gate"
 import { applyInviteRedemption } from "@/lib/invites/redeem-invite"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { existingIdentityFor, passwordFitsAuthProvider, replaceIdentity, resetClaimedAccountPassword, RESET_ROW_SELECT, type ResetRow } from "@/lib/auth/password-reset"
+import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
 import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
@@ -679,6 +680,10 @@ export async function claimAccountFromSession(input: { termsAccepted?: unknown; 
 
     if (input?.termsAccepted !== true) {
         return { success: false as const, code: "TERMS_REQUIRED" as const, error: getTranslations(language).auth.claim.termsRequired }
+    }
+    // Someone may have registered the address before its owner arrived.
+    if (!(await endEarlierAccess(supabase, row.id))) {
+        return { success: false as const, code: "FAILED" as const, error: getTranslations(language).auth.claim.sessionFailed }
     }
     await writeClaim({ userId: row.id, aiProcessingConsentVersion: row.aiProcessingConsentVersion, emailVerified: row.emailVerified, language, source: "session_claim", ...(await requestOrigin()) })
     return { success: true as const, redirectTo: getPostLoginRedirectByRole(getPrimaryRole(row.roles)) }

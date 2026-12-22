@@ -95,7 +95,7 @@ beforeEach(() => {
 describe('CustomerService.createCustomer', () => {
     it('looks up and creates the phantom under the normalised key', async () => {
         const findUnique = vi.fn(async () => null)
-        const create = vi.fn(async ({ data }: any) => ({ id: 'p-1', ...data, password: null, emailVerified: null }))
+        const create = vi.fn(async ({ data }: any) => ({ id: 'p-1', ...data, termsVersionAccepted: null }))
         const db = {
             user: { findUnique, create, update: vi.fn() },
             customerRelationship: { findUnique: vi.fn(async () => null), create: vi.fn(async (a: any) => ({ id: 'rel-1', ...a.data })) },
@@ -106,7 +106,7 @@ describe('CustomerService.createCustomer', () => {
         await svc.createCustomer('agent-1', { email: '  Maria.P@Example.GR ', name: 'Maria' } as any)
 
         // A-01b: the creator names the three fields it reads — never the whole account row.
-        expect(findUnique).toHaveBeenCalledWith({ where: { email: 'maria.p@example.gr' }, select: { id: true, taxId: true, emailVerified: true } })
+        expect(findUnique).toHaveBeenCalledWith({ where: { email: 'maria.p@example.gr' }, select: { id: true, taxId: true, termsVersionAccepted: true } })
         expect(create.mock.calls[0]![0].data.email).toBe('maria.p@example.gr')
     })
 })
@@ -155,7 +155,7 @@ describe('POST /api/v1/customers/bulk-import', () => {
         ]))
         const body = await res.json()
         expect(body.data.imported).toBe(1)
-        expect(body.data.outcomes.map((o: any) => o.code)).toEqual(['CREATED', 'DUPLICATE_IN_FILE'])
+        expect(body.data.outcomes.map((o: any) => o.code)).toEqual(['IMPORTED', 'DUPLICATE_IN_FILE'])
         expect(txUserCreateManyAndReturn.mock.calls[0]![0].data).toHaveLength(1)
     })
 })

@@ -12,10 +12,10 @@ import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 const AgentProfileSchema = z.object({
-    agencyName: z.string().optional(),
-    phone: z.string().optional(),
-    website: z.string().optional(),
-    brandColor: z.string().optional(),
+    agencyName: z.string().max(200).optional(),
+    phone: z.string().max(40).optional(),
+    website: z.string().max(300).optional(),
+    brandColor: z.string().max(40).optional(),
     // logoUrl would be handled separately after upload
 })
 
@@ -36,10 +36,9 @@ export async function updateAgentProfile(data: z.infer<typeof AgentProfileSchema
         const dbUser = await requireAgent()
         await db.agentProfile.update({
             where: { userId: dbUser.id },
-            data: {
-                ...data,
-                // If agencyName is updated, we might want to sync it to other places if needed
-            }
+            // Parsed, not spread: the type is gone at runtime, and an extra
+            // `verificationStatus` in the call made its sender a verified advisor.
+            data: AgentProfileSchema.parse(data),
         })
         return { success: true }
     } catch (error) {

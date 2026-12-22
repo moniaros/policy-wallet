@@ -17,6 +17,11 @@ function appBaseUrl(): string | null {
     return null
 }
 
+/** Whether runs go through the queue at all; without it they run inline. */
+export function analysisQueueConfigured(): boolean {
+    return Boolean(process.env.QSTASH_TOKEN && appBaseUrl())
+}
+
 /**
  * Enqueue an analysis run for durable, concurrency-capped execution.
  * Returns true if the run was handed to QStash (the caller must NOT execute it

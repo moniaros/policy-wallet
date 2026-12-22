@@ -82,6 +82,22 @@ describe("no link token or address reaches the error tracker inside a URL", () =
         expect(out).toContain("callbackUrl=%2Fauth%2Fverify-email%3Ftoken%3D")
     })
 
+    it("catches it however many times it was encoded — a chain of redirects encodes it again at each step", () => {
+        let link = "/auth/reset-password?token=TOKEN123&email=maria@example.gr&claim=1"
+        let invite = "/invite/TOKEN999"
+        for (let depth = 1; depth <= 4; depth++) {
+            link = encodeURIComponent(link)
+            invite = encodeURIComponent(invite)
+            for (const nested of [link, invite]) {
+                const out = redactSensitiveQueryParams(`/auth/signin?callbackUrl=${nested}&x=keep`)
+                expect(out, `encoded ${depth}×`).not.toMatch(/TOKEN|maria/)
+                expect(out).toMatch(/^\/auth\/signin\?callbackUrl=%.*&x=keep$/)
+            }
+            // The parameter after the token survives at every depth.
+            expect(redactSensitiveQueryParams(link)).toMatch(/claim%(25)*3D1$/)
+        }
+    })
+
     it("scrubs request.url, every query_string shape and the Referer", () => {
         const asString = scrubEvent({
             request: {
@@ -137,7 +153,7 @@ describe("no link token or address reaches the error tracker inside a URL", () =
             transaction: "/auth/verify-email",
             request: { url: "https://policywallet.gr/auth/verify-email?token=tx-leak&email=a%40b.gr" },
             contexts: { trace: { data: { "url.full": "https://policywallet.gr/auth/verify-email?token=tx-leak" } } },
-            spans: [{ data: { "http.url": "/api/auth/verify-email?token=tx-leak", "http.method": "POST" } }],
+            spans: [{ description: "GET /invite/tx-leak", data: { "http.url": "/api/auth/verify-email?token=tx-leak", "http.method": "POST" } }],
         } as any)
         expect(JSON.stringify(tx)).not.toContain("tx-leak")
         expect(tx.spans[0].data["http.method"]).toBe("POST")

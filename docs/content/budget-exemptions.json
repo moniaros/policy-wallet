@@ -478,5 +478,10 @@
     "locator": "inline:lib/marketing/positioning.ts",
     "text": "Συγκεντρώνουμε τα ασφαλιστήριά σας και εξηγούμε τι γράφουν.",
     "reason": "The category sentence is unchanged from 8a7089cc. Changing the separate hero promise causes the similarity checker to pair the existing footer copy with a shorter baseline sentence."
+  },
+  {
+    "locator": "inline:lib/notifications/registry.ts",
+    "text": "Η Πράσινη Κάρτα σας λήγει σύντομα",
+    "reason": "Unchanged, already-reviewed string. The perk reminder's old title («Ένα προνόμιο λήγει σύντομα») was retired on 2026-12-22, and the similarity pairing now takes this title for its rewrite."
   }
 ]

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { verifyEmailToken } from "./actions"
+import { confirmEmailChange, verifyEmailToken } from "./actions"
 import { Check, Loader2, X } from "lucide-react"
 import { trackLandingEvent } from "@/lib/landing/analytics"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -20,10 +20,12 @@ function VerifyEmailContent() {
     const searchParams = useSearchParams()
     const token = searchParams.get("token")
     const email = searchParams.get("email")
-    return <VerificationResult key={JSON.stringify([token, email])} token={token} email={email} />
+    // A new sign-in address (Settings), not the first proof of this one.
+    const change = searchParams.get("change") === "1"
+    return <VerificationResult key={JSON.stringify([token, email])} token={token} email={email} change={change} />
 }
 
-function VerificationResult({ token, email }: { token: string | null; email: string | null }) {
+function VerificationResult({ token, email, change }: { token: string | null; email: string | null; change: boolean }) {
     const started = useRef(false)
     const { language, t: dict } = useLanguage()
     // Internal auth links must carry the pinned language; a bare href
@@ -54,7 +56,8 @@ function VerificationResult({ token, email }: { token: string | null; email: str
             email_domain: email.includes("@") ? email.split("@")[1] : "unknown",
         })
 
-        verifyEmailToken(token, email, language === "el" ? "el" : "en")
+        const confirm = change ? confirmEmailChange : verifyEmailToken
+        confirm(token, email, language === "el" ? "el" : "en")
             .then((result) => {
                 if (result.success) {
                     if ("setPasswordPath" in result && result.setPasswordPath) setSetPasswordPath(result.setPasswordPath)
@@ -74,7 +77,7 @@ function VerificationResult({ token, email }: { token: string | null; email: str
                 setStatus("error")
                 setMessage(t("Παρουσιάστηκε σφάλμα", "An unexpected error occurred"))
             })
-    }, [token, email, language])
+    }, [token, email, change, language])
 
     return (
         <AuthShell>
@@ -90,8 +93,8 @@ function VerificationResult({ token, email }: { token: string | null; email: str
 
                 {status === "success" && signInPath && (
                     <div className="py-g-2" data-verify-needs-session>
-                        <h1 className="text-g-display-md font-bold text-fg-primary">{dict.auth.claim.confirmBySessionTitle}</h1>
-                        <p className="mt-g-3 text-g-body text-fg-secondary">{dict.auth.claim.confirmBySessionBody}</p>
+                        <h1 className="text-g-display-md font-bold text-fg-primary">{change ? dict.auth.emailChange.signInTitle : dict.auth.claim.confirmBySessionTitle}</h1>
+                        <p className="mt-g-3 text-g-body text-fg-secondary">{change ? dict.auth.emailChange.signInBody : dict.auth.claim.confirmBySessionBody}</p>
                         <Link href={signInPath} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
                             {dict.auth.claim.confirmBySessionSignIn}
                         </Link>
@@ -122,16 +125,15 @@ function VerificationResult({ token, email }: { token: string | null; email: str
                             <Check aria-hidden className="size-10 text-state-covered" strokeWidth={2.5} />
                         </div>
                         <h1 className="text-g-display-md font-bold text-fg-primary">
-                            {t("Το email επαληθεύτηκε!", "Email Verified!")}
+                            {change ? dict.auth.emailChange.doneTitle : t("Το email επαληθεύτηκε!", "Email Verified!")}
                         </h1>
                         <p className="mt-g-3 text-g-body text-fg-secondary">
-                            {t(
-                                "Μπορείτε να συνεχίσετε στο PolicyWallet.",
-                                "You can continue to PolicyWallet."
-                            )}
+                            {change
+                                ? dict.auth.emailChange.doneBody.replace("{email}", email ?? "")
+                                : t("Μπορείτε να συνεχίσετε στο PolicyWallet.", "You can continue to PolicyWallet.")}
                         </p>
-                        <Link href="/dashboard" className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
-                            {t("Συνέχεια στην εφαρμογή", "Continue to App")}
+                        <Link href={change ? "/account/profile" : "/dashboard"} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                            {change ? dict.auth.emailChange.doneCta : t("Συνέχεια στην εφαρμογή", "Continue to App")}
                         </Link>
                     </div>
                 )}

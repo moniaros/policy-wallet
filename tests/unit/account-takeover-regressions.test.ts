@@ -25,13 +25,15 @@ const S = vi.hoisted(() => ({
     rels: [] as any[],
     policies: [] as any[],
     authUsers: [] as any[],
+    passkeys: [] as any[],
     mail: [] as any[],
     session: null as any,
     sbUser: null as any,
     /** amr of the current token (getClaims / the code exchange). */
     amr: [] as unknown[],
     intent: null as any,
-    calls: { signUp: [] as any[], signIn: [] as any[], createUser: [] as any[], updateUserById: [] as any[], deleteUser: [] as any[], signOut: 0 },
+    calls: { signUp: [] as any[], signIn: [] as any[], createUser: [] as any[], updateUserById: [] as any[], deleteUser: [] as any[], signOut: 0, signOutScopes: [] as string[] },
+    failUpdateUser: false,
     failNextUserUpdate: false,
     failNextCreateUser: false,
     afterTasks: [] as Array<() => unknown>,
@@ -39,7 +41,7 @@ const S = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/db", () => {
-    const OPS = ["equals", "in", "notIn", "not", "gt", "gte", "lt", "mode"]
+    const OPS = ["equals", "in", "notIn", "not", "gt", "gte", "lt", "mode", "startsWith"]
     const isPlain = (v: any) => v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v)
     const flatten = (where: any) => {
         const out: any = {}
@@ -58,6 +60,7 @@ vi.mock("@/lib/db", () => {
                 if ("notIn" in v) return !v.notIn.includes(row[k])
                 if ("not" in v) return row[k] !== v.not
                 if ("gt" in v) return row[k] > v.gt
+                if ("startsWith" in v) return String(row[k]).startsWith(v.startsWith)
                 return true
             }
             return row[k] === v
@@ -132,9 +135,12 @@ vi.mock("@/lib/db", () => {
         referral: table(() => sink, "ref"),
         agentProfile: table(() => sink, "ap"),
         policyholderProfile: table(() => sink, "pp"),
+        passkeyCredential: table(() => S.passkeys, "pk"),
+        webAuthnChallenge: table(() => sink, "wc"),
+        healthShare: table(() => sink, "hs"),
         $queryRaw: async () => [], // users.password IS NULL — true of every real account too
     }
-    db.$transaction = async (fn: any) => fn(db)
+    db.$transaction = async (work: any) => (typeof work === "function" ? work(db) : Promise.all(work))
     return { db }
 })
 
@@ -164,12 +170,20 @@ vi.mock("@/lib/supabase/server", () => ({
                 data: { user: S.sbUser, session: { access_token: `h.${Buffer.from(JSON.stringify({ amr: S.amr })).toString("base64url")}.s` } },
                 error: null,
             }),
-            signOut: async () => {
+            signOut: async (options?: { scope?: string }) => {
+                if (options?.scope === "others") {
+                    S.calls.signOutScopes.push("others")
+                    return { error: null }
+                }
                 S.calls.signOut++
                 S.sbUser = null
                 return { error: null }
             },
-            updateUser: async () => ({ data: {}, error: null }),
+            updateUser: async (attrs: any) => {
+                if (attrs.password && S.failUpdateUser) return { data: { user: null }, error: { code: "unexpected_failure", status: 500 } }
+                if (attrs.password && S.sbUser) S.sbUser.password = attrs.password
+                return { data: { user: S.sbUser }, error: null }
+            },
         },
     }),
 }))
@@ -194,6 +208,7 @@ vi.mock("@/lib/supabase/admin", () => ({
                     S.authUsers.push(u)
                     return { data: { user: u }, error: null }
                 },
+                getUserById: async (id: string) => ({ data: { user: S.authUsers.find((x) => x.id === id) ?? null }, error: null }),
                 deleteUser: async (id: string) => {
                     const i = S.authUsers.findIndex((x) => x.id === id)
                     if (i >= 0) S.authUsers.splice(i, 1)
@@ -204,6 +219,8 @@ vi.mock("@/lib/supabase/admin", () => ({
                     S.calls.updateUserById.push({ id, attrs })
                     const u = S.authUsers.find((x) => x.id === id)
                     if (u && attrs.password) u.password = attrs.password
+                    if (u && attrs.email) u.email = attrs.email
+                    if (u && attrs.app_metadata) u.app_metadata = attrs.app_metadata
                     return { data: { user: u }, error: null }
                 },
             },
@@ -317,11 +334,12 @@ async function sessionRow() {
 }
 
 beforeEach(() => {
-    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail"] as const) (S as any)[k].length = 0
+    for (const k of ["users", "invites", "verificationTokens", "consent", "grants", "rels", "policies", "authUsers", "mail", "passkeys"] as const) (S as any)[k].length = 0
     S.session = null
     S.sbUser = null
     S.failNextUserUpdate = false
-    S.calls = { signUp: [], signIn: [], createUser: [], updateUserById: [], deleteUser: [], signOut: 0 }
+    S.calls = { signUp: [], signIn: [], createUser: [], updateUserById: [], deleteUser: [], signOut: 0, signOutScopes: [] }
+    S.failUpdateUser = false
     S.amr = []
     S.intent = null
     S.afterTasks.length = 0
@@ -595,6 +613,16 @@ describe("the emailed-code reset follows the same rules (app/api/auth/reset-pass
         expect(S.verificationTokens.filter((t) => String(t.identifier) === "password_reset_otp:known@example.gr")).toHaveLength(0)
     })
 
+    it("a parallel burst gets no more guesses than a slow one: each is counted before it is compared", async () => {
+        S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        await postReset({ action: "request_otp", email: "known@example.gr" })
+        await flushAfter()
+        const otp = /(\d{6})/.exec(S.mail.at(-1).text)![1]
+        const wrong = Array.from({ length: 30 }, (_, i) => String((Number(otp) + 1 + i) % 1_000_000).padStart(6, "0"))
+        const answers = await Promise.all(wrong.map((code) => postReset({ action: "reset_with_otp", email: "known@example.gr", otp: code, password: "guess-pw-1234" })))
+        expect(answers.filter((a) => a.body.code === "otp_invalid").length).toBeLessThanOrEqual(5)
+    })
+
     it("review of #422, H-2: only the newest code is live, and codes are salted per address", async () => {
         S.users.push({ id: "claimed-row", email: "known@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
         for (let i = 0; i < 3; i++) await postReset({ action: "request_otp", email: "known@example.gr" })
@@ -629,5 +657,170 @@ describe("the emailed-code reset follows the same rules (app/api/auth/reset-pass
         S.authUsers.push({ id: "sb-direct", email: VICTIM_EMAIL, password: "attacker-pw-1", email_confirmed_at: new Date().toISOString() })
         S.sbUser = S.authUsers.at(-1)
         await expect(sessionRow()).rejects.toThrow(/NEXT_REDIRECT \/auth\/claim/)
+    })
+})
+
+describe("the sign-in address changes only once the new inbox confirms it (review 2026-12-22)", () => {
+    const OWN = "eve@own.example"
+    const NEW = "eve@new.example"
+    const eve = () => S.users.find((u) => u.id === "eve")
+    const linkToken = () => /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+    const signedInAsEve = () => { S.session = { supabaseUser: { id: "sb-eve" }, dbUser: { ...eve() } } }
+    const ask = async (address: string) => (await import("@/app/(protected)/account/actions")).updateEmail(address)
+    const open = async (token: string, address: string) => (await import("@/app/auth/verify-email/actions")).confirmEmailChange(token, address, "el")
+    beforeEach(() => {
+        S.users.push({ id: "eve", email: OWN, roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date("2026-01-01"), preferredLanguage: "el" })
+        S.authUsers.push({ id: "sb-eve", email: OWN, password: "eve-pw-1234" })
+        signedInAsEve()
+    })
+
+    it("asking moves nothing: a mistyped address leaves the account signing in as before", async () => {
+        expect(await ask(NEW)).toEqual({ success: true, pendingEmail: NEW })
+        expect(S.mail.at(-1)).toMatchObject({ to: NEW })
+        expect(eve()).toMatchObject({ email: OWN, emailVerified: new Date("2026-01-01") })
+        expect(S.calls.updateUserById).toEqual([])
+        const { pendingEmailChange } = await import("@/lib/tokens")
+        expect(await pendingEmailChange("eve")).toBe(NEW)
+    })
+
+    it("opening the link changes both records, spends it, ends older links, and tells the old inbox", async () => {
+        S.verificationTokens.push({ identifier: `password_reset:${OWN}`, token: "old-reset", expires: new Date(Date.now() + 60_000) })
+        await ask(NEW)
+        const token = linkToken()
+        expect(await open(token, NEW)).toEqual({ success: true })
+        expect(eve().email).toBe(NEW)
+        expect(eve().emailVerified.getTime()).toBeGreaterThan(new Date("2026-01-01").getTime())
+        expect(S.authUsers.find((u) => u.id === "sb-eve").email).toBe(NEW)
+        expect(S.verificationTokens).toEqual([])
+        expect(S.mail.at(-1)).toMatchObject({ to: OWN, subject: expect.stringContaining("Το email σας άλλαξε") })
+        signedInAsEve()
+        expect(await open(token, NEW)).toMatchObject({ success: false })
+    })
+
+    it("only the account that asked can finish it, and a newer request replaces the link", async () => {
+        await ask(NEW)
+        const first = linkToken()
+        S.session = null
+        expect(await open(first, NEW)).toMatchObject({ success: true, needsSession: true, signInPath: expect.stringContaining("change%3D1") })
+        S.users.push({ id: "other", email: "other@example.gr", roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified: new Date() })
+        S.session = { supabaseUser: { id: "sb-other" }, dbUser: { ...S.users.at(-1) } }
+        expect(await open(first, NEW)).toMatchObject({ success: false })
+        expect(S.users.at(-1).email).toBe("other@example.gr")
+
+        signedInAsEve()
+        await ask("eve@third.example")
+        expect(await open(first, NEW)).toMatchObject({ success: false })
+        // A link good for one address is not good for another.
+        expect(await open(linkToken(), NEW)).toMatchObject({ success: false })
+        expect(eve().email).toBe(OWN)
+    })
+
+    it("an advisor's prepared wallet is not given away by asking, and never taken over", async () => {
+        seedVictimPhantom()
+        expect(await ask(VICTIM_EMAIL)).toEqual({ success: true, pendingEmail: VICTIM_EMAIL })
+        expect(await open(linkToken(), VICTIM_EMAIL)).toMatchObject({ success: false })
+        expect(eve().email).toBe(OWN)
+        expect(S.calls.updateUserById).toEqual([])
+        // A person's own account on the address is refused at once, as signup does.
+        S.users.find((u) => u.id === "victim-row").termsVersionAccepted = "GR-GA-2026.10.22"
+        expect(await ask(VICTIM_EMAIL)).toEqual({ error: "EMAIL_IN_USE" })
+    })
+
+    it("a failed row update puts the sign-in address back", async () => {
+        await ask(NEW)
+        S.failNextUserUpdate = true
+        expect(await open(linkToken(), NEW)).toMatchObject({ success: false })
+        expect(S.authUsers.find((u) => u.id === "sb-eve").email).toBe(OWN)
+        expect(eve().email).toBe(OWN)
+    })
+
+    it("a request sent to an unproven address cannot be accepted by proving a different one", async () => {
+        eve().emailVerified = null
+        S.users.push({ id: "advisor-1", email: "advisor@agency.example", roles: "agent", termsVersionAccepted: "GR-GA-2026.10.22" })
+        S.rels.push({ id: "rel-1", agentUserId: "advisor-1", policyholderUserId: "eve", status: "pending_activation", activationStatus: null, agent: { email: "advisor@agency.example" }, customer: { email: OWN } })
+        S.grants.push({ id: "g-1", granterUserId: "eve", granteeUserId: "advisor-1", status: "active" })
+        signedInAsEve()
+        await ask(NEW)
+        expect(await open(linkToken(), NEW)).toEqual({ success: true })
+        expect(S.rels[0].status).toBe("terminated")
+        expect(S.grants[0].status).toBe("revoked")
+        signedInAsEve()
+        const { acceptAdvisorRelationship } = await import("@/app/(protected)/agent/relationship-actions")
+        expect(await acceptAdvisorRelationship("rel-1")).toMatchObject({ success: false, error: "NOT_PENDING" })
+    })
+})
+
+describe("the first proof of an inbox ends whoever held the address before (review 2026-12-22)", () => {
+    const callback = async () => {
+        const { GET } = await import("@/app/auth/callback/route")
+        return GET(new Request("https://app.test/auth/callback?code=abc"))
+    }
+    const magic = { id: "sb-magic", email: VICTIM_EMAIL, password: "eve-pw-1234", user_metadata: {}, identities: [{ provider: "email", identity_data: { email: VICTIM_EMAIL } }] }
+    const squatted = (emailVerified: Date | null) => {
+        S.users.push({ id: "row", email: VICTIM_EMAIL, roles: "policyholder", termsVersionAccepted: "GR-GA-2026.10.22", emailVerified, preferredLanguage: "el" })
+        S.passkeys.push({ id: "pk-eve", userId: "row", credentialID: "cred" })
+        S.sbUser = { ...magic, app_metadata: { roles: "policyholder", passkeys: 1 } }
+        S.authUsers.push(S.sbUser)
+        S.amr = [{ method: "otp", timestamp: 1 }]
+    }
+
+    it("a mailed sign-in link replaces the earlier password, ends the other sessions and passkeys, and says so", async () => {
+        squatted(null)
+        const res = await callback()
+        expect(res.headers.get("location")).toBe("https://app.test/dashboard?notice=access_reset")
+        expect(S.sbUser.password).not.toBe("eve-pw-1234")
+        expect(S.calls.signOutScopes).toEqual(["others"])
+        expect(S.passkeys).toEqual([])
+        // Left at 1, the proxy would ask for a passkey nobody holds any more.
+        expect(S.sbUser.app_metadata).toEqual({ roles: "policyholder", passkeys: 0 })
+        expect(S.users.find((u) => u.id === "row").emailVerified).toBeInstanceOf(Date)
+    })
+
+    it("control: an address already proven keeps its password and passkeys", async () => {
+        squatted(new Date())
+        const res = await callback()
+        expect(res.headers.get("location")).toBe("https://app.test/dashboard")
+        expect(S.sbUser.password).toBe("eve-pw-1234")
+        expect(S.passkeys).toHaveLength(1)
+        expect(S.calls.signOutScopes).toEqual([])
+    })
+
+    it("claiming an advisor's prepared wallet does the same", async () => {
+        seedVictimPhantom()
+        S.sbUser = { ...magic }
+        S.authUsers.push(S.sbUser)
+        S.amr = [{ method: "otp", timestamp: 1 }]
+        await callback()
+        const auth = await import("@/app/auth/actions")
+        expect(await auth.claimAccountFromSession({ termsAccepted: true })).toEqual({ success: true, redirectTo: "/dashboard" })
+        expect(S.sbUser.password).not.toBe("eve-pw-1234")
+        expect(S.calls.signOutScopes).toEqual(["others"])
+    })
+
+    it("so does a password reset on an address nobody had proven", async () => {
+        squatted(null)
+        S.session = null
+        const auth = await import("@/app/auth/actions")
+        await auth.resetPasswordForEmail(VICTIM_EMAIL, "el")
+        const token = /token=([0-9a-f-]{36})/.exec(S.mail.at(-1).html)![1]
+        expect(await auth.resetPasswordWithToken({ email: VICTIM_EMAIL, token, password: "maria-pw-12" })).toMatchObject({ success: true })
+        expect(S.calls.deleteUser).toEqual(["sb-magic"])
+        expect(S.passkeys).toEqual([])
+    })
+
+    it("fails closed: if the earlier access may still stand, nothing is marked proven or claimed", async () => {
+        squatted(null)
+        S.failUpdateUser = true
+        const res = await callback()
+        expect(res.headers.get("location")).toMatch(/auth-code-error/)
+        expect(S.sbUser).toBeNull()
+        expect(S.users.find((u) => u.id === "row").emailVerified).toBeNull()
+
+        S.users.length = 0
+        seedVictimPhantom()
+        S.sbUser = { ...magic }
+        const auth = await import("@/app/auth/actions")
+        expect(await auth.claimAccountFromSession({ termsAccepted: true })).toMatchObject({ success: false })
+        expect(S.users.find((u) => u.id === "victim-row").termsVersionAccepted ?? null).toBeNull()
     })
 })

@@ -3,7 +3,6 @@ import { sealScan, openScan } from "@/lib/services/analysis/scan-handoff"
 import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } from "@/lib/services/analysis/extraction-cache"
 
 
-import { hasPasswordCredential, passwordPresence } from "@/lib/services/credential-signals"
 import { isPlaceholderCreator, rowIsClaimed } from "@/lib/auth/account-claim"
 import { getPasswordResetIdentifier } from "@/lib/tokens"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
@@ -453,12 +452,6 @@ async function loadOpportunityNotes(opportunityId: string, agentUserId: string) 
             policyId: true,
             medic: true,
             relationship: { select: { agentUserId: true, policyholderUserId: true } },
-            policy: {
-                select: {
-                    insurerName: true, policyNumber: true, lineOfBusiness: true,
-                    startDate: true, endDate: true, premiumAmount: true, coverageSummary: true,
-                },
-            },
         },
     })
     if (!opp || opp.relationship?.agentUserId !== agentUserId) return null
@@ -548,18 +541,18 @@ export async function suggestQualificationFromNotes(opportunityId: string) {
         return { error: "TOKEN_LIMIT_BLOCKED" }
     }
 
-    // Reuse the metered Q&A path. Metadata comes from the linked policy when
-    // present; placeholder metadata otherwise — the prompt is self-contained
-    // and instructs the model to ignore the Q&A framing.
-    const p = loaded.opp.policy
+    // Reuse the metered Q&A path. The prompt is self-contained and tells the
+    // model to ignore the Q&A framing, so the policy fields it expects stay
+    // empty: the consent checked above is the advisor's, and does not reach the
+    // customer's policy.
     const metadata = {
-        insurerName: p?.insurerName ?? "—",
-        policyNumber: p?.policyNumber ?? "—",
-        lineOfBusiness: p?.lineOfBusiness ?? "other",
-        startDate: p?.startDate ?? new Date(0),
-        endDate: p?.endDate ?? new Date(0),
-        premiumAmount: p?.premiumAmount ? Number(p.premiumAmount) : null,
-        coverageSummary: p?.coverageSummary ?? null,
+        insurerName: "—",
+        policyNumber: "—",
+        lineOfBusiness: "other",
+        startDate: new Date(0),
+        endDate: new Date(0),
+        premiumAmount: null,
+        coverageSummary: null,
     }
 
     let raw: string
@@ -1652,7 +1645,7 @@ export async function scanPolicyForResolution(formData: FormData) {
 
 /**
  * Backfill a customer's ΑΦΜ only when the record has none — never overwrite —
- * and only onto a PHANTOM (no password, never email-verified). An activated
+ * and only onto a PHANTOM (a row no person has claimed). A claimed
  * account's tax id is the customer's to set; an agent who knows the email
  * must not be able to annotate it.
  */
@@ -1661,9 +1654,9 @@ async function backfillCustomerTaxId(customerId: string, rawTaxId?: string | nul
     if (!taxId) return
     const user = await db.user.findUnique({
         where: { id: customerId },
-        select: { taxId: true, emailVerified: true },
+        select: { taxId: true, termsVersionAccepted: true },
     })
-    if (user && !user.taxId && isPhantomCustomer({ hasPassword: await hasPasswordCredential(db, customerId), emailVerified: user.emailVerified })) {
+    if (user && !user.taxId && isPhantomCustomer(user)) {
         await db.user.update({ where: { id: customerId }, data: { taxId } })
     }
 }
@@ -2152,7 +2145,7 @@ export async function requestAiConsent(policyId: string) {
         where: { id: policy.ownerUserId },
         select: {
             id: true, email: true, contactEmailMissing: true, preferredLanguage: true,
-            emailVerified: true, lastActiveAt: true, aiProcessingConsentVersion: true,
+            termsVersionAccepted: true, aiProcessingConsentVersion: true,
         },
     })
     if (!owner) return { error: "POLICY_OWNER_NOT_FOUND" }
@@ -2168,8 +2161,7 @@ export async function requestAiConsent(policyId: string) {
     const t = getTranslations(language)
     const agentName = displayPersonName(authResult.dbUser.name) || authResult.dbUser.email || "PolicyWallet agent"
 
-    const hasAccount = Boolean(owner.emailVerified || owner.lastActiveAt)
-    if (hasAccount) {
+    if (rowIsClaimed(owner)) {
         // Both language arms, from the same translation bundle — the bus
         // resolves the recipient's language once, at the store/deliver seam.
         const tEl = getTranslations("el")

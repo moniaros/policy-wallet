@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { db } from "@/lib/db"
 import { cookies, headers } from "next/headers"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
+import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
@@ -69,6 +70,7 @@ export async function GET(request: Request) {
     let isNewAccount = false
     let roleMismatch = false
     let claimPending = false
+    let accessReset = false
 
     // Did THIS sign-in prove the inbox? An emailed link, or a provider that
     // verified the address (lib/auth/account-claim.ts). Supabase's
@@ -171,6 +173,16 @@ export async function GET(request: Request) {
                 return NextResponse.redirect(`${origin}/auth/auth-code-error`)
             }
 
+            // The address is proven for the first time on this row. Whoever
+            // registered it earlier loses their way in before it is marked so.
+            // (A claim still waiting for its terms does this at /auth/claim.)
+            const claimsNow = !rowIsClaimed(dbUser) && Boolean(intent?.termsVersion)
+            const provesNow = rowIsClaimed(dbUser) && !dbUser.emailVerified
+            if ((claimsNow || provesNow) && !(await endEarlierAccess(supabase, dbUser.id))) {
+                await supabase.auth.signOut()
+                return NextResponse.redirect(`${origin}/auth/auth-code-error`)
+            }
+
             if (!rowIsClaimed(dbUser)) {
                 // An advisor-created row, and the inbox owner is here. The terms
                 // line under the social buttons rides in the signed intent; with
@@ -191,6 +203,8 @@ export async function GET(request: Request) {
                 }
             } else if (!dbUser.emailVerified) {
                 await db.user.update({ where: { id: dbUser.id }, data: { emailVerified: new Date() } })
+                // They may have chosen that password themselves: say it is gone.
+                accessReset = true
             }
             await db.verificationToken.deleteMany({ where: { identifier: email } }).catch(() => null)
 
@@ -270,7 +284,9 @@ export async function GET(request: Request) {
     // One open-redirect guard for every auth path (lib/auth/safe-redirect.ts):
     // the hand-rolled prefix check this replaced let `/\evil.example` through
     // (security review 2026-11-25, M4).
-    return NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
+    const destination = new URL(safeInternalPath(requestedNext, roleRoute), origin)
+    if (accessReset) destination.searchParams.set("notice", "access_reset")
+    return NextResponse.redirect(destination)
 }
 
 /**

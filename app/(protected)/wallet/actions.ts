@@ -1633,9 +1633,15 @@ export async function deletePolicy(policyId: string) {
             ...(access.isOwner
                 ? []
                 : [
+                      // Whatever the owner shared with this agent ends here;
+                      // what they shared with someone else is not the agent's to end.
+                      db.reviewEntry.updateMany({
+                          where: { policyId: policy.id, userId: policy.ownerUserId, recipientId: authResult.dbUser.id },
+                          data: { recipientId: null },
+                      }),
                       db.reviewEntry.updateMany({
                           where: { policyId: policy.id, userId: policy.ownerUserId },
-                          data: { policyId: null, recipientId: null },
+                          data: { policyId: null },
                       }),
                   ]),
             db.policy.delete({ where: { id: policy.id } }),
