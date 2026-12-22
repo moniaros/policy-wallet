@@ -11,12 +11,17 @@ export function SignInNotice({ notice }: { notice: SignInNoticeKind | null }) {
 
     useEffect(() => {
         if (!notice) return
-        toast.message(notice === "access_reset" ? t.auth.notices.accessReset : t.auth.notices.roleMismatch, {
-            id: `sign-in-notice-${notice}`,
-            duration: Infinity,
-            closeButton: true,
-            onDismiss: () => { document.cookie = `${SIGN_IN_NOTICE_COOKIE}=; path=/; max-age=0` },
-        })
+        // On a full page load this effect runs before the root <Toaster> has
+        // subscribed, and sonner drops what nobody is listening for.
+        const timer = window.setTimeout(() => {
+            toast.message(notice === "access_reset" ? t.auth.notices.accessReset : t.auth.notices.roleMismatch, {
+                id: `sign-in-notice-${notice}`,
+                duration: Infinity,
+                closeButton: true,
+                onDismiss: () => { document.cookie = `${SIGN_IN_NOTICE_COOKIE}=; path=/; max-age=0` },
+            })
+        }, 0)
+        return () => window.clearTimeout(timer)
     }, [notice, t])
 
     return null
