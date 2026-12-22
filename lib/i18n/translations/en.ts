@@ -432,7 +432,7 @@ export const en: TranslationKeys = {
             inUse: 'An account with this email already exists. Nothing changed.',
             failed: 'Your email did not change. Ask for a new link from Settings.',
         },
-        // Shown once after a sign-in that changed something (?notice=…).
+        // Shown after a sign-in that changed something (lib/auth/sign-in-notice.ts).
         notices: {
             accessReset: 'Your email is confirmed. For your security, the old password and the other sign-ins no longer work. For a new password, use “Forgot password” when signing in.',
             roleMismatch: 'An account with this email already exists, with a different role. You are signed in to it.',

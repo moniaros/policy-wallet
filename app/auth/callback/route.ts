@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { cookies, headers } from "next/headers"
 import { addressProvenBy, rowIsClaimed, writeClaim } from "@/lib/auth/account-claim"
 import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
+import { SIGN_IN_NOTICE_COOKIE, SIGN_IN_NOTICE_MAX_AGE_SECONDS, type SignInNoticeKind } from "@/lib/auth/sign-in-notice"
 import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
 import { consumeOAuthIntent, type OAuthIntent } from "@/lib/auth/oauth-intent"
 import { LEGAL_POLICY_VERSIONS } from "@/lib/compliance/consent"
@@ -279,14 +280,18 @@ export async function GET(request: Request) {
     const roleRoute = getPostLoginRedirectByRole(dbUser?.roles || String(user.user_metadata?.role || ""))
     if (roleMismatch) {
         // Explain without re-roling: the account keeps its own home.
-        return NextResponse.redirect(`${origin}${roleRoute}?notice=oauth_role_mismatch`)
+        return withNotice(NextResponse.redirect(`${origin}${roleRoute}`), "role_mismatch")
     }
     // One open-redirect guard for every auth path (lib/auth/safe-redirect.ts):
     // the hand-rolled prefix check this replaced let `/\evil.example` through
     // (security review 2026-11-25, M4).
-    const destination = new URL(safeInternalPath(requestedNext, roleRoute), origin)
-    if (accessReset) destination.searchParams.set("notice", "access_reset")
-    return NextResponse.redirect(destination)
+    const response = NextResponse.redirect(`${origin}${safeInternalPath(requestedNext, roleRoute)}`)
+    return accessReset ? withNotice(response, "access_reset") : response
+}
+
+function withNotice(response: NextResponse, notice: SignInNoticeKind): NextResponse {
+    response.cookies.set(SIGN_IN_NOTICE_COOKIE, notice, { path: "/", maxAge: SIGN_IN_NOTICE_MAX_AGE_SECONDS, sameSite: "lax" })
+    return response
 }
 
 /**

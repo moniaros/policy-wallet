@@ -443,7 +443,7 @@ export const el = {
             inUse: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Δεν άλλαξε τίποτα.',
             failed: 'Το email δεν άλλαξε. Ζητήστε νέο σύνδεσμο από τις Ρυθμίσεις.',
         },
-        // Shown once after a sign-in that changed something (?notice=…).
+        // Shown after a sign-in that changed something (lib/auth/sign-in-notice.ts).
         notices: {
             accessReset: 'Το email σας επιβεβαιώθηκε. Για ασφάλεια, ο παλιός κωδικός και οι άλλες συνδέσεις έπαψαν να ισχύουν. Για νέο κωδικό, πατήστε «Ξεχάσατε τον κωδικό» στη σύνδεση.',
             roleMismatch: 'Υπάρχει ήδη λογαριασμός με αυτό το email, με άλλον ρόλο. Συνδεθήκατε σε αυτόν.',

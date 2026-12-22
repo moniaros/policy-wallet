@@ -768,7 +768,8 @@ describe("the first proof of an inbox ends whoever held the address before (revi
     it("a mailed sign-in link replaces the earlier password, ends the other sessions and passkeys, and says so", async () => {
         squatted(null)
         const res = await callback()
-        expect(res.headers.get("location")).toBe("https://app.test/dashboard?notice=access_reset")
+        expect(res.headers.get("location")).toBe("https://app.test/dashboard")
+        expect(res.headers.get("set-cookie")).toContain("pw_sign_in_notice=access_reset")
         expect(S.sbUser.password).not.toBe("eve-pw-1234")
         expect(S.calls.signOutScopes).toEqual(["others"])
         expect(S.passkeys).toEqual([])
@@ -784,6 +785,7 @@ describe("the first proof of an inbox ends whoever held the address before (revi
         expect(S.sbUser.password).toBe("eve-pw-1234")
         expect(S.passkeys).toHaveLength(1)
         expect(S.calls.signOutScopes).toEqual([])
+        expect(res.headers.get("set-cookie") ?? "").not.toContain("pw_sign_in_notice")
     })
 
     it("claiming an advisor's prepared wallet does the same", async () => {
