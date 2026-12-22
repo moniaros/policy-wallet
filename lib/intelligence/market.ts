@@ -84,7 +84,15 @@ export function marketFormat(language: Locale) {
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const locale = t("el-GR", "en-GB")
     const number = (n: number, d = 1) => n.toLocaleString(locale, { minimumFractionDigits: d, maximumFractionDigits: d })
-    const pct = (n: number | null, d = 1) => (n === null ? "—" : (n > 0 ? "+" : "") + number(n, d) + "%")
+    // A nonzero share or movement must never be shown as zero. Some classes
+    // are below 0.001% of the survey and the annual tables include 0.001%.
+    const share = (value: number, precision = 2) => {
+        let digits = precision
+        while (value !== 0 && digits < 5 && Math.abs(value) < 10 ** -digits) digits++
+        if (value !== 0 && Math.abs(value) < 1e-5) return (value < 0 ? ">−" : "<") + number(1e-5, 5) + "%"
+        return number(value, digits) + "%"
+    }
+    const pct = (n: number | null, d = 1) => (n === null ? "—" : (n > 0 && n >= 1e-5 ? "+" : "") + share(n, d))
     const money = (text: string) => t(text + " €", "€" + text)
     const eur = (n: number) => money(number(n, 0))
     const amount = (n: number) =>
@@ -97,7 +105,7 @@ export function marketFormat(language: Locale) {
     const month = (m: number) =>
         new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(Date.UTC(edition.year, m - 1, 1))
     const period = (m: number, y = edition.year) => (m > 1 ? month(1) + " – " : "") + month(m) + " " + y
-    return { t, number, pct, eur, amount, title, month, period }
+    return { t, number, pct, share, eur, amount, title, month, period }
 }
 
 export function exportRows(
@@ -108,7 +116,7 @@ export function exportRows(
     language: Locale,
     included?: readonly string[],
 ) {
-    const { t, title, period } = marketFormat(language)
+    const { t, title, period, month } = marketFormat(language)
     const m = measures(key, months, shift)
     const fy = edition.year
     const model = t("Μοντέλο PolicyWallet με στοιχεία ΕΑΕΕ", "PolicyWallet model using EAEE data") + " · " + edition.csv
@@ -126,6 +134,37 @@ export function exportRows(
             t("Σενάριο υπολοίπου ", "Remaining-period scenario ") + fy + " (" + shift + "%)",
             m.scenario.toFixed(2),
             model,
+        ],
+        [],
+        [
+            title(key),
+            t("Μήνας", "Month"),
+            String(fy - 1) + " (€)",
+            String(fy) + " (€)",
+            t("Διαφορά (€)", "Change (€)"),
+            t("Μεταβολή (%)", "Growth (%)"),
+            t("Πηγή", "Source"),
+        ],
+        ...edition.lines[key].current.slice(0, months).map((current, i) => {
+            const prior = edition.lines[key].prior[i]
+            return [
+                title(key),
+                month(i + 1),
+                prior.toFixed(2),
+                current.toFixed(2),
+                (current - prior).toFixed(2),
+                growth(current, prior)?.toFixed(3) ?? "",
+                edition.csv,
+            ]
+        }),
+        [
+            title(key),
+            period(months),
+            m.before.toFixed(2),
+            m.actual.toFixed(2),
+            m.delta.toFixed(2),
+            m.growth?.toFixed(3) ?? "",
+            edition.csv,
         ],
         [],
         [

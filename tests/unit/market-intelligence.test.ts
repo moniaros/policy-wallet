@@ -6,6 +6,7 @@ import {
     exportRows,
     growth,
     measures,
+    marketFormat,
     readWatchlist,
     sum,
     watchlistLink,
@@ -25,6 +26,23 @@ describe("PolicyWallet Intelligence public series", () => {
         }
         expect(measures("total").actual).toBeCloseTo(4854862016.927, 2)
         expect(measures("total").growth).toBeCloseTo(9.893, 3)
+    })
+    it("preserves small nonzero values and distinguishes true zero in both languages", () => {
+        const small = edition.ranks.T4.rows[9].share * 100
+        const share = marketFormat("en").share
+        expect(share(small)).toBe("0.001%")
+        expect(marketFormat("el").share(small)).toBe("0,001%")
+        expect(share((100 * measures("5").actual) / measures("total").actual)).toBe("0.0002%")
+        expect(share(0)).toEqual("0.00%")
+        expect(share(0.0000005)).toEqual("<0.00001%")
+        expect(marketFormat("en").pct(null)).toBe("—")
+    })
+    it("exports the matched months only, with full-precision growth calculated before rounding", () => {
+        const csv = exportRows("10", 3, "T1", 0, "en")
+        const march = edition.lines["10"].current[2]
+        expect(csv).toContain('"Mar","' + edition.lines["10"].prior[2].toFixed(2) + '","' + march.toFixed(2) + '"')
+        expect(csv).not.toContain('"Apr",')
+        expect(csv).toContain(measures("10", 3).delta.toFixed(2))
     })
     it("holds the reported months constant when changing the last quarter", () => {
         const base = measures("total")

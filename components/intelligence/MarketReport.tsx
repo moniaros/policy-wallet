@@ -32,7 +32,7 @@ export function MarketReport({
     children?: ReactNode
     watchlist?: { table: Ranking; picked: string[] }
 }) {
-    const { t, title, pct, number, amount, month, period } = marketFormat(language)
+    const { t, title, pct, share, number, amount, month, period } = marketFormat(language)
     const [line, updateLine] = useState<Series>("total")
     const [months, setMonths] = useState(edition.through)
     const [shift, setShift] = useState(0)
@@ -159,7 +159,7 @@ export function MarketReport({
                         </div>
                         <div>
                             <span>{t("Ποσοστό του δείγματος", "Share of survey")}</span>
-                            <b>{number((100 * selected.actual) / market.actual)}%</b>
+                            <b>{share((100 * selected.actual) / market.actual)}</b>
                         </div>
                     </div>
                     <p>
@@ -254,8 +254,8 @@ export function MarketReport({
                 </div>
                 <p>
                     {t(
-                        "Επιλέξτε τουλάχιστον δύο εταιρείες. Το μερίδιο αφορά τον συγκεκριμένο κλάδο και η θέση παραμένει αυτή της δημοσίευσης.",
-                        "Select two or more insurers. Shares use the published market for this line. Positions keep their published rank.",
+                        "Επιλέξτε τουλάχιστον δύο εταιρείες. Η κατάταξη παραμένει αυτή του εκδότη.",
+                        "Select two or more insurers. Each keeps its published rank.",
                     )}
                 </p>
                 <div className={s.actions}>
@@ -321,13 +321,22 @@ export function MarketReport({
                                         <strong>{amount(r.value)}</strong>
                                     </td>
                                     <td>{pct(growth(r.value, r.prior))}</td>
-                                    <td>{number(100 * r.share, 2)}%</td>
+                                    <td>{share(100 * r.share)}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
                 <p className={s.note}>
+                    {table === "T1"
+                        ? t(
+                              "Το μερίδιο υπολογίζεται με βάση την εκτίμηση της συνολικής αγοράς του εκδότη. Τα ασφάλιστρα περιλαμβάνουν τα δικαιώματα ασφαλιστηρίων.",
+                              "Shares use the publisher’s estimated market total. Premiums include policy fees.",
+                          )
+                        : t(
+                              "Τα μερίδια αφορούν τον επιλεγμένο κλάδο και ακολουθούν τη στρογγυλοποίηση του εκδότη.",
+                              "Shares refer to the selected line and retain the publisher’s rounding.",
+                          )}{" "}
                     {t(
                         "Η παύλα δηλώνει ότι δεν υπάρχει συγκρίσιμο ποσό. Η ετήσια έρευνα έχει διαφορετική βάση από το εννεάμηνο της ΕΑΕΕ.",
                         "A dash means no comparable amount. The annual survey uses a separate reporting basis from the EAEE nine-month data.",
