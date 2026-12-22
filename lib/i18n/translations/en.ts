@@ -2053,7 +2053,7 @@ export const en: TranslationKeys = {
         soon: 'In the next 90 days',
         anytime: 'When you can',
         ideas: 'Make use of your insurance',
-        ideasHint: 'What we found in your policies. There is no deadline.',
+        ideasHint: 'Benefits and ideas based on your policies. There is no deadline.',
         suggestions: 'Suggestions for your insurance',
         more: 'All actions ({count})',
         done: 'Done',

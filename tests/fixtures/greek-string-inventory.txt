@@ -3458,7 +3458,7 @@ bundle	todo.firstBody	"Εδώ θα βλέπετε τις λήξεις, τις υ
 bundle	todo.firstTitle	"Προσθέστε το πρώτο σας ασφαλιστήριο"
 bundle	todo.hasEnded	"Έληξε"
 bundle	todo.ideas	"Αξιοποιήστε την ασφάλισή σας"
-bundle	todo.ideasHint	"Ό,τι βρήκαμε στα ασφαλιστήριά σας. Δεν υπάρχει προθεσμία."
+bundle	todo.ideasHint	"Παροχές και ιδέες με βάση τα ασφαλιστήριά σας. Δεν υπάρχει προθεσμία."
 bundle	todo.inDays	"σε {days} ημέρες"
 bundle	todo.lead	"Ό,τι περιμένει κάτι από εσάς, με σειρά προθεσμίας."
 bundle	todo.more	"Όλες οι ενέργειες ({count})"
