@@ -15,6 +15,7 @@ const tx = {
     preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress: { deleteMany: vi.fn(async (_a?: any) => count()) },
     preventionCheckIn: { deleteMany: vi.fn(async (_a?: any) => count()) },
     agentReviewRevision: { deleteMany: vi.fn(async (_a?: any) => count()) },
+    documentRequest: { updateMany: vi.fn(async (_a?: any) => count()) },
     policy: { deleteMany: vi.fn(async (_a?: any) => count(2)) },
     activeSession: { deleteMany: vi.fn(async (_a?: any) => count()) },
     passkeyCredential: { deleteMany: vi.fn(async (_a?: any) => count()) },
@@ -64,6 +65,8 @@ vi.mock('@/lib/db', () => ({
         user: { findUnique: vi.fn(), update: vi.fn(async (_a?: any) => ({})) },
         subscription: { findMany: vi.fn(async () => []) },
         policyDocument: { findMany: vi.fn(async () => []) },
+        documentRequest: { findMany: vi.fn(async (_a?: any) => []) },
+        agentProfile: { findUnique: vi.fn(async (_a?: any) => null) },
         $transaction: vi.fn(async (cb: any, _opts?: any) => cb(tx)),
     },
 }))
@@ -368,6 +371,65 @@ describe('eraseUserData — external systems, ordered for retry safety', () => {
         expect(mockStripeCancel).not.toHaveBeenCalled()
         expect(mockListUsers).not.toHaveBeenCalled()
         expect(mockTransaction).not.toHaveBeenCalled()
+    })
+})
+
+describe('eraseUserData — files outside the policies', () => {
+    const stored = (key: string, host = 'app.supabase.co') => `https://${host}/storage/v1/object/public/uploads/${key}`
+    const requests = vi.mocked(db.documentRequest.findMany)
+    const profile = vi.mocked(db.agentProfile.findUnique)
+
+    beforeEach(() => {
+        vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://app.supabase.co')
+        requests.mockResolvedValue([])
+        profile.mockResolvedValue(null)
+        return () => vi.unstubAllEnvs()
+    })
+
+    it('deletes what the client sent to an advisor, and clears the link on the request that stays', async () => {
+        requests.mockResolvedValue([{ id: 'r1', uploadedDocumentUrl: stored('requests/r1/a.pdf') }] as any)
+        const summary = await eraseUserData('user-1')
+
+        // The client's side only: an advisor's erasure must not take a client's file.
+        expect(requests.mock.calls[0][0]!.where!.relationship).toEqual({ policyholderUserId: 'user-1' })
+        expect(mockDeleteFile.mock.calls).toEqual([[stored('requests/r1/a.pdf')]])
+        expect(summary.storageFilesDeleted).toBe(1)
+        expect(tx.documentRequest.updateMany).toHaveBeenCalledWith({
+            where: { relationship: { policyholderUserId: 'user-1' } },
+            data: { uploadedDocumentUrl: null },
+        })
+    })
+
+    it("deletes an advisor's licence files and logo", async () => {
+        profile.mockResolvedValue({
+            logoUrl: stored('agent/user-1/logo/l.png'),
+            documents: [{ type: 'license', url: stored('agent/user-1/license/a.pdf') }, { type: 'license' }, null],
+        } as any)
+        await eraseUserData('user-1')
+        expect(mockDeleteFile.mock.calls.flat()).toEqual([
+            stored('agent/user-1/logo/l.png'),
+            stored('agent/user-1/license/a.pdf'),
+        ])
+    })
+
+    it('a file that will not delete stops the erasure before the rows that name it are cleared', async () => {
+        requests.mockResolvedValue([{ id: 'r1', uploadedDocumentUrl: stored('requests/r1/a.pdf') }] as any)
+        mockDeleteFile.mockResolvedValue(false)
+        await expect(eraseUserData('user-1')).rejects.toThrow(/Storage deletion failed for 1 document\(s\): request r1/)
+        expect(mockTransaction).not.toHaveBeenCalled()
+    })
+
+    it("never deletes a file these rows do not own, whatever link they hold", async () => {
+        requests.mockResolvedValue([
+            { id: 'r1', uploadedDocumentUrl: stored('requests/r2/other.pdf') },
+            { id: 'r3', uploadedDocumentUrl: 'https://app.supabase.co/storage/v1/object/public/policies/someone.pdf' },
+            { id: 'r4', uploadedDocumentUrl: stored('requests/r4/a.pdf', 'other.supabase.co') },
+            { id: 'r5', uploadedDocumentUrl: stored('requests/r5/%2e%2e%2fr2/other.pdf') },
+        ] as any)
+        profile.mockResolvedValue({ logoUrl: stored('agent/user-2/logo/l.png'), documents: null } as any)
+        await eraseUserData('user-1')
+        expect(mockDeleteFile).not.toHaveBeenCalled()
+        expect(mockTransaction).toHaveBeenCalledTimes(1)
     })
 })
 

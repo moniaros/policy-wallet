@@ -18,7 +18,8 @@
  *   • GAP and CLARITY CONTEXT sent the whole extraction JSON, envelope
  *     included — confidence maps, per-field citations, the policyholder's
  *     name, e-mail, phone and ΑΦΜ. `acordContextFor` sends the detected
- *     family's sections and the cross-branch arrays.
+ *     family's sections and the cross-branch arrays, without the names of the
+ *     people in them. Q&A goes through it too.
  *
  * The section map is a CLASSIFICATION of every top-level key of
  * AcordDataSchema, and `tests/unit/acord-sections.test.ts` enumerates the
@@ -133,11 +134,45 @@ export function extractionCoversItsScope(extraction: {
 }
 
 /**
- * The acordData a gap or clarity prompt needs as context: the cross-branch
+ * Where a kept section still names a person. No prompt needs who somebody is;
+ * what cover turns on is their relationship, their share and how many they are,
+ * and those stay. (`lifeAndInvestment.beneficiaries` and its legacy alias are
+ * lists of bare names; the count and the relationships are separate fields.)
+ */
+const PERSON_FIELDS: ReadonlyArray<{ section: string; list?: string; fields: readonly string[] }> = [
+    { section: "beneficiaries", fields: ["name"] },
+    { section: "vehicle", list: "namedDrivers", fields: ["name", "licenseNumber"] },
+    { section: "motor", list: "namedDrivers", fields: ["name", "licenseNumber"] },
+    { section: "lifeAndInvestment", fields: ["beneficiaries"] },
+    { section: "life", fields: ["beneficiaries"] },
+    { section: "benefitContract", fields: ["insuredName"] },
+]
+
+function omitFields(value: unknown, fields: readonly string[]): unknown {
+    if (Array.isArray(value)) return value.map((item) => omitFields(item, fields))
+    if (!value || typeof value !== "object") return value
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !fields.includes(key)))
+}
+
+/** `context` without the people's names; the stored record is not touched. */
+function withoutPersonNames(context: Record<string, unknown>): Record<string, unknown> {
+    const out = { ...context }
+    for (const { section, list, fields } of PERSON_FIELDS) {
+        const value = out[section]
+        if (!value || typeof value !== "object") continue
+        if (!list) out[section] = omitFields(value, fields)
+        else if (list in value) out[section] = { ...value, [list]: omitFields((value as Record<string, unknown>)[list], fields) }
+    }
+    return out
+}
+
+/**
+ * The acordData a gap, clarity or Q&A prompt needs as context: the cross-branch
  * arrays and the sections of the families named. Everything else — other
- * lines' sections, and the envelope the enrichment adds (`extraction`,
- * `policyholder`, `insured`, …) — stays out. When no family can be placed,
- * every branch section is kept (never guess which one matters).
+ * lines' sections, the envelope the enrichment adds (`extraction`,
+ * `policyholder`, `insured`, …), and the names in PERSON_FIELDS — stays out.
+ * When no family can be placed, every branch section is kept (never guess which
+ * one matters).
  */
 export function acordContextFor(acordData: unknown, linesOfBusiness: ReadonlyArray<string | null | undefined>): Record<string, unknown> {
     if (!acordData || typeof acordData !== "object" || Array.isArray(acordData)) return {}
@@ -149,7 +184,7 @@ export function acordContextFor(acordData: unknown, linesOfBusiness: ReadonlyArr
     for (const key of Object.keys(source)) {
         if (keep.has(key) && source[key] !== undefined && source[key] !== null) out[key] = source[key]
     }
-    return out
+    return withoutPersonNames(out)
 }
 
 // ── Clarity's contribution ───────────────────────────────────────────

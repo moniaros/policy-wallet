@@ -13,8 +13,9 @@ import {
 } from "@/lib/compliance/consent"
 
 const consentBodySchema = z.object({
+    // No version field: the server knows which text is in force. A version taken
+    // from the request could record consent to a text that does not exist.
     consentType: z.enum(["cookie", "terms", "privacy", "ai_processing"]),
-    policyVersion: z.string().min(1).max(64).optional(),
     locale: z.enum(["el", "en"]).default("el"),
     source: z.string().min(1).max(64).default("web"),
     categories: z
@@ -63,7 +64,7 @@ export const POST = withApiGuard(
         const consentType = payload.consentType as ConsentType
         const locale = payload.locale
         const categories = payload.categories || DEFAULT_CATEGORIES
-        const policyVersion = payload.policyVersion || LEGAL_POLICY_VERSIONS[consentType]
+        const policyVersion = LEGAL_POLICY_VERSIONS[consentType]
         const source = payload.source
         const userAgent = req.headers.get("user-agent") || null
 

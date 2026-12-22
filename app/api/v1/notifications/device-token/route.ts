@@ -3,6 +3,7 @@ import { createApiResponse, createApiError } from "@/lib/api-utils"
 import { rateLimit } from "@/lib/rate-limit"
 import { logger } from "@/lib/logger"
 import { requireApiUser } from "@/lib/api-auth"
+import { isPushServiceEndpoint } from "@/lib/push/endpoint"
 import { z } from "zod"
 
 /**
@@ -21,7 +22,7 @@ import { z } from "zod"
  */
 
 const subscriptionSchema = z.object({
-    endpoint: z.string().url("A push endpoint URL is required"),
+    endpoint: z.string().max(2048).refine(isPushServiceEndpoint, "A push service endpoint URL is required"),
     p256dh: z.string().min(1, "p256dh key is required"),
     auth: z.string().min(1, "auth secret is required"),
     platform: z.enum(["ios", "android", "web"]).optional(),

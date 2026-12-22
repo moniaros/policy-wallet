@@ -30,6 +30,7 @@ import {
 } from "node:crypto"
 
 import { outboundDispatchAllowed } from "@/lib/outbound/dispatch-guard"
+import { isPushServiceEndpoint } from "@/lib/push/endpoint"
 
 /** RFC 8188 record size we advertise. */
 const RECORD_SIZE = 4096
@@ -171,6 +172,10 @@ export async function sendWebPush(
     if (!dispatch.allowed) {
         return { ok: false, gone: false, error: `outbound blocked: ${dispatch.reason}`, retryable: false }
     }
+    // A row from before registration checked this. We will never POST to it.
+    if (!isPushServiceEndpoint(sub.endpoint)) {
+        return { ok: false, gone: true, error: "endpoint is not a known push service" }
+    }
 
     try {
         let json = Buffer.from(JSON.stringify(message), "utf-8")
@@ -186,6 +191,8 @@ export async function sendWebPush(
 
         const response = await fetch(sub.endpoint, {
             method: "POST",
+            // A push service answers; it does not send us somewhere else.
+            redirect: "manual",
             headers: {
                 TTL: String(options.ttlSeconds ?? 24 * 3600),
                 Urgency: options.urgency ?? "normal",

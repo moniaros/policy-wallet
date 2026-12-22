@@ -30,12 +30,21 @@ vi.mock('@/lib/db', () => ({
     },
 }))
 
+// after() runs once the response is out; collected here and flushed by the test.
+const deferred: Array<() => Promise<void>> = []
+vi.mock('next/server', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('next/server')>()),
+    after: (task: () => Promise<void>) => { deferred.push(task) },
+}))
+
 const mockReap = vi.fn(async (..._a: any[]) => ({ staleCandidates: 0, reaped: 0 }))
 const mockCreateRun = vi.fn(async (..._a: any[]): Promise<any> => ({ id: 'run1', status: 'running' }))
+const mockExecuteRun = vi.fn(async (..._a: any[]): Promise<any> => ({ id: 'run1', status: 'completed' }))
 vi.mock('@/lib/services/analysis/policy-analysis-orchestrator.service', () => ({
     PolicyAnalysisOrchestratorService: class {
         reapStaleRuns(...a: unknown[]) { return (mockReap as any)(...a) }
         createRun(...a: unknown[]) { return (mockCreateRun as any)(...a) }
+        executeRun(...a: unknown[]) { return (mockExecuteRun as any)(...a) }
     },
 }))
 
@@ -54,6 +63,7 @@ import { requeuePolicy, deletePolicy, updatePolicyFields, mergePolicies } from '
 
 beforeEach(() => {
     vi.clearAllMocks()
+    deferred.length = 0
     mockVerifyAdminRole.mockResolvedValue(ADMIN)
     mockReap.mockResolvedValue({ staleCandidates: 0, reaped: 0 })
     mockCreateRun.mockResolvedValue({ id: 'run1', status: 'running' })
@@ -71,6 +81,17 @@ describe('requeuePolicy', () => {
         expect(mockCreateRun).toHaveBeenCalledWith('p1', 'u1')
         expect(mockEnqueue).toHaveBeenCalledWith('run1', 'el')
         expect(mockLogAdminAction.mock.calls[0]?.[2]).toBe('REQUEUE_POLICY')
+        expect(deferred, 'a queued run is the queue\'s to execute').toHaveLength(0)
+    })
+
+    it('executes the run after the response when the queue did not take it', async () => {
+        mockFindUnique.mockResolvedValue({ id: 'p1', ownerUserId: 'u1', status: 'analyzing', owner: { preferredLanguage: 'el' } })
+        mockEnqueue.mockResolvedValue(false)
+        const res = await requeuePolicy('p1')
+        expect(res).toEqual({ ok: true, runId: 'run1', queued: false })
+        expect(mockExecuteRun).not.toHaveBeenCalled()
+        for (const task of deferred) await task()
+        expect(mockExecuteRun).toHaveBeenCalledWith('run1', 'el')
     })
 
     it('does not enqueue when the owner lacks AI-processing consent', async () => {

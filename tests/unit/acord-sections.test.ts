@@ -62,7 +62,7 @@ import {
 } from "@/lib/services/ai/acord-sections"
 import { schemaPromptBlock } from "@/lib/services/ai/json-mode-schema"
 import { buildExtractionSchema } from "@/lib/services/ai/extraction-schema"
-import { buildClarityPrompt, buildGapAnalysisPrompt } from "@/lib/services/ai/prompts"
+import { buildClarityPrompt, buildGapAnalysisPrompt, buildQaPrompt } from "@/lib/services/ai/prompts"
 import { GeminiAIService } from "@/lib/services/ai/gemini-ai.service"
 import { composeAnalysisAcord } from "@/lib/services/analysis/analysis-acord"
 import { setCachedExtraction, SCOPE_MISMATCH_VERSION_SUFFIX } from "@/lib/services/analysis/extraction-cache"
@@ -324,6 +324,61 @@ describe("acordContextFor — the context a gap or clarity call is sent", () => 
                 expect(prompt).not.toContain(leaked)
             }
         }
+    })
+})
+
+describe("no prompt carries who the people on a policy are", () => {
+    const people = {
+        policy: { sumInsured: 50000, effectiveDate: "2026-01-01", expirationDate: "2027-01-01", renewalDate: "2026-12-15" },
+        beneficiaries: [{ name: "Νίκος Παπαδόπουλος", relationship: "spouse", percentage: 60 }, { name: "Ελένη Παπαδοπούλου", relationship: "child", percentage: 40 }],
+        lifeAndInvestment: { deathBenefit: 50000, beneficiaryCount: 2, beneficiaries: ["Νίκος Παπαδόπουλος", "Ελένη Παπαδοπούλου"] },
+        life: { beneficiaries: ["Ελένη Παπαδοπούλου"] },
+        vehicle: { plateNumber: "ΙΚΧ-1234", namedDrivers: [{ name: "Ελένη Παπαδοπούλου", licenseNumber: "ΑΔ998877", ageBand: "under-25" }] },
+        motor: { namedDrivers: [{ name: "Ελένη Παπαδοπούλου", licenseNumber: "ΑΔ998877" }] },
+        property: { address: "Σόλωνος 1, Αθήνα", insuredValue: 100000 },
+        insuredPersons: [{ role: "master", count: 1 }],
+        benefitContract: { insuredName: "Μαρία Παπαδοπούλου", paymentRequired: true },
+        coverages: [{ name: "Θάνατος από ατύχημα", limit: "50.000 €" }],
+        exclusions: ["Επικίνδυνα σπορ"],
+        analysis: { pipeline: { runId: "run-secret" }, clarity: { coverageSnapshot: { limits: ["Όριο 1.500 € ανά περιστατικό"] } } },
+        extraction: { confidence: { overall: 91 } },
+        policyholder: { name: "Μαρία Παπαδοπούλου", email: "maria@example.gr", phone: "6900000000", taxId: "123456789" },
+        insured: { name: "Μαρία Παπαδοπούλου", email: "maria@example.gr" },
+    }
+    const PERSONAL = /Παπαδόπουλος|Παπαδοπούλου|maria@example|6900000000|123456789|ΑΔ998877/
+    const life = { ...metadata, lineOfBusiness: "life" }
+    const checklist = [{ key: "k", title: { en: "t", el: "τ" }, description: { en: "d", el: "δ" }, checks: ["c"] }]
+    const ctx = (line: string) => ({ ...enrichedCtx, lineOfBusiness: line, acordData: people }) as unknown as AIPolicyExtractionResponse
+
+    it("Q&A, gap and clarity prompts name nobody and carry no contact detail or tax number", () => {
+        const prompts = [buildQaPrompt(life, "Ποιοι είναι οι δικαιούχοι;", people)]
+        for (const line of ["life", "motor"]) {
+            prompts.push(buildGapAnalysisPrompt(life, [], ctx(line), false), buildClarityPrompt(life, checklist, ctx(line), false))
+        }
+        for (const prompt of prompts) expect(prompt).not.toMatch(PERSONAL)
+    })
+
+    it("Q&A keeps what a customer asks about: shares, limits, dates, exclusions, the asset — whatever line it is filed under", () => {
+        const prompt = buildQaPrompt(life, "Ποια είναι τα όριά μου;", people)
+        for (const kept of [
+            '"relationship":"spouse","percentage":60', '"beneficiaryCount":2', '"ageBand":"under-25"', '"role":"master"',
+            "50.000 €", "Επικίνδυνα σπορ", "2026-12-15", "ΙΚΧ-1234", "Σόλωνος 1, Αθήνα", "Όριο 1.500 € ανά περιστατικό", '"paymentRequired":true',
+        ]) {
+            expect(prompt, kept).toContain(kept)
+        }
+        expect(prompt).not.toContain("run-secret")
+        expect(prompt).not.toContain('"confidence"')
+    })
+
+    it("Q&A is told the names were withheld, so it does not answer that the policy has none", () => {
+        expect(buildQaPrompt(life, "q", people).replace(/\s+/g, " ")).toMatch(/left out of this data on purpose.*never that the document does not mention it/)
+        expect(buildQaPrompt(life, "q")).not.toMatch(/left out of this data/)
+    })
+
+    it("leaves the stored record as it was", () => {
+        const before = JSON.stringify(people)
+        buildQaPrompt(life, "q", people)
+        expect(JSON.stringify(people)).toBe(before)
     })
 })
 

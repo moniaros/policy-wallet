@@ -138,7 +138,8 @@ const ERASURE_EXEMPT: Record<string, string> = {
     // were never erased, they were merely unseen.
     Opportunity: "advisor's own record about a prospect",
     Proposal: "advisor's own record about a prospect (child of Opportunity's decision)",
-    DocumentRequest: "advisor's own record about a prospect (child of Opportunity's decision)",
+    DocumentRequest:
+        "advisor's own record about a prospect (child of Opportunity's decision); the file the client sent is deleted from storage and its link cleared",
     OpportunityStageHistory: "cascades with Opportunity, which is deliberately retained",
     // Not customer data.
     AdminUser: "staff account, not a data subject",
