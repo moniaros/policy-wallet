@@ -198,6 +198,11 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                 router.refresh()
             } else {
                 toast.error(mapWalletErrorToMessage(res.error, t, "revokeShare"))
+                // Someone may have accepted it a moment ago: show what is true now.
+                if (revokingInvite) {
+                    setRevokingId(null)
+                    router.refresh()
+                }
             }
         } catch {
             toast.error(mapWalletErrorToMessage("", t, "revokeShare"))

@@ -27,6 +27,20 @@ Follow-up to the [whole-app review](whole-app-review-2026-12-22.md) of the same 
 
 `vitest` moved to 4.1.12 (three moderate advisories, development only).
 
+## Follow-up the same day
+
+| Severity | What was wrong | Now |
+|---|---|---|
+| Medium | **An invitation to a mistyped address stayed usable for seven days, out of sight.** After a reload the policy said "not shared yet" and nothing could take the link back. | The policy lists every unanswered invitation with its expiry, and the owner can cancel it. |
+| Low | Withdrawing someone's access left any other open link to the same person working. | It ends in the same transaction. A link sent before they proved their address ends when access is given. |
+| Low | People invited by a policyholder were told their name, phone and tax number had come from an advisor. Clients' invitations to advisors carried no notice. | They are told what is true: we hold their email address, and who gave it. |
+| Low | Signing up with Google from an invitation created the account and dropped the invitation. | Google returns to the invitation, which is then accepted. |
+| Low | Inviting a customer and scan-to-create could pass the plan's customer limit in parallel. | Counted again under the same lock as bulk import and manual add. |
+| Low | A web address typed as a profile name became a link in our emails. | It does not. |
+| Low | Production pages were allowed to evaluate strings. | Not any more. Plugins, a moved base address and framing are refused too. Pages for all three roles were opened in a browser with no script blocked. |
+
+A policy that no analysis has ever checked used to read "we found nothing that needs your attention". It now says its cover has not been checked.
+
 ## Needs the owner
 
 1. **Revoke the Firebase service-account key** beginning `7647dfa5b2`. It is deleted from the tree but remains in git history, and [the incident](../audit/S0-SECURITY-INCIDENT.md) has no record of revocation. Deleting a file does not disable a key.
@@ -38,7 +52,6 @@ Follow-up to the [whole-app review](whole-app-review-2026-12-22.md) of the same 
 - The queue's signature check does not include the destination address. Reuse would need a message our own queue signed.
 - Accepting an emailed share gives access to that policy without creating an advisor relationship, as before. The customer can withdraw it on the policy. Creating one would give the advisor more than was shared.
 - Accepting an invitation does not mark the email address as proven: the sharer sees the same link, so opening it proves nothing about the inbox.
-- `createAgentInvite` and scan-to-create can still pass the customer limit by a few in parallel. The first is limited to 20 an hour.
 - Five moderate advisories inside Sentry's build tools. The fix is Sentry's next major version.
 - GitHub's own actions are pinned by version tag, not by commit.
 - The content policy still allows inline scripts. No way to inject one was found.

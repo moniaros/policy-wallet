@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs"
 import { expect, it, vi } from "vitest"
 
 vi.mock("@sentry/nextjs", () => ({ withSentryConfig: (config: unknown) => config }))
@@ -38,5 +39,22 @@ it("a production page may not evaluate strings, load plugins, move its base or b
         expect(await policyIn("development")).toContain("'unsafe-eval'")
     } finally {
         vi.unstubAllEnvs()
+    }
+})
+
+it("Zod reads the setting instrumentation-client.ts leaves for it, and does not try to evaluate", async () => {
+    const setting = /\.__zod_globalConfig = (\{[^}]+\})/.exec(readFileSync("instrumentation-client.ts", "utf8"))
+    expect(setting?.[1]).toBe("{ jitless: true }")
+    const page = globalThis as { __zod_globalConfig?: object }
+    const before = page.__zod_globalConfig
+    vi.resetModules()
+    page.__zod_globalConfig = { jitless: true }
+    try {
+        const { z } = await import("zod")
+        expect(z.config().jitless).toBe(true)
+        expect((await import("zod/v4/core")).util.allowsEval.value).toBe(false)
+    } finally {
+        page.__zod_globalConfig = before
+        vi.resetModules()
     }
 })
