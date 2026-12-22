@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const count = (n = 0) => ({ count: n })
 
 const tx = {
-    reviewEntry: { deleteMany: vi.fn() },
+    reviewEntry: { deleteMany: vi.fn(async (_a?: any) => count()), updateMany: vi.fn(async (_a?: any) => count()) },
     preventionBenefitUse: { deleteMany: vi.fn(), upsert: vi.fn() }, preventionProgress: { deleteMany: vi.fn(async (_a?: any) => count()) },
     preventionCheckIn: { deleteMany: vi.fn(async (_a?: any) => count()) },
     agentReviewRevision: { deleteMany: vi.fn(async (_a?: any) => count()) },
@@ -193,6 +193,17 @@ describe('eraseUserData — DB coverage', () => {
 
         expect(summary.deletedPaymentMethods).toBe(1)
         expect(summary.purgedDataExports).toBe(1)
+    })
+})
+
+describe('eraseUserData — records other people shared with this person', () => {
+    it('detaches them and deletes only the rows this person owns', async () => {
+        await eraseUserData('user-1')
+        expect(tx.reviewEntry.updateMany).toHaveBeenCalledWith({
+            where: { recipientId: 'user-1', userId: { not: 'user-1' } },
+            data: { recipientId: null },
+        })
+        expect(tx.reviewEntry.deleteMany.mock.calls).toEqual([[{ where: { userId: 'user-1' } }]])
     })
 })
 

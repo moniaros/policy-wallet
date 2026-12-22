@@ -16,16 +16,14 @@ interface LockedGapCardProps {
 
 /**
  * Locked gap: the FACTS (real title + mechanic chip) stay fully visible —
- * no teaser fakery — while the explanation/proposal body is blurred.
+ * no teaser fakery — while the explanation and proposal are absent. They are
+ * not blurred here: the server never sends them (lib/wallet/gap-report.ts,
+ * `lockedGapIds`), so the bars stand for text this page does not hold.
  * Deliberately carries NO CTA of its own: the single unlock CTA lives once
  * at the lock boundary (ReportUnlockCta).
  */
 export function LockedGapCard({ item, lang, copy }: LockedGapCardProps) {
     const title = lang === "el" ? item.content.titleEl : item.content.titleEn
-    const explanation =
-        lang === "el"
-            ? item.aiExplanationEl || item.aiExplanation
-            : item.aiExplanation || item.aiExplanationEl
     const mechanicLabel = copy.mechanicChip[MECHANIC_CHIP_KEY[item.content.mechanic]]
 
     return (
@@ -38,13 +36,9 @@ export function LockedGapCard({ item, lang, copy }: LockedGapCardProps) {
                             {mechanicLabel}
                         </span>
                     </div>
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none mt-2 select-none blur-[6px]"
-                    >
-                        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                            {explanation}
-                        </p>
+                    <div aria-hidden="true" className="mt-3 space-y-2">
+                        <div className="h-2 w-full rounded-full bg-black/[0.06] dark:bg-white/10" />
+                        <div className="h-2 w-2/3 rounded-full bg-black/[0.06] dark:bg-white/10" />
                     </div>
                     <p className="sr-only">{copy.lockedHint}</p>
                 </div>

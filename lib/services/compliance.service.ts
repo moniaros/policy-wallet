@@ -1,3 +1,4 @@
+import { exportReceivedReviewEntry, exportReviewEntries } from "@/lib/services/export-review-entries"
 import { db } from "@/lib/db"
 import { toSubjectQualificationView } from "@/lib/medic/subject-view"
 import { readGapHistory } from "@/lib/gaps/gap-rows"
@@ -608,12 +609,14 @@ export async function buildUserDataExportPayload(userId: string) {
     }
 
     const agentReviewRevisions = await db.agentReviewRevision.findMany({ where: { userId }, orderBy: { createdAt: "asc" } })
-    const reviewEntries = await db.reviewEntry.findMany({ where: { userId }, select: { kind: true, details: true, policyId: true, createdAt: true, updatedAt: true, attachment: true } })
+    const reviewEntries = await db.reviewEntry.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, select: { kind: true, details: true, policyId: true, createdAt: true, updatedAt: true, attachment: true, recipient: { select: { name: true } } } })
+    const receivedReviewEntries = await db.reviewEntry.findMany({ where: { recipientId: userId }, select: { kind: true, details: true, createdAt: true, updatedAt: true } })
     const preventionBenefitUses = await db.preventionBenefitUse.findMany({ where: { userId } })
     const preventionProgress = await db.preventionProgress.findMany({ where: { userId } })
     const preventionCheckIns = await db.preventionCheckIn.findMany({ where: { userId } })
     return {
-        reviewEntries: reviewEntries.map(r => ({ ...r, attachment: r.attachment?.toString("base64") ?? null })),
+        reviewEntries: exportReviewEntries(reviewEntries),
+        receivedReviewEntries: receivedReviewEntries.map(exportReceivedReviewEntry),
         preventionProgress, preventionCheckIns, preventionBenefitUses,
         agentReviewRevisions,
         generatedAt: new Date().toISOString(),

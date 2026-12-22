@@ -555,8 +555,10 @@ describe("no upload surface says the analysis is running unless the action said 
  *     all-clear), something assessed (an all-clear that NAMES its denominator).
  *   - The universe of call sites is enumerated from the filesystem — every
  *     .tsx under app/ and components/ that renders <AttentionList — and each
- *     must pass `assessedCount` and `policyCount`, without which the component
- *     cannot know whether its empty state was earned.
+ *     must pass `assessedCount`, `openFindingCount` and `policyCount`, without
+ *     which the component cannot know whether its empty state was earned.
+ *     (`openFindingCount` since 2026-12: the list holds recommendations, so an
+ *     empty one sat under a tally of open findings and called it clear.)
  *   - Both scanners are proven against committed probes.
  * ──────────────────────────────────────────────────────────────────────────── */
 
@@ -572,7 +574,7 @@ function attentionLabels(bundle: typeof el | typeof en) {
     }
 }
 
-function renderAttention(bundle: typeof el | typeof en, props: { assessedCount?: number; policyCount?: number }) {
+function renderAttention(bundle: typeof el | typeof en, props: { assessedCount?: number; openFindingCount?: number; policyCount?: number }) {
     return render(
         createElement(AttentionList, {
             items: [],
@@ -592,7 +594,7 @@ describe("the attention card earns its empty state", () => {
         })
 
         it(`${name}: policies nothing assessed — no all-clear, no shield`, () => {
-            const { container } = renderAttention(bundle, { policyCount: 3, assessedCount: 0 })
+            const { container } = renderAttention(bundle, { policyCount: 3, assessedCount: 0, openFindingCount: 0 })
             const text = container.textContent ?? ""
             expect(findAllClearClaims(text)).toEqual([])
             expect(container.querySelector("[data-attention-empty]")).toBeNull()
@@ -600,16 +602,24 @@ describe("the attention card earns its empty state", () => {
         })
 
         it(`${name}: an unknown assessment is treated as none`, () => {
-            const { container } = renderAttention(bundle, { policyCount: 3 })
+            const { container } = renderAttention(bundle, { policyCount: 3, openFindingCount: 0 })
             expect(findAllClearClaims(container.textContent ?? "")).toEqual([])
             expect(container.querySelector("[data-attention-empty]")).toBeNull()
         })
 
+        for (const [state, openFindingCount] of [["one open finding", 1], ["an unknown finding count", undefined]] as const) {
+            it(`${name}: ${state} and no recommendation — still no all-clear`, () => {
+                const { container } = renderAttention(bundle, { policyCount: 3, assessedCount: 3, openFindingCount })
+                expect(findAllClearClaims(container.textContent ?? "")).toEqual([])
+                expect(container.querySelector("[data-attention-empty]")).toBeNull()
+            })
+        }
+
         it(`${name}: an assessed portfolio's all-clear names its denominator`, () => {
-            const many = renderAttention(bundle, { policyCount: 4, assessedCount: 2 }).container
+            const many = renderAttention(bundle, { policyCount: 4, assessedCount: 2, openFindingCount: 0 }).container
             expect(many.querySelector("[data-attention-empty]")?.textContent).toContain("2")
             expect(many.textContent).not.toContain("{assessed}")
-            const one = renderAttention(bundle, { policyCount: 4, assessedCount: 1 }).container
+            const one = renderAttention(bundle, { policyCount: 4, assessedCount: 1, openFindingCount: 0 }).container
             expect(one.querySelector("[data-attention-empty]")?.textContent).toContain(bundle.dashboard.home.attentionEmptyTitleOne)
         })
     }
@@ -632,13 +642,13 @@ function jsxPropsAt(source: string, from: number): string {
     return source.slice(from)
 }
 
-/** Every `<AttentionList` that does not pass both `assessedCount` and `policyCount`. */
+/** Every `<AttentionList` that does not pass all of `assessedCount`, `openFindingCount` and `policyCount`. */
 export function attentionListCallsWithoutDenominator(source: string): string[] {
     const code = stripSourceComments(source)
     const offenders: string[] = []
     for (const m of code.matchAll(/<AttentionList\b/g)) {
         const props = jsxPropsAt(code, m.index! + m[0].length)
-        const missing = ["assessedCount", "policyCount"].filter((prop) => !new RegExp(`\\b${prop}=`).test(props))
+        const missing = ["assessedCount", "openFindingCount", "policyCount"].filter((prop) => !new RegExp(`\\b${prop}=`).test(props))
         if (missing.length) offenders.push(`line ${code.slice(0, m.index!).split("\n").length}: missing ${missing.join(", ")}`)
     }
     return offenders
@@ -655,14 +665,15 @@ describe("every <AttentionList> call site passes what its empty state needs — 
         expect(sites.length).toBeGreaterThanOrEqual(2)
     })
 
-    it("each passes assessedCount and policyCount", () => {
+    it("each passes assessedCount, openFindingCount and policyCount", () => {
         const offenders = sites.flatMap((file) =>
             attentionListCallsWithoutDenominator(readFileSync(path.join(ROOT, file), "utf-8")).map((o) => `${file}: ${o}`)
         )
         expect(
             offenders,
-            "An <AttentionList> without assessedCount/policyCount cannot tell an earned empty state from one over " +
-                "nothing (A6) — pass derivePortfolioCounts().assessed and the policy count:\n" + offenders.join("\n")
+            "An <AttentionList> without assessedCount/openFindingCount/policyCount cannot tell an earned empty state " +
+                "from one over nothing, or over open findings (A6) — pass derivePortfolioCounts().assessed, the live " +
+                "finding count and the policy count:\n" + offenders.join("\n")
         ).toEqual([])
     })
 
@@ -670,8 +681,8 @@ describe("every <AttentionList> call site passes what its empty state needs — 
         const probe = (name: string) => readFileSync(path.join(ROOT, "tests/fixtures/guard-probes", name), "utf-8")
         const red = attentionListCallsWithoutDenominator(probe("attention-list-unscoped.tsx.txt"))
         expect(red).toHaveLength(2)
-        expect(red[0]).toMatch(/missing assessedCount, policyCount$/)
-        expect(red[1]).toMatch(/missing policyCount$/)
+        expect(red[0]).toMatch(/missing assessedCount, openFindingCount, policyCount$/)
+        expect(red[1]).toMatch(/missing openFindingCount, policyCount$/)
         expect(attentionListCallsWithoutDenominator(probe("attention-list-scoped.tsx.txt"))).toEqual([])
     })
 

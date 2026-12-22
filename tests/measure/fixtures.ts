@@ -899,6 +899,8 @@ export async function provisionMatrixFixtures(
                         data: {
                             policyId: policy.id,
                             userId: owner.id,
+                            analysisRunId: run.id,
+                            lineOfBusiness: spec.lineOfBusiness,
                             gapDefinitionId: rogueDef.id,
                             severity: rogueDef.severity,
                             status: "detected",

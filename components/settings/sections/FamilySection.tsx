@@ -69,10 +69,8 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
 
     return (
         <div className="space-y-6">
-            <header>
-                <h1 className="text-h3 font-semibold tracking-tight text-foreground">{copy.title}</h1>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
-            </header>
+            {/* SettingsShell owns the page's one h1; a second one here printed the title twice. */}
+            <p className="text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
 
             <section className="pw-card pw-pad" aria-labelledby="family-visibility-heading">
                 <h2 id="family-visibility-heading" className="text-title font-semibold text-foreground">{copy.visibilityTitle}</h2>

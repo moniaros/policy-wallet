@@ -382,6 +382,7 @@ export function DashboardScreen({ locale }: { locale: ScreenLocale }) {
                 totalCount={2}
                 // The sample portfolio above: three policies, all read.
                 assessedCount={3}
+                openFindingCount={2}
                 policyCount={3}
                 language={locale}
                 tally={

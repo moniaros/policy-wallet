@@ -1193,6 +1193,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 // A6: no all-clear over nothing assessed, and no card
                                 // at all over an empty wallet.
                                 assessedCount={portfolioInput.assessed}
+                                openFindingCount={liveGaps.length}
                                 policyCount={policies.length}
                                 language={lang}
                                 lead={attentionLead}

@@ -5,6 +5,11 @@ name: Dependency Audit
 # on most commits. It now runs weekly, by hand, and when a pull request changes
 # the dependency manifests — the moments its answer can change. The
 # committed-private-material check that rode along stays in CI's lint job.
+#
+# It FAILS on a high or critical advisory in a dependency the app ships. The
+# first weekly run found 4 criticals and reported success, because the step
+# still carried continue-on-error — a check nobody would ever have read.
+# Development-only and moderate findings are printed, not failed.
 on:
   schedule:
     - cron: '17 5 * * 1' # Mondays 05:17 UTC
@@ -31,6 +36,8 @@ jobs:
           node-version: '24'
 
       # Reads the lockfile only: no install, so the job takes seconds.
-      - name: Run npm audit
-        run: npm audit --package-lock-only --audit-level=moderate
-        continue-on-error: true
+      - name: Print every advisory
+        run: npm audit --package-lock-only || true
+
+      - name: Fail on high or critical in shipped dependencies
+        run: npm audit --package-lock-only --omit=dev --audit-level=high

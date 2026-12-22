@@ -1001,12 +1001,12 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         note: "Prevention brief P2: the notification carries NO health value — only that a share exists; the advisor reads the snapshot on the customer page, and each view is logged.",
     },
     perk_reminder: {
-        businessEvent: "A partner perk is about to expire",
+        businessEvent: "A policy in force records benefits worth using",
         copy: {
-            title: { el: "Ένα προνόμιο λήγει σύντομα", en: "A perk expires soon" },
-            message: { el: "Ένα προνόμιο συνεργάτη λήγει σύντομα — προλάβετε να το χρησιμοποιήσετε.", en: "A partner perk expires soon — use it while it lasts." },
+            title: { el: "Παροχές στο ασφαλιστήριό σας", en: "Benefits in your policy" },
+            message: { el: "Ένα ασφαλιστήριό σας καταγράφει παροχές που μπορείτε να χρησιμοποιήσετε. Δείτε ποιες είναι και με ποιους όρους.", en: "One of your policies records benefits you can use. See which ones, and their terms." },
         },
-        triggerCondition: "perk-reminders cron finds a perk inside its reminder window",
+        triggerCondition: "perk-reminders cron finds a policy in force with a recorded perk and no reminder about it in 90 days",
         category: "engagement",
         priority: "low",
         channels: EMAIL_LED,

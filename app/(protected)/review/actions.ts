@@ -59,6 +59,12 @@ export async function saveReview(_: Result, form: FormData): Promise<Result> {
         return "failed"
     }
 }
+/** The stored attachment marker — not part of `recordSchema`, so every rewrite of `details` must carry it over. */
+function fileMarker(details: unknown): { file?: string } {
+    return details && typeof details === "object" && "file" in details && typeof details.file === "string"
+        ? { file: details.file }
+        : {}
+}
 async function write(userId: string, f: FormData): Promise<Result> {
     const read = (k: string) => String(f.get(k) ?? "").trim()
     const id = read("id"),
@@ -150,9 +156,16 @@ async function write(userId: string, f: FormData): Promise<Result> {
         if (packet.updatedAt.toISOString() !== read("version")) return "stale"
         const progress = read("progress")
         if (progress !== "discuss" && progress !== "finished") return "invalid"
+        // `packet.details` has been through the schema, which does not know the
+        // attachment marker. Writing it back without the marker hid the owner's
+        // file from both sides, so it is carried over from the stored row.
+        const stored = await db.reviewEntry.findFirst({
+            where: { id, recipientId: userId },
+            select: { details: true },
+        })
         const result = await db.reviewEntry.updateMany({
             where: { id, recipientId: userId, updatedAt: packet.updatedAt },
-            data: { details: { ...packet.details, reply, progress } },
+            data: { details: { ...packet.details, ...fileMarker(stored?.details), reply, progress } },
         })
         if (!result.count) return "stale"
         await audit("REPLY", id)
@@ -313,8 +326,7 @@ async function write(userId: string, f: FormData): Promise<Result> {
     if (kind === "claimFile" && !attachment) return "file"
     const details = JSON.parse(JSON.stringify(d))
     if (attachment) details.file = attachment[0] === 37 ? "pdf" : attachment[0] === 137 ? "png" : "jpg"
-    else if (existing?.details && typeof existing.details === "object" && "file" in existing.details)
-        details.file = existing.details.file
+    else Object.assign(details, fileMarker(existing?.details))
     const result = await db.$transaction(
         async (tx) => {
             const where = { userId_kind_key: { userId, kind, key } }
@@ -391,8 +403,11 @@ export async function downloadRecord(id: string) {
     const row = await db.reviewEntry.findFirst({
         where: {
             id,
-            ...(owner ? { userId: dbUser.id } : { recipientId: dbUser.id, kind: "packet" }),
-            policy: { status: { not: "deleted" } },
+            // The owner's own record outlives its policy (a managing agent may
+            // have deleted it); a recipient only ever reads a live policy's.
+            ...(owner
+                ? { userId: dbUser.id, OR: [{ policyId: null }, { policy: { status: { not: "deleted" } } }] }
+                : { recipientId: dbUser.id, kind: "packet", policy: { status: { not: "deleted" } } }),
         },
         select: { attachment: true },
     })

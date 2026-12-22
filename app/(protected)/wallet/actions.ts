@@ -1625,9 +1625,21 @@ export async function deletePolicy(policyId: string) {
         })
 
         // 3. Delete Policy (Cascades to PolicyDocuments, GapInstances)
-        await db.policy.delete({
-            where: { id: policy.id }
-        })
+        // The owner's private review records (claim log, evidence, receipts)
+        // hang off the policy with ON DELETE CASCADE. When a managing agent
+        // deletes it, those records are neither theirs nor visible to them, so
+        // they are detached first and stay in the owner's saved records.
+        await db.$transaction([
+            ...(access.isOwner
+                ? []
+                : [
+                      db.reviewEntry.updateMany({
+                          where: { policyId: policy.id, userId: policy.ownerUserId },
+                          data: { policyId: null, recipientId: null },
+                      }),
+                  ]),
+            db.policy.delete({ where: { id: policy.id } }),
+        ])
 
         // Log
         try {

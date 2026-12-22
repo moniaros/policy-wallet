@@ -208,7 +208,15 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
 
     return db.$transaction(
         async (tx) => {
-            await tx.reviewEntry.deleteMany({ where: { OR: [{ userId }, { recipientId: userId }] } })
+            // A record this person was only the RECIPIENT of belongs to someone
+            // else — their note, their claim evidence, their appointment. It is
+            // detached, exactly as revoking the share detaches it. Deleting it
+            // let an advisor's or a relative's erasure destroy the owner's data.
+            await tx.reviewEntry.updateMany({
+                where: { recipientId: userId, userId: { not: userId } },
+                data: { recipientId: null },
+            })
+            await tx.reviewEntry.deleteMany({ where: { userId } })
             await tx.preventionBenefitUse.deleteMany({ where: { userId } })
             await tx.preventionProgress.deleteMany({ where: { userId } })
             await tx.preventionCheckIn.deleteMany({ where: { userId } })

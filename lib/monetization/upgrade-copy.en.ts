@@ -162,13 +162,13 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
     },
     partner_offers: {
         headline: "Partner benefits with Family",
-        body: "Family includes benefits from selected partners — prevention services and discounts worth more than the subscription itself.",
+        body: "Family gives you access to the partner benefits shown here. Each one has its own terms.",
         primaryCta: "Unlock benefits with Family",
         secondaryCta: "Not now",
         benefits: [
             "Free or discounted prevention services",
             "Offers matched to your profile",
-            "New benefits added at no extra cost",
+            "No extra charge from PolicyWallet",
             "Alongside the full Family AI analysis",
         ],
         trust: TRUST,

@@ -379,15 +379,6 @@ const REGISTER: RegisterEntry[] = [
         note: "Identity cells truncate; each row links to /wallet/[id] (full identity).",
     },
     {
-        file: "components/wallet/gap-report/LockedGapCard.tsx",
-        clamps: { "line-clamp-2": 1 },
-        kind: "no-information-loss",
-        note:
-            "The explanation is deliberately blurred (blur-[6px], aria-hidden) — " +
-            "concealment is the feature, sr-only lockedHint says so, and unlocking " +
-            "renders the full explanation.",
-    },
-    {
         file: "components/wallet/policy-detail/DocumentsCard.tsx",
         clamps: { truncate: 1 },
         kind: "reachable",

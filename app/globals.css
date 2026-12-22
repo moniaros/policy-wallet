@@ -551,7 +551,10 @@ pre {
        selector it beat legitimate min-w-* utilities — the language toggle set
        min-w-[24px] for its pointer target and this silently clamped it back to
        21px. A safety net must never outrank an explicit intent. */
-    :where(.grid, .flex) > * {
+    /* Checkboxes and radios are exempt: this layer outranks their 24px floor in
+       @layer base, so without the exemption a long Greek label squeezed the
+       box beside it to a 2-13px sliver — including the health-data consent. */
+    :where(.grid, .flex) > *:not(:where(input[type='checkbox'], input[type='radio'])) {
       min-width: 0;
     }
   }
