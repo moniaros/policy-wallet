@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4687
+# bundle entries: 4690
 # inline entries: 5715 across 261 files
 # ternary entries: 301 across 52 files
 # call entries: 1279 across 91 files
@@ -769,6 +769,9 @@ bundle	auth.resendEmail	"Επαναποστολή Email"
 bundle	auth.sendMagicLink	"Αποστολή συνδέσμου σύνδεσης"
 bundle	auth.signIn	"Σύνδεση"
 bundle	auth.signInPage.accountNotVerified	"Ο λογαριασμός δεν έχει επιβεβαιωθεί."
+bundle	auth.signInPage.adminOnly	"Αυτός ο λογαριασμός δεν είναι λογαριασμός διαχειριστή."
+bundle	auth.signInPage.adminSubtitle	"Μόνο για διαχειριστές του PolicyWallet."
+bundle	auth.signInPage.adminTitle	"Σύνδεση διαχειριστή"
 bundle	auth.signInPage.backHome	"Αρχική"
 bundle	auth.signInPage.claimLinkSent	"Σας στείλαμε σύνδεσμο για να ολοκληρώσετε τον λογαριασμό σας. Ανοίξτε τον για να ορίσετε κωδικό."
 bundle	auth.signInPage.closeLabel	"Κλείσιμο"
