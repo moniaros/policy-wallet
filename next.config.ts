@@ -58,9 +58,18 @@ const nextConfig: NextConfig = {
     // Pin the app root to avoid workspace root inference from parent lockfiles.
     root: process.cwd(),
   },
-  // Policy links saved before the protection workspace was consolidated.
   async redirects() {
     return [
+      // The old WordPress site. Google still shows these addresses (GSC review
+      // 2026-12-23) and they answered 404, so each goes to its closest page.
+      { source: '/index', destination: '/', permanent: true },
+      { source: '/privacy-policy', destination: '/privacy', permanent: true },
+      { source: '/insurance-policy-wallet-blog', destination: '/guides', permanent: true },
+      { source: '/how-policywallet-works', destination: '/platform', permanent: true },
+      { source: '/policywallet-for-insurers-and-healthcare-providers', destination: '/solutions/agents', permanent: true },
+      { source: '/the-future-of-insurance-digital-wallets-and-ai-integration', destination: '/guides/diaxeirisi-asfalistirion-se-ena-simeio', permanent: true },
+      { source: '/policywallet-features-ai-analysis-preventive-care-integration', destination: '/product', permanent: true },
+      // Policy links saved before the protection workspace was consolidated.
       // Old market links use the same sign-in and active-agent checks.
       { source: '/market-insights', destination: '/market-desk', permanent: false },
       { source: '/en/market-insights', destination: '/market-desk?lang=en', permanent: false },

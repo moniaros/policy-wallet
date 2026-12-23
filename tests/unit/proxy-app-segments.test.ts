@@ -16,7 +16,7 @@ import { APP_SEGMENTS, isAppPath } from "@/proxy"
 const dirs = (root: string) => readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory())
 
 /** Top-level app/ segments that are not signed-in trees. */
-const NOT_APP = new Set(["auth", "opengraph-image-en", "llms.txt"])
+const NOT_APP = new Set(["auth", "opengraph-image-en", "llms.txt", "sitemaps"])
 
 function appSegmentsOnDisk(): string[] {
     const protectedSections = dirs("app/(protected)").filter((d) => !d.startsWith("(") && !d.startsWith("["))

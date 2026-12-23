@@ -1,6 +1,7 @@
 "use client"
 
 import { hasAnalyticsConsent, readConsentFromDocument } from "@/lib/compliance/consent"
+import { pageContextFor } from "@/lib/analytics/page-context"
 import { redactSensitiveQueryParams } from "@/lib/observability/sentry-scrub"
 
 export type AnalyticsPayload = Record<string, string | number | boolean | null | undefined>
@@ -16,10 +17,33 @@ declare global {
     }
 }
 
+/**
+ * Google Analytics reads these event parameters as the visit's TRAFFIC SOURCE.
+ * The app used `source` for "which button was this", so sign-ups were filed
+ * under a channel called "signup" instead of the search or site that brought
+ * them (GA4 review 2026-12-23). They are renamed on the way out, here, because
+ * this is the only door to gtag.
+ */
+const RENAMED_PARAMETERS: Readonly<Record<string, string>> = {
+    source: "entry_point",
+    medium: "entry_medium",
+    campaign: "entry_campaign",
+    campaign_id: "entry_campaign_id",
+    term: "entry_term",
+    content: "entry_content",
+}
+
 function sanitizePayload(payload: AnalyticsPayload = {}) {
     return Object.fromEntries(
-        Object.entries(payload).filter(([, value]) => value !== undefined)
+        Object.entries(payload)
+            .filter(([, value]) => value !== undefined)
+            .map(([key, value]) => [Object.hasOwn(RENAMED_PARAMETERS, key) ? RENAMED_PARAMETERS[key] : key, value])
     )
+}
+
+/** The page is read when the event happens, not when a queued one is sent. */
+function withPageContext(payload: AnalyticsPayload): AnalyticsPayload {
+    return { ...pageContextFor(window.location.pathname), ...payload }
 }
 
 function getQueue() {
@@ -129,11 +153,24 @@ export function trackGoogleEvent(eventName: string, payload: AnalyticsPayload = 
     }
 
     if (typeof window.gtag !== "function") {
-        enqueue("event", eventName, payload)
+        enqueue("event", eventName, withPageContext(payload))
         return
     }
 
-    window.gtag("event", eventName, sanitizePayload(payload))
+    window.gtag("event", eventName, sanitizePayload(withPageContext(payload)))
+}
+
+/**
+ * Sites a visitor is sent to and back from in the middle of a visit. Google
+ * Analytics would otherwise credit the return trip as the traffic source, and
+ * `accounts.google.com` was the only referrer it reported (review 2026-12-23).
+ */
+const ROUND_TRIP_HOSTS: ReadonlySet<string> = new Set(["accounts.google.com", "checkout.stripe.com", "billing.stripe.com"])
+
+/** gtag's documented `ignore_referrer` flag, present only on a return trip. */
+export function roundTripReferrer(referrer: string): { ignore_referrer?: "true" } {
+    if (!URL.canParse(referrer)) return {}
+    return ROUND_TRIP_HOSTS.has(new URL(referrer).hostname) ? { ignore_referrer: "true" } : {}
 }
 
 /**
@@ -146,6 +183,7 @@ export function googleSafeLocation() {
     return {
         page_location: redactSensitiveQueryParams(window.location.href),
         page_referrer: redactSensitiveQueryParams(document.referrer),
+        ...roundTripReferrer(document.referrer),
     }
 }
 
@@ -159,6 +197,7 @@ export function trackGooglePageView(url: string) {
     }
 
     const payload = {
+        ...pageContextFor(window.location.pathname),
         page_path: redactSensitiveQueryParams(url),
         ...googleSafeLocation(),
         page_title: document.title,

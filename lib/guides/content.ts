@@ -95,26 +95,27 @@ export const guides: Guide[] = [
     {
         slug: "ekptosi-enfia-asfalisi-katoikias",
         title: {
-            el: "Πώς παίρνετε έκπτωση ΕΝΦΙΑ με ασφάλιση κατοικίας;",
-            en: "How do you get the ENFIA tax discount with home insurance?",
+            el: "Πώς παίρνετε έκπτωση ΕΝΦΙΑ 2027 με ασφάλεια σπιτιού;",
+            en: "How do you get the ENFIA 2027 discount with home insurance?",
         },
         metaTitle: {
-            el: "Έκπτωση ΕΝΦΙΑ με ασφάλιση κατοικίας: οδηγός",
-            en: "ENFIA discount with home insurance: guide",
+            el: "Έκπτωση ΕΝΦΙΑ 2027 με ασφάλεια σπιτιού",
+            en: "ENFIA 2027 discount with home insurance",
         },
         metaDescription: {
-            el: "Τι προϋποθέσεις θέλει η ασφάλεια κατοικίας για έκπτωση στον ΕΝΦΙΑ: κάλυψη σεισμού, πυρκαγιάς και πλημμύρας, ελάχιστη διάρκεια και πώς δηλώνεται στην ΑΑΔΕ.",
-            en: "What your home policy needs for Greece's ENFIA property-tax discount: earthquake, fire and flood cover, minimum duration and how AADE gets the data.",
+            el: "Έκπτωση ΕΝΦΙΑ 20% ή 10% για το 2027: μετρά η ασφάλεια σπιτιού του 2026 για σεισμό, πυρκαγιά και πλημμύρα. Δείτε προϋποθέσεις, ποσά και την αίτηση στην ΑΑΔΕ.",
+            en: "The 2027 ENFIA discount is 20% or 10% and looks at your 2026 home insurance for earthquake, fire and flood. See the conditions and the AADE application.",
         },
         summary: {
-            el: "Η ασφάλιση κατοικίας μπορεί να μειώσει τον ΕΝΦΙΑ σας, αν πληροί τις προϋποθέσεις της ΑΑΔΕ. Χρειάζεται κάλυψη για σεισμό, πυρκαγιά και πλημμύρα, για το απαιτούμενο διάστημα και ποσό. Η ασφαλιστική στέλνει τα στοιχεία στην ΑΑΔΕ. Εσείς ελέγχετε την αίτηση και συνδέετε το ασφαλιστήριο με την κατοικία σας.",
-            en: "Home insurance may reduce your ENFIA property tax if it meets AADE’s conditions. You need earthquake, fire and flood cover for the required period and amount. Your insurer sends the details to AADE. You check the application and link the policy to your home.",
+            el: "Η ασφάλεια σπιτιού μπορεί να μειώσει τον ΕΝΦΙΑ 2027, αν πληροί τις προϋποθέσεις της ΑΑΔΕ: 20% για φορολογητέα αξία έως 500.000 € και 10% πάνω από αυτήν. Μετρά η ασφάλιση που είχατε μέσα στο 2026: σεισμός, πυρκαγιά και πλημμύρα μαζί, για τουλάχιστον τρεις μήνες και για όλη την αξία ανακατασκευής. Χρειάζεται και αίτηση στην ΑΑΔΕ.",
+            en: "Home insurance may reduce your ENFIA property tax if it meets AADE’s conditions: by 20% for a taxable value up to €500,000 and 10% above that. For ENFIA 2027, AADE looks at the insurance you had during 2026: earthquake, fire and flood together, for at least three months and for the full rebuilding value. You also need to apply to AADE.",
         },
         datePublished: "2026-07-07",
         // TODO(quarterly-review): ENFIA discount rates/thresholds change with
-        // tax legislation — re-verify against aade.gr every quarter (next due
-        // 2026-10-01) and bump dateModified ONLY when actually reviewed.
-        dateModified: "2026-10-21",
+        // tax legislation. Reviewed 2026-12-23 for the 2027 tax year (SRC-017,
+        // SRC-018). Next: when AADE opens the 2027 applications, confirm the
+        // value per square metre and the deadline, and bump dateModified ONLY then.
+        dateModified: "2026-12-23",
         readingMinutes: 6,
         related: [
             {
@@ -123,6 +124,13 @@ export const guides: Guide[] = [
                     en: "How much does earthquake insurance cost?",
                 },
                 href: "/guides/poso-kostizei-i-asfalisi-seismou",
+            },
+            {
+                label: {
+                    el: "Ασφάλεια για στεγαστικό δάνειο",
+                    en: "Insurance for a mortgage",
+                },
+                href: "/guides/asfaleia-gia-stegastiko-daneio",
             },
             {
                 label: {
@@ -150,26 +158,47 @@ export const guides: Guide[] = [
                         en: "Coverage of all three risks: earthquake, fire, and flood. If even one is missing, there is no discount.",
                     },
                     {
-                        el: "Ελάχιστη διάρκεια ασφάλισης τριών μηνών μέσα στο προηγούμενο έτος — για μικρότερη του έτους διάρκεια, η έκπτωση υπολογίζεται αναλογικά.",
-                        en: "Minimum insured duration of three months within the previous year — for less than a full year, the discount is prorated.",
+                        el: "Ελάχιστη διάρκεια ασφάλισης τριών μηνών μέσα στο προηγούμενο έτος. Για τον ΕΝΦΙΑ 2027, αυτό είναι το 2026. Για διάρκεια μικρότερη του έτους, η έκπτωση υπολογίζεται αναλογικά.",
+                        en: "A minimum of three months of insurance within the previous year. For ENFIA 2027, that is 2026. For less than a full year, the discount is proportional.",
                     },
                     {
-                        el: "Για τον ΕΝΦΙΑ 2026, η ΑΑΔΕ χρησιμοποιεί αξία ανακατασκευής 900 € ανά τετραγωνικό μέτρο. Το ποσό ασφάλισης πρέπει να καλύπτει την αξία που προκύπτει με αυτόν τον κανόνα. Το φορολογικό αυτό μέγεθος δεν είναι εκτίμηση του πραγματικού κόστους να ξαναχτιστεί το σπίτι σας.",
-                        en: "For ENFIA 2026, AADE uses a reconstruction value of €900 per square metre. The insured amount must cover the value calculated under that rule. This tax measure is not an estimate of your home's actual rebuilding cost.",
+                        el: "Ποσό ασφάλισης που καλύπτει όλη την αξία ανακατασκευής. Ο νόμος αναφέρει τουλάχιστον 1.000 € ανά τετραγωνικό μέτρο. Για τον ΕΝΦΙΑ 2026 η ΑΑΔΕ δέχθηκε 900 €. Ελέγξτε την οδηγία της για το 2027 πριν βασιστείτε σε ένα από τα δύο ποσά.",
+                        en: "An insured amount that covers the full rebuilding value. The law states at least €1,000 per square metre. For ENFIA 2026, AADE accepted €900. Check its 2027 guidance before relying on either figure.",
                     },
                 ],
             },
             {
                 heading: {
-                    el: "Πόση είναι η μείωση για τον ΕΝΦΙΑ 2026;",
-                    en: "How large is the discount today?",
+                    el: "Πόση είναι η μείωση για τον ΕΝΦΙΑ 2027;",
+                    en: "How large is the ENFIA 2027 discount?",
                 },
                 paragraphs: [
                     {
-                        el: "Για κατοικία με φορολογητέα αξία έως 500.000 €, η μείωση είναι 20%. Πάνω από αυτό το ποσό είναι 10%. Τα πλήρη ποσοστά αφορούν ασφάλιση σε όλο το 2025. Για μικρότερη διάρκεια, τουλάχιστον τριών μηνών, η μείωση υπολογίζεται αναλογικά.",
-                        en: "The reduction is 20% for a home with a taxable value up to €500,000 and 10% above that amount. The full rates require insurance throughout 2025. For a shorter period of at least three months, the reduction is proportional.",
+                        el: "Για κατοικία με φορολογητέα αξία έως 500.000 €, η μείωση είναι 20%. Πάνω από αυτό το ποσό είναι 10%. Τα πλήρη ποσοστά αφορούν ασφάλιση σε όλο το 2026. Για μικρότερη διάρκεια, τουλάχιστον τριών μηνών, η μείωση υπολογίζεται αναλογικά.",
+                        en: "The reduction is 20% for a home with a taxable value up to €500,000 and 10% above that amount. The full rates require insurance throughout 2026. For a shorter period of at least three months, the reduction is proportional.",
                     },
                 ],
+                table: {
+                    caption: {
+                        el: "Παραδείγματα έκπτωσης για κατοικία με φορολογητέα αξία έως 500.000 € και ΕΝΦΙΑ κατοικίας 300 €.",
+                        en: "Discount examples for a home with a taxable value up to €500,000 and €300 of ENFIA on the home.",
+                    },
+                    columns: [
+                        { el: "Ασφάλιση μέσα στο 2026", en: "Insurance during 2026" },
+                        { el: "Ποσοστό μείωσης", en: "Reduction rate" },
+                        { el: "Μείωση στα 300 €", en: "Reduction on €300" },
+                    ],
+                    rows: [
+                        { cells: [{ el: "12 μήνες", en: "12 months" }, { el: "20%", en: "20%" }, { el: "60 €", en: "€60" }] },
+                        { cells: [{ el: "6 μήνες", en: "6 months" }, { el: "10%", en: "10%" }, { el: "30 €", en: "€30" }] },
+                        { cells: [{ el: "3 μήνες", en: "3 months" }, { el: "5%", en: "5%" }, { el: "15 €", en: "€15" }] },
+                        { cells: [{ el: "Κάτω από 3 μήνες", en: "Under 3 months" }, { el: "Καμία", en: "None" }, { el: "0 €", en: "€0" }] },
+                    ],
+                    note: {
+                        el: "Απλοποιημένος υπολογισμός σε ολόκληρους μήνες. Το τελικό ποσό το υπολογίζει η ΑΑΔΕ.",
+                        en: "A simplified calculation in whole months. AADE calculates the final amount.",
+                    },
+                },
             },
             {
                 heading: {
@@ -215,6 +244,26 @@ export const guides: Guide[] = [
                 answer: {
                     el: "Ναι. Η αποστολή στοιχείων από την ασφαλιστική δεν αντικαθιστά την αίτησή σας στο myAADE. Ελέγξτε την κατοικία, τα ασφαλιστήρια και τους συνιδιοκτήτες σύμφωνα με τις οδηγίες της ΑΑΔΕ.",
                     en: "Yes. The insurer's data submission does not replace your myAADE application. Check the home, policies and co-owners following AADE's instructions.",
+                },
+            },
+            {
+                question: {
+                    el: "Ποιας χρονιάς η ασφάλεια σπιτιού μετρά για τον ΕΝΦΙΑ 2027;",
+                    en: "Which year's home insurance counts for ENFIA 2027?",
+                },
+                answer: {
+                    el: "Η ασφάλιση που ίσχυε μέσα στο 2026. Ασφαλιστήριο που ξεκινά το 2027 δεν μειώνει τον ΕΝΦΙΑ του 2027· μπορεί να μετρήσει για τον ΕΝΦΙΑ 2028.",
+                    en: "The insurance in force during 2026. A policy that starts in 2027 does not reduce ENFIA 2027; it may count towards ENFIA 2028.",
+                },
+            },
+            {
+                question: {
+                    el: "Τι κάνω αν λείπει ή είναι λάθος το ασφαλιστήριο στην αίτηση;",
+                    en: "What if my policy is missing or wrong in the application?",
+                },
+                answer: {
+                    el: "Επικοινωνήστε με την ασφαλιστική σας. Εκείνη στέλνει τα στοιχεία στην ΑΑΔΕ και εκείνη τα διορθώνει. Έπειτα ελέγξτε ξανά την αίτηση στο myAADE.",
+                    en: "Contact your insurer. It sends the data to AADE and it corrects them. Then check the application in myAADE again.",
                 },
             },
             {
@@ -1009,14 +1058,14 @@ export const guides: Guide[] = [
         },
         metaDescription: {
             el: "Τι επηρεάζει την τιμή της ασφάλισης σεισμού, ποια στοιχεία χρειάζεται μια προσφορά και πώς ελέγχετε την απαλλαγή και τις προϋποθέσεις μείωσης ΕΝΦΙΑ.",
-            en: "What drives the cost of earthquake insurance in Greece: insured sum, construction year, deductible — plus indicative rates and the ENFIA tax discount.",
+            en: "What sets the price of earthquake insurance in Greece: building, area, sum insured and deductible. What a quote needs and how the ENFIA discount fits in.",
         },
         summary: {
             el: "Η τιμή της ασφάλισης σεισμού εξαρτάται από το κτίριο, την περιοχή, το ποσό ασφάλισης και τους όρους. Δεν υπάρχει ενιαία τιμή ανά τετραγωνικό για όλα τα σπίτια. Ζητήστε προσφορά που να αναφέρει καλύψεις, εξαιρέσεις και το μέρος της ζημιάς που πληρώνετε εσείς.",
             en: "The price of earthquake insurance depends on the building, location, sum insured and terms. There is no single price per square metre for every home. Request a quote showing cover, exclusions and the share of a claim you pay.",
         },
         datePublished: "2026-07-13",
-        dateModified: "2026-10-21",
+        dateModified: "2026-12-23",
         readingMinutes: 6,
         related: [
             {
@@ -1506,12 +1555,12 @@ export const guides: Guide[] = [
             en: "Uninsured vehicle fines in Greece: amounts and process",
         },
         metaTitle: {
-            el: "Πρόστιμο ανασφάλιστου: ποσά και διαδικασία",
-            en: "Uninsured vehicle fines: amounts and process",
+            el: "Πρόστιμο ανασφάλιστου: 250, 500 ή 1.000 €",
+            en: "Uninsured car fine in Greece: €250 to €1,000",
         },
         metaDescription: {
-            el: "Πώς εντοπίζονται τα ανασφάλιστα οχήματα, ποια πρόστιμα προβλέπονται ανά κατηγορία, τι ισχύει σε ατύχημα και πώς τακτοποιείτε άμεσα την εκκρεμότητα.",
-            en: "How uninsured vehicles are detected in Greece, the fines per vehicle category, what happens after an accident and how to resolve a notice immediately.",
+            el: "Πρόστιμο ανασφάλιστου οχήματος: 250 € δίκυκλα, 500 € επιβατηγά, 1.000 € λεωφορεία και φορτηγά δημόσιας χρήσης. Πώς γίνεται ο έλεγχος και πότε κάνετε ένσταση.",
+            en: "Uninsured vehicle fines in Greece: €250 for two-wheelers, €500 for cars, €1,000 for public-use buses and lorries. How checks work and how to object.",
         },
         summary: {
             el: "Τα ανασφάλιστα οχήματα εντοπίζονται με ηλεκτρονικές διασταυρώσεις της Γ.Γ.Π.Σ.Ψ.Δ. και ελέγχους της Τροχαίας. Η διασταύρωση επιφέρει πρόστιμο ανά κατηγορία οχήματος — 250 ευρώ για δίκυκλα, 500 ευρώ για επιβατηγά και 1.000 ευρώ για λεωφορεία και φορτηγά δημόσιας χρήσης — ενώ ο έλεγχος στον δρόμο προσθέτει πρόστιμο και αφαίρεση στοιχείων κυκλοφορίας. Σε ατύχημα, το Επικουρικό Κεφάλαιο αποζημιώνει τον τρίτο και αναζητά το σύνολο από τον ιδιοκτήτη.",
@@ -1526,7 +1575,7 @@ export const guides: Guide[] = [
         //    Γ.Γ.Π.Σ.Ψ.Δ.'s and the fine is Σ.Δ.Ο.Ε.'s — the tax authority
         //    named here before runs road tax, not this check — and the
         //    amounts are 1.000/500/250 by vehicle class — ν. 5113/2024, άρ. 22-24.
-        dateModified: "2026-10-21",
+        dateModified: "2026-12-23",
         readingMinutes: 6,
         related: [
             {
@@ -1724,19 +1773,19 @@ export const guides: Guide[] = [
             en: "Where can you manage all your insurance policies online?",
         },
         metaTitle: {
-            el: "Διαχείριση ασφαλιστηρίων online",
-            en: "Manage all your policies in one place",
+            el: "Όλα τα ασφαλιστήρια σε μία εφαρμογή",
+            en: "Manage all insurance policies in one app",
         },
         metaDescription: {
-            el: "Portal ασφαλιστικής, εφαρμογή ασφαλιστή ή ψηφιακό πορτοφόλι; Σύγκριση ανά κατηγορία: έγγραφα, ανάλυση καλύψεων, ανανεώσεις, πληρωμές, αποζημιώσεις.",
-            en: "Insurer portal, agent app or a policy wallet? A category-by-category comparison: documents, coverage analysis, renewals, premium payments and claims.",
+            el: "Πού βλέπετε μαζί ασφαλιστήρια από διαφορετικές εταιρείες; Σύγκριση πέντε επιλογών: έγγραφα, καλύψεις, ανανεώσεις, πληρωμές και αποζημιώσεις, με τα όριά τους.",
+            en: "Where can you manage policies from different insurers in one online place? Five options compared on documents, cover, renewals, payments and claims.",
         },
         summary: {
-            el: "Μπορείτε να χρησιμοποιήσετε την εφαρμογή της ασφαλιστικής, εργαλεία του ασφαλιστή σας ή χώρο αποθήκευσης εγγράφων. Οι δυνατότητες διαφέρουν ανά υπηρεσία. Το PolicyWallet συγκεντρώνει ασφαλιστήρια διαφορετικών εταιρειών και εξηγεί το περιεχόμενό τους· δεν δέχεται πληρωμές ασφαλίστρων και δεν παρακολουθεί την εξέλιξη αποζημιώσεων.",
-            en: "You can use your insurer's app, your adviser's tools or document storage. Features vary by service. PolicyWallet brings together policies from different insurers and explains their contents; it does not accept premium payments or track claim progress.",
+            el: "Για ασφαλιστήρια από διαφορετικές εταιρείες χρειάζεστε ένα εργαλείο που δεν ανήκει σε μία από αυτές. Το portal κάθε ασφαλιστικής δείχνει μόνο τα δικά της. Το PolicyWallet συγκεντρώνει ασφαλιστήρια διαφορετικών εταιρειών και εξηγεί το περιεχόμενό τους· δεν δέχεται πληρωμές ασφαλίστρων και δεν παρακολουθεί την εξέλιξη αποζημιώσεων.",
+            en: "To manage policies from different insurers in one online place, you need a tool that does not belong to one of them. Each insurer's portal shows only its own policies. PolicyWallet brings together policies from different insurers and explains their contents; it does not accept premium payments or track claim progress.",
         },
         datePublished: "2026-07-27",
-        dateModified: "2026-10-21",
+        dateModified: "2026-12-23",
         readingMinutes: 8,
         sections: [
             {
@@ -3388,6 +3437,212 @@ export const guides: Guide[] = [
                     en: "ELGA — Legal framework: regulations in force and their amendments",
                 },
                 url: "https://elga.gr/thesmiko-plaisio/",
+            },
+        ],
+    },
+    {
+        slug: "asfaleia-gia-stegastiko-daneio",
+        title: {
+            el: "Ασφάλεια για στεγαστικό δάνειο: τι ζητά η τράπεζα;",
+            en: "Insurance for a mortgage in Greece: what can the bank ask for?",
+        },
+        metaTitle: {
+            el: "Ασφάλεια για στεγαστικό δάνειο: τι ισχύει",
+            en: "Mortgage insurance in Greece: life and home",
+        },
+        metaDescription: {
+            el: "Ασφάλεια ζωής και ασφάλεια κατοικίας σε στεγαστικό δάνειο: τι μπορεί να ζητήσει η τράπεζα, αν επιλέγετε εσείς εταιρεία και τι ισχύει σε θάνατο δανειολήπτη.",
+            en: "Life and home insurance with a Greek mortgage: what the bank may require, whether you can choose the insurer, and what happens if a borrower dies.",
+        },
+        summary: {
+            el: "Η τράπεζα μπορεί να ζητήσει ασφάλιση που συνδέεται με το στεγαστικό σας δάνειο. Οφείλει όμως να δεχθεί και ασφαλιστήριο άλλης εταιρείας, αν προσφέρει ισοδύναμη εξασφάλιση. Συνήθως πρόκειται για ασφάλιση του κτιρίου και, σε ορισμένα δάνεια, για ασφάλεια ζωής που μπορεί να πληρώσει το υπόλοιπο αν πεθάνει ο δανειολήπτης.",
+            en: "The bank may ask for insurance connected to your mortgage. It must, however, also accept a policy from another insurer if it gives an equivalent level of guarantee. This usually means insurance of the building and, for some loans, life insurance that can pay the balance if the borrower dies.",
+        },
+        datePublished: "2026-12-23",
+        dateModified: "2026-12-23",
+        readingMinutes: 5,
+        related: [
+            {
+                label: { el: "Ασφάλεια ζωής στο PolicyWallet", en: "Life insurance in PolicyWallet" },
+                href: "/product/life",
+            },
+            {
+                label: { el: "Ασφάλεια κατοικίας στο PolicyWallet", en: "Home insurance in PolicyWallet" },
+                href: "/product/property",
+            },
+            {
+                label: { el: "Έκπτωση ΕΝΦΙΑ με ασφάλεια σπιτιού", en: "The ENFIA discount with home insurance" },
+                href: "/guides/ekptosi-enfia-asfalisi-katoikias",
+            },
+            {
+                label: { el: "Τι σημαίνει δικαιούχος;", en: "What does beneficiary mean?" },
+                href: "/lexiko/dikaiouchos",
+            },
+        ],
+        sections: [
+            {
+                heading: {
+                    el: "Μπορεί η τράπεζα να με υποχρεώσει να πάρω τη δική της ασφάλεια;",
+                    en: "Can the bank make me take its own insurance?",
+                },
+                paragraphs: [
+                    {
+                        el: "Όχι ως μοναδική επιλογή. Ο ν. 4438/2016 (άρθρο 11) επιτρέπει στην τράπεζα να ζητήσει ασφαλιστήριο που σχετίζεται με το στεγαστικό δάνειο. Την υποχρεώνει όμως να δεχθεί ασφαλιστήριο από άλλη εταιρεία, όταν παρέχει ισοδύναμο επίπεδο εξασφάλισης με εκείνο που προτείνει η ίδια.",
+                        en: "Not as the only choice. Law 4438/2016 (article 11) allows the bank to require an insurance policy related to the mortgage. It also obliges the bank to accept a policy from another insurer when it gives a level of guarantee equivalent to the one the bank proposes.",
+                    },
+                    {
+                        el: "Αν έχετε ήδη ασφαλιστήριο, ζητήστε γραπτώς από την τράπεζα τα κριτήριά της: ποιους κινδύνους, ποιο ποσό και ποια διάρκεια θέλει, και τι πρέπει να αναφέρει το έγγραφο για την ίδια. Με αυτά η ασφαλιστική σας μπορεί να σας πει αν το ασφαλιστήριο ταιριάζει.",
+                        en: "If you already have a policy, ask the bank for its criteria in writing: which perils, what amount and what duration it wants, and what the document must state about the bank itself. With those, your insurer can tell you whether the policy matches.",
+                    },
+                ],
+            },
+            {
+                heading: {
+                    el: "Ασφάλεια κτιρίου και ασφάλεια ζωής: ποια κάνει τι;",
+                    en: "Building insurance and life insurance: which does what?",
+                },
+                paragraphs: [
+                    {
+                        el: "Είναι δύο διαφορετικά ασφαλιστήρια. Το ένα αφορά το ακίνητο και το άλλο τον άνθρωπο που πληρώνει το δάνειο. Το ένα δεν αντικαθιστά το άλλο.",
+                        en: "They are two different policies. One concerns the property and the other the person paying the loan. Neither replaces the other.",
+                    },
+                ],
+                table: {
+                    caption: {
+                        el: "Οι δύο ασφαλίσεις που συναντάτε σε ένα στεγαστικό δάνειο.",
+                        en: "The two kinds of insurance you meet with a mortgage.",
+                    },
+                    columns: [
+                        { el: "Τι συγκρίνουμε", en: "What we compare" },
+                        { el: "Ασφάλεια κτιρίου", en: "Building insurance" },
+                        { el: "Ασφάλεια ζωής", en: "Life insurance" },
+                    ],
+                    rows: [
+                        {
+                            cells: [
+                                { el: "Πότε πληρώνει", en: "When it pays" },
+                                { el: "Σε ζημιά από κίνδυνο που αναφέρεται, όπως πυρκαγιά", en: "On damage from a listed peril, such as fire" },
+                                { el: "Σε θάνατο του ασφαλισμένου", en: "On the insured person's death" },
+                            ],
+                        },
+                        {
+                            cells: [
+                                { el: "Ποιο ποσό", en: "What amount" },
+                                { el: "Έως το ασφαλιζόμενο κεφάλαιο του κτιρίου", en: "Up to the building's sum insured" },
+                                { el: "Το ποσό της παροχής, σταθερό ή μειούμενο", en: "The life benefit, level or decreasing" },
+                            ],
+                        },
+                        {
+                            cells: [
+                                { el: "Τι ελέγχετε", en: "What to check" },
+                                { el: "Αν αναφέρονται σεισμός και πλημμύρα", en: "Whether earthquake and flood are listed" },
+                                { el: "Ποιος είναι δικαιούχος και ποιοι ασφαλίζονται", en: "Who is the beneficiary and who is insured" },
+                            ],
+                        },
+                    ],
+                },
+            },
+            {
+                heading: {
+                    el: "Τι γίνεται με το δάνειο αν πεθάνει ο δανειολήπτης;",
+                    en: "What happens to the loan if the borrower dies?",
+                },
+                paragraphs: [
+                    {
+                        el: "Αν υπάρχει ασφάλεια ζωής συνδεδεμένη με το δάνειο και το περιστατικό καλύπτεται, η παροχή πηγαίνει σε όποιον ορίζει το ασφαλιστήριο. Όταν ορίζεται η τράπεζα, το ποσό μειώνει ή εξοφλεί το υπόλοιπο. Αν το κεφάλαιο είναι μικρότερο από την οφειλή, η διαφορά παραμένει.",
+                        en: "If there is life insurance connected to the loan and the event is covered, the benefit goes to whoever the policy names. When that is the bank, the money reduces or repays the balance. If the benefit is smaller than the debt, the difference remains.",
+                    },
+                    {
+                        el: "Αν δεν υπάρχει ασφάλεια ζωής, η οφειλή δεν διαγράφεται για αυτόν τον λόγο. Τι ισχύει για τους κληρονόμους και τους εγγυητές είναι νομικό ζήτημα: ρωτήστε δικηγόρο και την τράπεζα πριν λήξουν τυχόν προθεσμίες.",
+                        en: "If there is no life insurance, the debt is not written off for that reason. What applies to heirs and guarantors is a legal matter: ask a lawyer and the bank before any deadlines pass.",
+                    },
+                ],
+            },
+            {
+                heading: {
+                    el: "Τι ελέγχετε στα έγγραφα του δανείου και της ασφάλισης;",
+                    en: "What should you check in the loan and insurance documents?",
+                },
+                paragraphs: [
+                    {
+                        el: "Βάλτε δίπλα δίπλα τη δανειακή σύμβαση και τα ασφαλιστήρια και βρείτε τις απαντήσεις σε αυτά τα σημεία:",
+                        en: "Put the loan agreement and the policies side by side and find the answers to these points:",
+                    },
+                ],
+                bullets: [
+                    {
+                        el: "Ποιος ορίζεται δικαιούχος και αν την αποζημίωση την εισπράττει η τράπεζα (εκχώρηση).",
+                        en: "Who is named as beneficiary, and whether the payout is assigned to the bank.",
+                    },
+                    {
+                        el: "Αν το κεφάλαιο ζωής μειώνεται μαζί με το υπόλοιπο του δανείου ή μένει σταθερό.",
+                        en: "Whether the life benefit falls along with the loan balance or stays level.",
+                    },
+                    {
+                        el: "Αν ασφαλίζονται και οι δύο δανειολήπτες και σε τι ποσοστό ο καθένας.",
+                        en: "Whether both borrowers are insured, and for what share each.",
+                    },
+                    {
+                        el: "Αν το κεφάλαιο του κτιρίου αφορά το κόστος να ξαναχτιστεί ή μόνο το ποσό του δανείου.",
+                        en: "Whether the building's sum insured reflects the cost to rebuild or only the loan amount.",
+                    },
+                    {
+                        el: "Αν η ασφάλιση λήγει πριν από το δάνειο και ποιος φροντίζει την ανανέωση.",
+                        en: "Whether the insurance ends before the loan and who takes care of renewal.",
+                    },
+                    {
+                        el: "Τι προβλέπεται αν εξοφλήσετε νωρίτερα ή αλλάξετε τράπεζα.",
+                        en: "What applies if you repay early or change bank.",
+                    },
+                ],
+            },
+        ],
+        faq: [
+            {
+                question: {
+                    el: "Είναι υποχρεωτική η ασφάλεια ζωής για στεγαστικό δάνειο;",
+                    en: "Is life insurance compulsory for a mortgage?",
+                },
+                answer: {
+                    el: "Εξαρτάται από τους όρους του δανείου. Η τράπεζα μπορεί να ζητήσει ασφαλιστήριο που σχετίζεται με αυτό. Ρωτήστε αν είναι προϋπόθεση ή προαιρετικό προϊόν και πώς αλλάζει το συνολικό κόστος χωρίς αυτό.",
+                    en: "It depends on the loan terms. The bank may ask for a policy related to the loan. Ask whether it is a condition or an optional product, and how the total cost changes without it.",
+                },
+            },
+            {
+                question: {
+                    el: "Μπορώ να αλλάξω ασφαλιστική ενώ πληρώνω το δάνειο;",
+                    en: "Can I change insurer while I am repaying the loan?",
+                },
+                answer: {
+                    el: "Ρωτήστε πρώτα την τράπεζα ποια στοιχεία χρειάζεται για να δεχθεί το νέο ασφαλιστήριο ως ισοδύναμο. Μην αφήσετε το παλιό να λήξει πριν έχετε τη γραπτή αποδοχή της, ώστε να μη μείνει κενό ημερών.",
+                    en: "First ask the bank what it needs in order to accept the new policy as equivalent. Do not let the old one lapse before you have its written acceptance, so that no days are left without cover.",
+                },
+            },
+            {
+                question: {
+                    el: "Μετρά η ασφάλεια του δανείου για την έκπτωση ΕΝΦΙΑ;",
+                    en: "Does the mortgage insurance count for the ENFIA discount?",
+                },
+                answer: {
+                    el: "Μόνο η ασφάλιση της κατοικίας και μόνο αν πληροί τους όρους: σεισμός, πυρκαγιά και πλημμύρα μαζί, για όλη την αξία ανακατασκευής και τουλάχιστον τρεις μήνες. Ένα ασφαλιστήριο μόνο για πυρκαγιά, στο ύψος του δανείου, δεν αρκεί.",
+                    en: "Only the home insurance, and only if it meets the conditions: earthquake, fire and flood together, for the full rebuilding value and for at least three months. A fire-only policy for the loan amount is not enough.",
+                },
+            },
+        ],
+        sources: [
+            {
+                label: {
+                    el: "ν. 4438/2016, άρθρο 11 — ΦΕΚ Α΄ 220/28.11.2016",
+                    en: "Law 4438/2016, art. 11 — Government Gazette A΄ 220/28.11.2016",
+                },
+                url: "https://kataggelies.mindev.gov.gr/wp-content/uploads/%CE%9D.4438_2016%CE%91220.pdf",
+            },
+            {
+                label: {
+                    el: "ν. 5162/2024, άρθρο 10 — ΦΕΚ Α΄ 198/05.12.2024 (ΑΑΔΕ)",
+                    en: "Law 5162/2024, art. 10 — Government Gazette A΄ 198/05.12.2024 (AADE)",
+                },
+                url: "https://www.aade.gr/sites/default/files/2024-12/%CE%9D%205162%202024%20%CE%A6%CE%95%CE%9A%20198.pdf",
             },
         ],
     },

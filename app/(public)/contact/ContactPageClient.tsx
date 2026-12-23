@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react"
 import { LifeBuoy, Mail, MapPin, Send } from "lucide-react"
 import { LoBPageShell } from "@/components/landing/LoBPageShell"
+import { trackGoogleEvent } from "@/lib/analytics/google-analytics"
 import { hasCompleteAddress, siteConfig } from "@/lib/seo/site"
 
 /**
@@ -195,6 +196,7 @@ export default function ContactPage({ locale = "el" }: { locale?: "el" | "en" })
             setForm(INITIAL_FORM)
             setErrors({})
             setSuccessMessage(t("success"))
+            trackGoogleEvent("generate_lead", { lead_source: "contact_page" })
         } catch {
             setSubmitError(t("networkFailed"))
         } finally {
