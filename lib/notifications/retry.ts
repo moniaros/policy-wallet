@@ -18,13 +18,53 @@
 
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
-import { emit } from "./dispatch"
+import { isPreventionReminder, reminderQuietUntil } from "./prevention-delivery"
+import { emit, isChannelSuppressed } from "./dispatch"
 import { getEventDefinition, retryDelayMinutes } from "./registry"
-import { getNotificationConfig } from "./config"
+import { getNotificationConfig, isAutomationPaused, isChannelEnabled, type NotificationConfig } from "./config"
 import { settingValue } from "./settings"
 import { deliver, isTransportConfigured } from "./channels"
 import { cadenceSkipForStoredRow, type CadenceGate } from "./cadence"
 import type { NotificationChannel } from "./registry"
+
+// Claim a single channel occurrence using its original due timestamp. A
+// crashed worker leaves a bounded lease, not a permanently lost reminder.
+async function claimReminder(
+    row: { id: string; eventType: string; userId: string; channel: string; status: string; attempts: number;
+        scheduledFor: Date | null; nextAttemptAt: Date | null },
+    now: Date, config: NotificationConfig,
+) {
+    if (!isPreventionReminder(row.eventType)) return true
+    const queued = row.status === "queued"
+    const where = {
+        id: row.id, status: row.status, attempts: row.attempts,
+        ...(queued ? { scheduledFor: row.scheduledFor } : { nextAttemptAt: row.nextAttemptAt }),
+    }
+    const channel = row.channel as NotificationChannel
+    const event = config.events[row.eventType]
+    let quiet: Date | null
+    try {
+        const reason = isAutomationPaused(config) ? "automations_paused" :
+            !event?.enabled ? "trigger_disabled" :
+            !event.channels.includes(channel) || !isChannelEnabled(config, channel) ? "channel_disabled" :
+            await isChannelSuppressed(row.userId, row.eventType, channel) ? "preference_off" : null
+        if (reason) {
+            await db.notificationEvent.updateMany({
+                where, data: { status: "skipped", skipReason: reason, scheduledFor: null, nextAttemptAt: null },
+            })
+            return false
+        }
+        quiet = channel === "in_app" ? null : await reminderQuietUntil(row.userId, now)
+    } catch {
+        // A temporary lookup failure must not discard a choice or stop the batch.
+        quiet = new Date(now.getTime() + 5 * 60_000)
+    }
+    const until = quiet ?? new Date(now.getTime() + 10 * 60_000)
+    const claim = await db.notificationEvent.updateMany({
+        where, data: queued ? { scheduledFor: until } : { nextAttemptAt: until },
+    })
+    return !quiet && claim.count === 1
+}
 
 async function readyToSend(
     row: { id: string; status: string; userId: string; eventType: string; channel: string; relatedObjectId: string | null; dedupeKey: string | null },
@@ -193,6 +233,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
 
     for (const row of due) {
         if (!(await readyToSend(row, now))) continue
+        if (!(await claimReminder(row, now, config))) continue
         const channel = row.channel as NotificationChannel
         if (!isTransportConfigured(channel)) {
             await db.notificationEvent.update({
@@ -303,6 +344,7 @@ export async function runNotificationRetrySweep(now = new Date()): Promise<Retry
             continue
         }
 
+        if (!(await claimReminder(row, now, config))) continue
         // A retry must not deliver into a mailbox the user has since closed.
         const cadenceSkip = await cadenceSkipForStoredRow(row.userId, row.eventType, channel, cadenceGates, deletionPending)
         if (cadenceSkip) {

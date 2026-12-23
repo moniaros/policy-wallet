@@ -27,6 +27,16 @@ Removing 05's document removed its duty. No hosted storage, model quality or sig
 Isolated component renders in Chromium had no page overflow at 320/390/430/1280px in EL and EN.
 These are partial probes. Re-run the complete journeys after the final copy update.
 
+A subsequent local 503 probe exposed that both events had only a single attempt. The candidate
+uses standard bounded retries, a ten-minute conditional channel lease, a fresh preference check and
+the existing quiet-hours clock. With two simultaneous retry sweeps, the two failed emails arrived
+once each. Completing the ordinary step and disabling annual email before retry yielded zero sends.
+Quiet-hour deferrals were captured once each after the window. A crash after provider acceptance
+but before recording success still requires transport idempotency; no exactly-once transport claim.
+Fresh database probes exercised Free/Plus/Family, former member and advisor revocation.
+Chromium and WebKit rendered the hub markup in both languages and four sizes; these isolated
+renders had no server action bindings or authenticated navigation. No full round is claimed.
+
 ## Resume in an isolated checkout
 
 Use Node 24, locked dependencies, local Supabase Auth/Postgres, local mail and test identities.

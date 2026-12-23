@@ -25,6 +25,7 @@
  *    tomorrow passes the same `dedupeKey` and sends nothing.
  */
 
+import { isPreventionReminder, reminderQuietUntil } from "./prevention-delivery"
 import { randomUUID } from "node:crypto"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
@@ -352,6 +353,9 @@ async function emitOne(params: EmitParams): Promise<EmitResult> {
             ? new Date(Date.now() + effective.expiresAfterHours * 3600_000)
             : null
 
+        const reminder = isPreventionReminder(params.event)
+        const quietUntil = reminder && !suppressedGlobally && !deletionPending
+            ? await reminderQuietUntil(params.userId, new Date()) : null
         for (const channel of effective.channels) {
             if (params.only && !params.only.includes(channel)) continue
 
@@ -397,9 +401,12 @@ async function emitOne(params: EmitParams): Promise<EmitResult> {
             // Deferred: record the intent now and let the sweep deliver it.
             // The row exists from the moment the decision is made, so "why has
             // this customer heard nothing" has an answer before the send.
+            const scheduled = quietUntil && channel !== "in_app" && (!params.scheduledFor || quietUntil > params.scheduledFor)
+                ? quietUntil : params.scheduledFor
+            const canQueue = !reminder || (!suppressedGlobally && !off.has(channel) && isChannelEnabled(config, channel))
             const deferred =
-                !deletionPending && !userCadenceSkip && params.scheduledFor && params.scheduledFor.getTime() > Date.now()
-                    ? params.scheduledFor
+                canQueue && !deletionPending && !userCadenceSkip && scheduled && scheduled.getTime() > Date.now()
+                    ? scheduled
                     : null
 
             let outcome: DeliveryOutcome
