@@ -3683,6 +3683,7 @@ export const el = {
     billing: {
         subscriptionStatus: 'Κατάσταση συνδρομής',
         renewsOn: 'Ανανεώνεται στις',
+        renewalDatePassed: 'Η τελευταία καταχωρισμένη ημερομηνία χρέωσης ήταν {date}. Δεν υπάρχει νεότερη.',
         endsOn: 'Η πρόσβαση λήγει στις',
         perMonth: 'Ανά μήνα',
         modifyPlan: 'Τροποποίηση πλάνου',

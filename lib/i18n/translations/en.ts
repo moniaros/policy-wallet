@@ -3559,6 +3559,7 @@ export const en: TranslationKeys = {
     billing: {
         subscriptionStatus: 'Subscription Status',
         renewsOn: 'Billing renews on',
+        renewalDatePassed: 'The last recorded billing date was {date}. No newer date is recorded.',
         endsOn: 'Access ends on',
         perMonth: 'Per Month',
         modifyPlan: 'Modify Plan',

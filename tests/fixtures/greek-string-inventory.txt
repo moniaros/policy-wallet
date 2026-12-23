@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4714
+# bundle entries: 4715
 # inline entries: 5712 across 261 files
 # ternary entries: 303 across 53 files
 # call entries: 1285 across 92 files
@@ -893,6 +893,7 @@ bundle	billing.noInvoices	"Δεν βρέθηκαν οικονομικά αρχε
 bundle	billing.paymentMethod	"Μέθοδος πληρωμής"
 bundle	billing.perMonth	"Ανά μήνα"
 bundle	billing.reference	"Αναφορά"
+bundle	billing.renewalDatePassed	"Η τελευταία καταχωρισμένη ημερομηνία χρέωσης ήταν {date}. Δεν υπάρχει νεότερη."
 bundle	billing.renewsOn	"Ανανεώνεται στις"
 bundle	billing.securityNote	"Οι συναλλαγές επεξεργάζονται μέσω παγκοσμίου κλάσης πυλών συμβατών με PCI DSS. Τα πλήρη δεδομένα της κάρτας σας δεν αποθηκεύονται ποτέ στα συστήματά μας."
 bundle	billing.status	"Κατάσταση"

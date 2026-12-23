@@ -27,6 +27,15 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
     const copy = agentWorkspaceCopy[language]
     const [opening, setOpening] = useState(false)
 
+    // The same date is a promise before it arrives and false after it: a page that
+    // says «ανανεώνεται» about a day last summer can be checked and found wrong.
+    const renewalLine = (() => {
+        if (!data.renewal) return null
+        const date = formatDate(data.renewal.date, language)
+        if (new Date(data.renewal.date).getTime() < Date.now()) return t.billing.renewalDatePassed.replace("{date}", date)
+        return `${data.renewal.autoRenew ? t.billing.renewsOn : t.billing.endsOn} ${date}`
+    })()
+
     const openPortal = async () => {
         setOpening(true)
         const result = await createBillingPortalSession()
@@ -49,9 +58,7 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
                 <div className="pw-subcard p-4">
                     <p className="text-h3 font-semibold tracking-tight text-foreground">{agentTierLabel(data.tier, language)}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {data.renewal
-                            ? `${data.renewal.autoRenew ? t.billing.renewsOn : t.billing.endsOn} ${formatDate(data.renewal.date, language)}`
-                            : !data.isPaid && t.settings.plan.freeForever}
+                        {renewalLine ?? (!data.isPaid && t.settings.plan.freeForever)}
                     </p>
                 </div>
                 <div className="mt-5">
