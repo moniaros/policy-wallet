@@ -16,6 +16,8 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { localizeHref, authHref } from "@/lib/seo/locale-links"
 import { PublicMegaFooter } from "@/components/landing/PublicMegaFooter"
 import { PublicHeader } from "@/components/public/PublicHeader"
+import { PlanFinder } from "@/components/pricing/PlanFinder"
+import { IntelligenceLink } from "@/components/intelligence/IntelligenceLink"
 import { PricingCard } from "@/components/pricing/PricingCard"
 import { FeatureComparison } from "@/components/pricing/FeatureComparison"
 import { PricingFAQ } from "@/components/pricing/PricingFAQ"
@@ -182,9 +184,7 @@ export default function PricingPage({
         if (requestedAudience === "agent") {
             setAudience("agent")
         }
-        if (params.get("success") === "true") {
-            trackJourneyEvent("upgrade_completed", { source: "public_pricing_return" })
-        }
+        // A public return parameter cannot verify a sale. Completion belongs to billing.
     }, [])
 
     const getPlanActionLabel = (plan: PublicPricingPlan) => {
@@ -263,7 +263,7 @@ export default function PricingPage({
             <PublicHeader audience={audience} locale={language} ctaSource="public_pricing_nav" />
 
             <main id="main-content" tabIndex={-1}>
-            <section className="px-4 pb-5 pt-24 sm:px-6 lg:px-8 lg:pt-28">
+            <section className="px-4 pb-5 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-7xl text-center">
                     {adminTable && (
                         <details className="mb-6 rounded-xl border border-primary/30 bg-primary-soft p-4 text-left text-sm dark:bg-slate-900">
@@ -277,9 +277,7 @@ export default function PricingPage({
                     <h1 className="mb-4 text-h1 font-semibold leading-[1.05] tracking-[-0.03em] text-[#0F172A] lg:text-display dark:text-white">
                         {labels.heading[language]}
                     </h1>
-                    <p className="mx-auto mb-6 max-w-3xl text-body leading-relaxed text-[#475569] dark:text-slate-300">
-                        {labels.subtitle[language]}
-                    </p>
+                    <p className="sr-only">{labels.subtitle[language]}</p>
 
                     {/* Which one is chosen was carried by background colour and
                         nothing else, so a screen reader heard two plain buttons
@@ -415,12 +413,16 @@ export default function PricingPage({
             {AUDIENCES.map((aud) => (
                 <section key={aud} hidden={audience !== aud} className="px-4 pb-20 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-7xl">
+                        <PlanFinder audience={aud} plans={pricingContent[aud].plans} language={language}
+                            period={billingPeriod} onPeriod={setBillingPeriod} />
+                        {aud === "agent" && <IntelligenceLink language={language} source="public_pricing" />}
                         {!pricingContent[aud].plans.length && <p className="text-center">{labels.unavailable[language]}</p>}
                         <div className={`grid grid-cols-1 gap-8 ${pricingContent[aud].plans.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" :
                             pricingContent[aud].plans.length === 3 ? "md:grid-cols-3" :
                             pricingContent[aud].plans.length === 2 ? "mx-auto max-w-4xl md:grid-cols-2" : "mx-auto max-w-md"}`}>
                             {pricingContent[aud].plans.map((plan) => (
-                                <div key={plan.key} className="flex min-w-0 flex-col gap-3">
+                                <div key={plan.key} id={"plan-" + plan.key} tabIndex={-1}
+                                    className="flex min-w-0 scroll-mt-28 flex-col gap-3 rounded-3xl target:ring-2 target:ring-primary target:ring-offset-4">
                                     {adminTable && <Link prefetch={false} className="mb-2 self-center text-sm font-medium text-primary underline"
                                         href={`/admin/plans/${plan.checkoutPlanId ?? (plan.key === "free" ? "ph-free" : plan.key)}`}>
                                         {labels.edit[language]} · {plan.name[language]}

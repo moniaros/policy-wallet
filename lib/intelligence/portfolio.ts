@@ -7,6 +7,8 @@ import {
 import { resolveInsurerDisplay } from "@/lib/wallet/insurer-registry"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 
+import { expiryTotals, type ExpirySummary } from "./renewal-value"
+
 type RecordRow = PremiumPolicyLike & { ownerUserId: string }
 export type Portfolio = {
     policyCount: number
@@ -15,6 +17,7 @@ export type Portfolio = {
     top: string | null
     concentration: number | null
     expiring: number
+    expiry: ExpirySummary[]
     unknownDuration: number
 }
 
@@ -30,25 +33,25 @@ export function portfolioTotals(input: RecordRow[], now = new Date()): Portfolio
     let policyCount = 0,
         measured = 0,
         premiums = 0,
-        expiring = 0,
         unknownDuration = 0
-    const limit = now.getTime() + 30 * 86400000
+    const expiries = expiryTotals()
     for (const rows of owners.values()) {
         const result = selectPremiumBearingPolicies(rows, now)
         unknownDuration += result.unknownDurationCount
         for (const row of result.policies) {
             policyCount++
-            const end = resolvePolicyLifecycle(row, now).endDate?.getTime()
-            if (end !== undefined && end >= now.getTime() && end <= limit) expiring++
-            if (!hasRecordedPremium(row) || premiumCode(row.premiumCurrency) !== "EUR") continue
+            const { daysUntilExpiry } = resolvePolicyLifecycle(row, now)
             const insurer = resolveInsurerDisplay(row.insurerName).displayName
-            if (!insurer) continue
-            const amount = Number(row.premiumAmount)
+            const known = hasRecordedPremium(row) && premiumCode(row.premiumCurrency) === "EUR"
+            const amount = known ? Number(row.premiumAmount) : 0
+            expiries.add(daysUntilExpiry, known ? Math.round(amount * 100) : null, insurer)
+            if (!known || !insurer) continue
             measured++
             premiums += amount
             insurers.set(insurer, (insurers.get(insurer) ?? 0) + amount)
         }
     }
+    const expiry = expiries.results()
     const first = Array.from(insurers).sort((a, b) => b[1] - a[1])[0]
     return {
         policyCount,
@@ -56,7 +59,8 @@ export function portfolioTotals(input: RecordRow[], now = new Date()): Portfolio
         premiums,
         top: first?.[0] ?? null,
         concentration: first && premiums > 0 ? (100 * first[1]) / premiums : null,
-        expiring,
+        expiry,
+        expiring: expiry.find(row => row.days === 30)!.count,
         unknownDuration,
     }
 }

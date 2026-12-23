@@ -6,6 +6,7 @@ import { MONTHLY_EUR_CENTS, monthlyAmount } from "@/lib/intelligence/plan"
 import { CANCEL_CONSEQUENCE } from "@/lib/marketing/cancellation-statement"
 import { authHref } from "@/lib/seo/locale-links"
 import { beginSubscription, manageSubscription } from "@/app/(protected)/market-desk/actions"
+import { SubscriptionValue } from "./SubscriptionValue"
 import { BillingButton, RefreshPayment } from "./BillingControls"
 import s from "./market.module.css"
 
@@ -75,7 +76,8 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
         },
     ]
     return (
-        <div className={s.intro}>
+        <>
+        <div className={s.intro} id="subscription">
             <div>
                 <p className={s.kicker}>
                     {locked
@@ -175,5 +177,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                 ))}
             </section>
         </div>
+        {(!locked || (subscribing && !checking)) && <SubscriptionValue language={language} />}
+        </>
     )
 }

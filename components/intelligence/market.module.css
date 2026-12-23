@@ -1,5 +1,5 @@
 .public {
-    padding-top: clamp(78px, 7vw, 104px);
+    padding-top: var(--public-header-height, 80px);
     background: linear-gradient(150deg, color-mix(in srgb, var(--primary) 5%, var(--background)), var(--background) 48%);
     color: var(--foreground);
 }
@@ -77,7 +77,8 @@
 .intro {
     align-items: center;
     gap: clamp(32px, 5vw, 84px);
-    padding: 16px 0 52px;
+    padding: 16px 0 42px;
+    scroll-margin-top: calc(var(--public-header-height, 80px) + 10px);
 }
 .intro h1 {
     font-size: clamp(2.4rem, 4.7vw, 4.1rem);
@@ -191,6 +192,46 @@
 .legend span:last-child:before {
     border-color: var(--project);
     border-top-style: dashed;
+}
+.value {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    align-items: center;
+    gap: clamp(20px, 4vw, 56px);
+    padding: clamp(20px, 3vw, 36px);
+    margin-bottom: 24px;
+    background: var(--soft);
+    border-radius: 22px;
+}
+.value > div {
+    display: grid;
+    gap: 12px;
+}
+.value label {
+    font-weight: 600;
+    display: grid;
+    gap: 6px;
+}
+.value input {
+    width: 100%;
+    min-width: 0;
+    border-radius: 12px;
+    color: var(--foreground);
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 16px;
+    padding: 12px 15px;
+}
+.value strong {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--primary);
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+}
+.value [role="status"] p {
+    font-size: .88rem;
 }
 .audiences {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -379,6 +420,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
 }
+.exposure {
+    display: grid;
+    gap: 14px;
+}
+.exposure > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 7px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.exposure > div > div {
+    grid-column: 1 / -1;
+    background: var(--soft);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.exposure i {
+    display: block;
+    height: 7px;
+    background: var(--primary);
+    border-radius: inherit;
+}
 .scroll {
     overflow-x: auto;
     max-width: 100%;
@@ -511,6 +576,7 @@
     }
 }
 @media print {
+    .value,
     .private,
     .tools,
     .tabs,

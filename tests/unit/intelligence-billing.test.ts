@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
     subscriptions: { list: vi.fn() },
     checkout: { sessions: { list: vi.fn(), create: vi.fn() } },
     billingPortal: { configurations: { retrieve: vi.fn() }, sessions: { create: vi.fn() } },
+    testHelpers: { testClocks: { retrieve: vi.fn() } },
+    invoices: { retrieve: vi.fn() },
     invoicePayments: { list: vi.fn() },
     charges: { retrieve: vi.fn() },
 }))
@@ -327,6 +329,63 @@ describe("Insurance Intelligence subscription", () => {
         api.subscriptions.list.mockRejectedValue(new Error("network"))
         expect(await intelligenceBilling(linked, account)).toEqual({ portal: true, unavailable: true })
     })
+    it("reconciles an accelerated renewal using only the bound Stripe test clock", async () => {
+        const next = { start: period.end + 86400, end: period.end + 2592000 }
+        const item = { ...sub.items.data[0], current_period_start: next.start, current_period_end: next.end }
+        const bill = { ...sub.latest_invoice, lines: { data: [{ ...sub.latest_invoice.lines.data[0], period: next }] } }
+        const renewal = { ...sub, items: { data: [item] }, latest_invoice: bill }
+        api.subscriptions.list.mockResolvedValue({ data: [renewal] })
+        expect((await intelligenceBilling(user, account)).paid).toBeUndefined()
+        expect(api.testHelpers.testClocks.retrieve).not.toHaveBeenCalled()
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, test_clock: "clock_1" }] })
+        const clock = { id: "clock_1", livemode: false, frozen_time: next.start }
+        api.testHelpers.testClocks.retrieve.mockResolvedValue(clock)
+        expect((await intelligenceBilling(user, account)).paid).toEqual({ ...receipt, ...next })
+        expect(api.testHelpers.testClocks.retrieve).toHaveBeenCalledWith(clock.id)
+        api.testHelpers.testClocks.retrieve.mockResolvedValue({ ...clock, frozen_time: next.end })
+        expect((await intelligenceBilling(user, account)).paid).toBeUndefined()
+        api.testHelpers.testClocks.retrieve.mockResolvedValue({ ...clock, livemode: true })
+        expect((await intelligenceBilling(user, account)).unavailable).toBe(true)
+        api.testHelpers.testClocks.retrieve.mockRejectedValue(new Error("clock unavailable"))
+        expect((await intelligenceBilling(user, account)).unavailable).toBe(true)
+    })
+    it("never looks up a simulated time for live subscriptions", async () => {
+        vi.stubEnv("VERCEL_ENV", "production")
+        vi.stubEnv("INTELLIGENCE_STRIPE_KEY", "rk_" + "live_fixture")
+        const liveBinding = { ...binding, live: true }
+        const identity = { ...user, app_metadata: { insurance_intelligence_customer: liveBinding } }
+        const future = { ...sub.items.data[0], current_period_start: period.end, current_period_end: period.end + 86400 }
+        api.subscriptions.list.mockResolvedValue({
+            data: [{ ...sub, livemode: true, test_clock: "clock_1", items: { data: [future] } }],
+        })
+        expect((await intelligenceBilling(identity, account)).paid).toBeUndefined()
+        expect(api.subscriptions.list).toHaveBeenCalled()
+        expect(api.testHelpers.testClocks.retrieve).not.toHaveBeenCalled()
+        expect(admin.updateUserById).not.toHaveBeenCalled()
+    })
+    it("updates the stored receipt on a paid renewal and clears it only when the subscription ends", async () => {
+        const previous = { ...receipt, customer: customer.id, invoice: "in_previous", end: period.start }
+        const linked = { ...user, app_metadata: { ...user.app_metadata, insurance_intelligence_stripe: previous } }
+        admin.getUserById.mockResolvedValue({ data: { user: linked } })
+        const config = intelligenceStripe()!
+        const renewal = { ...sub, test_clock: "clock_1" }
+        api.testHelpers.testClocks.retrieve.mockResolvedValue({ id: "clock_1", livemode: false, frozen_time: now })
+        api.subscriptions.list.mockResolvedValue({ data: [renewal] })
+        await processIntelligenceEvent(config, event)
+        const stored = { insurance_intelligence_stripe: { ...receipt, customer: customer.id } }
+        expect(admin.updateUserById).toHaveBeenCalledWith(user.id, { app_metadata: stored })
+        const renewed = { ...user, app_metadata: { ...user.app_metadata, ...stored } }
+        admin.getUserById.mockResolvedValue({ data: { user: renewed } })
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, cancel_at: period.end, cancel_at_period_end: false }] })
+        await processIntelligenceEvent(config, { ...event, type: "customer.subscription.updated" } as Stripe.Event)
+        expect(admin.updateUserById).toHaveBeenCalledTimes(1)
+        expect(await intelligenceBilling(renewed, account)).toMatchObject({ paid: receipt, ending: true })
+        api.subscriptions.list.mockResolvedValue({ data: [] })
+        await processIntelligenceEvent(config, { ...event, type: "customer.subscription.deleted" } as Stripe.Event)
+        expect(admin.updateUserById).toHaveBeenLastCalledWith(user.id, {
+            app_metadata: { insurance_intelligence_stripe: null },
+        })
+    })
     it("rejects cross-account management, webhook and deletion", async () => {
         api.customers.retrieve.mockResolvedValue({ ...customer, metadata: { ...customer.metadata, authId: "another" } })
         await expect(billingDestination(user, account, "manage")).rejects.toThrow()
@@ -349,5 +408,98 @@ describe("Insurance Intelligence subscription", () => {
     it("removes the linked customer during account erasure", async () => {
         await eraseIntelligenceCustomer(user, account)
         expect(api.customers.del).toHaveBeenCalledWith(customer.id)
+    })
+})
+
+describe("continuity while Stripe prepares an automatic renewal", () => {
+    const saved = { ...receipt, customer: customer.id }
+    const identity = { ...user, app_metadata: { ...user.app_metadata, insurance_intelligence_stripe: saved } }
+    const next = { start: period.end, end: period.end + 2592000 }
+    const draft = {
+        ...sub.latest_invoice,
+        id: "in_2",
+        status: "draft",
+        billing_reason: "subscription_cycle",
+        collection_method: "charge_automatically",
+        auto_advance: true,
+        amount_due: 4900,
+        amount_remaining: 4900,
+        amount_paid: 0,
+        attempted: false,
+        attempt_count: 0,
+        lines: { data: [{ ...sub.latest_invoice.lines.data[0], period: next }] },
+    }
+    const renewal = {
+        ...sub,
+        collection_method: "charge_automatically",
+        items: { data: [{ ...sub.items.data[0], current_period_start: next.start, current_period_end: next.end }] },
+        test_clock: "clock_cycle",
+        latest_invoice: draft,
+    }
+    const clock = { id: renewal.test_clock, livemode: false, frozen_time: next.start }
+    beforeEach(() => {
+        api.subscriptions.list.mockResolvedValue({ data: [renewal] })
+        api.testHelpers.testClocks.retrieve.mockResolvedValue(clock)
+        api.invoices.retrieve.mockResolvedValue(sub.latest_invoice)
+        admin.getUserById.mockResolvedValue({ data: { user: identity } })
+    })
+
+    it.each(["draft", "open"])("keeps the previous receipt immutable during an unattempted %s renewal", async (status) => {
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, latest_invoice: { ...draft, status } }] })
+        await processIntelligenceEvent(intelligenceStripe()!, { ...event, type: "customer.subscription.updated" } as Stripe.Event)
+        expect(await intelligenceBilling(identity, account)).toEqual({ renewing: true, portal: true })
+        expect(api.invoices.retrieve).toHaveBeenCalledWith(saved.invoice)
+        expect(admin.updateUserById).not.toHaveBeenCalled()
+        expect(await billingDestination(identity, account, "checkout")).toContain("billing.stripe.com")
+        expect(sessions.create).not.toHaveBeenCalled()
+    })
+    it("does not grant a first purchase or allow the waiting window to slide", async () => {
+        expect((await intelligenceBilling(user, account)).renewing).toBeUndefined()
+        api.testHelpers.testClocks.retrieve.mockResolvedValue({ ...clock, frozen_time: next.start + 86399 })
+        expect((await intelligenceBilling(identity, account)).renewing).toBe(true)
+        api.testHelpers.testClocks.retrieve.mockResolvedValue({ ...clock, frozen_time: next.start + 86400 })
+        expect((await intelligenceBilling(identity, account)).renewing).toBeUndefined()
+    })
+    it.each([
+        { billing_reason: "subscription_create" }, { status: "void" }, { amount_remaining: 2000 }, { attempted: true },
+        { attempt_count: 1 }, { auto_advance: false }, { collection_method: "send_invoice" },
+        { last_finalization_error: { code: "invoice_error" } },
+    ])("refuses an unsafe or attempted renewal %o", async (change) => {
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, latest_invoice: { ...draft, ...change } }] })
+        expect((await intelligenceBilling(identity, account)).renewing).toBeUndefined()
+    })
+    it.each([{ status: "past_due" }, { status: "paused" }, { cancel_at_period_end: true }, { cancel_at: next.end }])(
+        "refuses an ineligible subscription %o", async (change) => {
+            api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, ...change }] })
+            expect((await intelligenceBilling(identity, account)).renewing).toBeUndefined()
+        },
+    )
+    it.each([{ customer: "cus_other" }, { subscription: "sub_other" }, { end: next.start - 1 }, { invoice: "in_other" }])(
+        "requires an adjacent, matching receipt %o", async (change) => {
+            const other = { ...user, app_metadata: { ...user.app_metadata, insurance_intelligence_stripe: { ...saved, ...change } } }
+            expect((await intelligenceBilling(other, account)).renewing).toBeUndefined()
+        },
+    )
+    it("rejects refunded, disputed and unverifiable previous payments", async () => {
+        for (const change of [{ disputed: true }, { refunded: true }, { amount_refunded: 4900 }]) {
+            api.invoicePayments.list.mockResolvedValue(paid(change))
+            expect((await intelligenceBilling(identity, account)).renewing).toBeUndefined()
+        }
+        api.invoices.retrieve.mockRejectedValue(new Error("network"))
+        expect(await intelligenceBilling(identity, account)).toEqual({ unavailable: true, portal: true })
+    })
+    it("ends access on failure and handles a subsequent successful payment without a second checkout", async () => {
+        const config = intelligenceStripe()!
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, status: "past_due" }] })
+        await processIntelligenceEvent(config, { ...event, type: "invoice.payment_failed" } as Stripe.Event)
+        expect(admin.updateUserById).toHaveBeenLastCalledWith(user.id, { app_metadata: { insurance_intelligence_stripe: null } })
+        const bill = { ...draft, status: "paid", amount_paid: 4900, amount_remaining: 0, attempted: true }
+        api.subscriptions.list.mockResolvedValue({ data: [{ ...renewal, latest_invoice: bill }] })
+        api.invoicePayments.list.mockResolvedValue({ data: [{ ...paid().data[0], invoice: draft.id }] })
+        admin.getUserById.mockResolvedValue({ data: { user } })
+        await processIntelligenceEvent(config, event)
+        const renewed = { ...saved, ...next, invoice: draft.id }
+        expect(admin.updateUserById).toHaveBeenLastCalledWith(user.id, { app_metadata: { insurance_intelligence_stripe: renewed } })
+        expect(sessions.create).not.toHaveBeenCalled()
     })
 })

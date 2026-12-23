@@ -10,6 +10,13 @@ import { SERVICE, inspectSubscription, objectId, type Binding, type PaidPeriod }
 
 const customerKey = "insurance_intelligence_customer"
 const receiptKey = "insurance_intelligence_stripe"
+const receiptSchema = z.object({
+    customer: z.string(),
+    invoice: z.string().regex(/^in_[a-zA-Z0-9]+$/),
+    subscription: z.string(),
+    start: z.number().int().positive(),
+    end: z.number().int().positive(),
+})
 const bindingSchema = z.object({
     customer: z.string().regex(/^cus_[a-zA-Z0-9]+$/),
     live: z.boolean(),
@@ -21,6 +28,7 @@ type Identity = { id: string; email?: string; app_metadata: Record<string, unkno
 type Config = { stripe: Stripe; live: boolean; price: string; portal: string; webhook: string; desk: string }
 export type BillingView = {
     paid?: PaidPeriod
+    renewing?: boolean
     ending?: boolean
     portal?: boolean
     pending?: boolean
@@ -167,7 +175,11 @@ export async function intelligenceSalesOpen(): Promise<boolean> {
 }
 
 async function reconcile(config: Config, binding: Binding, identity: Identity) {
-    const current = await inspectSubscription(config.stripe, binding, config.price)
+    const prior = receiptSchema.safeParse(identity.app_metadata[receiptKey])
+    const previous = prior.success && prior.data.customer === binding.customer ? prior.data : undefined
+    const current = await inspectSubscription(config.stripe, binding, config.price, previous)
+    // Keep the original receipt unchanged. Only a paid invoice can replace it.
+    if (current.renewing) return current
     const receipt = current.paid ? { ...current.paid, customer: binding.customer } : null
     const saved = identity.app_metadata[receiptKey] as Partial<typeof receipt> | undefined
     if (
@@ -196,6 +208,7 @@ export async function intelligenceBilling(identity: Identity, account: string): 
             // The read path also repairs a missed or delayed webhook. A saved
             // receipt alone can never grant access after a refund or expiry.
             const state = await reconcile(config, binding, identity)
+            if (state.renewing) return { renewing: true, portal: true }
             if (state.subscribed) return { paid: state.paid, ending: state.ending, pending: state.pending, portal: true }
         }
         return { amount: await salePrice(config), portal: linked }

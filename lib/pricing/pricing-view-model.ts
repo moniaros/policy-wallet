@@ -13,6 +13,7 @@
  * go stale.
  */
 
+import { planFit } from "@/lib/pricing/plan-fit"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { planClaim, UNSTATED, type ClaimKey } from "@/lib/marketing/plan-claims"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
@@ -132,6 +133,7 @@ function buildPlan(plan: PublicPricingPlan, cat: CatalogPlan): PublicPricingPlan
     return {
         ...plan,
         ...("policies" in cat.entitlements ? { policyLimit: cat.entitlements.policies } : {}),
+        fit: planFit(cat.tierKey, cat.entitlements),
         name: name && name !== plan.name.en ? { el: name, en: name } : plan.name,
         features,
         ...(cat.trialDays > 0 ? { trialDays: cat.trialDays } : {}),

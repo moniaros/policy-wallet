@@ -4,13 +4,17 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getAgentRenewals, getRenewalStats } from "./actions"
 import { RenewalsClient } from "./RenewalsClient"
 
-export default async function RenewalsPage() {
-    const { dbUser } = await getAuthenticatedUser()
+import { renewalWindow } from "@/lib/intelligence/renewal-value"
+
+export default async function RenewalsPage({ searchParams }: { searchParams: Promise<{ days?: string | string[] }> }) {
+    const horizon = renewalWindow((await searchParams)?.days)
+    const timeframe = horizon ? String(horizon) as "7" | "15" | "30" | "60" | "90" : "all"
+    await getAuthenticatedUser()
 
     const [renewals, stats] = await Promise.all([
-        getAgentRenewals(),
+        getAgentRenewals({ timeframe }),
         getRenewalStats(),
     ])
 
-    return <RenewalsClient initialRenewals={renewals} stats={stats} />
+    return <RenewalsClient key={timeframe} initialTimeframe={timeframe} initialRenewals={renewals} stats={stats} />
 }

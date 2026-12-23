@@ -1,12 +1,14 @@
 # Status
 
 ## Current phase
-Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. No live Stripe activation.
+Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. The [plan finder and renewal planner](audits/commercial-qa-2026-12-23.md) are in protected QA. Live billing remains disabled.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
-- Dec 23 — Verified €49 pricing and Stripe Tax in the chosen shared test account. The Athens test invoice showed €39.52 net and €9.48 tax. Tested cancellation, resumption and full refund. No recurring QA subscription remains. The Stripe API requires hosted_page for this SDK. The browser test uses simulated processor responses, separately from the Stripe test API exercise.
+- Dec 23 — Matched household and agency needs to the live catalog. Connected the paid renewal planner to tracked cases and stopped a public URL flag counting as a sale. 9,497 tests passed. QA uses test payments and the development database.
+- Dec 23 — Fixed the [renewal gap](insurance-intelligence-stripe.md#renewal-retest). In QA both drafts kept the last verified receipt. Payment extended access, then a decline locked the open report automatically. All ten signed events matched the audit. 9,476 unit tests passed.
+- Dec 23 — A signed-in agent bought [Insurance Intelligence](insurance-intelligence-stripe.md#verified-test-scope) in Vercel QA. Stripe test Checkout and one renewal each settled €49. Seven signed webhooks updated the development receipt before page loads. Cancellation preserved access to term, then the report locked in both the current and a new session.
 - Dec 22 — Replaced the Insurance Intelligence quote funnel in the working branch with individual monthly checkout, signed event handling, payment verification and self-service billing. The local Chromium test covered initial purchase, payment recovery, a full refund and end-of-term cancellation with simulated Stripe responses. CRM plan sales remain paused.
 - Dec 22 — Prepared [named paid access](transformation/LEDGER.md#insurance-intelligence--market-desk) for production. The public page has three quote options. Only an authorized request receives the market edition. A temporary development agent saw only quotes before payment, after revocation and on expiry. A valid test seat opened the report. 9,296 tests and 89 migration checks passed. No live grants or billing changes.
 - Dec 22 — Replaced the header’s needs check with [Insurance Intelligence](https://www.policywallet.gr/intelligence). The needs form remains in the footer. The [agent workspace](transformation/LEDGER.md#insurance-intelligence--market-desk) checks database roles before rendering. Legacy market links lead there. Verified both menus, the sign-in flow, 9,280 tests and the build. [Market evidence](content/CLAIMS.md#insurance-intelligence).
@@ -77,14 +79,14 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## In progress
-- Confirm terms with each subscriber before activation. Check redistribution rights for each third-party data source.
+- Verify the self-service terms flow and redistribution rights for each licensed source before billing.
 - Keep the market edition dated. Rebuild with `php scripts/market-edition.php <Market Desk directory>` only after reviewing new source files, reporting periods, forecast labels and test totals.
 - Revalidate `tree-80effacdc67e37c14505` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- Insurance Intelligence has verified test products. The host still needs dedicated restricted credentials and an authenticated webhook in the appropriate environment. Live tax and payments remain unconfigured for this service.
+- The isolated QA project now has development Auth, database and Stripe test access. Live billing remains disabled. No live payment or launch was requested.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
@@ -106,6 +108,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Verify end-to-end Checkout, the receipt and signed delivery on the hosted test deployment before enabling live Intelligence billing. Keep ordinary checkout paused.
+1. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep live billing paused until ready. Retarget and verify the QA webhook with each new Preview.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

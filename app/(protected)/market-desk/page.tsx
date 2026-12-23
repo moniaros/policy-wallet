@@ -6,11 +6,13 @@ import { parseRoles } from "@/lib/api-auth"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { getPrimaryRole } from "@/lib/auth/role-routing"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { renewalWindow } from "@/lib/intelligence/renewal-value"
 import { visibleAgencyTotals } from "@/lib/intelligence/agent-book"
 import { createMarket } from "@/lib/intelligence/market"
 import { hasPaidIntelligenceSeat } from "@/lib/intelligence/access"
 import { intelligenceBilling } from "@/lib/intelligence/billing"
 import { IntelligenceOffer, ManageBilling, BillingNotice } from "@/components/intelligence/IntelligenceOffer"
+import { RefreshRenewal } from "@/components/intelligence/BillingControls"
 import { MarketReport } from "@/components/intelligence/MarketReport"
 import { Benchmark } from "@/components/intelligence/Benchmark"
 import s from "@/components/intelligence/market.module.css"
@@ -37,7 +39,7 @@ export default async function MarketDeskPage({
         legacy && !supabaseUser.app_metadata?.insurance_intelligence_customer
             ? {}
             : await intelligenceBilling(supabaseUser, dbUser.id)
-    if (!legacy && !billing.paid) {
+    if (!legacy && !billing.paid && !billing.renewing) {
         return (
             <div className="pw-page-shell">
                 <div className={s.wrap}>
@@ -59,6 +61,15 @@ export default async function MarketDeskPage({
             <div className={s.wrap}>
                 {billing.portal && (
                     <div className={s.billing}>
+                        {(billing.renewing || billing.paid) && <RefreshRenewal paidThrough={billing.paid?.end} />}
+                        {billing.renewing && (
+                            <p role="status">
+                                {t(
+                                    "Η ανανέωση βρίσκεται σε εξέλιξη. Η πρόσβασή σας παραμένει ενεργή.",
+                                    "Your renewal is in progress. You still have access.",
+                                )}
+                            </p>
+                        )}
                         {billing.paid && (
                             <p>
                                 {billing.ending
@@ -75,7 +86,7 @@ export default async function MarketDeskPage({
                     </div>
                 )}
                 <MarketReport edition={edition} language={language} watchlist={list} key={JSON.stringify(list)}>
-                    <Benchmark edition={edition} language={language} book={book} />
+                    <Benchmark edition={edition} language={language} book={book} horizon={renewalWindow(params.days)} />
                 </MarketReport>
             </div>
         </div>
