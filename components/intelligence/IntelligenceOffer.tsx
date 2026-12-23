@@ -134,7 +134,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                                 </Link>
                             )}
                             <Link
-                                href={authHref("/auth/signin?callbackUrl=%2Fmarket-desk", language)}
+                                href={authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", language)}
                                 prefetch={false}
                                 className={salesOpen ? s.textLink : "pw-primary-button"}
                             >

@@ -60,7 +60,7 @@ describe("Insurance Intelligence sales and access", () => {
             expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|aagora\.gr|\/report\.policywallet\.gr/i)
         }
         expect(pages[0]).toContain("source=intelligence")
-        expect(pages[0]).toContain("market-desk")
+        expect(pages[0]).toContain("as=agent&amp;callbackUrl=%2Fmarket-desk")
         expect(pages[1]).not.toContain("/market-desk")
     })
 
@@ -147,10 +147,11 @@ describe("Market Desk role and policy visibility", () => {
         expect(fixture.policies).not.toHaveBeenCalled()
     })
 
-    it.each(["admin", "policyholder", "stale-value", ""])("opens for an agent-only account whatever role an earlier account left behind (%s)", async (left) => {
-        fixture.active = left
-        const html = await renderReport()
-        expect(html).toContain('id="benchmark"')
+    it.each(["policyholder", "admin", "", "invalid"])("ignores an obsolete role preference %s for an agent", async (role) => {
+        fixture.active = role
+        fixture.seat = undefined
+        expect(await renderReport()).toContain("Active subscription required")
+        expect(fixture.policies).not.toHaveBeenCalled()
     })
 
     it("opens the desk for a dual-role user only after switching to the agent role", async () => {

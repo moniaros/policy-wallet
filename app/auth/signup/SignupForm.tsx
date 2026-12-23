@@ -139,7 +139,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
     const intelligence = fixedRole === "agent" && !token && !selectedPlan && source === "intelligence"
     const signinHref = token
         ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
-        : intelligence ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale) : signinBase
+        : intelligence ? authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", locale) : signinBase
 
     const role = fixedRole
     const otherRole = role === "policyholder" ? "agent" : "policyholder"

@@ -9,7 +9,7 @@ price and no checkout change.
 
 | Where | What happened | Cause and fix |
 |---|---|---|
-| `/market-desk` and five other readers | An agent was redirected to the dashboard | `pw_active_role` outlives the account that set it. Pages trusted it raw while `proxy.ts` resolved it against the account's roles. All readers now use `resolveActiveRole`. Guard: `active-role-cookie-resolved.test.ts`, with a probe |
+| `/market-desk`, the dashboards, notifications, help and the app shell | An agent was redirected to the dashboard | `pw_active_role` outlives the account that set it. Pages trusted it raw while `proxy.ts` resolved it against the account's roles. `7d89efc` fixed `/market-desk` the same day; the other readers now resolve it too. Guard: `active-role-cookie-resolved.test.ts`, with a probe |
 | Tasks, dashboard | A month-old lapse still said "expires today", in English | The cron stores a sentence. `lib/agent/renewal-tasks.ts` derives wording, priority and link from the policy as it stands, and drops tasks that no longer apply |
 | Renewals | Recording an outcome left its task open | The outcome now completes the task |
 | Client list, dashboard | Tiles counted ended relationships that the list hides | One live set for both |
@@ -24,13 +24,13 @@ price and no checkout change.
 - Phone: overlapping buttons on client cards, amounts broken over two lines, names split mid-word, cramped note field, clipped selects.
 - Page titles on every agent page. Insurer column was labelled as the advisor.
 - One card and button style across forms; status colours come from tokens, so the dark theme works.
-- Help has three agent guides and shows them first. The paused Insurance Intelligence page links to Renewals and Insights.
+- Help has three agent guides and shows them first. When new subscriptions are unavailable, the Insurance Intelligence page links to Renewals and Insights.
 - Renewal outcome "Cancel" sat beside the form's own "Cancel". It now says the policy was cancelled.
 - A paid agent is no longer invited to "get started" on the Free plan.
 
 ## Left as is
 
-- New Insurance Intelligence sales stay paused. Without an active seat the page explains the subscription and has no purchase button.
+- Insurance Intelligence itself: without an active seat the page explains the subscription. Whether it shows a purchase button follows the live billing settings, which this change does not touch.
 - Agent plan prices keep the shared public format (`€29`).
 - An analysis with no recorded date reads awkwardly in Greek. Only synthetic rows were seen like this.
 - `verify:migrations` needs a migrated database. The local one was built from the schema, so it was not verified here. This change contains no schema edit.

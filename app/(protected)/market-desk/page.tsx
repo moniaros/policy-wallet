@@ -2,9 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { parseRoles } from "@/lib/api-auth"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
-import { resolveActiveRole } from "@/lib/auth/role-routing"
+import { resolveRequestRole } from "@/lib/auth/role-routing"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { renewalWindow } from "@/lib/intelligence/renewal-value"
 import { visibleAgencyTotals } from "@/lib/intelligence/agent-book"
@@ -26,9 +25,9 @@ export default async function MarketDeskPage({
     searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
     const { dbUser, supabaseUser } = await getAuthenticatedUser()
-    const active = resolveActiveRole(dbUser.roles, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
-    // An active-role preference alone cannot grant access to market research.
-    if (active !== "agent" || !parseRoles(dbUser.roles).includes("agent")) redirect("/dashboard")
+    // Match the agent dashboard. Only roles from the database can be selected.
+    const active = resolveRequestRole({ app_metadata: { roles: dbUser.roles } }, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
+    if (active !== "agent") redirect("/dashboard")
 
     const language = resolveUserLanguage(dbUser.preferredLanguage)
     const t = (el: string, en: string) => (language === "el" ? el : en)
