@@ -37,7 +37,8 @@ describe("canonicalHostRedirect", () => {
         for (const { path } of Object.values(marketingPages)) {
             for (const p of [path, `/en${path}`]) expect(go("app.policywallet.gr", p), p).toBe(`https://www.policywallet.gr${p}`)
         }
-        expect(go("admin.policywallet.gr", "/")).toBe("https://www.policywallet.gr/")
+        // The admin host's own front page never gets here: tests/unit/admin-host.test.ts.
+        expect(go("admin.policywallet.gr", "/product")).toBe("https://www.policywallet.gr/product")
         expect(go("policywallet.gr:443", "/guides/x", { search: "?utm_source=a" })).toBe("https://www.policywallet.gr/guides/x?utm_source=a")
     })
 
