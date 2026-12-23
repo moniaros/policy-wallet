@@ -28,7 +28,7 @@ export const UPGRADE_COPY_EL: Record<FeatureKey, UpgradeTriggerCopy> = {
         primaryCta: "Αναβάθμιση για περισσότερα ασφαλιστήρια",
         secondaryCta: "Όχι τώρα",
         benefits: [
-            "Έως 10 ασφαλιστήρια (Plus) ή έως 25 (Family)",
+            "Περισσότερα ασφαλιστήρια (Plus), ακόμη πιο πολλά (Family)",
             "Πλήρης ανάλυση AI για κάθε ασφαλιστήριο (Family)",
             "Συνολική εικόνα από όλες τις ασφαλιστικές",
             "Περισσότερες υπενθυμίσεις ανανέωσης (Plus)",

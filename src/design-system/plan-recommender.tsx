@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { B2C_TIER_KEYS, DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
+import { B2C_TIER_KEYS } from "@/lib/pricing/plan-defaults"
 import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
 import type { MarketingLocale } from "@/lib/marketing/positioning"
 import { localizeHref } from "@/lib/seo/locale-links"
@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils"
 
 /**
  * PlanRecommender (§4.7) — the policy-count slider that highlights the plan
- * whose CEILING actually fits. The ceilings come from
- * `DEFAULT_ENTITLEMENT_LIMITS[tier].policies` — the enforced entitlement
- * source, not copy — so the recommendation cannot drift from what the plan
+ * whose CEILING actually fits. The ceilings come from the SAME live plan rows
+ * as the cards beside it (`plan.policyLimit`), never from the code defaults:
+ * the two disagreed on the live home page in Dec 2026 (cards 3 and 10, this
+ * 10 and 25), so the recommendation cannot drift from what the plan
  * will really hold. Above the largest ceiling it recommends talking to us
  * rather than pretending a fit (absence of a fitting plan must not render
  * as a fit).
@@ -32,14 +33,16 @@ export function PlanRecommender({
     const t = (el: string, en: string) => (locale === "el" ? el : en)
     const [count, setCount] = useState(4)
 
-    const tiers = B2C_TIER_KEYS.map((tier) => ({
-        tier,
-        ceiling: DEFAULT_ENTITLEMENT_LIMITS[tier].policies,
-        plan: plans.find((p) => p.key === tier),
-    })).filter((x): x is typeof x & { ceiling: number } => typeof x.ceiling === "number")
+    const tiers = B2C_TIER_KEYS.map((tier) => {
+        const plan = plans.find((p) => p.key === tier)
+        return { tier, ceiling: plan?.policyLimit, plan }
+    }).filter((x): x is typeof x & { ceiling: number } => typeof x.ceiling === "number")
 
-    const max = tiers.length ? Math.max(...tiers.map((x) => x.ceiling)) : 0
+    const max = Math.max(...tiers.map((x) => x.ceiling))
     const match = tiers.find((x) => count <= x.ceiling)
+
+    // A catalogue that states no limits gives nothing to recommend from.
+    if (tiers.length === 0) return null
 
     const planName = (p: PublicPricingPlan | undefined, tier: string) =>
         p ? (locale === "el" ? p.name.el : p.name.en) : tier

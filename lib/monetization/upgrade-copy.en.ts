@@ -16,7 +16,7 @@ export const UPGRADE_COPY_EN: Record<FeatureKey, UpgradeTriggerCopy> = {
         primaryCta: "Upgrade for more policies",
         secondaryCta: "Not now",
         benefits: [
-            "Up to 10 policies (Plus) or up to 25 (Family)",
+            "More policies (Plus), the most room (Family)",
             "Full AI analysis for every policy (Family)",
             "One view across all your insurers",
             "More renewal reminders (Plus)",
