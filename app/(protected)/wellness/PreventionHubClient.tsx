@@ -106,9 +106,12 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
                 {(['planned','done','later','dismissed'] as const).map(choice => {
                     const scheduling = choice === 'planned' || choice === 'later'
                     if (reminder && scheduling) return null
+                    const label = choice === 'done' && item.kind === 'benefit'
+                        ? item.legacyCheckup ? copy.completedCheckup : copy.completedStep
+                        : choice === 'planned' && progress?.remindAt && plannedFor ? copy.reminderOnly : copy[choice]
                     return <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'}
                         disabled={pending || (item.healthRelated && !consent) || (invalid && scheduling)}
-                        onClick={() => save(choice)}>{choice === 'planned' && progress?.remindAt && plannedFor ? copy.reminderOnly : copy[choice]}</button>
+                        onClick={() => save(choice)}>{label}</button>
                 })}
             </div>
             {progress && progress.status !== 'clear' && <button type="button" className="pw-soft-button" disabled={pending} onClick={() => save('clear')}>{progress.status === 'dismissed' || progress.status === 'done' ? copy.reopen : copy.clear}</button>}
@@ -157,7 +160,7 @@ function ItemCard({ item, paid, policy, progress, window, personalized, uses, to
         </div>}
         <div className="mt-3 flex flex-wrap gap-2">
             {item.kind === 'benefit' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{copy[item.state]}</span>}
-            {progress && (!stale || progress.status === 'dismissed') && progress.status !== 'clear' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{progress.status === 'done' && <Check className="mr-1 size-3" aria-hidden="true" />}{copy[progress.status as ProgressChoice] ?? copy.planned}</span>}
+            {progress && (!stale || progress.status === 'dismissed') && progress.status !== 'clear' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{progress.status === 'done' && <Check className="mr-1 size-3" aria-hidden="true" />}{progress.status === 'done' && item.kind === 'benefit' ? item.legacyCheckup ? copy.completedCheckup : copy.completedStep : copy[progress.status as ProgressChoice] ?? copy.planned}</span>}
         </div>
         {!stale && progress?.plannedFor && <p className="mt-2 text-sm font-medium">{copy.appointment} · {formatDate(progress.plannedFor, locale)}</p>}
         {!stale && progress?.remindAt && <p className="mt-2 text-caption text-muted-foreground">{copy.date}: {formatDate(progress.remindAt, locale)}</p>}

@@ -3,7 +3,7 @@ import { formatDate } from "@/lib/i18n/format"
 import { followUps, recordLink, type AgendaData } from "./signals"
 import { inDays } from "./rules"
 
-type Task = { id: string; href: string; title: string; context: string; date: string | null; priority: number }
+type Task = { id: string; href: string; title: string; context: string; date: string | null; priority: number; lead?: number }
 
 // The on-screen plan also includes overdue and already scheduled tasks.
 // Notification eligibility stays narrower to avoid repeat messages.
@@ -20,6 +20,7 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
             title: details.kind === "calendar" ? details.title : t(details.kind),
             context: [t("follow"), label].filter(Boolean).join(" · "),
             priority: 1,
+            lead: date === v.today ? 1 : 2,
         })
     }
     for (const p of v.active) {
@@ -54,15 +55,14 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
     const suggestions: Task[] = []
     for (const b of v.plan) {
         if (b.item.origin === 'renewal' && !b.date && b.policy.expires && due(b.policy.expires)) continue
-        const verify = b.stale || b.changed || b.item.activationUnconfirmed
+        const verify = b.reviewOnly
         const review =
-            !verify && b.item.kind === "benefit" && b.item.state === "documented" && b.deadline && due(b.deadline)
+            !verify && b.boundary === "period" && b.item.kind === "benefit" && b.item.state === "documented" && b.deadline && due(b.deadline)
                 ? b.deadline
                 : null
         const date = b.date || review
         if (date && !due(date)) continue
-        const reason = b.item.origin === "condition" ? b.item.state === "documented" ? "duty" : "checkTerms" : verify
-            ? "checkTerms"
+        const reason = verify ? "checkTerms" : b.item.origin === "condition" ? b.item.state === "documented" ? "duty" : "checkTerms"
             : b.date
               ? "planned"
               : review
@@ -76,12 +76,14 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
             href: "/wellness#" + b.item.id,
             title: b.item.title[lang] || b.item.title.en || b.item.title.el,
             context: b.policy.label + " · " + t(reason),
-            priority: b.item.dueOn ? 0 : b.date ? 1 : 3,
+            priority: b.dateType === "duty" ? 0 : b.date ? 1 : 3,
+            lead: b.lead,
         }
         if (date) tasks.push(task)
         else suggestions.push(task)
     }
-    tasks.sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.priority - b.priority)
+    tasks.sort((a, b) => (a.lead ?? 2) - (b.lead ?? 2) ||
+        (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.priority - b.priority || a.id.localeCompare(b.id))
     const first = tasks[0]
     const next = first?.date && inDays(first.date, v.today) <= 30 ? first : (suggestions[0] ?? first)
     const describe = (task: Task) =>

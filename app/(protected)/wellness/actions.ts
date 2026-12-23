@@ -1,5 +1,6 @@
 "use server"
 
+import { checkupFlagContradicted } from "@/lib/prevention/checkup-evidence"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
@@ -50,6 +51,9 @@ export async function setCheckupIntent(input: z.infer<typeof IntentInput>) {
         const { PREVENTION_POLICY_SELECT } = await import('@/lib/prevention/service')
         const policy = await db.policy.findFirst({ where: { id: policyId, ownerUserId: dbUser.id, status: { notIn: [...NON_LIVE_POLICY_STATUSES] } }, select: PREVENTION_POLICY_SELECT })
         if (!policy) return { error: 'NOT_FOUND' as const }
+        if (checkupFlagContradicted(policy.acordData)) {
+            return { error: 'SOURCE_CHANGED' as const }
+        }
         if ((policy.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health?.annualCheckupIncluded === false) {
             return { error: 'SOURCE_CHANGED' as const }
         }

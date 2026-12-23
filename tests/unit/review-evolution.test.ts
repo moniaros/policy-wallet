@@ -91,11 +91,13 @@ describe("Personal review rights", () => {
             item: { id: "benefit", kind: "benefit", state: "documented" },
             policy: { label: "X" },
             deadline: "2026-01-09",
+            boundary: "period",
         }
         const check = (patch: object, lead = 30) =>
             signals({ ...base, plan: [{ ...b, ...patch }] as Overview["plan"] }, lead)
         expect(check({})).toHaveLength(1)
         for (const patch of [
+            { boundary: "expiry" },
             { stale: true },
             { reminder: "2026-01-02" },
             { item: { ...b.item, state: "clarify" } },

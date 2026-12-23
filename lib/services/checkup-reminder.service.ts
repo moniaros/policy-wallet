@@ -1,3 +1,4 @@
+import { checkupFlagContradicted } from "@/lib/prevention/checkup-evidence"
 import { currentUpload, PREVENTION_POLICY_SELECT } from "@/lib/prevention/service"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { db } from "@/lib/db"
@@ -7,8 +8,17 @@ import { NOTIFICATION_EVENTS } from "@/lib/notifications/registry"
 import { athensDate } from "@/lib/wellness/nudges"
 import { NON_LIVE_POLICY_STATUSES, resolvePolicyLifecycle } from "@/lib/policy-status"
 
-async function checkupAvailable(row: { userId: string; policyKey: string }, now: Date) {
+async function checkupAvailable(row: { userId: string; policyKey: string; year: number }, now: Date) {
     if (!row.policyKey) return false
+    // A December opt-in may cross New Year, unless the owner has since
+    // recorded a newer choice. Apply this before queuing AND on retries.
+    if (row.year < Number(athensDate(now).slice(0, 4))) {
+        const superseded = await db.healthBenefitUsage.findFirst({
+            where: { userId: row.userId, policyKey: row.policyKey, benefit: "annual_checkup", year: { gt: row.year } },
+            select: { id: true },
+        })
+        if (superseded) return false
+    }
     const policy = await db.policy.findFirst({
         where: { id: row.policyKey, ownerUserId: row.userId },
         select: PREVENTION_POLICY_SELECT,
@@ -16,8 +26,9 @@ async function checkupAvailable(row: { userId: string; policyKey: string }, now:
     if (!policy || (NON_LIVE_POLICY_STATUSES as readonly string[]).includes(policy.status)) return false
     if (preventionHubEnabled()) {
         const current = await currentUpload(row.userId, policy, now)
-        return !!current && !current.historical && current.items.some(item => item.legacyCheckup)
+        return !!current && !current.historical && !current.upcoming && !current.sourceChanged && current.items.some(item => item.legacyCheckup)
     }
+    if (checkupFlagContradicted(policy.acordData)) return false
     const checkup = (policy.acordData as { health?: { annualCheckupIncluded?: boolean } } | null)?.health
     return checkup?.annualCheckupIncluded !== false &&
         !["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)
@@ -34,13 +45,6 @@ export async function mayDeliverCheckup(event: { userId: string; dedupeKey: stri
     })
     if (!row?.remindedAt || row.remindAt?.toISOString().slice(0, 10) !== match[2] ||
         row.status === "completed" || row.status === "archived" || row.intent === "not_relevant") return false
-    if (row.year < Number(athensDate(now).slice(0, 4))) {
-        const superseded = await db.healthBenefitUsage.findFirst({
-            where: { userId: event.userId, policyKey: row.policyKey, benefit: "annual_checkup", year: { gt: row.year } },
-            select: { id: true },
-        })
-        if (superseded) return false
-    }
     return checkupAvailable(row, now)
 }
 
@@ -64,10 +68,10 @@ export async function runCheckupReminderScan(now: Date = new Date()): Promise<{ 
                 benefit: "annual_checkup",
                 remindAt: { lte: today },
                 remindedAt: null,
-                status: { not: "completed" },
+                status: { notIn: ["completed", "archived"] },
                 OR: [{ intent: null }, { intent: { not: "not_relevant" } }],
             },
-            select: { id: true, userId: true, policyKey: true, remindAt: true, updatedAt: true },
+            select: { id: true, userId: true, policyKey: true, year: true, remindAt: true, updatedAt: true },
         })
         summary.due = due.length
         for (const row of due) {

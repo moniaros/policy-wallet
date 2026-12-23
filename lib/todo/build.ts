@@ -223,10 +223,12 @@ export function buildTodo({
         })
     }
 
-    // Undated first within «now»: an unread document or a waiting advisor has no day
-    // to be early for. Then by the calendar, the longest overdue first.
+    // Carry the plan's documented deadline and today's chosen commitments
+    // through to the home selector. Undated requests stay visible behind them.
+    const leads = new Map(tasks.map(task => [task.id, task.lead]))
+    const lead = (item: TodoItem) => item.kind === "plan" ? leads.get(item.id) ?? 2 : 2
     const byDay = (a: TodoItem, b: TodoItem) => (a.when?.day ?? "").localeCompare(b.when?.day ?? "")
-    list.now.sort(byDay)
+    list.now.sort((a, b) => lead(a) - lead(b) || byDay(a, b))
     list.soon.sort(byDay)
     return list
 }

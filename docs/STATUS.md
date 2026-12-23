@@ -1,6 +1,8 @@
 # Status
 
 ## Current phase
+Prevention follow-up (candidate only): shared priority for due conditions and chosen reminders, more conservative check-up evidence, corrected amendment citations and annual reminder suppression. [Verification and remaining release gates](audits/prevention-next-run.md).
+
 Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. No live Stripe activation.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.

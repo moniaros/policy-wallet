@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
+import { preventionPlan } from "@/lib/prevention/plan"
+import { agenda } from "@/lib/review/agenda"
 import { getTranslations } from "@/lib/i18n"
 import { buildTodo, leadingTodo, type TodoPolicy, type TodoRequest } from "@/lib/todo/build"
 import type { AgendaData } from "@/lib/review/signals"
@@ -121,6 +124,34 @@ describe("the to-do list", () => {
 })
 
 describe("what the home leads with", () => {
+    it.each(["el", "en"] as const)("keeps the same verified first action in %s, in either upload order", language => {
+        const text = "Send proof by " + today
+        const home = resolvePreventionPolicy({
+            id: "home", status: "active", lineOfBusiness: "home", endDate: "2027-10-01",
+            acordData: { conditions: [{ text, dueBy: today }], health: { annualCheckupIncluded: true },
+                extraction: { documentId: "doc", sources: {
+                    "acordData.conditions.0": { snippet: text, verified: true, page: 1 },
+                } } },
+        }, now)
+        const duty = home.requirements![0]
+        const other = { ...duty, id: duty.id + "-2" }
+        const requests: TodoRequest[] = [{ id: "q", source: "questionnaire", title: "Q" }]
+        const step = { itemKey: duty.id, sourceVersion: duty.sourceVersion, status: "planned",
+            remindAt: "2026-12-21", helpful: null, barrier: null }
+        for (const pair of [[other, duty], [duty, other]]) {
+            const { plan, benefits } = preventionPlan([...pair, duty, ...home.items], [home], [step], [], today)
+            const data = { ...review(), plan }
+            const list = build({ language, review: data, requests })
+            expect(benefits[0].status).toBe("unknown")
+            expect(plan[0]).toMatchObject({ item: { id: duty.id }, date: today, dateType: "duty" })
+            expect(agenda(data, language).next?.id).toBe(duty.id)
+            expect(leadingTodo(list, today)).toMatchObject({ href: "/wellness#" + duty.id, when: { day: today } })
+            expect(list.now.map(x => x.id)).toEqual([duty.id, other.id, "questionnaire-q"])
+        }
+        const changed = preventionPlan([duty], [home], [{ ...step, sourceVersion: "older" }], [], today)
+        expect(build({ review: { ...review(), plan: changed.plan }, requests }).now[0].kind).toBe("request")
+    })
+
     it("leads with what waits now, then with a policy ending within a month", () => {
         expect(leadingTodo(build({ review: review(ending("2027-01-05")) }), today)?.kind).toBe("ending")
         expect(leadingTodo(build({ review: review(ending("2027-01-15")) }), today)?.kind).toBe("ending")

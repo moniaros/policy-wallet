@@ -32,6 +32,8 @@ import {
     type GateInput,
 } from "@/lib/ingestion/document-gate"
 import type { ModelClassifier, ModelClassificationOutcome } from "@/lib/ingestion/model-classifier"
+import { resolvePreventionPolicy } from "@/lib/prevention/benefits"
+import { verifyExtractionSources } from "@/lib/services/ai/extraction-citations"
 import { MAX_DOCUMENT_PAGES } from "@/lib/ingestion/pdf-probe"
 import {
     textPdf,
@@ -404,4 +406,27 @@ it("keeps schedule text behind a scanned cover without enabling text-only extrac
     const local = localTextFrom({ ok: true, pages, pageCount: 2, sampledPages: 2, text: pages[1],
         textChars: pages[1].length, imageOnly: false, needsVision: true })
     expect(local).toEqual({ pages, pageCount: 2, sampledPages: 2, requiresVision: true })
+})
+
+describe("prevention: page text versus the provider's proposed check-up flag", () => {
+    it.each([
+        ["One free annual health check-up is included", 1],
+        ["An annual check-up is not included in this insurance policy.", 0],
+    ] as const)("checks the cited sentence: %s", async (snippet, expected) => {
+        const bytes = await textPdf([...ENGLISH_HEALTH_LINES, snippet])
+        const { verdict, localText } = await validateDocumentWithLocalText(
+            baseInput(bytes, { declaredBranch: "health" }), { classifyWithModel: modelUnavailable },
+        )
+        expect(verdict.status).toBe("validated")
+        const key = "acordData.health.annualCheckupIncluded"
+        const sources = verifyExtractionSources({ [key]: { page: 1, snippet } }, localText)
+        expect(sources?.[key]).toMatchObject({ verified: true, page: 1, snippet })
+        // Replay the same affirmative provider response, including for the exclusion.
+        const items = resolvePreventionPolicy({
+            id: "health", status: "active", lineOfBusiness: "health", endDate: "2027-06-30",
+            acordData: { health: { annualCheckupIncluded: true }, extraction: { documentId: "doc", sources } },
+        }, new Date("2026-12-23T10:00:00Z")).items
+        expect(items).toHaveLength(expected)
+        if (expected) expect(items[0]).toMatchObject({ documentId: "doc", source: { snippet }, state: "documented" })
+    })
 })

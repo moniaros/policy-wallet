@@ -114,6 +114,18 @@ describe("daily nudge opt-in and job", () => {
 })
 
 describe("check-up reminder scan — only what the person asked for", () => {
+    it("rejects a superseded December reminder before creating the January event", async () => {
+        vi.mocked(db.healthBenefitUsage.findMany).mockResolvedValueOnce([{
+            id: "dec", userId: "u1", policyKey: "p1", year: 2026, remindAt: new Date("2027-01-01"),
+        }] as any)
+        vi.mocked(db.healthBenefitUsage.findFirst).mockResolvedValueOnce({ id: "jan" } as any)
+        const result = await runCheckupReminderScan(new Date("2026-12-31T22:01:00Z"))
+        expect(result).toMatchObject({ reminded: 0, cancelled: 1, errors: [] })
+        expect(db.healthBenefitUsage.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+            where: { userId: "u1", policyKey: "p1", benefit: "annual_checkup", year: { gt: 2026 } },
+        }))
+        expect(emit).not.toHaveBeenCalled()
+    })
     it("cancels the old reminder when its document is gone with the hub enabled", async () => {
         vi.stubEnv("PREVENTION_HUB_ENABLED", "1")
         try {
@@ -137,7 +149,7 @@ describe("check-up reminder scan — only what the person asked for", () => {
         expect(find).toHaveBeenCalledWith(expect.objectContaining({
             where: { id: "r1", userId: "u1", benefit: "annual_checkup" },
         }))
-        for (const change of [{ status: "completed" }, { intent: "not_relevant" }, { remindAt: null },
+        for (const change of [{ status: "archived" }, { status: "completed" }, { intent: "not_relevant" }, { remindAt: null },
             { remindAt: new Date("2026-09-25") }, { remindedAt: null }]) {
             find.mockResolvedValueOnce({ ...current, ...change } as any)
             expect(await mayDeliverCheckup(event, now)).toBe(false)
@@ -153,7 +165,7 @@ describe("check-up reminder scan — only what the person asked for", () => {
         vi.mocked(db.healthBenefitUsage.findMany).mockResolvedValue([{ id: "r1", userId: "u1", policyKey: "p1", remindAt: new Date("2026-09-24T00:00:00Z") }] as any)
         const r = await runCheckupReminderScan(new Date("2026-09-24T06:00:00Z"))
         const where = (vi.mocked(db.healthBenefitUsage.findMany).mock.calls[0][0] as any).where
-        expect(where).toMatchObject({ benefit: "annual_checkup", remindedAt: null, status: { not: "completed" } })
+        expect(where).toMatchObject({ benefit: "annual_checkup", remindedAt: null, status: { notIn: ["completed", "archived"] } })
         expect(where.OR).toEqual([{ intent: null }, { intent: { not: "not_relevant" } }])
         expect(r.reminded).toBe(1)
         expect((vi.mocked(emit).mock.calls[0][0] as any).dedupeKey).toBe("benefit_reminder:r1:2026-09-24")

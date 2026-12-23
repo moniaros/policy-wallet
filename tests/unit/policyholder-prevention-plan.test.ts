@@ -77,6 +77,20 @@ describe("shared monthly priorities", () => {
             expect(result.tasks.map((t) => t.date)).toEqual(["2026-07-03", "2026-07-04", "2026-07-17"])
         }
     })
+    it("distinguishes a reminder from a deadline and does not invent a benefit end at policy expiry", () => {
+        const duty = { ...actions[0], origin: "condition" as const, state: "documented" as const, dueOn: "2026-07-02" }
+        const reminder = { ...step, status: "planned", plannedFor: "2026-08-30" }
+        for (const items of [[roadside, duty], [duty, roadside]]) {
+            const open = (remindAt: string | null) =>
+                preventionPlan(items, [policy], [{ ...reminder, remindAt }], [], view.today).plan
+            expect(open(null)[0].item.id).toBe(duty.id)
+            const plan = open(view.today)
+            expect(plan[0]).toMatchObject({ dateType: "reminder", item: { id: roadside.id } })
+            expect(agenda({ ...view, plan }, "el").next?.href).toBe("/wellness#" + roadside.id)
+        }
+        const plan = preventionPlan([{ ...dental, state: "documented" }], [{ ...policy, expires: "2026-07-03" }], [], [], view.today).plan
+        expect(agenda({ ...view, plan, active: [], records: [] }, "en").next?.date).toBeNull()
+    })
     it("keeps a missed appointment on screen without redelivering or disclosing after downgrade", () => {
         const late = { ...view, today: "2026-07-06" }
         expect(agenda(late, "en").next?.id).toBe("a")
@@ -84,6 +98,11 @@ describe("shared monthly priorities", () => {
         expect(agenda({ ...late, permission: { ...view.permission, family: false } }, "el").next?.id).toBe(
             roadside.id,
         )
+    })
+    it("does not reactivate an already finished step when the wording changes", () => {
+        const { plan, benefits } = build([{ ...step, sourceVersion: "old" }], [])
+        expect(plan.some(r => r.item.id === roadside.id)).toBe(false)
+        expect(benefits.find(r => r.item.id === roadside.id)).toMatchObject({ changed: true, status: "unknown" })
     })
     it("flags a changed source without restarting the old dismissed reminder", () => {
         const { plan, benefits } = build(

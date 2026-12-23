@@ -23,7 +23,14 @@ function identity(doc: ContractDocument) {
 
 /** Compose facts, never eligibility. Missing or conflicting identity prevents inheritance. */
 export function composeBenefits(input: ContractDocument[], now = new Date()): BenefitComposition {
-    const docs = [...input].sort((a, b) => (date(a.extraction.startDate) ?? '').localeCompare(date(b.extraction.startDate) ?? '') || a.id.localeCompare(b.id))
+    // An endorsement can repeat the schedule's start date. Apply explicit
+    // amendments after the base terms, regardless of upload ID/order.
+    const amendment = (doc: ContractDocument) => {
+        const changes = doc.extraction.acordData?.benefitContract?.changes
+        return Number(Array.isArray(changes) && changes.length > 0)
+    }
+    const docs = [...input].sort((a, b) => (date(a.extraction.startDate) ?? '').localeCompare(date(b.extraction.startDate) ?? '') ||
+        amendment(a) - amendment(b) || a.id.localeCompare(b.id))
     const anchor = [...docs].reverse().find(d => ['policy_schedule', 'renewal_notice', 'certificate'].includes(d.kind)) ?? docs.at(-1)
     const issues = new Set<ContractIssue>()
     const benefits = new Map<string, BenefitComposition['benefits'][number]>()
@@ -84,6 +91,11 @@ export function composeBenefits(input: ContractDocument[], now = new Date()): Be
                 if (item.conflicts.length) { item.state = 'conflicting'; issues.add('conflicting_terms') }
                 item.perk = { ...prior.perk, ...perk, terms: { ...oldTerms, ...newTerms } }
                 item.sources = { ...prior.sources, ...refs }
+                // A new value cannot inherit the citation for the old wording.
+                for (const field of conflicts) {
+                    const path = 'terms.' + field
+                    if (!refs[path]) delete item.sources[path]
+                }
                 item.periods = prior.periods
             }
             benefits.set(key, item)

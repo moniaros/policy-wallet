@@ -43,6 +43,38 @@ it('conflicting terms require review and unrelated hospital amendments do not re
     expect(composeBenefits([original, changed], now).benefits[0].state).toBe('conflicting')
     expect(composeBenefits([original, changed], now).benefits[0].conflicts).toEqual([expect.objectContaining({ field: 'network', priorValue: 'Network A', currentValue: 'Network B' })])
 })
+it('never attributes an amended network to the old page, in either upload order', () => {
+    const base = structuredClone(original)
+    base.extraction.acordData.extraction.sources['acordData.perksAndBenefits.0.terms.network'] =
+        { page: 53, snippet: 'Network A', verified: true }
+    const changed = structuredClone(renewal)
+    changed.extraction.acordData.perksAndBenefits = [{ ...checkup, terms: { ...checkup.terms, network: 'Network B' } }]
+    for (const pair of [[base, changed], [changed, base]]) {
+        const benefit = composeBenefits(pair, now).benefits[0]
+        expect(benefit.state).toBe('conflicting')
+        expect(benefit.sources['terms.network']).toBeUndefined()
+        expect(benefit.conflicts?.[0].priorSource?.documentId).toBe('base')
+        expect(benefit.sources['terms.frequency'].documentId).toBe('base')
+    }
+})
+it('applies a located amendment after the same-period schedule even when its ID sorts first', () => {
+    const changed = structuredClone(original)
+    changed.id = 'a-change'
+    changed.kind = 'terms_and_conditions'
+    changed.extraction.acordData = {
+        benefitContract: { insuredName: 'Insured A', changes: [{ operation: 'replace', scope: 'Network',
+            code: 'annual_checkup', text: 'Network B replaces Network A', fullWordingIncluded: true }] },
+        perksAndBenefits: [{ ...checkup, terms: { beneficiaries: 'Insured A', network: 'Network B' } }],
+        extraction: { sources: Object.fromEntries(['benefitContract.changes.0', 'perksAndBenefits.0', 'perksAndBenefits.0.terms.network']
+            .map(key => ['acordData.' + key, { page: 1, snippet: 'Network B replaces Network A', verified: true }])) },
+    }
+    for (const pair of [[original, changed], [changed, original]]) {
+        const result = composeBenefits(pair, now).benefits[0]
+        expect(result.perk.terms).toMatchObject({ frequency: checkup.terms.frequency, network: 'Network B' })
+        expect(result.sources['terms.network'].documentId).toBe('a-change')
+        expect(result.sources['terms.frequency'].documentId).toBe('base')
+    }
+})
 it('source versions are stable across repeat runs, and change when actual terms change', () => {
     expect(composeBenefits([original, renewal], new Date('2026-10-03')).sourceVersion).toBe(compose().sourceVersion)
     const changed = structuredClone(original); changed.extraction.acordData.perksAndBenefits[0].terms.network = 'Network B'
