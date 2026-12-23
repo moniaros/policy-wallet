@@ -20,6 +20,7 @@
  * are decorative.
  */
 
+import { resolveInsurerDisplay } from "@/lib/wallet/insurer-registry"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { calendarDaysUntil } from "@/lib/policy-status"
 import { displayInsurerName } from "@/lib/wallet/policy-identity"
@@ -206,7 +207,7 @@ export function buildTimeline(sources: TimelineSources, now: Date = new Date()):
         // active policy, and this title rendered one to a customer verbatim.
         // `displayInsurerName` returns '' for a placeholder, so the title
         // degrades to the branch label alone rather than leaking the token.
-        const insurer = displayInsurerName(policy.insurerName)
+        const insurer = displayInsurerName(resolveInsurerDisplay(policy.insurerName).displayName)
         entries.push({
             id: `policy_added:${policy.id}`,
             kind: "policy_added",

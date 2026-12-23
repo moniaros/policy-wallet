@@ -450,6 +450,7 @@ export default async function ProtectionPage({
                 status: statusFilter,
                 copy: {
                     ...t.protection.categories,
+                    notStarted: t.policyStatus.upcoming,
                     status: t.protection.status,
                     caveats: {
                         ...t.protection.statusCaveats,

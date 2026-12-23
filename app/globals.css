@@ -1416,6 +1416,33 @@ pre {
   min-height: var(--holder-target);
 }
 [data-workspace="policyholder"] :where(time,td,output) { font-variant-numeric: tabular-nums; }
+/*
+ * One look for every native disclosure in the workspace: label left, chevron right,
+ * turning when open. The browser's own ▶ sat in front of some sections and not
+ * others. A summary that draws its own icon keeps it.
+ */
+[data-workspace="policyholder"] main summary { list-style: none; cursor: pointer; }
+[data-workspace="policyholder"] main summary::-webkit-details-marker { display: none; }
+[data-workspace="policyholder"] main summary:not(:has(svg)) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+[data-workspace="policyholder"] main summary:not(:has(svg))::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.25rem;
+  border-right: 2px solid var(--muted-foreground);
+  border-bottom: 2px solid var(--muted-foreground);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 150ms ease;
+}
+[data-workspace="policyholder"] main details[open] > summary:not(:has(svg))::after {
+  transform: translateY(2px) rotate(225deg);
+}
 @media (prefers-reduced-motion: reduce) {
   [data-workspace="policyholder"] *, [data-workspace="policyholder"] *::before,
   [data-workspace="policyholder"] *::after {

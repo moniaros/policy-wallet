@@ -40,7 +40,7 @@ export default async function IncidentGuidePage({ params }: { params: Promise<{ 
     const nextLink = "pw-card flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 
     return (
-        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-32 sm:px-6">
+        <div className="mx-auto w-full max-w-page-wide space-y-6 px-4 py-6 pb-32 sm:px-6 lg:px-8 lg:pt-8 [&>*]:max-w-5xl">
             <header>
                 <Link
                     href="/incident"

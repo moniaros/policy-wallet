@@ -1,5 +1,6 @@
 "use client"
 
+import { WorkspacePage } from "@/components/shell/WorkspacePage"
 import { useState, useMemo } from "react"
 import {
     Activity,
@@ -17,7 +18,6 @@ import type { ActivityEvent, ActivityCategory } from "./actions"
 import Link from "next/link"
 
 import { EmptyState } from "@/components/ui/EmptyState"
-import { CardHead } from "@/components/dashboard/home/CardHead"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { resolveLocale } from "@/lib/i18n/format"
 
@@ -108,13 +108,7 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
     const isEl = language === "el"
 
     return (
-        <div className="pw-page-shell">
-            <div className="mx-auto max-w-form space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-                <div className="min-w-0">
-                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.activity.title}</h1>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{isAgent ? t.activity.desc : t.activity.descPersonal}</p>
-                </div>
-
+        <WorkspacePage title={t.activity.title} lead={isAgent ? t.activity.desc : t.activity.descPersonal}>
                 {/* The category filter is a view switch — the segmented recipe,
                     scrolling rather than wrapping on a phone. */}
                 <div className="pw-segmented pw-scroll-strip" role="group" aria-label={t.activity.title}>
@@ -134,33 +128,27 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                 {/* ONE card of rows — chip · title and time · description ·
                     who — instead of a timeline rail with a floating card per
                     event. The unread mark sits on the chip. */}
-                <section className="pw-card pw-pad" aria-labelledby="activity-feed-heading">
-                    <CardHead
-                        icon={Activity}
-                        title={t.activity.title}
-                        id="activity-feed-heading"
-                        meta={filteredEvents.length > 0 ? <span className="tabular-nums">{filteredEvents.length}</span> : undefined}
-                    />
+                <section className="pw-card px-4 py-2 sm:px-5" aria-label={t.activity.title}>
                     {filteredEvents.length === 0 ? (
                         <EmptyState
                             icon={Clock}
                             headline={t.activity.emptyTitle}
                             description={t.activity.emptyDesc}
                             // «Δείτε τους πελάτες» is an agent's action; a policyholder
-                            // has no customers page to be sent to.
-                            cta={isAgent ? { label: t.emptyStates.viewClients, href: "/customers" } : undefined}
+                            // has no customers page, and their own history lives under settings.
+                            cta={isAgent ? { label: t.emptyStates.viewClients, href: "/customers" } : { label: t.settings.nav.history.label, href: "/account/history" }}
                             ctaVariant="soft"
                             className="!border-0 !bg-transparent px-0 py-6 !shadow-none"
                         />
                     ) : (
-                        <ul className="mt-4 space-y-2">
+                        <ul className="divide-y divide-border">
                             {filteredEvents.map((event) => {
                                 const Icon = getCategoryIcon(event.category, event.type)
                                 return (
                                     <li key={event.id}>
                                         <Link
                                             href={getEntityLink(event)}
-                                            className="pw-subcard flex min-h-11 items-start gap-3 p-3 transition-colors"
+                                            className="group flex min-h-11 items-start gap-3 py-3"
                                         >
                                             <span className="pw-card-chip relative" aria-hidden="true">
                                                 <Icon className="h-4 w-4" strokeWidth={1.75} />
@@ -170,7 +158,7 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                                             </span>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                                    <p className="text-sm font-semibold text-foreground">
+                                                    <p className="text-sm font-semibold text-foreground group-hover:underline">
                                                         {event.title[isEl ? "el" : "en"]}
                                                     </p>
                                                     <span className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
@@ -199,7 +187,6 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                         </ul>
                     )}
                 </section>
-            </div>
-        </div>
+        </WorkspacePage>
     )
 }

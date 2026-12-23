@@ -246,8 +246,8 @@ export function PreventionHubClient({ policies, household, actions, progress, ch
     }
     const policyMap = new Map(policies.map(p => [p.id, p]))
     const render = (item: PreventionItem) => <ItemCard paid={household.paid} key={item.id} item={item} policy={policyMap.get(item.policyId)!} progress={progressById.get(item.id)} window={window} personalized={personalized} uses={uses} today={today} />
-    return <PageContainer width="default" className="space-y-6 py-6 lg:py-8 [&_.pw-soft-button]:max-w-full [&_.pw-soft-button]:whitespace-normal [&_.pw-primary-button]:whitespace-normal">
-        <header><h1 className="text-h3 font-semibold tracking-tight">{copy.title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.intro}</p></header>
+    return <PageContainer width="wide" className="space-y-6 py-6 lg:py-8 [&_.pw-soft-button]:max-w-full [&_.pw-soft-button]:whitespace-normal [&_.pw-primary-button]:whitespace-normal">
+        <header><h1 className="pw-holder-title">{copy.title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.intro}</p></header>
         <nav className="grid grid-cols-2 gap-2 text-center text-sm sm:flex sm:flex-wrap" aria-label={copy.title}>
             {allItems.length > 0 && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#benefit-tracker">{copy.tracker}</a>}
             {!!requirements.length && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#policy-conditions">{copy.conditionsHeading}</a>}

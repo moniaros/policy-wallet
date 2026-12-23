@@ -710,10 +710,11 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
 
     // ────────────────────────────── UPLOAD FORM ──────────────────────────────
     return (
-        <div className="min-h-screen bg-background pb-20">
-            {/* Header */}
-            <div className="bg-card border-b border-border">
-                <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="pw-page-shell">
+            {/* The page's own way back sits on the canvas; a second white bar under the
+                app's header read as another app inside this one. */}
+            <div className="mx-auto max-w-page-wide px-4 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+                <div className="flex items-center gap-1">
                     <button
                         type="button"
                         onClick={() => router.push("/wallet")}
@@ -726,12 +727,11 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
-                    <span className="font-bold text-foreground">{t.wallet.addPolicy}</span>
-                    <div className="w-9" />
+                    <span className="text-sm font-semibold text-foreground">{t.wallet.addPolicy}</span>
                 </div>
             </div>
 
-            <div className="max-w-3xl mx-auto px-4 py-5">
+            <div className="mx-auto max-w-page-wide px-4 pb-10 pt-3 sm:px-6 lg:px-8 [&>form]:max-w-3xl">
                 <AiConsentModal
                     isOpen={consentModalOpen}
                     onClose={() => {

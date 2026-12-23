@@ -7,8 +7,10 @@ import { Packets } from "./Packets"
 import { Records } from "./Records"
 import { Visit, LinkedClaim } from "./Form"
 import {
+    ArrowLeft,
     ArrowUpRight,
     CalendarCheck,
+    ChevronRight,
     Wallet,
     ClipboardList,
     MessageCircle,
@@ -25,6 +27,18 @@ import { translator } from "@/lib/i18n/review"
 import { overview } from "@/lib/review/service"
 import { Agenda, Benefits } from "./Agenda"
 import { link } from "./UI"
+import { WorkspacePage } from "@/components/shell/WorkspacePage"
+
+const TOOL_HINT = {
+    benefits: "hintBenefits",
+    cost: "hintCost",
+    value: "hintValue",
+    settings: "hintSettings",
+    scenario: "hintScenario",
+    claim: "hintClaim",
+    family: "hintFamily",
+    packet: "hintPacket",
+} as const
 
 export default async function Review({
     searchParams,
@@ -72,38 +86,42 @@ export default async function Review({
                         key={key}
                         prefetch={false}
                         href={"/review?view=" + key}
-                        className="pw-card flex min-h-14 items-center gap-3 px-4 py-3 text-sm font-semibold hover:underline"
+                        className="pw-card group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                        <Icon className="size-5 shrink-0 text-primary dark:text-mint" aria-hidden />
-                        {t(key)}
+                        <span className="pw-card-chip" aria-hidden>
+                            <Icon className="size-4" strokeWidth={1.75} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-foreground">{t(key)}</span>
+                            <span className="mt-0.5 block text-caption leading-snug text-muted-foreground">
+                                {t(TOOL_HINT[key])}
+                            </span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     </Link>
                 )
             })}
         </nav>
     )
     return (
-        <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 pb-32">
+        <WorkspacePage
+            title={t(view === "review" ? "title" : view)}
+            lead={view === "review" ? t("lead") : t(TOOL_HINT[view])}
+            back={
+                view !== "review" && (
+                    <Link href="/review" className={link}>
+                        <ArrowLeft className="size-4" aria-hidden />
+                        {t("returnTo")}
+                    </Link>
+                )
+            }
+        >
             {view === "claim" && <LinkedClaim />}
             {params.digest === "1" && v.permission.monitor && <Visit kind="digest" />}
             {view === "benefits" &&
                 v.benefits.some(
                     (b) => b.item.state === "documented" && !b.item.activationUnconfirmed && !b.stale,
                 ) && <Visit kind="benefit_discovered" />}
-            {view === "review" ? (
-                <>
-                    <header>
-                        <h1 className="text-h3 font-semibold tracking-tight">{t("title")}</h1>
-                        <p className="mt-1 text-sm text-muted-foreground">{t("lead")}</p>
-                    </header>
-                </>
-            ) : (
-                <>
-                    <Link href="/review" className={link}>
-                        ← {t("returnTo")}
-                    </Link>
-                    <h1 className="text-h3 font-semibold tracking-tight">{t(view)}</h1>
-                </>
-            )}
             {!v.active.length && (
                 <p>
                     {t("noPolicy")}{" "}
@@ -116,9 +134,11 @@ export default async function Review({
                 <>
                     {params.digest === "1" && <Digest v={v} lang={lang} fromAlert />}
                     <Agenda v={v} lang={lang} />
-                    <h2 className="text-title font-semibold">{t("explore")}</h2>
+                    <h2 className="pt-2 text-body-lg font-semibold tracking-tight">{t("explore")}</h2>
                     {tools}
-                    {params.digest !== "1" && <Digest v={v} lang={lang} />}
+                    {/* Without the monitoring plan this was a sales card in the middle of the
+                        page; «Έλεγχος και ειδοποιήσεις» above opens the same offer. */}
+                    {params.digest !== "1" && v.permission.monitor && <Digest v={v} lang={lang} />}
                     <Protection v={v} lang={lang} />
                     <Records v={v} lang={lang} />
                 </>
@@ -132,6 +152,6 @@ export default async function Review({
             {view === "family" && <Family v={v} lang={lang} />}
             {view === "packet" && <Packets v={v} lang={lang} />}
             {view === "benefits" && <Benefits v={v} lang={lang} />}
-        </div>
+        </WorkspacePage>
     )
 }
