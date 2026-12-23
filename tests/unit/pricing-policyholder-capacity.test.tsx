@@ -99,6 +99,7 @@ describe.each(["en", "el"] as const)("Individual pricing in %s", language => {
         expect(text.includes(BASIC_REMINDER_LABEL[language])).toBe(!full)
         const table = render(<FeatureComparison language={language} plans={[plan]} rows={[row]} />)
         const cell = table.getByRole("cell").textContent
-        expect(cell).toBe(compare ? (language === "en" ? "Yes" : "Ναι") : OVERLAP_MINIMUM[language])
+        // The phone layout repeats the plan name above each value.
+        expect(cell).toBe(plan.name[language] + (compare ? (language === "en" ? "Yes" : "Ναι") : OVERLAP_MINIMUM[language]))
     })
 })

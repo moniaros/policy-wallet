@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import AgentOnboardingFlow from './AgentOnboardingFlow'
 import { LeftColumnContent } from './LeftColumnContent'
 
@@ -7,7 +8,15 @@ export const metadata: Metadata = {
     description: 'Professional setup for insurance agents.',
 }
 
-export default function AgentOnboardingPage() {
+/** Paid agent plans that can be bought without a conversation. */
+const CARRIED_PLANS = ["agent-starter", "agent-pro"]
+
+export default async function AgentOnboardingPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+    // The verification link opens without the query, so sign-up's own record is the fallback.
+    const auth = await getAuthenticatedUserOrNull()
+    const plan = (await searchParams).plan ?? auth?.supabaseUser?.user_metadata?.selected_plan
+    const finishPath = typeof plan === "string" && CARRIED_PLANS.includes(plan) ? `/agent/pricing#plan-${plan}` : "/dashboard/agent"
+
     return (
         <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900 flex">
             {/* Left Column: Value Prop & Branding */}
@@ -34,7 +43,7 @@ export default function AgentOnboardingPage() {
 
             {/* Right Column: Interactive Flow */}
             <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
-                <AgentOnboardingFlow />
+                <AgentOnboardingFlow finishPath={finishPath} />
             </div>
         </div>
     )

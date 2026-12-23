@@ -7,6 +7,7 @@ import { daysFromNow, SUBSCRIPTION_PERIOD_DAYS } from "@/lib/constants/time"
 import { TOKEN_PACKAGES, type TokenPackageKey } from "@/lib/billing/token-packages"
 import { recordConversionEvent } from "@/lib/journey/conversion-events"
 import { logger } from "@/lib/logger"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { getSiteOrigin } from "@/lib/seo/site"
 import { TRIAL_DAYS_BY_PLAN } from "@/lib/billing/trial-plans"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
@@ -78,7 +79,7 @@ export async function createCheckoutSession(
     /** Feature the user upgraded from — makes the success page copy specific. */
     feature?: string | null
 ) {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, roles: true, stripeCustomerId: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, roles: true, stripeCustomerId: true, preferredLanguage: true } })
     const plan = await db.plan.findUnique({ where: { id: planId } })
 
     if (!plan || !user) throw new Error("Plan or User not found")
@@ -132,7 +133,10 @@ export async function createCheckoutSession(
     // stays in place. Never use a personal-use code for professional plans.
     const taxCode = plan.planType === "policyholder" ? process.env.STRIPE_POLICYHOLDER_TAX_CODE?.trim() : undefined
     if (taxCode && !/^txcd_\d{8}$/.test(taxCode)) throw new Error("Invalid policyholder tax code")
+    // The payment page speaks the language the person chose here, not the browser's.
+    const language = resolveUserLanguage(user.preferredLanguage)
     const session = await openCheckout(user, {
+        locale: language,
         ...(taxCode ? {
             automatic_tax: { enabled: true },
             billing_address_collection: "required" as const,
@@ -148,7 +152,9 @@ export async function createCheckoutSession(
                         // machine `name` ("agent_starter") which leaked onto the
                         // Stripe checkout page.
                         name: plan.displayName,
-                        description: `PolicyWallet ${isAnnual ? "annual" : "monthly"} subscription`,
+                        description: language === "el"
+                            ? `Συνδρομή PolicyWallet, ${isAnnual ? "ετήσια" : "μηνιαία"} χρέωση`
+                            : `PolicyWallet subscription, billed ${isAnnual ? "yearly" : "monthly"}`,
                     },
                     // Charge the advertised (VAT-inclusive) price as-is — never
                     // ×1.24, which double-charged VAT (€49.99 shown → €61.99 taken).
@@ -162,11 +168,11 @@ export async function createCheckoutSession(
         ],
         mode: "subscription",
         subscription_data: trialDays ? { trial_period_days: trialDays } : undefined,
-        // The hosted checkout states the trial, what follows it and the way out, in both languages
+        // The hosted checkout states the trial, what follows it and the way out, in that language
         // (PW-C02-D10). Length and price are the row's, the same values the session charges.
         custom_text: (() => {
             const d = trialDisclosure(trialDays ?? 0, periodPrice, isAnnual ? "annual" : "monthly")
-            return d ? { submit: { message: `${d.el} ${d.en}` } } : undefined
+            return d ? { submit: { message: d[language] } } : undefined
         })(),
         // Promotion codes are a B2B-only lever (ENDOFSUMMER26 and its
         // successors). Enabling the field on B2C too would put a "have a

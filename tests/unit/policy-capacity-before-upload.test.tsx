@@ -145,5 +145,5 @@ it("takes a full wallet to the plan comparison without asking for a file or dele
     const copy = getTranslations("el").wallet.addPolicyForm.capacity
     expect(container).toHaveTextContent(copy.fullSingle)
     expect(container).not.toHaveTextContent(copy.fullBody)
-    expect(container.querySelector("a")).toHaveAttribute("href", "/upgrade?reason=policy_limit")
+    expect(container.querySelector("a")).toHaveAttribute("href", "/upgrade?reason=policy_limit&return=%2Fwallet%2Fadd")
 })

@@ -21,6 +21,7 @@ export function UploadDropzone({
     hint,
     className,
     disabled = false,
+    compact = false,
 }: {
     onFiles: (files: File[]) => void
     accept: string
@@ -38,6 +39,8 @@ export function UploadDropzone({
      * drops are ignored and the box says so — nothing can reach `onFiles`.
      */
     disabled?: boolean
+    /** One slim row, for when a file is already chosen and this only adds another. */
+    compact?: boolean
 }) {
     const [dragActive, setDragActive] = useState(false)
 
@@ -91,12 +94,12 @@ export function UploadDropzone({
                     if (e.target.files?.length) onFiles(Array.from(e.target.files))
                 }}
             />
-            <label htmlFor={inputId} className={cn("block p-8", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
-                <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-muted text-primary dark:text-mint">
+            <label htmlFor={inputId} className={cn(compact ? "flex min-h-11 items-center justify-center px-4 py-2" : "block p-8", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+                <span className={cn("mx-auto mb-4 h-14 w-14 place-items-center rounded-full bg-muted text-primary dark:text-mint", compact ? "hidden" : "grid")}>
                     <FileText className="h-7 w-7" aria-hidden="true" />
                 </span>
-                <span id={`${inputId}-title`} className="mb-1 block text-base font-semibold text-foreground">{title}</span>
-                <span id={`${inputId}-hint`} className="block text-caption text-muted-foreground">{hint}</span>
+                <span id={`${inputId}-title`} className={cn("block font-semibold text-foreground", compact ? "text-sm" : "mb-1 text-base")}>{title}</span>
+                <span id={`${inputId}-hint`} className={cn("text-caption text-muted-foreground", compact ? "sr-only" : "block")}>{hint}</span>
             </label>
         </div>
     )

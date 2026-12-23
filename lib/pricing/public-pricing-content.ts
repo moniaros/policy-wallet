@@ -334,7 +334,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             {
                 claim: "advisorCollaboration",
                 category: { el: "Συνεργασία", en: "Collaboration" },
-                name: { el: "Συνεργασία με σύμβουλο", en: "Advisor collaboration" },
+                name: { el: "Κοινοποίηση σε σύμβουλο", en: "Sharing policies with an advisor" },
                 values: { free: false, plus: false, pro: true },
             },
         ],
@@ -429,7 +429,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 checkoutPlanId: "agent-starter",
                 name: { el: "Agent Starter", en: "Agent Starter" },
                 description: { el: "Για ανεξάρτητους συμβούλους", en: "For independent advisors" },
-                badge: { el: "Δημοφιλές", en: "Popular" },
+                badge: { el: "Προτείνεται", en: "Recommended" },
                 isHighlighted: true,
                 pricing: agentPricing("agent-starter"),
                 features: [

@@ -124,3 +124,10 @@ export function formatTime(
         ...options,
     }).format(date)
 }
+
+/** An uploaded file's size: kilobytes below 1 MB, so a small PDF never reads «0,00 MB». */
+export function formatFileSize(bytes: number, language: FormatLanguage | string | null | undefined): string {
+    const megabytes = bytes / 1024 / 1024
+    const [value, unit, digits] = megabytes >= 1 ? [megabytes, 'MB', 1] as const : [Math.max(1, Math.round(bytes / 1024)), 'KB', 0] as const
+    return `${new Intl.NumberFormat(resolveLocale(language), { maximumFractionDigits: digits }).format(value)} ${unit}`
+}

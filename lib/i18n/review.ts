@@ -87,7 +87,7 @@ export const labels = {
     },
     denied: {
         en: "Access is unavailable. Check your plan and permissions.",
-        el: "Δεν υπάρχει πρόσβαση. Ελέγξτε το πρόγραμμα και τις άδειές σας.",
+        el: "Δεν υπάρχει πρόσβαση. Ελέγξτε το πλάνο και τις άδειές σας.",
     },
     stale: {
         en: "The source or record changed. Reload and check before saving.",
@@ -131,7 +131,7 @@ export const labels = {
         en: "Organise family activities and choose who can see each entry.",
         el: "Οργανώστε τις οικογενειακές δραστηριότητες και επιλέξτε ποιος βλέπει κάθε εγγραφή.",
     },
-    plans: { en: "Compare plans", el: "Σύγκριση προγραμμάτων" },
+    plans: { en: "Compare plans", el: "Σύγκριση πλάνων" },
     annual: { en: "per year", el: "τον χρόνο" },
     available: { en: "View options", el: "Δείτε επιλογές" },
     returnTo: { en: "Back to insurance value", el: "Πίσω στην αξία της ασφάλισης" },

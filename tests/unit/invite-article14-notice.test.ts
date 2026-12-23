@@ -121,3 +121,12 @@ describe('the invite email carries the Article 14 notice', () => {
         expect(article14Notice('el')).not.toMatch(/συμβόλαι/i)
     })
 })
+
+it("an advisor connecting a client does not claim that a policy is being shared", async () => {
+    await sendPolicyInviteEmail({ to: 'x@example.gr', token: 'tok', inviterName: 'Νίκος', connectsClient: true, language: 'el' })
+    const mail = vi.mocked(sendEmail).mock.lastCall![0] as { html: string; subject: string }
+    expect(mail.subject).toBe('Πρόσκληση από: Νίκος')
+    expect(toText(mail.html)).toContain('Νίκος σας προσκαλεί να συνδεθείτε')
+    expect(toText(mail.html)).not.toContain('πρόσβαση σε ένα ασφαλιστήριο')
+    expect(toText(mail.html)).toContain('άρθρο 14')
+})

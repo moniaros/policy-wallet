@@ -23,6 +23,8 @@ import { AgentInbox } from "@/components/collaboration/AgentInbox"
 import type { DocumentRequestData, ProposalData } from "@/components/collaboration/types"
 
 import { useTabs } from "@/hooks/useTabs"
+import { planTierName } from "@/lib/subscription-copy"
+import { FEATURE_GATES } from "@/lib/monetization"
 import { displayInsurerName, displayPolicyNumber } from '@/lib/wallet/policy-identity'
 interface AgentBranding {
     agencyName?: string | null
@@ -108,6 +110,11 @@ const PAGE_COPY = {
         el: "Δεν έχετε μοιραστεί κανένα ασφαλιστήριο με τον σύμβουλό σας.",
         en: "You haven't shared any policies with your advisor yet.",
     },
+    sharingNeedsPlan: {
+        el: "Η σύνδεση με τον σύμβουλο είναι διαθέσιμη σε κάθε πλάνο. Η κοινοποίηση ασφαλιστηρίων χρειάζεται το πλάνο {plan}.",
+        en: "You can connect with an advisor on any plan. Sharing policies needs the {plan} plan.",
+    },
+    sharingSeePlans: { el: "Δείτε τα πλάνα", en: "See the plans" },
     addedByAdvisor: { el: "Προστέθηκε από τον σύμβουλο", en: "Added by your advisor" },
     sharedByYou: { el: "Κοινοποιήθηκε από εσάς", en: "Shared by you" },
     revoke: { el: "Ανάκληση", en: "Revoke" },
@@ -187,7 +194,24 @@ const NO_AGENT_COPY = {
     },
 } as const
 
-function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
+/**
+ * Connecting is open to every plan; sharing a policy is not (`sharePolicy`
+ * refuses without `agentCollaboration`). Said here, before the person writes to
+ * their advisor, rather than at the refusal.
+ */
+function SharingPlanNote({ language, className = "" }: { language: "el" | "en"; className?: string }) {
+    const plan = planTierName(FEATURE_GATES.agent_collaboration.requiredPlan, language)
+    return (
+        <p data-sharing-plan-note className={`text-sm leading-relaxed text-muted-foreground ${className}`}>
+            {pick(PAGE_COPY.sharingNeedsPlan, language).replace("{plan}", plan)}{" "}
+            <Link href="/upgrade?reason=agent_collaboration&return=%2Fagent" className="font-semibold text-primary underline underline-offset-4 dark:text-mint">
+                {pick(PAGE_COPY.sharingSeePlans, language)}
+            </Link>
+        </p>
+    )
+}
+
+function NoAgentEmptyState({ language, canShare }: { language: "el" | "en"; canShare: boolean }) {
     const router = useRouter()
     const lang = language
 
@@ -257,6 +281,7 @@ function NoAgentEmptyState({ language }: { language: "el" | "en" }) {
                 trust={NO_AGENT_COPY.trust[lang]}
                 secondary={
                     <div className="text-left">
+                        {!canShare && <SharingPlanNote language={lang} className="mb-4" />}
                         {sent ? (
                             <div className="pw-subcard p-4">
                                 <p className="text-sm font-semibold text-foreground">{NO_AGENT_COPY.sentTitle[lang]}</p>
@@ -583,7 +608,7 @@ export function AgentClient({
         </nav>
     )
     if (!agent) {
-        return <>{switcher}<NoAgentEmptyState language={language === "el" ? "el" : "en"} /></>
+        return <>{switcher}<NoAgentEmptyState language={language === "el" ? "el" : "en"} canShare={canSendDraft} /></>
     }
 
     return (
@@ -644,6 +669,7 @@ export function AgentClient({
                             agent={agent}
                             language={language}
                             sharedPolicies={sharedPolicies}
+                            canShare={canSendDraft}
                             totalPolicies={policies.length}
                             onRevoke={handleRevokeShare}
                             revokingGrantId={revokingGrantId}
@@ -729,6 +755,7 @@ function OverviewTab({
     agent,
     language,
     sharedPolicies,
+    canShare,
     totalPolicies,
     onRevoke,
     revokingGrantId,
@@ -740,6 +767,7 @@ function OverviewTab({
     agent: NonNullable<AgentClientProps['agent']>
     language: string
     sharedPolicies: SharedPolicyLedgerItem[]
+    canShare: boolean
     totalPolicies: number
     onRevoke: (grantId: string) => void
     revokingGrantId: string | null
@@ -842,6 +870,7 @@ function OverviewTab({
                     </div>
                 )}
 
+                {!canShare && <SharingPlanNote language={language === "el" ? "el" : "en"} className="mt-4" />}
                 {sharedPolicies.length === 0 ? (
                     <p className="mt-4 text-sm text-muted-foreground">{pick(PAGE_COPY.noShares, language)}</p>
                 ) : (

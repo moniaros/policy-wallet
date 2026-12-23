@@ -31,6 +31,7 @@ import { endEarlierAccess } from "@/lib/auth/end-earlier-access"
 import { recordSecurityEvent } from "@/lib/auth/security-events"
 import { removeOrphanIdentity } from "@/lib/auth/orphan-identity"
 import { getClaimVerificationTemplate, sendClaimLink } from "@/lib/auth/claim-email"
+import { authLinkEmail } from "@/lib/email/auth-link-email"
 import { redactEmails } from "@/lib/observability/pii"
 import { getTranslations } from "@/lib/i18n"
 import { getPostLoginRedirectByRole, getPrimaryRole } from "@/lib/auth/role-routing"
@@ -77,31 +78,15 @@ async function getRequestIp() {
 }
 
 function getEmailVerificationTemplate(language: "el" | "en", confirmLink: string) {
-    if (language === "el") {
-        return {
-            subject: "Επιβεβαίωση Email - PolicyWallet",
-            text: `Επιβεβαιώστε το email σας στο PolicyWallet μέσα σε μία ώρα.\n\n${confirmLink}`,
-            html: `
-                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>Καλώς ήρθατε στο PolicyWallet</h2>
-                    <p>Πατήστε στον σύνδεσμο για να επιβεβαιώσετε τη διεύθυνση email σας.</p>
-                    <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Επιβεβαίωση Email</a>
-                </div>
-            `,
-        }
-    }
-
-    return {
-        subject: "Confirm your Email - PolicyWallet",
-        text: `Confirm your PolicyWallet email within one hour.\n\n${confirmLink}`,
-        html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>Welcome to PolicyWallet</h2>
-                <p>Please click the link below to confirm your email address.</p>
-                <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Verify Email</a>
-            </div>
-        `,
-    }
+    return authLinkEmail(language, confirmLink, {
+        subject: authErr(language, "Επιβεβαιώστε το email σας στο PolicyWallet", "Confirm your PolicyWallet email"),
+        title: authErr(language, "Επιβεβαιώστε το email σας", "Confirm your email"),
+        body: authErr(language,
+            "Καλώς ήρθατε στο PolicyWallet. Πατήστε το κουμπί για να επιβεβαιώσετε ότι αυτή η διεύθυνση είναι δική σας. Ο σύνδεσμος ισχύει για μία ώρα.",
+            "Welcome to PolicyWallet. Press the button to confirm that this address is yours. The link works for one hour."),
+        action: authErr(language, "Επιβεβαίωση email", "Confirm email"),
+        ignore: authErr(language, "Αν δεν δημιουργήσατε εσείς λογαριασμό, αγνοήστε αυτό το μήνυμα.", "If you did not create an account, ignore this message."),
+    })
 }
 
 async function deliverVerificationLink(email: string, language: "el" | "en", template = getEmailVerificationTemplate) {
@@ -162,33 +147,15 @@ function signupErrorMessage(language: "el" | "en", error: { code?: string; messa
 }
 
 function getPasswordResetTemplate(language: "el" | "en", resetLink: string) {
-    if (language === "el") {
-        return {
-            subject: "Επαναφορά κωδικού - PolicyWallet",
-            html: `
-                <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>Επαναφορά κωδικού</h2>
-                    <p>Ζητήθηκε επαναφορά κωδικού για τον λογαριασμό σας.</p>
-                    <p>Ο σύνδεσμος ισχύει για 30 λεπτά.</p>
-                    <p>Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email. Ο κωδικός σας δεν αλλάζει.</p>
-                    <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Επαναφορά κωδικού</a>
-                </div>
-            `,
-        }
-    }
-
-    return {
-        subject: "Reset your password - PolicyWallet",
-        html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>Reset your password</h2>
-                <p>A password reset was requested for your account.</p>
-                <p>This link expires in 30 minutes.</p>
-                <p>If you did not ask for this, ignore this email. Your password stays the same.</p>
-                <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; background-color: #1e3a8a; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">Reset password</a>
-            </div>
-        `,
-    }
+    return authLinkEmail(language, resetLink, {
+        subject: authErr(language, "Επαναφορά κωδικού στο PolicyWallet", "Reset your PolicyWallet password"),
+        title: authErr(language, "Επαναφορά κωδικού", "Reset your password"),
+        body: authErr(language,
+            "Ζητήθηκε επαναφορά κωδικού για τον λογαριασμό σας. Ο σύνδεσμος ισχύει για 30 λεπτά.",
+            "A password reset was requested for your account. The link works for 30 minutes."),
+        action: authErr(language, "Επαναφορά κωδικού", "Reset password"),
+        ignore: authErr(language, "Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το μήνυμα. Ο κωδικός σας δεν αλλάζει.", "If you did not ask for this, ignore this message. Your password stays the same."),
+    })
 }
 
 /**

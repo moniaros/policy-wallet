@@ -97,6 +97,8 @@ export async function sendPolicyInviteEmail(params: {
     policyNumber?: string | null
     /** False when a policyholder shares: all they gave us is the address. */
     fromAdvisor?: boolean
+    /** An advisor inviting a client to connect. No policy is being shared yet. */
+    connectsClient?: boolean
     language?: Language
 }) {
     const language: Language = params.language === "el" ? "el" : "en"
@@ -104,7 +106,21 @@ export async function sendPolicyInviteEmail(params: {
     const label = policyLabel(params.policyNumber, language)
     const inviteUrl = absoluteUrl(`/invite/${params.token}`)
 
-    const copy = language === "el"
+    const connectCopy = language === "el"
+        ? {
+            subject: `Πρόσκληση από: ${inviter}`,
+            title: "Πρόσκληση από τον ασφαλιστή σας",
+            body: `${inviter} σας προσκαλεί να συνδεθείτε στο PolicyWallet, ώστε να βλέπετε μαζί τα ασφαλιστήριά σας. Ανοίξτε την πρόσκληση για να φτιάξετε λογαριασμό ή να συνδεθείτε στον δικό σας.`,
+            action: "Άνοιγμα πρόσκλησης",
+        }
+        : {
+            subject: `Invitation from ${inviter}`,
+            title: "Your insurance advisor invited you",
+            body: `${inviter} invites you to connect on PolicyWallet, so you can see your policies together. Open the invitation to create an account or sign in to yours.`,
+            action: "Open invitation",
+        }
+
+    const copy = params.connectsClient ? connectCopy : language === "el"
         ? {
             subject: "Πρόσκληση από το PolicyWallet",
             title: "Έχετε προσκληθεί για συνεργασία",

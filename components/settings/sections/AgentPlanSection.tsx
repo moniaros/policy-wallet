@@ -31,7 +31,7 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
     // says «ανανεώνεται» about a day last summer can be checked and found wrong.
     const renewalLine = (() => {
         if (!data.renewal) return null
-        const date = formatDate(data.renewal.date, language)
+        const date = formatDate(data.renewal.date, language, { day: "numeric", month: "long", year: "numeric" })
         if (new Date(data.renewal.date).getTime() < Date.now()) return t.billing.renewalDatePassed.replace("{date}", date)
         return `${data.renewal.autoRenew ? t.billing.renewsOn : t.billing.endsOn} ${date}`
     })()

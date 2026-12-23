@@ -124,8 +124,8 @@ export const subscriptionCopy = {
             en: 'Advanced analytics'
         },
         agentCollaboration: {
-            el: 'Συνεργασία με σύμβουλο',
-            en: 'Agent collaboration'
+            el: 'Κοινοποίηση σε σύμβουλο',
+            en: 'Sharing policies with an advisor'
         },
         // Every plan gets one reminder email 30 days ahead; the 90 → 3 day ladder is
         // Plus and Family (lib/renewals/milestones.ts, renewal.service.ts).
@@ -150,14 +150,17 @@ export const subscriptionCopy = {
     // Free-trial affordances
     trial: {
         // `{days}` is the plan row's `trial_days` (what createCheckoutSession passes to Stripe), never a literal.
-        badge: { el: '{days} ΗΜΕΡΕΣ ΔΩΡΕΑΝ', en: '{days}-DAY FREE TRIAL' },
-        cta: { el: 'ΔΩΡΕΑΝ ΔΟΚΙΜΗ {days} ΗΜΕΡΩΝ', en: 'START {days}-DAY FREE TRIAL' },
+        badge: { el: '{days} ημέρες δωρεάν', en: '{days}-day free trial' },
+        cta: { el: 'Δωρεάν δοκιμή {days} ημερών', en: 'Start {days}-day free trial' },
     },
 
     // Call-to-Action Buttons
     cta: {
         upgrade: { el: 'Αναβάθμιση', en: 'Upgrade' },
-        processing: { el: 'ΠΕΡΙΜΕΝΕΤΕ...', en: 'PROCESSING...' },
+        // A cheaper plan than the current one: never «upgrade».
+        switchTo: { el: 'Αλλαγή σε {plan}', en: 'Switch to {plan}' },
+        switchNote: { el: 'Η αλλαγή ισχύει αμέσως και αντικαθιστά το πλάνο {plan}.', en: 'The change takes effect at once and replaces your {plan} plan.' },
+        processing: { el: 'Περιμένετε…', en: 'Processing…' },
         // The KEY names the code tier, the VALUE must name the same tier.
         // These four drifted: `upgradeToPlus` said «Starter» and `upgradeToPro`
         // said «Plus», so the CTA for one plan carried the other plan's name —
@@ -168,7 +171,7 @@ export const subscriptionCopy = {
         getStarted: { el: 'Ξεκινήστε Δωρεάν', en: 'Get Started Free' },
         startPlus: { el: 'Ξεκινήστε Plus', en: 'Start Plus' },
         startPro: { el: 'Ξεκινήστε Family', en: 'Start Family' },
-        currentPlan: { el: 'Τρέχον Πλάνο', en: 'Current Plan' },
+        currentPlan: { el: 'Τρέχον πλάνο', en: 'Current plan' },
         manage: { el: 'Διαχείριση Συνδρομής', en: 'Manage Subscription' },
         cancel: { el: 'Ακύρωση', en: 'Cancel' },
         reactivate: { el: 'Επανενεργοποίηση', en: 'Reactivate' },
@@ -185,7 +188,7 @@ export const subscriptionCopy = {
                 en: 'Account upgrade'
             },
             title: {
-                el: 'Επιλέξτε συνδρομή',
+                el: 'Επιλέξτε πλάνο',
                 en: 'Choose a plan'
             },
             subtitle: {
@@ -205,8 +208,8 @@ export const subscriptionCopy = {
         },
         faq: {
             title: {
-                el: 'Συχνές Ερωτήσεις',
-                en: 'Frequently Asked Questions'
+                el: 'Συχνές ερωτήσεις',
+                en: 'Frequently asked questions'
             },
         },
         account: {
@@ -215,8 +218,8 @@ export const subscriptionCopy = {
                 en: 'Subscription & Billing'
             },
             currentPlan: {
-                el: 'Τρέχον Πλάνο',
-                en: 'Current Plan'
+                el: 'Τρέχον πλάνο',
+                en: 'Current plan'
             },
             paymentMethod: {
                 el: 'Μέθοδος Πληρωμής',
