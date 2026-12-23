@@ -850,7 +850,7 @@ export function PolicyDetailsClient({
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-3xl px-4 pb-24 pt-5 sm:px-6 lg:max-w-5xl lg:px-8">
+            <div className="mx-auto max-w-page-wide px-4 pb-24 pt-5 sm:px-6 lg:px-8 [&>*]:max-w-5xl">
                 <nav className="mb-4 flex items-center gap-2 text-sm">
                     <Link
                         href="/wallet"
@@ -1606,7 +1606,7 @@ export function PolicyDetailsClient({
                                 <PremiumInsightCards
                                     triggerSource="policy_detail_plan_slot"
                                     returnTo={`/wallet/${policy.id}#documents`}
-                                    className="rounded-3xl border border-black/10 dark:border-white/15 bg-white/60 dark:bg-white/5 p-6"
+                                    className="border-t border-border pt-6"
                                 />
                             )}
 

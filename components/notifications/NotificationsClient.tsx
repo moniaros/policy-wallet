@@ -271,7 +271,7 @@ export function NotificationsClient({ initialData, initialDeliveries = false, us
                 <div className="max-w-4xl">
                 <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 className="text-h3 font-semibold tracking-tight text-foreground">
+                        <h1 className="pw-holder-title">
                             {pageTitle}
                         </h1>
                         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -303,9 +303,9 @@ export function NotificationsClient({ initialData, initialDeliveries = false, us
                     </div>
                 </header>
 
-                <div className="mb-4 flex flex-wrap gap-2" aria-label={pageTitle}>
-                    <button type="button" className="pw-soft-button" aria-pressed={!deliveries} disabled={busy} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
-                    <button type="button" className="pw-soft-button" aria-pressed={deliveries} disabled={busy} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
+                <div className="pw-segmented mb-3 max-w-full" role="group" aria-label={pageTitle}>
+                    <button type="button" className="pw-segment min-h-11" aria-pressed={!deliveries} disabled={busy} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
+                    <button type="button" className="pw-segment min-h-11" aria-pressed={deliveries} disabled={busy} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
                 </div>
                 {!deliveries && <p className="mb-4 text-sm text-muted-foreground">{flow.remindersGrouped}</p>}
                 {deliveries && <p className="mb-4 text-sm text-muted-foreground">{t.policyholderExperience.deliveryHint}</p>}

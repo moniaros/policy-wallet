@@ -227,11 +227,11 @@ export function HelpClient({ guideSummaries, audience }: { guideSummaries: Guide
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+            <div className="mx-auto max-w-page-wide px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 {/* Direction A: the page's own header, not the sticky PageHeader —
                     the shell already pins a top bar. */}
                 <header className="mb-6">
-                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.help.pageTitle}</h1>
+                    <h1 className="pw-holder-title">{t.help.pageTitle}</h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.help.pageSubtitle}</p>
                 </header>
 
@@ -246,18 +246,19 @@ export function HelpClient({ guideSummaries, audience }: { guideSummaries: Guide
                                     {forAgent ? t.help.agent.todaySubtitle : t.help.todaySubtitle}
                                 </p>
                             </div>
-                            {/* One action here — the page's one primary. The email CTA
-                                used to sit beside this, duplicating the full email-support
-                                card in the support band below. Support entry points live
-                                in the support band. */}
-                            <button
-                                type="button"
-                                onClick={() => router.push(forAgent ? '/customers' : '/wallet')}
-                                className="pw-primary-button pw-btn-sm shrink-0 cursor-pointer"
-                            >
-                                {forAgent ? t.help.agent.openCustomers : t.help.openWallet}
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                            </button>
+                            {/* On the policyholder's side the search leads: whoever opens
+                                help is looking for an answer, and the wallet is one tap away
+                                in the menu. */}
+                            {forAgent && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.push('/customers')}
+                                    className="pw-primary-button pw-btn-sm shrink-0 cursor-pointer"
+                                >
+                                    {t.help.agent.openCustomers}
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            )}
                         </div>
 
                         <div className="relative mt-5">

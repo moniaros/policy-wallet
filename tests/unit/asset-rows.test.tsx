@@ -83,7 +83,7 @@ describe("a policy whose document was not properly read never turns its asset gr
         expect(row.view.tone).toBe("warning")
         expect(row.view.statusKey).toBe("needs_review")
         // …and it is what the policy's own pill says.
-        expect(row.members).toEqual([{ policyId: "p1", tone: "warning", label: "ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ" }])
+        expect(row.members).toEqual([{ policyId: "p1", tone: "warning", label: "Απαιτείται ενέργεια" }])
     })
 
     it("beside an expired policy it is still not cover in force", () => {
@@ -428,7 +428,7 @@ describe("the wallet lays out the server's rows and decides nothing about them",
         // the table a wide screen shows instead — under one test id.
         const listed = [...container.querySelectorAll('[data-testid="policy-card"]')].map(text)
         expect(listed).toHaveLength(2 * 2)
-        for (const entry of listed) expect(entry).toContain("ΛΗΓΜΕΝΟ")
+        for (const entry of listed) expect(entry).toContain("Ληγμένο")
         // The car's expired policy is there as a policy, by its plate…
         expect(listed.filter((entry) => entry.includes("ΙΚΧ-1234") && entry.includes("15/10/2026"))).toHaveLength(2)
         // …and so is the expired life policy.

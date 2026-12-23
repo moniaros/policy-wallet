@@ -202,10 +202,10 @@ export function WalletReview({ review, compare, onFirstReview }: {
         ...row, covers: row.covers.filter(v => matches(v.name + " " + v.explanation)),
         exclusions: row.exclusions.filter(matches),
     })).filter(r => !needle || r.covers.length || r.exclusions.length)
-    return <section id="monthly-review" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-4 text-sm sm:px-6 lg:px-8" aria-label={c.heading}>
-        <div className="overflow-hidden rounded-2xl border border-border bg-card [overflow-wrap:anywhere]">
-            <div className="border-b border-border bg-primary-soft px-4 pb-1 pt-4 dark:bg-primary/10">
-                <h2 className="text-base font-semibold">{c.monthly}</h2>
+    return <section id="monthly-review" className="scroll-mt-24 text-sm" aria-label={c.heading}>
+        <div className="pw-card overflow-hidden [overflow-wrap:anywhere]">
+            <div className="border-b border-border px-4 pb-1 pt-4 sm:px-5">
+                <h2 className="text-body-lg font-semibold tracking-tight">{c.monthly}</h2>
                 {next && <Link className="mt-1 block min-h-11 rounded-lg py-1 hover:underline" href={`/wallet/${rows[next.index].id}?section=dates#dates`}>
                     <span className="block font-medium">{c[next.kind]} · <time dateTime={next.date}>{formatDate(next.date, language)}</time></span>
                     <span className="block text-caption">{rows[next.index].label}</span>

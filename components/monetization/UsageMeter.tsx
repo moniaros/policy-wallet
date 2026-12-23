@@ -2,7 +2,7 @@
 
 /**
  * Generic usage meter — "2 of 3 free policies used". Green under 70%,
- * amber under 100%, red at the cap. Unlimited (limit null) renders no bar.
+ * amber from there: a full plan is a limit to know about, not an emergency. Unlimited (limit null) renders no bar.
  */
 
 interface UsageMeterProps {
@@ -40,11 +40,9 @@ export function UsageMeter({ label, used, limit, usedCountKey, limitCountKey, hi
     const tone =
         limit === null
             ? "bg-primary dark:bg-mint"
-            : pct >= 100
-                ? "bg-red-500"
-                : pct >= 70
-                    ? "bg-amber-500"
-                    : "bg-primary dark:bg-mint"
+            : pct >= 70
+                ? "bg-amber-500"
+                : "bg-primary dark:bg-mint"
 
     return (
         <div className={className}>

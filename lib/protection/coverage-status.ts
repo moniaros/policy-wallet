@@ -67,6 +67,8 @@ export interface CoverageStatusPolicy {
     status: string | null
     policyNumber: string | null
     insurerName: string | null
+    /** Read by the lifecycle: cover that has not started yet is not cover in force. */
+    startDate?: Date | string | null
     endDate: Date | string | null
     acordData: unknown
     lastAnalyzedAt: Date | string | null
@@ -115,6 +117,8 @@ export interface CoverageStatusFlags {
     unknownDuration: boolean
     /** A read policy in the branch has ended or been cancelled and nothing in force replaced it. */
     lapsedOnly: boolean
+    /** Nothing in force yet, but a policy we have read starts later: «we have seen none» would be untrue. */
+    upcomingOnly: boolean
     /** No in-force policy in the branch had its coverage lines read (summary only). */
     limitsUnread: boolean
     /** At least one in-force policy's latest run completed with warnings. */
@@ -342,6 +346,7 @@ export function deriveCoverageStatus(input: CoverageStatusInput): CoverageStatus
             expiringSoon: inForce.some((f) => f.lifecycle === "expiring_soon"),
             unknownDuration: inForce.some((f) => f.lifecycle === "unknown_duration"),
             lapsedOnly: inForce.length === 0 && read.some((f) => f.lifecycle === "expired" || f.lifecycle === "cancelled"),
+            upcomingOnly: inForce.length === 0 && read.some((f) => f.lifecycle === "upcoming"),
             limitsUnread: inForce.length > 0 && !inForce.some((f) => f.detailAnalysed),
             partialRun: inForce.some((f) => f.provenance === "partial"),
             staleCatalogue: inForce.some((f) => f.composition.kind === "composition" && f.composition.stale !== null),

@@ -18,6 +18,7 @@
  */
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import { AssetSummary } from './AssetSummary'
 import type { AssetCopy, AssetView } from '@/lib/assets/asset-view'
 
@@ -49,27 +50,27 @@ export function HomeAssetsSection({
     return (
         <section className="pw-card pw-pad" aria-labelledby="home-assets-heading" data-testid="home-assets">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="home-assets-heading" className="text-title font-semibold">{copy.heading}</h2>
-                <Link href="/wallet" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint">
+                <h2 id="home-assets-heading" className="text-body-lg font-semibold tracking-tight">{copy.heading}</h2>
+                <Link href="/wallet" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">
                     {allPoliciesLabel}
                 </Link>
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.lead}</p>
-            <ul className="mt-4 divide-y divide-border">
+            <ul className="mt-1 divide-y divide-border">
                 {shown.map((view) => (
                     <li key={view.id} data-testid="home-asset-row">
                         <Link
                             href={`/wallet#asset-${view.id}`}
-                            className="flex min-h-11 rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary"
+                            className="flex min-h-11 items-center gap-3 rounded-lg py-3 focus-visible:outline-2 focus-visible:outline-primary"
                         >
-                            <AssetSummary view={view} />
+                            <span className="min-w-0 flex-1"><AssetSummary view={view} /></span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </Link>
                     </li>
                 ))}
             </ul>
             {children ? (
                 <div className="mt-2 border-t border-border pt-4">
-                    <h3 className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{copy.remainder}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{copy.remainder}</h3>
                     {children}
                 </div>
             ) : null}

@@ -18,17 +18,17 @@ export function PreventionPlan({ plan, benefits }: View) {
     const first = plan[0]
     const title = (r: View["plan"][number]) => r.item.title[language] || r.item.title.en || r.item.title.el || c.benefit
     return <>
-        {first && <section className="overflow-hidden rounded-2xl bg-primary text-primary-foreground" aria-labelledby="next-step-heading">
+        {first && <section className="pw-card overflow-hidden !border-transparent !bg-primary-soft dark:!bg-primary/15" aria-labelledby="next-step-heading">
             <div className="px-5 py-5 sm:px-7">
-                <h2 id="next-step-heading" className="text-title font-semibold">{c.planHeading}</h2>
-                <p className="mt-1 text-sm opacity-90">{c.planHint}</p>
-                <ul className="mt-4 divide-y divide-current/20">
+                <h2 id="next-step-heading" className="text-body-lg font-semibold tracking-tight">{c.planHeading}</h2>
+                <p className="mt-1 text-sm text-foreground/80">{c.planHint}</p>
+                <ul className="mt-4 divide-y divide-foreground/10">
                     {(expanded ? plan : plan.slice(0, 3)).map((row, i) => <li key={row.item.id}>
                         <a className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 text-sm hover:underline" href={"#" + row.item.id}
                             aria-label={i === 0 ? c.viewStep : undefined} aria-describedby={"plan-" + row.item.id}>
                             <span id={"plan-" + row.item.id} className="min-w-0 flex-[1_1_10rem] [overflow-wrap:anywhere]">
                                 <span className="block font-semibold">{title(row)}</span>
-                                <span className="block text-caption opacity-90">{row.policy.label}</span>
+                                <span className="block text-caption text-foreground/80">{row.policy.label}</span>
                                 <span className="mt-1 inline-flex items-center gap-1 text-caption">
                                     {row.date && <CalendarDays aria-hidden size={14} />}
                                     {row.item.origin === "condition" ? row.item.state === "documented" ? c.condition : c.unconfirmedTerm :
@@ -41,7 +41,7 @@ export function PreventionPlan({ plan, benefits }: View) {
                                 </span>
                                 {row.step?.status === "planned" && <span className="block text-caption">{c.reason.planned}</span>}
                             </span>
-                            {i === 0 ? <span className="shrink-0 rounded-xl bg-background px-3 py-2 text-center font-semibold text-foreground">{c.viewStep}</span> :
+                            {i === 0 ? <span className="pw-primary-button shrink-0">{c.viewStep}</span> :
                                 <ArrowUpRight aria-hidden size={18} className="shrink-0" />}
                         </a>
                     </li>)}
@@ -51,7 +51,7 @@ export function PreventionPlan({ plan, benefits }: View) {
             </div>
         </section>}
         <section id="benefit-tracker" aria-labelledby="benefit-tracker-title" className="pw-card pw-pad min-w-0 scroll-mt-24 lg:row-span-2">
-            <h2 id="benefit-tracker-title" className="text-title font-semibold">{c.tracker}</h2>
+            <h2 id="benefit-tracker-title" className="text-body-lg font-semibold tracking-tight">{c.tracker}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{benefits.length ? c.logHint : c.none}</p>
             {!!benefits.length && <>
                 <div className="my-4 grid grid-cols-2 gap-2" role="group" aria-label={c.tracker}>

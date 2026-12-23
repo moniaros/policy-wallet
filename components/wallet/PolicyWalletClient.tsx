@@ -323,7 +323,7 @@ export function PolicyWalletClient({ fullCapacity, review, initialStatusFilter, 
     return (
         <div className="pw-page-shell relative">
 
-            <header className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            <header className="mx-auto max-w-page-wide px-4 pt-6 sm:px-6 lg:px-8">
                 <h1 className="pw-holder-title">{t.wallet.title}</h1>
             </header>
 
@@ -335,11 +335,9 @@ export function PolicyWalletClient({ fullCapacity, review, initialStatusFilter, 
                     setIsCompareOpen(true)
                 } : undefined} />
             ) : hasComparablePolicies && (
-                <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-                    <button type="button" className="pw-soft-button" onClick={() => setIsCompareOpen(true)}>
-                        {t.wallet.comparePolicies}
-                    </button>
-                </div>
+                <button type="button" className="pw-soft-button" onClick={() => setIsCompareOpen(true)}>
+                    {t.wallet.comparePolicies}
+                </button>
             )}
                 initialStatusFilter={initialStatusFilter}
                 policies={policies}
@@ -366,12 +364,14 @@ export function PolicyWalletClient({ fullCapacity, review, initialStatusFilter, 
                 (MyPoliciesScreen), so free users on desktop never saw one on /wallet
                 at all. With one responsive tree it renders at every width. */}
             {tier === 'pro' && policies.length > 0 && (
-                <a href="/api/v1/me/portfolio-report" target="_blank" rel="noopener" className="pw-soft-button inline-flex">
-                    {t.wallet.portfolioReport.button}
-                </a>
+                <div className="mx-auto max-w-page-wide px-4 pb-10 sm:px-6 lg:px-8">
+                    <a href="/api/v1/me/portfolio-report" target="_blank" rel="noopener" className="pw-soft-button inline-flex">
+                        {t.wallet.portfolioReport.button}
+                    </a>
+                </div>
             )}
             {tier === 'free' && !hasAnalyzing && policies.some(p => p.acordData?.extraction) && (
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
+                <div className="mx-auto max-w-page-wide px-4 sm:px-6 lg:px-8 pb-10">
                     <UpgradeTriggerCard
                         featureKey="full_ai_policy_analysis"
                         triggerSource="wallet_tile"

@@ -112,10 +112,10 @@ export function GapList({ items, underReview, unverified = [], lockedCount, prov
             )}
 
             {excludedExpired.length > 0 && (
-                <div className="mt-4 flex items-start gap-3 rounded-xl bg-status-warning-tint p-3.5">
+                <div className="mt-4 flex pw-subcard items-start gap-3 p-3.5">
                     <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
                     <div className="min-w-0">
-                        <p className="text-sm font-semibold text-status-warning">{copy.excludedExpiredTitle}</p>
+                        <p className="text-sm font-semibold text-foreground">{copy.excludedExpiredTitle}</p>
                         <p className="mt-0.5 text-caption leading-relaxed text-foreground/80">{copy.excludedExpiredBody.replace("{list}", excludedExpired.join(" · "))}</p>
                     </div>
                 </div>

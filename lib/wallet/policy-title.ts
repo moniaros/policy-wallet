@@ -1,4 +1,5 @@
 import { describeAsset, type AssetType } from "@/lib/assets/derive-assets"
+import { resolveInsurerDisplay } from "@/lib/wallet/insurer-registry"
 import { branchFamilyId, normalizeBranch } from "@/lib/insurance/taxonomy"
 import {
     displayInsurerName,
@@ -54,7 +55,9 @@ export function policyTitle(policy: PolicyTitleSource, language: "el" | "en"): P
 
     const title = nickname ?? description ?? (SPEAKS_FOR_ITSELF.has(family) ? identifier : null) ?? line
     const mark = identifier && identifier !== title ? identifier : null
-    const insurer = displayInsurerName(policy.insurerName)
+    // The registry's name, not the document's: «Υδρόγειος Ασφαλιστική», as the wallet
+    // says it, and never the full legal form in one list and the brand in another.
+    const insurer = displayInsurerName(resolveInsurerDisplay(policy.insurerName).displayName)
     const detail = [title === line ? null : line, insurer].filter(Boolean).join(" · ") || null
     return { title, mark, detail }
 }

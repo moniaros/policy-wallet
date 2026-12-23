@@ -1,5 +1,6 @@
 import { agenda } from "@/lib/review/agenda"
 import Link from "next/link"
+import { ArrowRight, CalendarClock } from "lucide-react"
 import { formatCurrency, formatDate } from "@/lib/i18n/format"
 import { translator } from "@/lib/i18n/review"
 import { additionalVisit, receiptIdentity, receiptsFor } from "@/lib/review/receipts"
@@ -151,51 +152,44 @@ function Receipt({
     )
 }
 
+/**
+ * The next step only. The full list lives in «Ενέργειες», built from this same agenda
+ * (lib/todo/build.ts); printing it here again gave one renewal two pages to be settled on.
+ */
 export function Agenda({ v, lang }: Props) {
     const t = translator(lang)
     const { tasks, next, describe } = agenda(v, lang)
-    const remaining = tasks.filter((task) => task !== next)
+    // With nothing to review, the next step is a policy, not the prevention plan.
+    const idle = v.active.length
+        ? { text: t("empty"), href: "/wellness", label: t("all") }
+        : { text: t("noPolicy"), href: "/wallet", label: t("wallet") }
     return (
-        <>
-            {next && (
-                <section className="rounded-2xl bg-primary p-5 text-primary-foreground [overflow-wrap:anywhere]">
-                    <h2 className="text-sm">{t("next")}</h2>
-                    <Link
-                        href={next.href}
-                        className="block py-2 text-title font-semibold underline underline-offset-4"
-                    >
-                        {next.title}
+        <section
+            className="pw-card pw-pad !border-transparent !bg-primary-soft [overflow-wrap:anywhere] dark:!bg-primary/15"
+            aria-labelledby="review-next"
+        >
+            <div className="flex items-start gap-3">
+                <span className="pw-card-chip !bg-background/80 dark:!bg-white/10" aria-hidden>
+                    <CalendarClock className="size-4" strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h2 id="review-next" className="text-body-lg font-semibold leading-snug tracking-tight">
+                        {next ? next.title : t("next")}
+                    </h2>
+                    <p className="mt-1 text-sm leading-relaxed text-foreground/80">{next ? describe(next) : idle.text}</p>
+                </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link href={next?.href ?? idle.href} className="pw-primary-button inline-flex min-h-11 items-center gap-2">
+                    {next ? t("next") : idle.label}
+                    <ArrowRight className="size-4" aria-hidden />
+                </Link>
+                {tasks.length > 1 && (
+                    <Link href="/recommendations" className="inline-flex min-h-11 items-center text-sm font-medium text-foreground/70 hover:underline">
+                        {t("allActions").replace("{count}", String(tasks.length))}
                     </Link>
-                    <p>{describe(next)}</p>
-                </section>
-            )}
-            {remaining.length > 0 || !next ? (
-                <section className={card}>
-                    <h2 className="text-title font-semibold">{t("agenda")}</h2>
-                    {!tasks.length && <p>{t("empty")}</p>}
-                    <ul className="divide-y divide-border">
-                        {remaining.map((task) => (
-                            <li key={task.id}>
-                                <Link className="block py-3 [overflow-wrap:anywhere]" href={task.href}>
-                                    <span className={link}>{task.title}</span>
-                                    <span className="block text-sm text-muted-foreground">
-                                        {describe(task)}
-                                    </span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                    <Link className="pw-soft-button" href="/wellness">
-                        {t("all")}
-                    </Link>
-                </section>
-            ) : (
-                !next.href.startsWith("/wellness") && (
-                    <Link className="pw-soft-button" href="/wellness">
-                        {t("all")}
-                    </Link>
-                )
-            )}
-        </>
+                )}
+            </div>
+        </section>
     )
 }

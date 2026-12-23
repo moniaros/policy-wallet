@@ -63,7 +63,7 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
     const citationLine = citation ? provenanceLabelWithCitation(item.slug, lang, getTranslations(lang).provenance) : null
 
     return (
-        <div className="rounded-xl border border-black/10 bg-white transition-all dark:border-white/15 dark:bg-white/5">
+        <div className="pw-subcard transition-colors">
             <button
                 type="button"
                 onClick={() => setExpanded(!expanded)}
@@ -75,17 +75,17 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                 <div className="w-full min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h4 className="text-sm font-bold text-black dark:text-white">{title}</h4>
-                        <span className="rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60">
+                        <span className="rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-caption font-semibold text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60">
                             {mechanicLabel}
                         </span>
                         {validationLabel && (
                             <span
                                 className={
                                     item.validationState === "validated"
-                                        ? "rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-primary dark:border-primary/35 dark:bg-primary/15 dark:text-mint"
+                                        ? "rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-caption font-semibold text-primary dark:border-primary/35 dark:bg-primary/15 dark:text-mint"
                                         : item.validationState === "confirmed"
-                                          ? "rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-primary/90 dark:border-primary/30 dark:bg-primary/10 dark:text-mint/90"
-                                          : "rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60"
+                                          ? "rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-caption font-semibold text-primary/90 dark:border-primary/30 dark:bg-primary/10 dark:text-mint/90"
+                                          : "rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-caption font-semibold text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60"
                                 }
                             >
                                 {validationLabel}

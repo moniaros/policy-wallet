@@ -31,6 +31,8 @@ export interface CategoryListCopy {
     allTitle: string
     allLead: string
     clearStatus: string
+    /** The chip over a category whose only policy starts later. */
+    notStarted: string
     onePolicy: string
     policyCountN: string
     status: Record<ChipStatus, string>
@@ -59,7 +61,7 @@ export function caveatFor(row: BranchCoverageStatus, caveats: Record<string, str
         case "finding":
             return { text: row.findingCount === 1 ? caveats.findingCountOne : fill(caveats.findingCount, { n: row.findingCount }), key: "branch.openFindingCount" }
         case "no_policy":
-            return { text: row.flags.lapsedOnly ? caveats.lapsedOnly : caveats.noPolicy, key: null }
+            return { text: row.flags.upcomingOnly ? caveats.upcomingOnly : row.flags.lapsedOnly ? caveats.lapsedOnly : caveats.noPolicy, key: null }
         case "not_checked":
             return { text: caveats[row.reason ?? "never_analysed"] ?? caveats.never_analysed, key: null }
         default:
@@ -89,16 +91,18 @@ function CategoryRow({ row, icon: Icon, language, copy }: { row: BranchCoverageS
     const countLabel = row.policyCount === 1 ? copy.onePolicy : copy.policyCountN.replace("{count}", String(row.policyCount))
     return (
         <li className="min-w-0" data-branch={row.branch.id} data-coverage-status={row.status ?? row.bucket ?? "neutral"}>
-            <Link href={`/protection/${row.branch.id}`} className="group flex min-h-11 items-start gap-3 py-3.5 transition-colors first:pt-0">
+            <Link href={`/protection/${row.branch.id}`} className="group flex min-h-11 items-start gap-3 py-3.5 transition-colors">
                 <span className="pw-card-chip mt-0.5" aria-hidden="true">
                     <Icon className="h-4 w-4" strokeWidth={1.75} />
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-sm font-semibold text-foreground">{title}</span>
-                        {chip && <CoverageStatusChip status={chip} label={copy.status[chip]} subject={row.branch.id} />}
+                        {chip && <CoverageStatusChip status={chip} label={row.flags.upcomingOnly && chip === "no_policy" ? copy.notStarted : copy.status[chip]} subject={row.branch.id} />}
                     </span>
-                    <span className="mt-0.5 block text-caption leading-relaxed text-muted-foreground">{tagline}</span>
+                    {/* The tagline sells the category; once there is something to say about
+                        the person's own cover, that sentence is the row. */}
+                    {!caveat && <span className="mt-0.5 block text-caption leading-relaxed text-muted-foreground">{tagline}</span>}
                     {caveat && (
                         <span
                             className="mt-1 block text-caption leading-snug text-foreground/80"

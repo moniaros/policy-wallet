@@ -8,7 +8,7 @@ import { PolicyTable } from './PolicyTable'
 import { EmptyState } from './EmptyState'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AlertCircle, FileUp, Grid3X3, List, PenSquare, Plus, Sparkles, Search } from 'lucide-react'
+import { AlertCircle, FileUp, Grid3X3, List, PenSquare, Plus, SlidersHorizontal, Sparkles, Search } from 'lucide-react'
 import { calculatePremiumFootprintDetailed } from '@/lib/wallet/premium-footprint'
 import { getPolicyStatusView, isAttentionKey } from '@/lib/wallet/policy-status-view'
 import { ImportantNotices, type Notice } from './ImportantNotices'
@@ -48,6 +48,8 @@ export function PolicyWallet({
     const { t, language } = useLanguage()
     const roleCopy = getRoleCopy(language)
     const [showAddMenu, setShowAddMenu] = useState(false)
+    // Phone only: from md up the two selects are always on the row.
+    const [showFilters, setShowFilters] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
     const [statusFilter, setStatusFilter] = useState(initialStatusFilter ?? "all")
     useEffect(() => setStatusFilter(initialStatusFilter ?? "all"), [initialStatusFilter])
@@ -293,7 +295,7 @@ export function PolicyWallet({
 
     if (isLoading) {
         return (
-            <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+            <div className="max-w-page-wide mx-auto px-4 py-8 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                     {[1, 2, 3, 4].map((i) => (
                         <Skeleton key={i} className="h-24 rounded-2xl" />
@@ -314,7 +316,7 @@ export function PolicyWallet({
     }
 
     return (
-        <div className="mx-auto max-w-7xl bg-transparent px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-page-wide bg-transparent px-4 pb-10 pt-4 sm:px-6 lg:px-8">
             {notices.length === 0 && policies.some(policy => policy.status === 'analyzing') ? (
                 <p role="status" className="mb-4 px-1 text-caption text-muted-foreground">{t.wallet.analysisNotifications.inProgress}</p>
             ) : (
@@ -322,9 +324,10 @@ export function PolicyWallet({
             )}
 
             {statusFilter !== 'all' && <button type="button" className="pw-soft-button mb-4" onClick={() => setStatusFilter('all')}>{t.policyholderExperience.allPolicies}</button>}
-            {/* Two rows with one left edge: find and sort, then narrow. Everything in the
-                first row is 44px tall. On a phone the selects stack at full width; at 16px
-                (which keeps iOS from zooming) «Ημερομηνία λήξης» does not fit half of 390. */}
+            {/* Two rows with one left edge: find, then narrow. Everything in the first row is
+                44px tall. On a phone the selects wait behind one button: stacked at full
+                width (16px keeps iOS from zooming, so two do not fit side by side) they
+                pushed the first policy off the screen. */}
             <div className="mb-4 space-y-3">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
                     <div className="flex w-full min-w-0 items-center gap-2 md:flex-1">
@@ -342,6 +345,18 @@ export function PolicyWallet({
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowFilters(open => !open)}
+                        aria-expanded={showFilters}
+                        aria-controls="wallet-sort-filters"
+                        aria-label={t.wallet.sortAndFilter}
+                        className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-foreground hover:bg-muted aria-expanded:bg-muted md:hidden"
+                    >
+                        <SlidersHorizontal className="size-5" aria-hidden="true" />
+                        {insurerFilter !== 'all' && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary" aria-hidden="true" />}
+                    </button>
 
                     {!fullNotice && <div ref={addMenuRef} className="relative shrink-0"
                         onBlur={event => {
@@ -409,7 +424,7 @@ export function PolicyWallet({
                         )}
                     </div>}
                     </div>
-                    <div className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr md:flex md:shrink-0">
+                    <div id="wallet-sort-filters" className={`${showFilters ? 'grid' : 'hidden'} gap-2 sm:grid-flow-col sm:auto-cols-fr md:flex md:shrink-0`}>
                         <label className="sr-only" htmlFor="wallet-sort">{t.common.sort}</label>
                         <select
                             id="wallet-sort"
@@ -484,23 +499,6 @@ export function PolicyWallet({
             </div>
 
             {fullNotice && <div className="mb-4">{fullNotice}</div>}
-            {reviewPanel && <div className="-mx-4 mb-4 sm:-mx-6 lg:-mx-8">{reviewPanel}</div>}
-            <details className="mb-4 rounded-xl border border-border px-4 py-2">
-                <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t.policyholderExperience.portfolioDetails}</summary>
-            <StatusSummary
-                activeCount={activeCount}
-                expiringCount={expiringCount}
-                attentionCount={attentionCount}
-                totalPolicies={policies.length}
-                totalPremium={premiumFootprint.total}
-                unknownDurationCount={premiumFootprint.unknownDurationCount}
-                unknownPremiumCount={premiumFootprint.unknownPremiumCount}
-                premiumCurrency={premiumFootprint.currency}
-                otherCurrencyCount={premiumFootprint.otherCurrencyCount}
-            />
-
-            </details>
-
             {/* The policy list needs an accessible name. The old table carried this
                 heading inside itself; the rewrite dropped it, which left the whole
                 list unnamed to a screen reader (the only heading on the page was the
@@ -585,7 +583,7 @@ export function PolicyWallet({
                             {/* Category heading (spec v2 §10.1); hidden when a
                                 branch chip already narrows the list to one. */}
                             {activeFilter === 'all' && (
-                                <h3 className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+                                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
                                     {t.policyTypes?.[family as keyof typeof t.policyTypes] || family}
                                     {' '}
                                     <span data-count="branch.policyCount" data-count-subject={family}>({group.length})</span>
@@ -654,12 +652,26 @@ export function PolicyWallet({
                 </div>
             )}
 
+            {/* Tools come after the list they work on. They used to sit above it, which put
+                the first policy 1,300px down on a phone: people open this page to find one. */}
+            <div className="mt-8 space-y-4">
+            {reviewPanel}
+            <details className="pw-card pw-pad-tight">
+                <summary className="min-h-11 text-body-lg font-semibold tracking-tight">{t.policyholderExperience.portfolioDetails}</summary>
+            <StatusSummary
+                activeCount={activeCount}
+                expiringCount={expiringCount}
+                attentionCount={attentionCount}
+                totalPolicies={policies.length}
+                totalPremium={premiumFootprint.total}
+                unknownDurationCount={premiumFootprint.unknownDurationCount}
+                unknownPremiumCount={premiumFootprint.unknownPremiumCount}
+                premiumCurrency={premiumFootprint.currency}
+                otherCurrencyCount={premiumFootprint.otherCurrencyCount}
+            />
 
+            </details>
+            </div>
         </div>
     )
 }
-
-
-
-
-

@@ -97,7 +97,7 @@ function AnsweredChip({ item, callLabel }: { item: BranchActionItem; callLabel: 
 }
 
 const CTA_CLASS =
-    "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[color:var(--pw-border-control)] bg-black/[0.03] px-3 py-2.5 text-left text-xs font-semibold text-black/75 transition-colors hover:bg-black/[0.06] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10"
+    "flex min-h-11 w-full items-center justify-between gap-3 py-2.5 text-left text-sm font-medium text-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-60"
 
 export function BranchActionsCard({
     actions,
@@ -261,7 +261,7 @@ export function BranchActionsCard({
                     <h3 className="mb-2 text-caption font-medium text-muted-foreground">
                         {copy.actionsTodoHeading}
                     </h3>
-                    <ul className="space-y-2">
+                    <ul className="divide-y divide-border">
                         {todo.map((item) => {
                             const cta = renderCta(item)
                             return cta ? <li key={item.id}>{cta}</li> : null

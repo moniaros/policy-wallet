@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { ProtectionLensTabs, type ProtectionLens } from "./ProtectionLensTabs"
 import { ProtectionRiskLens } from "./ProtectionRiskLens"
 import { ProtectionNextStep } from "./ProtectionNextStep"
@@ -74,62 +75,56 @@ export function ProtectionSurface({
     improve,
 }: ProtectionSurfaceProps) {
     return (
-        <div className="pw-page-shell">
-            <div className="mx-auto max-w-4xl space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-                {/* The page opens like a story: what this is, in a sentence. No
-                    control up here — the banner below carries the one primary,
-                    and the refresh action moved to the foot where it belongs. */}
-                <div className="min-w-0 max-w-2xl">
-                    <h1 className="text-h2 font-semibold tracking-tight text-foreground">{labels.title}</h1>
-                    <p className="mt-2 text-body leading-relaxed text-muted-foreground">{labels.subtitle}</p>
-                </div>
+        // The page opens like a story: what this is, in a sentence. No control up
+        // here — the banner below carries the one primary, and the refresh action
+        // moved to the foot where it belongs.
+        <WorkspacePage title={labels.title} lead={labels.subtitle}>
 
-                <ProtectionNextStep
-                    step={nextStep.step}
-                    copy={{ title: nextStep.title, body: nextStep.body, cta: nextStep.cta, refresh: labels.refresh }}
-                />
+            <ProtectionNextStep
+                step={nextStep.step}
+                copy={{ title: nextStep.title, body: nextStep.body, cta: nextStep.cta, refresh: labels.refresh }}
+            />
 
-                {engineUnavailable && (
-                    <p role="status" className="pw-subcard px-3.5 py-3 text-sm leading-relaxed text-muted-foreground" data-engine="unavailable">
-                        {engineUnavailableText}
-                    </p>
-                )}
+            {engineUnavailable && (
+                <p role="status" className="pw-subcard px-3.5 py-3 text-sm leading-relaxed text-muted-foreground" data-engine="unavailable">
+                    {engineUnavailableText}
+                </p>
+            )}
 
-                {/* LEVEL 1 — the picture. */}
-                <ProtectionSummary summary={summary.summary} heldElsewhereLabels={summary.heldElsewhereLabels} copy={summary.copy} />
+            {/* LEVEL 1 — the picture. */}
+            <ProtectionSummary summary={summary.summary} heldElsewhereLabels={summary.heldElsewhereLabels} copy={summary.copy} />
 
-                {/* LEVEL 2 — is there a problem, and what it means. */}
-                <GapList {...gaps} />
+            {/* LEVEL 2 — is there a problem, and what it means. */}
+            <GapList {...gaps} />
 
-                {/* The lens switch (kept): ONE lens per request, so only one
-                    lens's counts are ever in the DOM. */}
-                <ProtectionLensTabs active={lens} labels={labels.lens} />
+            {/* The lens switch (kept): ONE lens per request, so only one
+                lens's counts are ever in the DOM. */}
+            <ProtectionLensTabs active={lens} labels={labels.lens} />
 
-                {lens === "branch" && (
-                    <CategoryList rows={categories.rows} family={categories.family} status={categories.status} language={language} copy={categories.copy} />
-                )}
-                {lens === "risk" && riskLens && (
-                    <ProtectionRiskLens
-                        language={language}
-                        intelligence={riskLens.intelligence}
-                        attention={riskLens.attention}
-                        quickStart={riskLens.quickStart}
-                        wizardHref="#risk-profile-wizard"
-                    />
-                )}
-
-                {/* LEVEL 4 — what the person can tell us. */}
-                <LifeSection lifeEvents={life.lifeEvents} wizard={life.wizard} language={language} copy={{ ...life.copy, fullProfile: labels.fullProfile }} />
-
-                {/* LEVEL 5 — how to improve, and the administrative tail. */}
-                <ImproveSection
-                    recommendationCount={improve.recommendationCount}
-                    showUpgradeTrigger={improve.showUpgradeTrigger}
-                    lastCheckedLabel={improve.lastCheckedLabel}
+            {lens === "branch" && (
+                <CategoryList rows={categories.rows} family={categories.family} status={categories.status} language={language} copy={categories.copy} />
+            )}
+            {lens === "risk" && riskLens && (
+                <ProtectionRiskLens
                     language={language}
-                    copy={improve.copy}
+                    intelligence={riskLens.intelligence}
+                    attention={riskLens.attention}
+                    quickStart={riskLens.quickStart}
+                    wizardHref="#risk-profile-wizard"
                 />
-            </div>
-        </div>
+            )}
+
+            {/* LEVEL 4 — what the person can tell us. */}
+            <LifeSection lifeEvents={life.lifeEvents} wizard={life.wizard} language={language} copy={{ ...life.copy, fullProfile: labels.fullProfile }} />
+
+            {/* LEVEL 5 — how to improve, and the administrative tail. */}
+            <ImproveSection
+                recommendationCount={improve.recommendationCount}
+                showUpgradeTrigger={improve.showUpgradeTrigger}
+                lastCheckedLabel={improve.lastCheckedLabel}
+                language={language}
+                copy={improve.copy}
+            />
+        </WorkspacePage>
     )
 }

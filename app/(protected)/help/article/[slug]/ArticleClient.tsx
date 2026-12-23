@@ -86,10 +86,10 @@ export function ArticleClient({ audience }: { audience: HelpAudience }) {
 
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-10">
                     <div className="flex items-center gap-4 mb-6">
-                        <span className="px-3 py-1 bg-primary-soft text-primary dark:text-mint text-xs font-bold uppercase tracking-widest rounded-full">
+                        <span className="px-3 py-1 bg-primary-soft text-primary dark:text-mint text-xs font-bold rounded-full">
                             {resolved.category}
                         </span>
-                        <div className="flex items-center text-muted-foreground text-xs font-semibold uppercase tracking-widest">
+                        <div className="flex items-center text-muted-foreground text-xs font-semibold">
                             <Clock className="w-3 h-3 mr-1" />
                             {resolved.readTime}
                         </div>
@@ -163,7 +163,7 @@ export function ArticleClient({ audience }: { audience: HelpAudience }) {
 
                     <div className="lg:col-span-4 space-y-6">
                         <div className="bg-card rounded-3xl p-6 border border-border sticky top-8">
-                            <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground mb-5">{copy.actions}</h3>
+                            <h3 className="text-sm font-semibold text-foreground mb-5">{copy.actions}</h3>
                             <div className="space-y-3">
                                 <Button
                                     variant="outline"

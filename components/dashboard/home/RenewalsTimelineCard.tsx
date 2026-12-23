@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
+import { resolveInsurerDisplay } from '@/lib/wallet/insurer-registry'
 import { displayInsurerName } from '@/lib/wallet/policy-identity'
 import { CardHead } from "./CardHead"
 
@@ -49,6 +50,9 @@ export interface RenewalItem {
     termAria?: string | null
 }
 
+/** Rows shown before the rest fold: enough for what is close, short enough for a rail. */
+const VISIBLE_ROWS = 3
+
 /**
  * Six-month renewal timeline on /home, with the free-tier smart-reminders
  * teaser (Trigger D). Server component — copy pre-resolved, items precomputed.
@@ -85,9 +89,132 @@ export function RenewalsTimelineCard({
         trackExpirationsBody: string
         noExpirationsTitle: string
         noExpirationsBody: string
+        /** «Δείτε και τα υπόλοιπα {count}» — opens the rows past the first ones. */
+        showRest?: string
     }
 }) {
     const count = totalCount ?? items.length
+    // One row behind a fold is a tap for nothing, so the fold needs two.
+    const folded = Boolean(labels.showRest) && items.length > VISIBLE_ROWS + 1
+    const row = (item: RenewalItem) => {
+        // Inside the 30-day window the bar fills amber — the same
+        // amber-500 the severity dots use, because "expiring soon"
+        // is a warning status and that is the one colour the role
+        // owns (the role's TEXT token is far too dark for a fill).
+        // Everything further out is brand green. No rose: an
+        // approaching date is not a gap.
+        // Outside that window the bar is a neutral step: the term
+        // elapsed is information, not a state, and brand green is
+        // kept for the three things it means on this page.
+        const fill = item.days <= 30 ? "bg-amber-500" : "bg-neutral-400"
+
+        return (
+            <Link
+                key={item.id}
+                href={`/wallet/${item.id}?section=dates#dates`}
+                className="pw-subcard grid gap-1.5 p-3 transition-colors"
+            >
+                <span className="flex items-start gap-3">
+                    <span className="pw-card-chip mt-0.5">
+                        <item.icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span
+                            className="block text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]"
+                            // «Ανανέωση αυτοκινήτου σε 24 ημέρες» —
+                            // a fact rendered as prose is still a
+                            // fact (plan rule 3); the subject keeps
+                            // six rows from reading as one key
+                            // disagreeing with itself.
+                            data-fact="policy.daysRemaining"
+                            data-fact-subject={item.id}
+                        >
+                            {item.titleLabel}
+                        </span>
+                        {/* D7 + D11 in ONE line that may wrap to two.
+                            Was a single `truncate` row, so the insurer —
+                            the thing that identifies the policy — was the
+                            first casualty («Εθνική Ασφαλιστικ…»). Wrapping
+                            it freely cost 873px of scroll on the heavy
+                            fixture, because two of those names are 57
+                            characters of legal boilerplate. Two lines is
+                            the compromise: the insurer and the policy
+                            number both fit, and the row cannot run away. */}
+                        <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground [overflow-wrap:anywhere]">
+                            {/* Spans, not a pre-joined string: each
+                                part is a distinct policy fact and
+                                carries its own attribute. */}
+                            {(
+                                [
+                                    { factKey: "policy.insurer", value: displayInsurerName(resolveInsurerDisplay(item.insurerName).displayName) },
+                                    // The asset identifier when one exists, else the
+                                    // policy number — never both: one identity slot,
+                                    // filled by the thing the customer recognizes
+                                    // (P5-wallet-01, via lib/wallet/policy-identity).
+                                    item.assetLabel
+                                        ? { factKey: "asset.identifier", value: item.assetLabel }
+                                        : { factKey: "policy.number", value: item.policyRef },
+                                    // …unless two rows share the identifier (D11): then
+                                    // the number returns as a second, distinct fact.
+                                    item.assetLabel && item.showPolicyRef
+                                        ? { factKey: "policy.number", value: item.policyRef }
+                                        : { factKey: "policy.number", value: null },
+                                    { factKey: "policy.endDate", value: item.endDateLabel },
+                                    { factKey: "policy.premium", value: item.premiumLabel },
+                                ] as const
+                            )
+                                .filter((part) => Boolean(part.value))
+                                .map((part, i) => (
+                                    <span key={part.factKey}>
+                                        {i > 0 && <span aria-hidden> · </span>}
+                                        <span data-fact={part.factKey} data-fact-subject={item.id}>
+                                            {part.value}
+                                        </span>
+                                    </span>
+                                ))}
+                        </span>
+                    </span>
+                    <ArrowRight className="mt-1 h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
+                </span>
+
+                {/* The term bar — the one progress element the page
+                    earns, because both ends of it are dates printed on
+                    the document. */}
+                {item.termProgressPct !== null && item.termProgressPct !== undefined && (
+                    <span className="block pl-12">
+                        <span
+                            role="img"
+                            aria-label={item.termAria ?? undefined}
+                            className="block h-1.5 w-full overflow-hidden rounded-full bg-card"
+                        >
+                            <span
+                                className={`block h-full rounded-full ${fill}`}
+                                style={{ width: `${Math.max(2, Math.min(100, item.termProgressPct))}%` }}
+                            />
+                        </span>
+                        {item.termStartLabel && (
+                            <span className="mt-1 block text-caption text-muted-foreground">{item.termStartLabel}</span>
+                        )}
+                    </span>
+                )}
+
+                {/* The checkpoint chip lives in the CONTENT column, not in
+                    a right-hand cluster beside the arrow (P5 finding: as a
+                    flex sibling it took its width off the title first). */}
+                {item.checkpointLabel && (
+                    <span className="pl-12">
+                        <span
+                            data-count="policy.renewalCheckpointCount"
+                            data-count-subject={item.id}
+                            className="inline-flex items-center rounded-full bg-status-warning-tint px-2 py-0.5 text-caption font-semibold text-status-warning"
+                        >
+                            {item.checkpointLabel}
+                        </span>
+                    </span>
+                )}
+            </Link>
+        )
+    }
     return (
         <section className="pw-card pw-pad" aria-labelledby="renewals-heading">
             <CardHead
@@ -144,125 +271,15 @@ export function RenewalsTimelineCard({
                     </div>
                 ) : (
                     <div id="renewal-list" tabIndex={-1} className="scroll-mt-20 space-y-2">
-                        {items.map((item) => {
-                            // Inside the 30-day window the bar fills amber — the same
-                            // amber-500 the severity dots use, because "expiring soon"
-                            // is a warning status and that is the one colour the role
-                            // owns (the role's TEXT token is far too dark for a fill).
-                            // Everything further out is brand green. No rose: an
-                            // approaching date is not a gap.
-                            // Outside that window the bar is a neutral step: the term
-                            // elapsed is information, not a state, and brand green is
-                            // kept for the three things it means on this page.
-                            const fill = item.days <= 30 ? "bg-amber-500" : "bg-neutral-400"
-
-                            return (
-                                <Link
-                                    key={item.id}
-                                    href={`/wallet/${item.id}?section=dates#dates`}
-                                    className="pw-subcard grid gap-2 p-3.5 transition-colors"
-                                >
-                                    <span className="flex items-start gap-3">
-                                        <span className="pw-card-chip mt-0.5">
-                                            <item.icon className="h-4 w-4" aria-hidden />
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span
-                                                className="block text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]"
-                                                // «Ανανέωση αυτοκινήτου σε 24 ημέρες» —
-                                                // a fact rendered as prose is still a
-                                                // fact (plan rule 3); the subject keeps
-                                                // six rows from reading as one key
-                                                // disagreeing with itself.
-                                                data-fact="policy.daysRemaining"
-                                                data-fact-subject={item.id}
-                                            >
-                                                {item.titleLabel}
-                                            </span>
-                                            {/* D7 + D11 in ONE line that may wrap to two.
-                                                Was a single `truncate` row, so the insurer —
-                                                the thing that identifies the policy — was the
-                                                first casualty («Εθνική Ασφαλιστικ…»). Wrapping
-                                                it freely cost 873px of scroll on the heavy
-                                                fixture, because two of those names are 57
-                                                characters of legal boilerplate. Two lines is
-                                                the compromise: the insurer and the policy
-                                                number both fit, and the row cannot run away. */}
-                                            <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground [overflow-wrap:anywhere]">
-                                                {/* Spans, not a pre-joined string: each
-                                                    part is a distinct policy fact and
-                                                    carries its own attribute. */}
-                                                {(
-                                                    [
-                                                        { factKey: "policy.insurer", value: displayInsurerName(item.insurerName) },
-                                                        // The asset identifier when one exists, else the
-                                                        // policy number — never both: one identity slot,
-                                                        // filled by the thing the customer recognizes
-                                                        // (P5-wallet-01, via lib/wallet/policy-identity).
-                                                        item.assetLabel
-                                                            ? { factKey: "asset.identifier", value: item.assetLabel }
-                                                            : { factKey: "policy.number", value: item.policyRef },
-                                                        // …unless two rows share the identifier (D11): then
-                                                        // the number returns as a second, distinct fact.
-                                                        item.assetLabel && item.showPolicyRef
-                                                            ? { factKey: "policy.number", value: item.policyRef }
-                                                            : { factKey: "policy.number", value: null },
-                                                        { factKey: "policy.endDate", value: item.endDateLabel },
-                                                        { factKey: "policy.premium", value: item.premiumLabel },
-                                                    ] as const
-                                                )
-                                                    .filter((part) => Boolean(part.value))
-                                                    .map((part, i) => (
-                                                        <span key={part.factKey}>
-                                                            {i > 0 && <span aria-hidden> · </span>}
-                                                            <span data-fact={part.factKey} data-fact-subject={item.id}>
-                                                                {part.value}
-                                                            </span>
-                                                        </span>
-                                                    ))}
-                                            </span>
-                                        </span>
-                                        <ArrowRight className="mt-1 h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
-                                    </span>
-
-                                    {/* The term bar — the one progress element the page
-                                        earns, because both ends of it are dates printed on
-                                        the document. */}
-                                    {item.termProgressPct !== null && item.termProgressPct !== undefined && (
-                                        <span className="block pl-12">
-                                            <span
-                                                role="img"
-                                                aria-label={item.termAria ?? undefined}
-                                                className="block h-1.5 w-full overflow-hidden rounded-full bg-card"
-                                            >
-                                                <span
-                                                    className={`block h-full rounded-full ${fill}`}
-                                                    style={{ width: `${Math.max(2, Math.min(100, item.termProgressPct))}%` }}
-                                                />
-                                            </span>
-                                            {item.termStartLabel && (
-                                                <span className="mt-1 block text-caption text-muted-foreground">{item.termStartLabel}</span>
-                                            )}
-                                        </span>
-                                    )}
-
-                                    {/* The checkpoint chip lives in the CONTENT column, not in
-                                        a right-hand cluster beside the arrow (P5 finding: as a
-                                        flex sibling it took its width off the title first). */}
-                                    {item.checkpointLabel && (
-                                        <span className="pl-12">
-                                            <span
-                                                data-count="policy.renewalCheckpointCount"
-                                                data-count-subject={item.id}
-                                                className="inline-flex items-center rounded-full bg-status-warning-tint px-2 py-0.5 text-caption font-semibold text-status-warning"
-                                            >
-                                                {item.checkpointLabel}
-                                            </span>
-                                        </span>
-                                    )}
-                                </Link>
-                            )
-                        })}
+                        {items.slice(0, folded ? VISIBLE_ROWS : undefined).map(row)}
+                        {folded && (
+                            <details>
+                                <summary className="min-h-11 text-sm font-semibold text-foreground">
+                                    {labels.showRest!.replace("{count}", String(items.length - VISIBLE_ROWS))}
+                                </summary>
+                                <div className="mt-2 space-y-2">{items.slice(VISIBLE_ROWS).map(row)}</div>
+                            </details>
+                        )}
                     </div>
                 )}
                 {/* Trigger D: smart renewal reminders teaser for free tier */}

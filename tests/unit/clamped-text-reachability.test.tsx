@@ -285,12 +285,6 @@ const REGISTER: RegisterEntry[] = [
         kind: "no-information-loss",
         note: "Fictional wallet mock on the landing page — demo set-dressing.",
     },
-    {
-        file: "components/monetization/PremiumInsightCards.tsx",
-        clamps: { "line-clamp-2": 1 },
-        kind: "reachable",
-        note: "copy.body clamps on the teaser card; tapping opens UpgradeModal, which renders the same copy.body unclamped.",
-    },
     // NotificationBell.tsx and NotificationCard.tsx were DELETED in the Phase 5
     // notifications rebuild (both unmounted dead code — zero importers,
     // verified by grep and by tsc). Their two debt entries left with them; the

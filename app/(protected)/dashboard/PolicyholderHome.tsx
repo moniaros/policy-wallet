@@ -44,7 +44,8 @@ import { buildProtectionPlan } from "@/lib/services/protection-plan"
 import { portfolioFacts, derivePortfolioCounts } from "@/lib/dashboard/portfolio-summary"
 import { gapsOnActiveCoverage } from "@/lib/gaps/gap-universe"
 import { declarableLifeEvents } from "@/lib/services/life-events/registry"
-import { Bell, Lightbulb, ShieldAlert, Upload } from "lucide-react"
+import { Bell, ChevronRight, HeartPulse, Lightbulb, ListTodo, ShieldAlert, Upload } from "lucide-react"
+import { CardHead } from "@/components/dashboard/home/CardHead"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
@@ -1019,15 +1020,21 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const policyPreviewRow = (policy: (typeof policies)[number]) => {
         const status = getPolicyStatusView(policy, t, now)
         const named = policyTitle(policy, lang)
+        const glyph = { Icon: getBranchIcon(normalizeBranch(policy.lineOfBusiness).id) }
         const state = resolvePolicyAnalysisState(policy, { deepAnalysisAvailable })
         const manual = !policy.documents.length && state === "pending" && (policy.acordData as { entryMethod?: string } | null)?.entryMethod === "manual"
         return <li key={policy.id}>
-            <Link href={`/wallet/${policy.id}`} className="group block rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-primary">
-                <p className="text-sm font-semibold text-foreground">{names.get(policy.id)}</p>
-                {named.detail && !names.get(policy.id)?.includes(named.detail) && <p className="mt-1 text-caption text-muted-foreground">{named.detail}</p>}
-                <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
-                <p className="mt-2 text-caption text-muted-foreground">{manual ? experience.manualRecord : experience.analysisRow[state].replace('{plan}', deepAnalysisPlan)}</p>
-                <span className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint group-hover:underline">{experience.policyDetails}</span>
+            <Link href={`/wallet/${policy.id}`} className="group flex min-h-16 items-start gap-3 rounded-lg py-3 focus-visible:outline-2 focus-visible:outline-primary">
+                <span className="pw-card-chip mt-0.5" aria-hidden="true"><glyph.Icon className="h-4 w-4" strokeWidth={1.75} /></span>
+                <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0 text-sm font-semibold leading-snug text-foreground group-hover:underline">{names.get(policy.id)}</span>
+                        <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold ${status.pillClass}`}>{status.label}</span>
+                    </span>
+                    {named.detail && !names.get(policy.id)?.includes(named.detail) && <span className="mt-0.5 block text-caption text-muted-foreground">{named.detail}</span>}
+                    <span className="mt-0.5 block text-caption text-muted-foreground">{manual ? experience.manualRecord : experience.analysisRow[state].replace('{plan}', deepAnalysisPlan)}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
             </Link>
         </li>
     }
@@ -1069,11 +1076,15 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const lead = leadingTodo(todo, today)
     const unfinished = policies.some(needsScheduleReview)
     const waiting = [...todo.now, ...todo.soon, ...todo.anytime].filter((item) => item !== lead)
-    // Findings keep their own card further down, with what they are based on.
-    const alsoWaiting = waiting.filter((item) => item.kind !== "findings").slice(0, 3)
+    // Findings and approaching end dates each have their own card on this page. Listing
+    // them here too showed one renewal up to four times; the banner's link opens them all.
+    const alsoWaiting = waiting.filter((item) => item.kind !== "findings" && item.kind !== "ending").slice(0, 3)
+    const allActions = waiting.length > 0
+        ? { label: t.todo.more.replace('{count}', String(waiting.length + 1)), href: "/recommendations" }
+        : null
     const nextStep: NextStepView | null = !hasPolicies && !lead ? null : lead ? {
         id: NEXT_STEP_ICON[lead.kind], title: lead.title, body: [lead.context, lead.when?.label].filter(Boolean).join(" · "),
-        cta: t.todo.cta[lead.kind], href: lead.href ?? "/recommendations", how: null,
+        cta: t.todo.cta[lead.kind], href: lead.href ?? "/recommendations", how: allActions,
     } : confirmedCheckup ? {
         id: "checkup", title: home.checkupNudgeTitle, body: home.checkupNudgeBody,
         cta: reviewCopy.checkupAction, href: checkupHref, how: null,
@@ -1130,31 +1141,47 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         { id: "reminders", href: "/account/notifications", label: home.quickActionReminders, icon: Bell },
     ].filter((action) => !offeredHrefs.has(action.href))
 
+    // The page's headline: what the wallet holds, as counts the reader can check.
+    const overview = (
+        <ProtectionStatusHero
+            hasPolicies={hasPolicies}
+            facts={facts}
+            areasLine={areasLine}
+            openRecommendationCount={activeRecommendations.length}
+            premium={premiumKpi}
+            language={lang}
+            labels={{
+                kicker: home.heroKicker,
+                // No «Έλεγχος της προστασίας μου» here: the attention card owns
+                // the door to /protection.
+                emptyTitle: home.heroEmptyTitle,
+                emptyBody: home.heroEmptyBody,
+                emptyCta: home.heroEmptyCta,
+            }}
+        />
+    )
+
     return (
         <div className="pw-page-shell">
             <div className="mx-auto max-w-page-wide px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-                <header className="mb-6 max-w-2xl">
+                <header className="mb-5 max-w-2xl">
                     <h1 id="dashboard-title" className="pw-holder-title">{experience.homeTitle}</h1>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{policies.length === 0 ? experience.homeLead : [
-                        policies.length === 1 ? (lang === "el" ? "1 ασφαλιστήριο" : "1 policy") :
-                            (lang === "el" ? `${policies.length} ασφαλιστήρια` : `${policies.length} policies`),
-                        upcomingRenewals.length > 0 && (lang === "el" ? `Προσεχείς ανανεώσεις (${upcomingRenewals.length})` : `Upcoming renewals (${upcomingRenewals.length})`),
-                    ].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{hasPolicies ? pageLead : experience.homeLead}</p>
                 </header>
-                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-                    <div className="min-w-0 space-y-6">
-                        <ReviewLinks lang={lang} />
+                {/* Three blocks, so a phone reads situation → problem → dates and people →
+                    optional setup, while a desktop puts the second block in the rail. */}
+                <div className="grid items-start gap-5 xl:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
+                    <div className="min-w-0 space-y-5">
                         {openReview && getReviewPolicy(openReview.trigger) && <RiskReviewCard
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
-                        {lead && waiting.length > 0 && (
+                        {hasPolicies && <ReviewLinks lang={lang} />}
+                        {hasPolicies && <div id="overview">{overview}</div>}
+                        {alsoWaiting.length > 0 && (
                             <section className="pw-card pw-pad" aria-labelledby="home-todo">
-                                <h2 id="home-todo" className="text-title font-semibold text-foreground">{t.recommendationsPage.title}</h2>
-                                {alsoWaiting.length > 0 && <TodoRows items={alsoWaiting} copy={t.todo} />}
-                                <Link href="/recommendations" prefetch={false} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">
-                                    {t.todo.more.replace('{count}', String(waiting.length + 1))}
-                                </Link>
+                                <CardHead icon={ListTodo} title={t.recommendationsPage.title} id="home-todo" />
+                                <div className="mt-2"><TodoRows items={alsoWaiting} copy={t.todo} /></div>
                             </section>
                         )}
                         {assetViews.length > 0 ? <HomeAssetsSection
@@ -1170,11 +1197,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             </ul>}
                         </HomeAssetsSection> : hasPolicies ? <section className="pw-card pw-pad" aria-labelledby="home-policies-heading">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h2 id="home-policies-heading" className="text-title font-semibold">{experience.policies}</h2>
-                                <Link href="/wallet" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary dark:text-mint">{experience.allPolicies}</Link>
+                                <h2 id="home-policies-heading" className="text-body-lg font-semibold tracking-tight">{experience.policies}</h2>
+                                <Link href="/wallet" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">{experience.allPolicies}</Link>
                             </div>
-                            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{experience.policiesLead}</p>
-                            <ul className="mt-4 divide-y divide-border">
+                            <ul className="mt-1 divide-y divide-border">
                                 {previewPolicies.slice(0, HOME_POLICY_ROWS).map(policyPreviewRow)}
                             </ul>
                             {capacityNotice ?? <Link href="/wallet/add" className="pw-soft-button mt-2">{home.quickActionAdd}</Link>}
@@ -1191,32 +1217,12 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 countMany: home.sharedWithYouCountMany,
                             }}
                         />
-                        {!hasPolicies && <div id="overview">                            <ProtectionStatusHero
-                                hasPolicies={hasPolicies}
-                                facts={facts}
-                                areasLine={areasLine}
-                                openRecommendationCount={activeRecommendations.length}
-                                premium={premiumKpi}
-                                language={lang}
-                                labels={{
-                                    kicker: home.heroKicker,
-                                    meta: home.overviewMeta,
-                                    // No «Έλεγχος της προστασίας μου» here any more:
-                                    // the attention card owns the door to /protection.
-                                    emptyTitle: home.heroEmptyTitle,
-                                    emptyBody: home.heroEmptyBody,
-                                    emptyCta: home.heroEmptyCta,
-                                }}
-                            />
-
-</div>}
+                        {/* An empty wallet has one job: the first policy. The guides follow it. */}
+                        {!hasPolicies && <div id="overview">{overview}</div>}
+                        {!hasPolicies && <ReviewLinks lang={lang} />}
                         {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
-                        <section id="prevention" aria-labelledby="prevention-heading" className="space-y-4 scroll-mt-20">
-                            <div>
-                                <h2 id="prevention-heading" className="text-title font-semibold">{experience.prevention}</h2>
-                                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{experience.preventionLead}</p>
-                            </div>
-                            <div id="attention" className="scroll-mt-20">                            <AttentionList
+                        <section id="prevention" aria-label={experience.prevention} className="space-y-5 scroll-mt-20">
+                            <div id="attention" className="scroll-mt-20"><AttentionList
                                 items={attentionItems}
                                 totalCount={activeRecommendations.length}
                                 // A6: no all-clear over nothing assessed, and no card
@@ -1225,7 +1231,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 openFindingCount={liveGaps.length}
                                 policyCount={policies.length}
                                 language={lang}
-                                lead={attentionLead}
+                                lead={[attentionLead, experience.findingsCaveat].filter(Boolean).join(' ')}
                                 cta={attentionCta}
                                 tally={
                                     <CoverageGapsWidget
@@ -1271,13 +1277,19 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 }}
                             />
 </div>
-                            {nextStep?.id === "checkup" ? null : checkupNudge ? <CheckupNudgeCard {...checkupNudge} /> : <Link href={currentBenefit ? `/wellness#${currentBenefit.id}` : "/wellness#benefit"} className="block rounded-xl bg-primary-soft p-5 text-primary dark:bg-primary/10 dark:text-mint">
-                                <h3 className="text-base font-semibold">{experience.benefits}</h3>
-                                <p className="mt-2 text-sm leading-relaxed">{currentBenefit ? currentBenefit.title[lang] : experience.benefitsLead}</p>
-                                {currentBenefit && <p className="mt-2 text-caption">{t.prevention[currentBenefit.state]}</p>}
-                                <span className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold">{experience.benefitsAction}</span>
+                            {nextStep?.id === "checkup" ? null : checkupNudge ? <CheckupNudgeCard {...checkupNudge} /> : <Link href={currentBenefit ? `/wellness#${currentBenefit.id}` : "/wellness#benefit"} className="pw-card pw-pad group flex items-start gap-3 transition-colors hover:border-primary/40">
+                                <span className="pw-card-chip" aria-hidden="true"><HeartPulse className="h-4 w-4" strokeWidth={1.75} /></span>
+                                <span className="min-w-0 flex-1">
+                                    <h2 className="text-body-lg font-semibold leading-snug tracking-tight">{experience.benefits}</h2>
+                                    <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{currentBenefit ? currentBenefit.title[lang] : experience.benefitsLead}</span>
+                                    {currentBenefit && <span className="mt-1 block text-caption text-muted-foreground">{t.prevention[currentBenefit.state]}</span>}
+                                    <span className="mt-2 block text-sm font-semibold text-primary group-hover:underline dark:text-mint">{experience.benefitsAction}</span>
+                                </span>
+                                <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
                             </Link>}
                         </section>
+                    </div>
+                    <aside className="min-w-0 space-y-5 xl:row-span-2">
                         <div id="renewals" className="scroll-mt-20">
                             <RenewalsTimelineCard
                                 items={renewalItems}
@@ -1291,47 +1303,11 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                     trackExpirationsTitle: home.trackExpirationsTitle,
                                     trackExpirationsBody: home.trackExpirationsBody,
                                     noExpirationsTitle: unfinished ? t.wallet.reviewTitle : home.noExpirationsTitle,
+                                    showRest: home.renewalsShowRest,
                                     noExpirationsBody: unfinished ? t.wallet.reviewSchedule : home.noExpirationsBody,
                                 }}
                             />
                         </div>
-                        {hasPolicies && <details id="overview" className="pw-card pw-pad">
-                            <summary className="min-h-11 cursor-pointer py-2 font-semibold">{experience.portfolioDetails}</summary>
-                            <div className="mt-4 space-y-5 [&_.pw-card]:border-0 [&_.pw-card]:shadow-none [&_.pw-pad]:p-0">                            <ProtectionStatusHero
-                                hasPolicies={hasPolicies}
-                                facts={facts}
-                                areasLine={areasLine}
-                                openRecommendationCount={activeRecommendations.length}
-                                premium={premiumKpi}
-                                language={lang}
-                                labels={{
-                                    kicker: home.heroKicker,
-                                    meta: home.overviewMeta,
-                                    // No «Έλεγχος της προστασίας μου» here any more:
-                                    // the attention card owns the door to /protection.
-                                    emptyTitle: home.heroEmptyTitle,
-                                    emptyBody: home.heroEmptyBody,
-                                    emptyCta: home.heroEmptyCta,
-                                }}
-                            />
-
-                            <BranchCoverageMap
-                                entries={coverageMapEntries}
-                                labels={{ kicker: home.coverageMapKicker, viewAll: home.viewAllBranches }}
-                            />
-
-</div>
-                        </details>}
-                        <details id="plan" className="pw-card pw-pad">
-                            <summary className="min-h-11 cursor-pointer py-2 font-semibold">{experience.personalize}</summary>
-                            <div className="mt-4 space-y-5 [&_.pw-card]:border-0 [&_.pw-card]:shadow-none [&_.pw-pad]:p-0">
-                                {protectionCard}
-                                {planCard}
-                                <LifeEventPromptCard chips={lifeEventChips} labels={{ kicker: home.lifeEventKicker, body: home.lifeEventBody, cta: home.lifeEventCta }} />
-                            </div>
-                        </details>
-                    </div>
-                    <aside className="min-w-0 space-y-5">
                         <div id="support" className="space-y-5">
                             <AdvisorSupportRow
                                 agentConnected={Boolean(customerRelationship)}
@@ -1353,7 +1329,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         </div>
                         <QuickActions title={home.quickActionsTitle} actions={quickActions} />
                         <details id="activity" className="pw-card pw-pad">
-                            <summary className="min-h-11 cursor-pointer py-2 font-semibold">{experience.activity}</summary>
+                            <summary className="min-h-11 text-body-lg font-semibold tracking-tight">{experience.activity}</summary>
                             <div className="mt-4 space-y-5 [&_.pw-card]:border-0 [&_.pw-card]:shadow-none [&_.pw-pad]:p-0">                            <RecentChangesWidget
                                 changes={recentChanges}
                                 labels={{
@@ -1387,6 +1363,20 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
 </div>
                         </details>
                     </aside>
+                    <div className="min-w-0 space-y-5 xl:col-start-1">
+                        {hasPolicies && <BranchCoverageMap
+                            entries={coverageMapEntries}
+                            labels={{ kicker: home.coverageMapKicker, viewAll: home.viewAllBranches }}
+                        />}
+                        <details id="plan" className="pw-card pw-pad">
+                            <summary className="min-h-11 text-body-lg font-semibold tracking-tight">{experience.personalize}</summary>
+                            <div className="mt-4 space-y-5 [&_.pw-card]:border-0 [&_.pw-card]:shadow-none [&_.pw-pad]:p-0">
+                                {protectionCard}
+                                {planCard}
+                                <LifeEventPromptCard chips={lifeEventChips} labels={{ kicker: home.lifeEventKicker, body: home.lifeEventBody, cta: home.lifeEventCta }} />
+                            </div>
+                        </details>
+                    </div>
                 </div>
             </div>
         </div>

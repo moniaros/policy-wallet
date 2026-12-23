@@ -71,11 +71,11 @@ export function CoverageGapsWidget({
                   : (labels.assessmentExcludedMany ?? null)?.replace("{excluded}", String(excludedPolicies)) ?? null
         return (
             <p className="text-sm text-muted-foreground" data-assessment-state="assessed">
-                <Link href="/wallet" data-count="portfolio.assessedCount" className="-my-2.5 inline-flex min-h-11 items-center hover:underline">{among}</Link>
+                <Link href="/wallet" data-count="portfolio.assessedCount" className="underline decoration-border underline-offset-4 hover:decoration-current">{among}</Link>
                 {excluded && (
                     <>
                         {" "}
-                        <Link href="/protection?lens=branch" data-count="portfolio.unassessedCount" className="-my-2.5 inline-flex min-h-11 items-center hover:underline">{excluded}</Link>
+                        <Link href="/protection?lens=branch" data-count="portfolio.unassessedCount" className="underline decoration-border underline-offset-4 hover:decoration-current">{excluded}</Link>
                     </>
                 )}
             </p>
@@ -88,7 +88,7 @@ export function CoverageGapsWidget({
         counts.underReview > 0 ? (
             <p className="text-sm text-muted-foreground" data-fact="gap.underReviewOmitted" data-assessment-state="under_review_present">
                 {labels.underReviewOmitted}{" "}
-                <Link href="/protection" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-2">
+                <Link href="/protection" className="font-medium text-foreground underline underline-offset-4">
                     {labels.underReviewLink}
                 </Link>
             </p>
@@ -99,14 +99,14 @@ export function CoverageGapsWidget({
             underReviewLine ?? zeroLine
         ) : (
             <>
-                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label={labels.groupLabel}>
+                <ul className="flex flex-wrap items-center gap-2" aria-label={labels.groupLabel}>
                     {present.map((key) => (
                         <li key={key}>
                             <Link
                                 href="/protection?lens=risk"
                                 data-count="gap.provenanceCount"
                                 data-count-subject={key}
-                                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-foreground/80 tabular-nums hover:underline"
+                                className="pw-subcard inline-flex min-h-11 items-center px-3.5 text-sm font-medium text-foreground tabular-nums hover:underline"
                             >
                                 {`${counts[key]} ${labels.provenance[key]}`}
                             </Link>

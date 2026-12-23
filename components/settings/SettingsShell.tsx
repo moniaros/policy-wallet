@@ -36,7 +36,7 @@ export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellP
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page px-4 pb-4 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+            <div className="mx-auto max-w-page-wide px-4 pb-4 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
                 <header className="mb-4 lg:mb-6">
                     {!isIndex && (
                         <Link
@@ -47,7 +47,7 @@ export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellP
                             {t.settings.pageTitle}
                         </Link>
                     )}
-                    <h1 className="text-title font-semibold tracking-tight text-foreground">
+                    <h1 className="pw-holder-title">
                         {isIndex || !active ? t.settings.pageTitle : copy[active].label}
                     </h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
@@ -59,7 +59,7 @@ export function SettingsShell({ roles, hasLiveOffers, children }: SettingsShellP
                     <div className="hidden lg:block">
                         <SettingsNav roles={roles} hasLiveOffers={hasLiveOffers} variant="rail" />
                     </div>
-                    <div className="min-w-0 space-y-4">{children}</div>
+                    <div className="min-w-0 max-w-4xl space-y-4">{children}</div>
                 </div>
             </div>
         </div>

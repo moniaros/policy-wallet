@@ -725,21 +725,23 @@ export function AnalysisCard({
                     </div>
                 </div>
             )}
-        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/20 dark:border-slate-700/50 overflow-hidden transition-all duration-300 hover:shadow-xl">
-            <div className="bg-primary p-5 flex flex-col items-start gap-4 sm:flex-row sm:justify-between sm:items-center">
-                <div className="flex items-center gap-3 text-white">
-                    <div className="w-10 h-10 shrink-0 rounded-xl bg-white/20 flex items-center justify-center">
-                        <Sparkles className="w-6 h-6" />
-                    </div>
+        {/* No shell of its own: this renders inside a section that is already a card. As a
+            card in a card it had a green slab for a header and squeezed its own button. */}
+        <div>
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="pw-card-chip" aria-hidden="true">
+                        <Sparkles className="h-4 w-4" />
+                    </span>
                     <div>
-                        <h2 className="text-lg font-semibold">{analysisTitle}</h2>
-                        <p className="text-sm text-white/80 mt-0.5">{analysisAction === "document"
+                        <h2 className="text-body font-semibold text-foreground">{analysisTitle}</h2>
+                        <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">{analysisAction === "document"
                             ? t.wallet.analysisDocumentNeeded
                             : plan ? t.wallet.analysisPlanNote.replace("{plan}", plan) : audience === "agent" ? t.wallet.analysisSubtitleAgent : t.wallet.analysisSubtitle}</p>
                     </div>
                 </div>
                 {plan && !analysisInProgress && (
-                    <button type="button" className="pw-secondary-button-inverse min-h-11 shrink-0" onClick={() => {
+                    <button type="button" className="pw-soft-button shrink-0" onClick={() => {
                         setLimitReason("feature_locked")
                         setGapLimitReached(true)
                     }}>
@@ -747,22 +749,14 @@ export function AnalysisCard({
                     </button>
                 )}
                 {analysisAction === "document" && !analysisInProgress && (
-                    <Link href={`/wallet/${policyId}?section=documents#documents`} className="pw-secondary-button-inverse min-h-11">
+                    <Link href={`/wallet/${policyId}?section=documents#documents`} className="pw-soft-button shrink-0">
                         {t.wallet.documents}
                     </Link>
                 )}
                 {canRun && <button
                     onClick={handleAnalyze}
                     disabled={analysisInProgress}
-                    // `-inverse`, NOT the plain class. This sits on `bg-primary`, a
-                    // surface that is teal in BOTH themes, so the plain recipe's
-                    // control border (--pw-border-control, black at 45%) is nearly
-                    // invisible against it — measured 2.17:1, below 1.4.11's 3:1.
-                    // The inverse variant carries the on-dark boundary, which is
-                    // the same distinction tests/unit/always-dark-surfaces.test.ts
-                    // exists to protect (its detector looks for hardcoded dark
-                    // hexes and does not yet see `bg-primary`).
-                    className="pw-secondary-button-inverse bg-white/35 backdrop-blur-sm"
+                    className="pw-soft-button shrink-0"
                 >
                     {analysisInProgress ? statusCopy.inProgress : t.analysis.runAnalysis}
                 </button>}
@@ -770,7 +764,7 @@ export function AnalysisCard({
             {/* Agent on the free plan hit the paid-only manual re-analysis
                 gate — upsell the AGENT plans (not the b2c UpgradeModal). */}
             {agentUpgradeRequired && !analysisInProgress && (
-                <div className="px-6 pt-5">
+                <div className="pt-4">
                     <div className="rounded-xl border border-amber-200 bg-status-warning-tint/60 p-4 dark:border-amber-900/40">
                         <div className="flex items-start gap-3">
                             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-warning" />
@@ -793,7 +787,7 @@ export function AnalysisCard({
                 </div>
             )}
             {analysisInProgress && (
-                <div className="px-6 pt-5">
+                <div className="pt-4">
                     <div className="rounded-xl border border-primary/25 bg-primary-tint p-4 dark:border-primary/35">
                         <div className="flex items-start gap-3">
                             <Loader2 className="mt-0.5 h-4 w-4 animate-spin text-primary dark:text-mint" />
@@ -819,7 +813,7 @@ export function AnalysisCard({
                 </div>
             )}
             {analysisWarning && !analysisInProgress && (
-                <div className="px-6 pt-5">
+                <div className="pt-4">
                     <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/20">
                         <div className="flex items-start gap-3">
                             <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-700 dark:text-amber-300" />
@@ -870,7 +864,7 @@ export function AnalysisCard({
                 </div>
             )}
             {translationWarning && !analysisInProgress && (
-                <div className="px-6 pt-3">
+                <div className="pt-3">
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40">
                         <p className="text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">{t.analysis.translationIncomplete}:</span>{" "}
@@ -880,7 +874,7 @@ export function AnalysisCard({
                 </div>
             )}
             {englishDeferred && !translationWarning && !analysisInProgress && (
-                <div className="px-6 pt-3">
+                <div className="pt-3">
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-700/60 dark:bg-slate-800/40">
                         <p className="text-xs text-slate-600 dark:text-slate-400">
                             <span className="font-semibold">{t.analysis.translationDeferred}:</span>{" "}
@@ -889,7 +883,7 @@ export function AnalysisCard({
                     </div>
                 </div>
             )}
-            <div className="p-6">
+            <div className="pt-4">
                 {/* The findings below were produced by an EARLIER run when the
                     latest one failed. Saying so on the findings is the other half
                     of moving the failure out of this card: without it, "no gaps
@@ -1016,8 +1010,8 @@ export function AnalysisCard({
                                                     <span
                                                         className={
                                                             gapValidation === 'probable'
-                                                                ? "rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60"
-                                                                : "rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-primary/90 dark:border-primary/30 dark:bg-primary/10 dark:text-mint/90"
+                                                                ? "rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-caption font-bold text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60"
+                                                                : "rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-caption font-bold text-primary/90 dark:border-primary/30 dark:bg-primary/10 dark:text-mint/90"
                                                         }
                                                     >
                                                         {validationLabel}

@@ -1,10 +1,11 @@
 export const runtime = 'nodejs'
 
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getTranslations } from "@/lib/i18n"
 import { getOffersForUser } from "@/lib/partner-offers/catalog"
 import type { PartnerOfferView } from "@/lib/partner-offers/matching"
-import { LockedInsightPreview } from "@/components/monetization/LockedInsightPreview"
+import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { Gift } from "lucide-react"
 import { TrackedOfferAction } from "@/components/benefits/TrackedOfferAction"
@@ -95,15 +96,7 @@ export default async function BenefitsPage() {
     const lastUsed = new Map(usage.map((u) => [u.offerId, u._max.createdAt]))
 
     return (
-        <div className="pw-page-shell">
-            <div className="mx-auto max-w-4xl space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-                {/* The page names itself on the canvas, the way every Direction A
-                    surface does — no glyph in the heading. */}
-                <div className="min-w-0">
-                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.title}</h1>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
-                </div>
-
+        <WorkspacePage title={t.title} lead={t.subtitle}>
                 {unlocked.length === 0 && locked.length === 0 && (
                     <div className="pw-card pw-pad-roomy flex flex-col items-center text-center">
                         <span className="pw-card-chip" aria-hidden="true">
@@ -135,24 +128,20 @@ export default async function BenefitsPage() {
                             </h2>
                             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.lockedSubtitle}</p>
                         </div>
-                        <LockedInsightPreview
-                            featureKey="partner_offers"
-                            triggerSource="benefits_page"
-                            returnTo="/benefits"
-                        >
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                                {locked.map((offer) => (
-                                    <OfferCard key={offer.id} offer={offer} lang={lang} t={t} locked />
-                                ))}
-                            </div>
-                        </LockedInsightPreview>
+                        {/* The offers are readable; only using them needs the plan. A blurred
+                            picture of a card told nobody what the plan would give them. */}
+                        <UpgradeTriggerCard featureKey="partner_offers" triggerSource="benefits_page" returnTo="/benefits" headingLevel={3} />
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            {locked.map((offer) => (
+                                <OfferCard key={offer.id} offer={offer} lang={lang} t={t} locked />
+                            ))}
+                        </div>
                     </section>
                 )}
 
                 {(unlocked.length > 0 || locked.length > 0) && (
                     <p className="text-caption text-muted-foreground">{t.partnerDisclosure}</p>
                 )}
-            </div>
-        </div>
+        </WorkspacePage>
     )
 }

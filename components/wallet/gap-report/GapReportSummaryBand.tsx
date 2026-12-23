@@ -37,7 +37,7 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
         .filter(([, count]) => count > 0)
 
     return (
-        <div className="rounded-2xl border border-black/10 bg-black/[0.03] p-4 dark:border-white/15 dark:bg-white/5">
+        <div className="pw-subcard p-3.5">
             <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
                     <ShieldAlert className="h-4.5 w-4.5 text-primary dark:text-mint" />
@@ -54,7 +54,7 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
                 </p>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            {(mechanicChips.length > 0 || areaChips.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">
                 {mechanicChips.map(([mechanic, count]) => (
                     <span
                         key={mechanic}
@@ -71,7 +71,7 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
                         {copy.areas[AREA_CHIP_KEY[area]]} · {count}
                     </span>
                 ))}
-            </div>
+            </div>}
         </div>
     )
 }

@@ -216,7 +216,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             return (
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-primary-soft border border-primary/30 dark:border-primary/40 rounded-full">
                     <Shield className="w-3 h-3 text-status-success" />
-                    <span className="text-kicker font-bold text-status-success uppercase tracking-wider">{MANAGE_BADGE_COPY[language]}</span>
+                    <span className="text-caption font-bold text-status-success">{MANAGE_BADGE_COPY[language]}</span>
                 </div>
             )
         }
@@ -225,7 +225,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
             return (
                 <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-full">
                     <Edit3 className="w-3 h-3 text-amber-700 dark:text-amber-400" />
-                    <span className="text-kicker font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">{copy.canEdit}</span>
+                    <span className="text-caption font-bold text-amber-700 dark:text-amber-300">{copy.canEdit}</span>
                 </div>
             )
         }
@@ -233,7 +233,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
         return (
             <div className="flex items-center gap-1.5 px-2.5 py-1 bg-primary-soft border border-primary/30 dark:border-primary/40 rounded-full">
                 <Eye className="w-3 h-3 text-primary dark:text-mint" />
-                <span className="text-kicker font-bold text-primary dark:text-mint uppercase tracking-wider">{copy.viewOnly}</span>
+                <span className="text-caption font-bold text-primary dark:text-mint">{copy.viewOnly}</span>
             </div>
         )
     }
@@ -313,7 +313,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                 <form onSubmit={event => { event.preventDefault(); void handleShare() }} className="sm:mx-6 sm:mt-6 p-3 sm:p-5 sm:bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 animate-in fade-in slide-in-from-top-2 duration-300">
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <label htmlFor="collaborator-email" className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                            <label htmlFor="collaborator-email" className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                                 <Mail className="w-3.5 h-3.5" />
                                 {copy.collaboratorEmail}
                             </label>
@@ -331,7 +331,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                         </div>
 
                         <div className="space-y-2">
-                            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                            <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                                 <Shield className="w-3.5 h-3.5" />
                                 {copy.permissions}
                             </label>
@@ -433,7 +433,7 @@ export function CollaborationPanel({ policyId, policyNumber: _policyNumber, init
                     <div className="space-y-3">
                         <div className="flex items-center gap-2 mb-4">
                             <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                            <p className="text-kicker font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">{walletCopy.accessGrantedTo}</p>
+                            <p className="text-caption font-semibold text-slate-500 dark:text-slate-400">{walletCopy.accessGrantedTo}</p>
                         </div>
                         {shares.map((share, index) => (
                             <div

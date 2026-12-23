@@ -41,8 +41,8 @@ describe('policy status wording', () => {
         for (const status of STATUSES) {
             expect(getStatusLabel(status as any, 'el'), status).not.toMatch(/(μένη|ενή|ική)$/)
         }
-        expect(el.policyStatus.cancelled).toBe('ΑΚΥΡΩΜΕΝΟ')
-        expect(el.policyStatus.active).toBe('ΕΝΕΡΓΟ')
+        expect(el.policyStatus.cancelled).toBe('Ακυρωμένο')
+        expect(el.policyStatus.active).toBe('Ενεργό')
     })
 
     it('keeps the POLICY status vocabulary neuter, without policing Greek at large', () => {

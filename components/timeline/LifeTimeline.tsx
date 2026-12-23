@@ -16,7 +16,7 @@
  */
 
 import { Fragment, useCallback, useMemo, useRef, useState } from "react"
-import { ArrowUpRight, CalendarDays, ChevronDown, ChevronUp, CircleHelp, FileText, Handshake, RefreshCw, ShieldAlert, Sparkles, Activity } from "lucide-react"
+import { CalendarDays, ChevronDown, ChevronUp, CircleHelp, FileText, Handshake, RefreshCw, ShieldAlert, Sparkles, Activity } from "lucide-react"
 import { formatDate } from "@/lib/i18n/format"
 import type { TimelineKind } from "@/lib/services/timeline/types"
 
@@ -221,7 +221,7 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
     if (entries.length === 0) {
         return (
             <div className="pw-card pw-pad">
-                <h2 className="text-lg font-semibold text-black dark:text-white">
+                <h2 className="text-body-lg font-semibold tracking-tight text-foreground">
                     {t("Το χρονολόγιό σας", "Your timeline")}
                 </h2>
                 <p className="mt-1 text-caption text-muted-foreground">
@@ -251,14 +251,14 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
                 }`}
             >
                 <span
-                    className={`absolute left-0 top-3 flex h-[22px] w-[22px] items-center justify-center rounded-full border border-black/10 bg-white dark:border-white/15 dark:bg-[#141A18] ${accent}`}
+                    className={`absolute left-0 top-3 flex h-[22px] w-[22px] items-center justify-center rounded-full border border-black/10 bg-card dark:border-white/15 dark:bg-card ${accent}`}
                     aria-hidden="true"
                 >
                     <Icon className="h-3 w-3" />
                 </span>
 
-                <div className="py-3">
-                    <p className="text-kicker uppercase tracking-wider text-muted-foreground">
+                <div className="py-2.5">
+                    <p className="text-caption text-muted-foreground">
                         <time dateTime={entry.at}>{formatDate(entry.at, lang)}</time>
                         <span className="mx-1.5" aria-hidden="true">
                             ·
@@ -267,7 +267,13 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
                     </p>
 
                     <p className="mt-0.5 text-sm font-semibold text-black dark:text-white [overflow-wrap:anywhere]">
-                        {entry.title[lang] || entry.title.en}
+                        {/* The whole row opens the record; a separate «Άνοιγμα» under each
+                            title made every entry four lines tall. */}
+                        {entry.href ? (
+                            <a href={entry.href} className="after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary">
+                                {entry.title[lang] || entry.title.en}
+                            </a>
+                        ) : entry.title[lang] || entry.title.en}
                         {/* The signed delta badge no longer renders beside a score_change
                             entry: it was the portfolio score's movement as a number
                             (PW-BRIDGE-01 A-12). The sentence carries the change in words. */}
@@ -279,28 +285,15 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
                         </p>
                     )}
 
-                    {(entry.cause || entry.href) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                            {entry.cause && (
-                                <button
-                                    type="button"
-                                    onClick={() => showCause(entry.cause!.entryId)}
-                                    className="inline-flex min-h-11 cursor-pointer items-center gap-1 text-caption font-semibold text-primary hover:underline dark:text-mint"
-                                >
-                                    <CircleHelp className="h-3 w-3" aria-hidden="true" />
-                                    {t("Γιατί;", "Why this?")}
-                                </button>
-                            )}
-                            {entry.href && (
-                                <a
-                                    href={entry.href}
-                                    className="inline-flex min-h-11 items-center gap-1 text-caption text-muted-foreground hover:underline"
-                                >
-                                    {t("Άνοιγμα", "Open")}
-                                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                                </a>
-                            )}
-                        </div>
+                    {entry.cause && (
+                        <button
+                            type="button"
+                            onClick={() => showCause(entry.cause!.entryId)}
+                            className="relative z-10 inline-flex min-h-11 cursor-pointer items-center gap-1 text-caption font-semibold text-primary hover:underline dark:text-mint"
+                        >
+                            <CircleHelp className="h-3 w-3" aria-hidden="true" />
+                            {t("Γιατί;", "Why this?")}
+                        </button>
                     )}
 
                     {entry.cause && (
@@ -316,7 +309,7 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
     return (
         <div className="pw-card pw-pad">
             <div className="mb-4">
-                <h2 className="text-lg font-semibold text-black dark:text-white">
+                <h2 className="text-body-lg font-semibold tracking-tight text-foreground">
                     {t("Το χρονολόγιό σας", "Your timeline")}
                 </h2>
                 <p className="text-caption text-muted-foreground">
@@ -330,7 +323,7 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
             {/* Scrollable strip: eight kind chips wrap to four lines at 320px. */}
             {byKind.length > 1 && (
                 <div
-                    className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1"
+                    className="pw-segmented pw-scroll-strip mb-3 max-w-full"
                     role="group"
                     aria-label={t("Φίλτρο χρονολογίου", "Filter the timeline")}
                 >
@@ -377,14 +370,14 @@ export function LifeTimeline({ entries, language }: LifeTimelineProps) {
                         <Fragment key={group.id}>
                             <li className="relative rounded-xl pl-9">
                                 <span
-                                    className={`absolute left-0 top-3 flex h-[22px] w-[22px] items-center justify-center rounded-full border border-black/10 bg-white dark:border-white/15 dark:bg-[#141A18] ${KIND_ACCENT[newest.kind]}`}
+                                    className={`absolute left-0 top-3 flex h-[22px] w-[22px] items-center justify-center rounded-full border border-black/10 bg-card dark:border-white/15 dark:bg-card ${KIND_ACCENT[newest.kind]}`}
                                     aria-hidden="true"
                                 >
                                     <Icon className="h-3 w-3" />
                                 </span>
 
-                                <div className="py-3">
-                                    <p className="text-kicker uppercase tracking-wider text-muted-foreground">
+                                <div className="py-2.5">
+                                    <p className="text-caption text-muted-foreground">
                                         <time dateTime={newest.at}>{formatDate(newest.at, lang)}</time>
                                         <span className="mx-1.5" aria-hidden="true">
                                             ·
@@ -455,11 +448,7 @@ function Chip({
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`inline-flex min-h-11 flex-shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-caption font-semibold transition-colors ${
-                active
-                    ? "border-primary bg-primary text-white dark:text-[#1A2420]"
-                    : "border-black/12 text-black/65 hover:bg-black/4 dark:border-white/15 dark:text-white/65 dark:hover:bg-white/6"
-            }`}
+            className="pw-segment inline-flex min-h-11 items-center gap-1.5"
         >
             {label}
             <span

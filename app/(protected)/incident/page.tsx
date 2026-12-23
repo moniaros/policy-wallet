@@ -1,3 +1,4 @@
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { EmergencyCalls } from "@/components/incident/EmergencyCalls"
@@ -45,11 +46,7 @@ export default async function IncidentPage() {
     )
 
     return (
-        <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 pb-32 sm:px-6">
-            <header>
-                <h1 className="pw-holder-title">{copy.title}</h1>
-                <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{copy.lead}</p>
-            </header>
+        <WorkspacePage title={copy.title} lead={copy.lead} className="space-y-6">
             <EmergencyCalls
                 services={["any", "ambulance", "police", "fire"]}
                 title={copy.dangerTitle}
@@ -59,14 +56,14 @@ export default async function IncidentPage() {
             />
             {held.length > 0 && (
                 <section aria-labelledby="incident-held">
-                    <h2 id="incident-held" className="text-title font-semibold text-foreground">{copy.heldTitle}</h2>
+                    <h2 id="incident-held" className="text-body-lg font-semibold tracking-tight text-foreground">{copy.heldTitle}</h2>
                     <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                         {held.map(({ incident, names }) => tile(incident, names.join(", ")))}
                     </ul>
                 </section>
             )}
             <section aria-labelledby="incident-other">
-                <h2 id="incident-other" className="text-title font-semibold text-foreground">
+                <h2 id="incident-other" className="text-body-lg font-semibold tracking-tight text-foreground">
                     {held.length > 0 ? copy.otherTitle : copy.chooseTitle}
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.otherLead}</p>
@@ -75,6 +72,6 @@ export default async function IncidentPage() {
                 </ul>
             </section>
             <SavedForOffline policyIds={[...new Set(held.flatMap((row) => row.policyIds))]} copy={copy} />
-        </div>
+        </WorkspacePage>
     )
 }

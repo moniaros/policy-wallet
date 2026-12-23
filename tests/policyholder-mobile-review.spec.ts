@@ -7,7 +7,7 @@ test('home foregrounds policy reading and prevention, with labelled mobile navig
     await page.goto('/dashboard')
     await dismissCookieBanner(page)
     await expect(page.locator('#dashboard-title')).toBeVisible()
-    await expect(page.locator('#prevention-heading')).toBeAttached()
+    await expect(page.locator('section#prevention')).toBeAttached()
     const nav = page.getByRole('navigation', { name: /Γρήγορη πλοήγηση|Quick navigation/i })
     await expect(nav.getByRole('link', { name: /Πρόληψη|Prevention/i })).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('home-mobile.png'), fullPage: false })

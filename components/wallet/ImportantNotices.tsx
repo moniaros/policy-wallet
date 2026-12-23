@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
-import { CheckCircle2, ChevronDown, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CardHead } from '@/components/dashboard/home/CardHead'
 
@@ -15,7 +15,7 @@ export interface Notice {
 
 /**
  * The wallet's attention list, as ONE card: chip · title · count, then one
- * sub-card row per notice. Shows the first two; the rest collapse behind a
+ * linked row per notice. Shows the first two; the rest collapse behind a
  * soft «+N ακόμη» pill so a messy portfolio costs a few pixels, not a
  * screenful.
  *
@@ -70,23 +70,22 @@ export function ImportantNotices({
                 }
             />
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-2 divide-y divide-border">
                 {shown.map((notice) => {
-                    const row = 'pw-subcard flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left text-sm leading-snug text-foreground'
+                    const row = 'group flex min-h-11 w-full items-center gap-3 py-2 text-left text-sm leading-snug text-foreground'
                     return (
                         <li key={notice.id}>
                             {notice.policyId && onSelect ? (
                                 <button
                                     type="button"
                                     onClick={() => onSelect(notice.policyId!)}
-                                    className={cn(row, 'cursor-pointer transition-colors')}
+                                    className={cn(row, 'cursor-pointer hover:underline')}
                                 >
-                                    <TriangleAlert className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
                                     <span className="min-w-0 flex-1">{notice.text}</span>
+                                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 </button>
                             ) : (
                                 <span className={row}>
-                                    <TriangleAlert className="h-4 w-4 shrink-0 text-status-warning" aria-hidden="true" />
                                     <span className="min-w-0 flex-1">{notice.text}</span>
                                 </span>
                             )}
