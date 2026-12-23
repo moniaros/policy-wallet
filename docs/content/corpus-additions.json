@@ -511,7 +511,6 @@
   "inline:lib/product/lob-faqs.ts::Δεν υπάρχει ενιαία τιμή. Το κόστος εξαρτάται από τη δραστηριότητα, τη στέγη και την περιοχή, την αξία εξοπλισμού και εμπορευμάτων, τις καλύψεις και την απαλλαγή. Συγκρίνετε προσφορές με τα ίδια ποσά και τις ίδιες καλύψεις.",
   "inline:lib/product/lob-faqs.ts::Οδηγός: Έλεγχος πριν από την ανανέωση",
   "inline:lib/product/lob-faqs.ts::Οδηγός: Ασφάλεια για στεγαστικό δάνειο",
-  "inline:lib/product/lob-faqs.ts::Οδηγός: Ασφάλεια για στεγαστικό δάνειο",
   "inline:lib/product/lob-faqs.ts::Πόσο κοστίζει η ασφάλεια επιχείρησης;",
   "inline:lib/product/lob-faqs.ts::Συνήθως επείγοντα ιατρικά έξοδα στο εξωτερικό και επαναπατρισμό. Η ακύρωση, οι αποσκευές και η ευθύνη προς άλλους εξαρτώνται από το πρόγραμμα. Ελέγξτε τις χώρες, τις ημερομηνίες, τα όρια και τι ισχύει για παθήσεις που είχατε ήδη.",
   "inline:lib/product/lob-faqs.ts::Τι κάνει η ασφάλεια ζωής σε ένα στεγαστικό δάνειο;",
@@ -539,5 +538,6 @@
   "ternary:lib/services/team.service.ts::Διαχειριστής",
   "ternary:lib/services/team.service.ts::Μέλος",
   "bundle:coverageDetails.expired::Ληγμένο",
-  "bundle:policyStatus.analyzing::Σε ανάλυση"
+  "bundle:policyStatus.analyzing::Σε ανάλυση",
+  "ternary:lib/agent/format.ts::Χωρίς σύνδεση"
 ]
