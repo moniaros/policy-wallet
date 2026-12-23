@@ -19,7 +19,13 @@ On the first PR revision, real PostgreSQL was created locally from the Prisma sc
 The scheduled GET route, delivery dispatcher and email adapter wrote to a loopback HTTP inbox with
 two concurrent workers and a third replay. Greek and English each recorded exactly one in-app
 row and one captured email for each of the two event types. A superseded annual row was cleared.
-The annual link still goes to /wellness#benefit; the ordinary link targets the saved home-water action.
+Originally the annual link went to /wellness#benefit; the ordinary link exposed the action fragment.
+New deliveries now use an opaque occurrence reference in the sign-in callback query. Older links
+retain the previous behavior. The resolver checks a sent delivery for the signed-in user and
+revalidates their choice. On a freshly migrated database, the Greek scan and English 503 recovery
+both resolved the captured links to the expected item and policy. Another identity and completed
+choices resolved neither. See tests/unit/prevention-return.test.ts. Still verify the actual sign-in
+callback, mounted hub and fallback in both browsers before release.
 Four synthetic PDFs (01, 03, 05, 06) went through the gate, provider-response replay,
 citation location, local DB writes and hub reload. The explicit benefit and duty survived,
 the exclusion and ambiguous date stayed suppressed, and a second owner saw no actions.

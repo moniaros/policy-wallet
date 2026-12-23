@@ -170,7 +170,7 @@ describe("check-up reminder scan — only what the person asked for", () => {
         expect(r.reminded).toBe(1)
         expect((vi.mocked(emit).mock.calls[0][0] as any).dedupeKey).toBe("benefit_reminder:r1:2026-09-24")
         const sent = vi.mocked(emit).mock.calls[0][0]
-        expect(sent).toMatchObject({ relatedObjectType: "prevention", relatedObjectId: "benefit" })
+        expect(sent).toMatchObject({ relatedObjectType: "prevention", relatedObjectId: expect.stringMatching(/^return:[a-f0-9-]{36}$/) })
         expect(JSON.stringify(sent)).not.toMatch(/P-9|Εθνική|check-up|ετήσιος έλεγχος/i)
         expect(vi.mocked(db.healthBenefitUsage.updateMany).mock.calls[0][0]).toMatchObject({ where: { id: "r1", remindedAt: null } })
     })

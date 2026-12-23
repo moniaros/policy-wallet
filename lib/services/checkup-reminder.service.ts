@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { checkupFlagContradicted } from "@/lib/prevention/checkup-evidence"
 import { currentUpload, PREVENTION_POLICY_SELECT } from "@/lib/prevention/service"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
@@ -34,18 +35,21 @@ async function checkupAvailable(row: { userId: string; policyKey: string; year: 
         !["expired", "upcoming"].includes(resolvePolicyLifecycle(policy, now).status)
 }
 
-// Quiet hours can separate the initial scan from the actual delivery. The public
-// link is intentionally generic, so recover the owner's schedule from its dedupe key.
-export async function mayDeliverCheckup(event: { userId: string; dedupeKey: string | null }, now: Date) {
+// Return links and delayed deliveries must resolve the same current occurrence.
+export async function currentCheckupPolicy(event: { userId: string; dedupeKey: string | null }, now: Date) {
     const match = /^benefit_reminder:([^:]+):(\d{4}-\d{2}-\d{2})$/.exec(event.dedupeKey ?? "")
-    if (!match || match[2] > athensDate(now)) return false
+    if (!match || match[2] > athensDate(now)) return null
     const row = await db.healthBenefitUsage.findFirst({
         where: { id: match[1], userId: event.userId, benefit: "annual_checkup" },
         select: { userId: true, policyKey: true, year: true, status: true, intent: true, remindAt: true, remindedAt: true },
     })
     if (!row?.remindedAt || row.remindAt?.toISOString().slice(0, 10) !== match[2] ||
-        row.status === "completed" || row.status === "archived" || row.intent === "not_relevant") return false
-    return checkupAvailable(row, now)
+        row.status === "completed" || row.status === "archived" || row.intent === "not_relevant") return null
+    return await checkupAvailable(row, now) ? row.policyKey : null
+}
+
+export async function mayDeliverCheckup(event: Parameters<typeof currentCheckupPolicy>[0], now: Date) {
+    return (await currentCheckupPolicy(event, now)) !== null
 }
 
 /**
@@ -94,7 +98,7 @@ export async function runCheckupReminderScan(now: Date = new Date()): Promise<{ 
                         title: copy.title,
                         message: copy.message,
                         relatedObjectType: "prevention",
-                        relatedObjectId: "benefit",
+                        relatedObjectId: "return:" + randomUUID(),
                         dedupeKey: `benefit_reminder:${row.id}:${row.remindAt!.toISOString().slice(0, 10)}`,
                     })
                     if (!delivery.written && !delivery.deduped) throw new Error('delivery_not_recorded')

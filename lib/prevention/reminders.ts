@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { emit } from '@/lib/notifications/dispatch'
 import { preventionHubEnabled } from './flag'
@@ -43,18 +44,25 @@ async function stillDue(row: Choice, now: Date) {
     return !use || (use.sourceVersion === item.sourceVersion && use.status !== 'used')
 }
 
-export async function mayDeliverReminder(
+export async function currentReminderItem(
     event: { userId: string; relatedObjectId: string | null; dedupeKey: string | null },
     now: Date,
 ) {
-    if (!preventionHubEnabled() || !event.relatedObjectId) return false
+    const match = /^prevention:([^:]+):(\d{4}-\d{2}-\d{2})$/.exec(event.dedupeKey ?? '')
+    if (!preventionHubEnabled() || !event.relatedObjectId || !match) return null
     const row = await db.preventionProgress.findUnique({
-        where: { userId_itemKey: { userId: event.userId, itemKey: event.relatedObjectId } },
+        where: { id: match[1], userId: event.userId },
     })
-    if (!row?.remindAt || !row.remindedAt || !['planned', 'later'].includes(row.status)) return false
+    if (!row?.remindAt || !row.remindedAt || !['planned', 'later'].includes(row.status)) return null
+    // Older queued events used the item key itself as the link.
+    if (!event.relatedObjectId.startsWith('return:') && event.relatedObjectId !== row.itemKey) return null
     const date = row.remindAt.toISOString().slice(0, 10)
-    if (date > athensDate(now) || event.dedupeKey !== reminderKey(row.id, date)) return false
-    return stillDue(row, now)
+    if (date > athensDate(now) || event.dedupeKey !== reminderKey(row.id, date)) return null
+    return await stillDue(row, now) ? row.itemKey : null
+}
+
+export async function mayDeliverReminder(event: Parameters<typeof currentReminderItem>[0], now: Date) {
+    return (await currentReminderItem(event, now)) !== null
 }
 
 const reminderKey = (id: string, date: string) => `prevention:${id}:${date}`
@@ -77,7 +85,7 @@ export async function runPreventionReminders(now = new Date()) {
                 const sent = await emit({ event: 'prevention_reminder', userId: row.userId,
                     title: { el: 'Το μικρό βήμα που επιλέξατε', en: 'The small step you chose' },
                     message: { el: 'Ζητήσατε μια υπενθύμιση. Δείτε την επιλογή σας στην ενότητα Πρόληψη & παροχές.', en: 'You asked for a reminder. Review your choice in Prevention & benefits.' },
-                    relatedObjectType: 'prevention', relatedObjectId: row.itemKey,
+                    relatedObjectType: 'prevention', relatedObjectId: 'return:' + randomUUID(),
                     dedupeKey: reminderKey(row.id, row.remindAt!.toISOString().slice(0,10)) })
                 if (!sent.written && !sent.deduped) throw new Error('delivery_not_recorded')
                 result.reminded++
