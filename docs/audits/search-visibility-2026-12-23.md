@@ -58,6 +58,8 @@ No pages were mass-produced. Google's own guidance on AI answers asks for indexe
 ## Measuring the next round
 
 - Eight section sitemaps (`/sitemaps/products-el.xml` and so on) list what `/sitemap.xml` lists. After release, submit them in Search Console: the page-indexing report then answers "how many English glossary pages are indexed?".
+- Set in GA4 on 23 December: six event-scoped custom dimensions (page type, page language, insurance branch, guide or term, entry point, CTA location); key events `signup_completed`, `onboarding_completed`, `first_policy_uploaded` and `generate_lead`; a report "Search and AI landing pages" in the Search Console menu. The new dimensions and `generate_lead` stay empty until this release is live.
+- On release day: submit the section sitemaps, add a chart annotation in Search Console and GA4, and request indexing for the property page and the two new or rewritten home-insurance guides.
 - Compare against the baseline table four and eight weeks after release. Change a title again only with at least 28 days of data.
 - **When AADE publishes the 2027 instructions (expected in January):** confirm the value per square metre and the deadline, then update the ENFIA guide and SRC-018.
 
