@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { getPostLoginRedirectByRole, resolveRequestRole, sessionRoleClaim, type AppRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { adminHostRedirect, claimHoldsAdmin, isAdminHost, isAdminHostFrontPage } from "@/lib/auth/admin-host"
+import { agentHostRedirect } from "@/lib/auth/agent-host"
 import { canonicalHostRedirect } from "@/lib/seo/canonical-host"
 import { isIndexableDeployment } from "@/lib/seo/site"
 import { redactCredentials } from "@/lib/observability/sentry-scrub"
@@ -230,6 +231,11 @@ export async function stepUpRequired(
 
 export async function proxy(request: NextRequest) {
     const { nextUrl } = request
+
+    // agent.policywallet.gr forwards to the agent sign-in on the app's own host.
+    // Temporary (307), so no browser keeps an old answer if this ever changes.
+    const agentTarget = agentHostRedirect({ host: request.headers.get("host"), pathname: nextUrl.pathname, search: nextUrl.search })
+    if (agentTarget) return NextResponse.redirect(agentTarget, 307)
 
     // admin.policywallet.gr serves the admin sign-in and the console only. Its
     // front page is that sign-in, so it must not move to the public site.

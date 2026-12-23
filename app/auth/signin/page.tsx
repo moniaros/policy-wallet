@@ -27,6 +27,7 @@ import { isLikelyEmail, resolveAuthEmailIdentifier } from "@/lib/auth/phone-auth
 import { getPostLoginRedirectByRole, sessionRoleClaim } from "@/lib/auth/role-routing"
 import { adminDestination, claimHoldsAdmin } from "@/lib/auth/admin-host"
 import { safeInternalPath } from "@/lib/auth/safe-redirect"
+import { presentationCopy } from "@/lib/i18n/presentation"
 import { useDialog } from "@/hooks/useDialog"
 import { authHref, localizeHref } from "@/lib/seo/locale-links"
 
@@ -70,7 +71,12 @@ function SignInForm() {
     const copy = t.auth.signInPage
     // Resolve notices at render time, even if language changed during a request.
     type Notice = keyof typeof copy
-    const destination = safeInternalPath(useSearchParams().get("callbackUrl"), "")
+    const searchParams = useSearchParams()
+    const destination = safeInternalPath(searchParams.get("callbackUrl"), "")
+    // Agents and brokers arrive from agent.policywallet.gr (lib/auth/agent-host.ts).
+    // Copy and sign-up role only: what an account may do comes from the account.
+    const forAgents = !adminOnly && searchParams.get("as") === "agent"
+    const audience = forAgents ? "agent" : "policyholder"
     const fragment = useSyncExternalStore(subscribeToHashChange, preventionFragment, () => "")
     const callbackUrl = destination === "/wellness" ? destination + fragment : destination
     const pwdRef = useRef<HTMLInputElement | null>(null)
@@ -403,19 +409,19 @@ function SignInForm() {
 
     const inputBase = AUTH_INPUT_CLASS
     // A social round trip can create an account; the admin login never does.
-    const hasSocial = !adminOnly && liveProvidersFor("policyholder").length > 0
+    const hasSocial = !adminOnly && liveProvidersFor(audience).length > 0
 
     return (
-        <AuthShell homeLink={!adminOnly} panel={adminOnly ? undefined : <TrustPanel variant="policyholder" />}>
+        <AuthShell homeLink={!adminOnly} panel={adminOnly ? undefined : <TrustPanel variant={audience} />}>
             <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{adminOnly ? copy.adminTitle : t.auth.welcomeBack}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{adminOnly ? copy.adminSubtitle : callbackUrl.startsWith("/invite/") ? copy.signInToAccept : copy.signInToContinue}</p>
+            <p className="mt-g-3 text-g-body text-fg-secondary">{adminOnly ? copy.adminSubtitle : callbackUrl.startsWith("/invite/") ? copy.signInToAccept : forAgents ? presentationCopy[locale].professionalTitle : copy.signInToContinue}</p>
 
             {/* The same buttons as signup — «Συνέχεια με …» serves both, which
                 is the point (brief §2.3). No terms line here: signing in is
                 not accepting anything new. */}
             {hasSocial && (
                 <div className="mt-g-6">
-                    <SocialAuthRow role="policyholder" locale={locale} next={callbackUrl || "/"} />
+                    <SocialAuthRow role={audience} locale={locale} next={callbackUrl || (forAgents ? "/dashboard/agent" : "/")} />
                     <AuthDivider label={locale === "el" ? "ή" : "or"} />
                 </div>
             )}
@@ -555,7 +561,7 @@ function SignInForm() {
                     {/* Sign up link */}
                     {!adminOnly && <p className="mt-g-5 text-center text-g-body-sm text-fg-secondary">
                         {copy.noAccountYet}{" "}
-                        <Link href={authHref("/auth/signup", locale)} className={AUTH_LINK_CLASS}>
+                        <Link href={authHref(forAgents ? "/auth/signup/agent" : "/auth/signup", locale)} className={AUTH_LINK_CLASS}>
                             {copy.createAccount}
                         </Link>
                     </p>}

@@ -7,6 +7,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 
 ## Done
 - Dec 23 — Admin-only login for `admin.policywallet.gr`: email, password, reset and passkey, no sign-up, social buttons or public pages. Non-admin sessions are closed there. Checked locally on admin.localhost at 1280 and 390 px.
+- Dec 23 — `agent.policywallet.gr` is the way in for agents and brokers: it forwards to the agent version of the sign-in page (`?as=agent`), with agent sign-up and Google role, on the host where sessions live.
 - Dec 23 — Matched household and agency needs to the live catalog. Connected the paid renewal planner to tracked cases and stopped a public URL flag counting as a sale. 9,497 tests passed. QA uses test payments and the development database.
 - Dec 23 — Fixed the [renewal gap](insurance-intelligence-stripe.md#renewal-retest). In QA both drafts kept the last verified receipt. Payment extended access, then a decline locked the open report automatically. All ten signed events matched the audit. 9,476 unit tests passed.
 - Dec 23 — A signed-in agent bought [Insurance Intelligence](insurance-intelligence-stripe.md#verified-test-scope) in Vercel QA. Stripe test Checkout and one renewal each settled €49. Seven signed webhooks updated the development receipt before page loads. Cancellation preserved access to term, then the report locked in both the current and a new session.
@@ -90,7 +91,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 
 ## Blocked
 - The dedicated QA environment uses development Auth and Stripe test mode. Live checkout requires the separate live credentials, webhook and confirmed tax registration.
-- `admin.policywallet.gr` still serves an old build from another Vercel account, without the December security fixes. The app now has an admin-only login for that address (`lib/auth/admin-host.ts`). It takes effect once the domain is moved to the `policy-wallet` project.
+- `admin.policywallet.gr` still serves an old build from another Vercel account, without the December security fixes. The app now has an admin-only login for that address (`lib/auth/admin-host.ts`). `agent.policywallet.gr` has the same problem and now forwards to the agent sign-in. Both take effect once the domains are moved to the `policy-wallet` project.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.

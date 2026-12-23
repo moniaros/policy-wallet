@@ -77,7 +77,7 @@ You need to point all three subdomains to your Vercel deployment.
 ## 4. How It Works
 - **Middleware Routing**: The application checks the request hostname.
   - Requests to `app.policywallet.gr` are internally treated as Policyholder traffic.
-  - Requests to `agent.policywallet.gr` are routed to the Agent Dashboard.
+  - Requests to `agent.policywallet.gr` are forwarded to the agent sign-in and sign-up on the app's main host (`lib/auth/agent-host.ts`).
   - `admin.policywallet.gr` shows the admin sign-in and nothing else until an admin signs in, then the console (`lib/auth/admin-host.ts`). Public pages asked for there move to `www`.
 - **Brevo Sync**: When a user signs up (via Google or Email), the `createUser` event in `auth.ts` triggers.
   - It checks the user's role.
@@ -85,5 +85,5 @@ You need to point all three subdomains to your Vercel deployment.
 
 ## 5. Testing
 1. **DNS Propagation**: Use `nslookup app.policywallet.gr` to verify it points to Vercel.
-2. **Access**: Open `https://agent.policywallet.gr`. You should be redirected dynamically to `/dashboard` (after login).
+2. **Access**: Open `https://agent.policywallet.gr`. You should arrive at the agent sign-in, and at `/dashboard/agent` after login.
 3. **CRM**: Register a new account. Check your Brevo Contacts list to confirm the user appears.

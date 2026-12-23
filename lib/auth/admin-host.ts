@@ -13,14 +13,20 @@ import { getSiteUrl } from "@/lib/seo/site"
 export const ADMIN_HOME = "/admin/dashboard"
 const SIGN_IN = "/auth/signin"
 
-/** `admin.` in front of the site's own domain; admin.localhost in local work. */
-export function isAdminHost(host: string | null | undefined, siteUrl: URL = getSiteUrl()): boolean {
+/** `<label>.` in front of the site's own domain; `<label>.localhost` in local work. */
+export function isSiteSubdomain(label: string, host: string | null | undefined, siteUrl: URL = getSiteUrl()): boolean {
     const domain = siteUrl.hostname.replace(/^(?:www|app)\./, "")
-    return (host ?? "").split(":")[0].toLowerCase() === `admin.${domain}`
+    return (host ?? "").split(":")[0].toLowerCase() === `${label}.${domain}`
+}
+
+export function isAdminHost(host: string | null | undefined, siteUrl: URL = getSiteUrl()): boolean {
+    return isSiteSubdomain("admin", host, siteUrl)
 }
 
 /** Files a browser or crawler asks for by itself, on any host. */
-const HOST_FILES = new Set(["/robots.txt", "/sw.js", "/offline"])
+export function isHostFile(pathname: string): boolean {
+    return pathname === "/robots.txt" || pathname === "/sw.js" || pathname === "/offline" || pathname.startsWith("/_vercel/")
+}
 
 /** The front page in either language: here it is the login, not the marketing home. */
 export function isAdminHostFrontPage(pathname: string): boolean {
@@ -35,7 +41,7 @@ export function adminHostRedirect(
     { pathname, search, isAdmin }: { pathname: string; search: string; isAdmin: boolean },
 ): string | null {
     if (isAdmin) return isAdminHostFrontPage(pathname) || pathname === SIGN_IN ? ADMIN_HOME : null
-    if (pathname === SIGN_IN || HOST_FILES.has(pathname) || pathname.startsWith("/_vercel/")) return null
+    if (pathname === SIGN_IN || isHostFile(pathname)) return null
 
     const params = new URLSearchParams()
     if (pathname.startsWith("/admin/")) params.set("callbackUrl", pathname + search)
