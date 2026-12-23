@@ -126,6 +126,7 @@ const RECIPIENTS: Record<string, Role[]> = {
 
     "customer::advisor_assigned": ["agent"], // the advisor's half of the pair; the customer's half carries no link
     "customer::questionnaire_completed": ["agent"], // tasks/actions.ts → instance.sentByUserId
+    "customer::@lib/notifications/orchestrator.ts": ["agent"], // the advisor's own copy of an owner event
     "customer::@app/api/v1/collaboration/proposals/[id]/route.ts": ["agent"], // → agentUserId
     "opportunity::opportunity_created": ["agent"], // → advisor.agentUserId
 

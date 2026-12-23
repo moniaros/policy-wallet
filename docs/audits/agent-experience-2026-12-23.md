@@ -86,3 +86,16 @@ Experience:
 - Phone: client and policy search in the header; tasks replace insights in the bottom bar (insights stay in the menu).
 - Phone: the first renewal and the first client come before the figures; list rows hold two facts per line (`pw-stacked-compact`).
 - A notification that repeated its title as its text shows it once.
+
+## Follow-up: what an advisor is told about a client
+
+Seen on the live site after the third pass: three notifications with the same title, "A quarterly check", at the same minute.
+
+Broken, fixed:
+- When an event goes to both the client and the advisor, the advisor received the client's text. It did not say which client, and it addressed the advisor as the client ("your picture").
+- The title was the reason for the review. A birth, a marriage or a divorce the client recorded would have reached the advisor as the title.
+- Two notification paths and the opportunity playbook treated an `inactive` relationship as a living one.
+
+Now each such event carries `advisorCopy` in the registry. It names the client as that advisor may see them, links to the client's record and leaves the reason out. Without that text, the advisor is not notified (`tests/unit/advisor-notification-copy.test.ts`).
+
+Notifications already stored keep their old text.

@@ -37,6 +37,8 @@
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
 import { emit, type EmitParams, type EmitResult, type LocalizedText } from "./dispatch"
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
+import { ENDED_RELATIONSHIP_STATUSES, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
 import { getEventDefinition, type RecipientKind } from "./registry"
 import { getNotificationConfig } from "./config"
 import { settingValue } from "./settings"
@@ -209,6 +211,8 @@ async function sentToday(userId: string): Promise<number> {
 export interface RecipientResolution {
     kind: RecipientKind
     userId: string
+    /** For an advisor: the client's name, as this advisor may see it. */
+    clientName?: string
 }
 
 /**
@@ -226,10 +230,10 @@ export async function resolveRecipients(
     const out: RecipientResolution[] = []
     const seen = new Set<string>()
 
-    const add = (kind: RecipientKind, userId: string | null | undefined) => {
+    const add = (kind: RecipientKind, userId: string | null | undefined, clientName?: string) => {
         if (!userId || seen.has(userId)) return
         seen.add(userId)
-        out.push({ kind, userId })
+        out.push({ kind, userId, ...(clientName ? { clientName } : {}) })
     }
 
     for (const kind of kinds) {
@@ -240,10 +244,20 @@ export async function resolveRecipients(
         } else if (kind === "advisor") {
             if (!context.subjectUserId) continue
             const relationship = await db.customerRelationship.findFirst({
-                where: { policyholderUserId: context.subjectUserId, status: { not: "terminated" } },
-                select: { agentUserId: true },
+                where: { policyholderUserId: context.subjectUserId, status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] } },
+                select: {
+                    agentUserId: true,
+                    activationStatus: true,
+                    customer: { select: { name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL } },
+                },
             })
-            add("advisor", relationship?.agentUserId)
+            if (!relationship) continue
+            const visible = await getVisiblePolicyCountsByOwner(relationship.agentUserId, [context.subjectUserId])
+            add(
+                "advisor",
+                relationship.agentUserId,
+                presentCustomerIdentity(relationship, relationship.customer, visible.get(context.subjectUserId) ?? 0).name
+            )
         } else if (kind === "admin") {
             const admins = await db.user.findMany({
                 where: { roles: { contains: "admin" } },
@@ -328,6 +342,33 @@ export async function orchestrate(
         const rateLimitOn = settingValue<boolean>(config.settings, "orchestrator.rateLimitEnabled")
 
         for (const recipient of recipients) {
+            // The caller's words are written to the owner. An advisor gets the
+            // registry's own text, or nothing.
+            const toAdvisor = recipient.kind === "advisor" && definition.recipients.includes("owner")
+            if (toAdvisor && !definition.advisorCopy) {
+                logger("warn", "[orchestrator] no advisor copy; not sent", { event: params.event })
+                outcomes.push({ recipient: recipient.userId, kind: recipient.kind, result: null, skipped: "no_advisor_copy" })
+                continue
+            }
+            const forClient = (text: LocalizedText): LocalizedText => ({
+                el: text.el.replace("{client}", () => recipient.clientName ?? ""),
+                en: text.en.replace("{client}", () => recipient.clientName ?? ""),
+            })
+            const copy = toAdvisor
+                ? {
+                      title: forClient(definition.advisorCopy!.title),
+                      message: forClient(definition.advisorCopy!.message),
+                      relatedObjectType: "customer" as const,
+                      relatedObjectId: params.subjectUserId ?? undefined,
+                  }
+                : {
+                      title: params.title,
+                      message: params.message,
+                      relatedObjectType: params.relatedObjectType,
+                      relatedObjectId: params.relatedObjectId,
+                      content: params.content,
+                  }
+
             const settings = await getDeliverySettings(recipient.userId)
             const now = new Date()
 
@@ -373,13 +414,9 @@ export async function orchestrate(
             const result = await emit({
                 event: params.event,
                 userId: recipient.userId,
-                title: params.title,
-                message: params.message,
-                relatedObjectType: params.relatedObjectType,
-                relatedObjectId: params.relatedObjectId,
+                ...copy,
                 dedupeKey,
                 vars: params.vars,
-                content: params.content,
                 scheduledFor: scheduledFor ?? undefined,
             })
 
