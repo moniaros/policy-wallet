@@ -437,7 +437,7 @@ function surfaceProps(overrides: Partial<ProtectionSurfaceProps> = {}): Protecti
             items: GAP_ITEMS,
             underReview: GAP_UNDER_REVIEW,
             lockedCount: 0,
-            provenanceLine: { text: "Ευρήματα από την ανάλυση της 20 Αυγούστου 2026.", tone: "neutral", state: "current" },
+            provenanceLine: { text: "Ευρήματα από την ανάλυση της 20 Αυγούστου 2026.", tone: "neutral", state: "current", checked: true },
             state: "findings",
             isDeepAnalysisLocked: false,
             assessedCount: 3,

@@ -60,6 +60,7 @@ export const ROUTE_OWNERSHIP: ReadonlyArray<readonly [pattern: string, owner: Ro
     // and /coverage-insights (all removed by V2-P2-03).
     ["/protection", "policyholder"],
     ["/wellness", "policyholder"],
+    ["/incident", "policyholder"],
     // Shared /agent tree: the exact page is the customer's "My Agent" view;
     // the children are the agent's own tools.
     ["/agent", "policyholder"],
@@ -100,7 +101,7 @@ export const ROUTE_OWNERSHIP: ReadonlyArray<readonly [pattern: string, owner: Ro
 export const APP_SEGMENTS: ReadonlySet<string> = new Set([
     // app/(protected)/*
     "account", "activity", "admin", "agent", "benefits", "collaboration", "commissions",
-    "consent", "coverage", "customers", "dashboard", "help", "home", "insights", "market-desk",
+    "consent", "coverage", "customers", "dashboard", "help", "home", "incident", "insights", "market-desk",
     "notifications", "opportunities", "protection", "questionnaires", "recommendations",
     "renewals", "review", "tasks", "team", "upgrade", "wallet", "wellness",
     // other signed-in trees and private files

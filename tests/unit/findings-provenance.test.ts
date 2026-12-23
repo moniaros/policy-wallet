@@ -6,6 +6,8 @@ import {
     findingsProvenanceLine,
     type AttemptProvenance,
 } from "@/lib/gaps/findings-provenance"
+import { getTranslations } from "@/lib/i18n"
+import { resolveAttention } from "@/lib/wallet/policy-attention"
 import { el } from "@/lib/i18n/translations/el"
 import { en } from "@/lib/i18n/translations/en"
 
@@ -168,5 +170,32 @@ describe("the four named surfaces render the provenance line", () => {
             expect(read(route), route).toMatch(/buildReportContext\(/)
             expect(read(route), route).toMatch(/ctx\.provenance/)
         }
+    })
+})
+
+describe("the head never says «nothing needs your attention» over a policy nobody checked", () => {
+    const COPY = getTranslations("el").gapProvenance
+    const line = (...args: Parameters<typeof describeFindingsProvenance>) => findingsProvenanceLine(describeFindingsProvenance(...args), COPY, "el")
+    const run = (id: string, status: string, attemptedRuleCount = 3) => ({ id, status, finishedAt: "2026-08-20T10:00:00Z", attemptedRuleCount })
+    const calm = { daysLeft: 200, analysisFailed: false, reviewItemCount: 0, unverified: false, unknownDuration: false }
+
+    it.each([
+        ["never analysed", line([], null), false],
+        ["blocked, never completed", line([], run("a", "blocked")), false],
+        ["first run still going", line([], run("a", "running")), false],
+        ["a branch with no checks", line([], run("a", "completed", 0)), false],
+        ["checked, nothing found", line([], run("a", "completed")), true],
+        ["re-running after a clean check", line([], run("b", "running"), run("a", "completed")), true],
+    ])("%s", (_name, { checked }, expected) => {
+        expect(checked).toBe(expected)
+        expect(resolveAttention({ ...calm, unchecked: !checked }).kind).toBe(expected ? "clear" : "unchecked")
+    })
+
+    it("a date that needs action still comes first", () => {
+        expect(resolveAttention({ ...calm, daysLeft: -1, unchecked: true }).kind).toBe("expired")
+    })
+
+    it("says so in both languages", () => {
+        for (const lang of ["el", "en"] as const) expect(getTranslations(lang).wallet.policyDetailsPage.headAttention.unchecked).toBeTruthy()
     })
 })

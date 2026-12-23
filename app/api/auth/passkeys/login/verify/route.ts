@@ -5,6 +5,7 @@ import { z } from "zod"
 import { withApiGuard } from "@/lib/api-guard"
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { verifyLoginForEmail } from "@/lib/auth/passkeys"
+import { recordSecurityEvent } from "@/lib/auth/security-events"
 import { STEP_UP_COOKIE, STEP_UP_TTL_SECONDS, issueStepUpToken } from "@/lib/auth/step-up"
 import { getPostLoginRedirectByRole, sessionRoleClaim } from "@/lib/auth/role-routing"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -57,6 +58,7 @@ export const POST = withApiGuard(
             return createApiError("SESSION_MINT_FAILED", "Could not start a session", 500)
         }
 
+        await recordSecurityEvent(result.userId, "login_success")
         const store = await cookies()
         store.set(STEP_UP_COOKIE, await issueStepUpToken(session.user.id), {
             httpOnly: true,

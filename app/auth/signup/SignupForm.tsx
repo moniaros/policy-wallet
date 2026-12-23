@@ -21,6 +21,7 @@ import { PasswordField } from "@/components/auth/PasswordField"
 import { TermsCheckbox } from "@/components/auth/TermsCheckbox"
 import { FormError } from "@/components/auth/FormError"
 import { RoleSwitchLink } from "@/components/auth/RoleSwitchLink"
+import type { InvitationSummary } from "@/lib/invites/describe-invite"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
 import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
 import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
@@ -75,6 +76,8 @@ interface SignUpProps {
     /** Resolved server-side from the ALLOW_REGISTRATIONS flag; see lib/auth/registration-gate.ts. */
     registrationsOpen: boolean
     checkoutBlock?: CheckoutBlockReason | null
+    /** Resolved server-side from the link's token; null when there is none, or it no longer works. */
+    invitation?: InvitationSummary | null
 }
 
 /**
@@ -117,7 +120,7 @@ function RegistrationsClosed({ locale }: { locale: "el" | "en" }) {
     )
 }
 
-function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps) {
+function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }: SignUpProps) {
     const router = useRouter()
     const searchParams = useSearchParams()
     const { language, t: dict } = useLanguage()
@@ -224,7 +227,10 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
     const policyholderPlan = role === "policyholder" && !token
         ? selectedPlan === "ph-plus" ? "Plus" : selectedPlan === "ph-pro" ? "Family" : null
         : null
-    const oauthNext = role === "agent" ? "/onboarding/agent" : "/onboarding"
+    // Google comes back to the invitation, which accepts it; straight to
+    // onboarding, it was never accepted and the person saw nothing shared.
+    const oauthNext = token ? `/invite/${encodeURIComponent(token)}` : role === "agent" ? "/onboarding/agent" : "/onboarding"
+    const invited = dict.auth.invitation
     const hasSocial = liveProvidersFor(role).length > 0
     const crossQuery = searchParams.toString()
     const crossHref = authHref(`/auth/signup/${otherRole}`, locale) + (crossQuery ? `${authHref(`/auth/signup/${otherRole}`, locale).includes("?") ? "&" : "?"}${crossQuery}` : "")
@@ -303,8 +309,10 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
 
     return (
         <AuthShell panel={<TrustPanel variant={role} />}>
-            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{copy.h1}</h1>
-            {policyholderPlan ? (
+            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary [overflow-wrap:anywhere]">
+                {invitation ? (invitation.inviter ? invited.titleFrom.replace("{name}", invitation.inviter) : invited.title) : copy.h1}
+            </h1>
+            {invitation ? <p className="mt-g-3 text-g-body text-fg-secondary">{invited[invitation.kind]}</p> : policyholderPlan ? (
                 <p className="mt-g-3 text-g-body text-fg-secondary">
                     {t(`Επιλέξατε το ${policyholderPlan}. Με την εγγραφή ξεκινάτε στο Free χωρίς χρέωση.`,
                         `You selected ${policyholderPlan}. Signing up starts you on Free with no charge.`)}
@@ -415,7 +423,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
     )
 }
 
-export function SignUpFormPage({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps) {
+export function SignUpFormPage(props: SignUpProps) {
     return (
         <Suspense
             fallback={
@@ -424,7 +432,7 @@ export function SignUpFormPage({ fixedRole, registrationsOpen, checkoutBlock }: 
                 </div>
             }
         >
-            <SignUpForm fixedRole={fixedRole} registrationsOpen={registrationsOpen} checkoutBlock={checkoutBlock} />
+            <SignUpForm {...props} />
         </Suspense>
     )
 }

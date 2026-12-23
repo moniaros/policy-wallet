@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 
 import { isMarkedNotRenewed, readLifecycleNote, withLifecycleNote } from "@/lib/wallet/lifecycle-note"
-import { policyholderFlowCopy } from "@/lib/i18n/policyholder-flow"
+import { endedWithoutSuccessor } from "@/lib/todo/build"
 
 vi.mock("@/lib/db", () => ({
     db: {
@@ -115,19 +115,28 @@ describe("setPolicyNotRenewed — owner only, expired only", () => {
     })
 })
 
-describe("the home banner reads the note, and agrees with itself at one", () => {
-    it("the ended set excludes a policy the owner marked not renewed", () => {
-        const src = readFileSync("app/(protected)/dashboard/PolicyholderHome.tsx", "utf-8")
-        expect(src).toMatch(/endedPolicies\s*=\s*policies\.filter\([^\n]*'expired'[^\n]*!isMarkedNotRenewed\(p\)/)
+describe("the home and «Ενέργειες» read the note", () => {
+    const now = new Date("2026-12-22T10:00:00Z")
+    const ended = {
+        id: "p1", lineOfBusiness: "motor", status: "active", startDate: new Date("2025-09-03"), endDate: new Date("2026-09-03"),
+        acordData: { vehicle: { plateNumber: "ΙΚΖ-4821" } } as Record<string, unknown>, lastAnalyzedAt: null, insurerName: "Interamerican", policyNumber: "1",
+    }
+
+    it("asks about an ended policy until the owner marks it not renewed", () => {
+        expect(endedWithoutSuccessor([ended], now).map((p) => p.id)).toEqual(["p1"])
+        expect(endedWithoutSuccessor([{ ...ended, acordData: withLifecycleNote(ended.acordData, true) }], now)).toEqual([])
     })
 
-    it("«Σε 1 ασφαλιστήρια» is gone: count one has its own sentence in both languages", () => {
-        for (const lang of ["el", "en"]) {
-            const flow = policyholderFlowCopy(lang)
-            expect(flow.expiredBodyOne).not.toMatch(/\{count\}/)
-            expect(flow.expiredBodyOne).not.toMatch(/1 ασφαλιστήρια|1 policies/)
+    it("stops asking once the same vehicle has a policy in force, and only then", () => {
+        const renewed = { ...ended, id: "p2", policyNumber: "2", startDate: new Date("2026-09-03"), endDate: new Date("2027-09-03") }
+        expect(endedWithoutSuccessor([ended, renewed], now)).toEqual([])
+        const otherCar = { ...renewed, acordData: { vehicle: { plateNumber: "ΧΑΒ-3440" } } }
+        expect(endedWithoutSuccessor([ended, otherCar], now).map((p) => p.id)).toEqual(["p1"])
+    })
+
+    it("leads both pages from the one list", () => {
+        for (const file of ["app/(protected)/dashboard/PolicyholderHome.tsx", "lib/todo/load.ts"]) {
+            expect(readFileSync(file, "utf-8")).toMatch(/buildTodo\(\{/)
         }
-        const src = readFileSync("app/(protected)/dashboard/PolicyholderHome.tsx", "utf-8")
-        expect(src).toMatch(/endedPolicies\.length === 1 \? flow\.expiredBodyOne/)
     })
 })

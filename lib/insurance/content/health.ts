@@ -103,7 +103,7 @@ export const healthContent: BranchContent = {
         },
         {
             id: 'health_use_perks',
-            label: { el: 'Δείτε ποιες παροχές μπορείτε να χρησιμοποιήσεις τώρα', en: 'See which benefits you can use now' },
+            label: { el: 'Δείτε ποιες παροχές μπορείτε να χρησιμοποιήσετε τώρα', en: 'See which benefits you can use now' },
             href: null,
             ctaType: 'askAi',
             question: { el: 'Ποιες παροχές του προγράμματός μου μπορώ να χρησιμοποιήσω τώρα;', en: 'Which benefits of my plan can I use right now?' },
@@ -135,7 +135,7 @@ export const healthContent: BranchContent = {
             en: 'In an emergency admission, notify the insurer’s coordination centre promptly — there is usually a 24h line on the policy.',
         },
         {
-            el: 'Για προγραμματισμένη νοσηλεία, ζητήστε προέγκριση πριν μπεις — αποφεύγεις εκπλήξεις στη συμμετοχή.',
+            el: 'Για προγραμματισμένη νοσηλεία, ζητήστε προέγκριση πριν από την εισαγωγή — αποφεύγετε εκπλήξεις στη συμμετοχή.',
             en: 'For a planned admission, get pre-approval before going in — it avoids surprises in your share.',
         },
         {
@@ -144,7 +144,7 @@ export const healthContent: BranchContent = {
         },
     ],
     renewalNote: {
-        el: 'Στην ανανέωση, πρόσεξε αλλαγές σε απαλλαγή, συμμετοχή και όρια — και ρωτήστε αν οι αναμονές που έχετε ήδη «χτίσει» μεταφέρονται.',
+        el: 'Στην ανανέωση, προσέξτε αλλαγές σε απαλλαγή, συμμετοχή και όρια — και ρωτήστε αν οι αναμονές που έχετε ήδη «χτίσει» μεταφέρονται.',
         en: 'At renewal, watch for changes to deductible, co-payment and limits — and ask whether the waiting periods you have already served carry over.',
     },
     emptyState: {

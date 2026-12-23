@@ -28,7 +28,7 @@ export const liabilityContent: BranchContent = {
             en: 'An injury to a third party can grow into a claim far larger than the visible damage — medical costs, loss of income and moral damages are assessed separately.',
         },
         {
-            el: 'Ως ιδιοκτήτης σκύλου ή ως γονέας ανηλίκου, ενδέχεται να ευθύνεσαι για πράξεις που δεν έκανες εσείς — η ευθύνη προκύπτει από την ιδιότητα, όχι από την πρόθεση.',
+            el: 'Ως ιδιοκτήτης σκύλου ή ως γονέας ανηλίκου, ενδέχεται να ευθύνεστε για πράξεις που δεν κάνατε εσείς — η ευθύνη προκύπτει από την ιδιότητα, όχι από την πρόθεση.',
             en: 'As a dog owner or as the parent of a minor, you may be liable for acts you did not commit yourself — liability follows the role, not the intent.',
         },
         {
@@ -56,7 +56,7 @@ export const liabilityContent: BranchContent = {
     ],
     howToUseBetter: [
         {
-            el: 'Πριν ψάξεις για χωριστή αστική ευθύνη, κοίτα πρώτα το ασφαλιστήριο της κατοικίας σας — αρκετά συχνά η κάλυψη είναι ήδη εκεί, χωμένη ανάμεσα στις παροχές.',
+            el: 'Πριν ψάξετε για χωριστή αστική ευθύνη, κοιτάξτε πρώτα το ασφαλιστήριο της κατοικίας σας — αρκετά συχνά η κάλυψη είναι ήδη εκεί, χωμένη ανάμεσα στις παροχές.',
             en: 'Before looking for standalone liability cover, check your home policy first — quite often the cover is already there, tucked in among the benefits.',
         },
         {
@@ -64,11 +64,11 @@ export const liabilityContent: BranchContent = {
             en: 'If you have a dog, see whether it is named explicitly and on what conditions (leash, muzzle, declared breed) — the conditions are what decide the claim.',
         },
         {
-            el: 'Αν μένεις με ενοίκιο, κρατήστε φωτογραφίες της κατάστασης του ακινήτου κατά την παράδοση των κλειδιών — είναι το σημείο αναφοράς σε κάθε μελλοντική διαφωνία.',
+            el: 'Αν μένετε με ενοίκιο, κρατήστε φωτογραφίες της κατάστασης του ακινήτου κατά την παράδοση των κλειδιών — είναι το σημείο αναφοράς σε κάθε μελλοντική διαφωνία.',
             en: 'If you rent, keep photos of the property’s condition at handover — they are the reference point in any later dispute.',
         },
         {
-            el: 'Αν ασκείς ελεύθερο επάγγελμα, η οικογενειακή αστική ευθύνη συνήθως δεν καλύπτει την επαγγελματική δραστηριότητα — αυτή είναι χωριστή γραμμή ασφάλισης.',
+            el: 'Αν ασκείτε ελεύθερο επάγγελμα, η οικογενειακή αστική ευθύνη συνήθως δεν καλύπτει την επαγγελματική δραστηριότητα — αυτή είναι χωριστή γραμμή ασφάλισης.',
             en: 'If you are self-employed, family liability usually does not cover professional activity — that is a separate line of insurance.',
         },
     ],
@@ -101,7 +101,7 @@ export const liabilityContent: BranchContent = {
             id: 'liability_professional_gap',
             title: { el: 'Επαγγελματική δραστηριότητα εκτός κάλυψης', en: 'Professional activity outside the cover' },
             description: {
-                el: 'Αν εργάζεσαι ως ελεύθερος επαγγελματίας, η ιδιωτική αστική ευθύνη συνήθως εξαιρεί ρητά ό,τι σχετίζεται με το επάγγελμά σας.',
+                el: 'Αν εργάζεστε ως ελεύθερος επαγγελματίας, η ιδιωτική αστική ευθύνη συνήθως εξαιρεί ρητά ό,τι σχετίζεται με το επάγγελμά σας.',
                 en: 'If you work as a self-employed professional, private liability usually excludes anything connected to your occupation.',
             },
             relatedRuleId: 'self_employed_no_liability',
@@ -168,11 +168,11 @@ export const liabilityContent: BranchContent = {
             en: 'Take the third party’s details and those of any witnesses, and photograph the damage as found.',
         },
         {
-            el: 'Ενημερώστε τον ασφαλιστή σας αμέσως μόλις μάθεις για την απαίτηση — ακόμη κι αν είναι προφορική και δεν έχει ποσό ακόμη.',
+            el: 'Ενημερώστε τον ασφαλιστή σας αμέσως μόλις μάθετε για την απαίτηση — ακόμη κι αν είναι προφορική και δεν έχει ποσό ακόμη.',
             en: 'Notify your insurer as soon as you learn of the claim — even if it is verbal and has no amount yet.',
         },
         {
-            el: 'Αν λάβεις εξώδικο, αγωγή ή οποιοδήποτε δικόγραφο, προώθησέ το χωρίς καθυστέρηση — οι δικονομικές προθεσμίες τρέχουν ανεξάρτητα από την ασφάλισή σας.',
+            el: 'Αν λάβετε εξώδικο, αγωγή ή οποιοδήποτε δικόγραφο, προωθήστε το χωρίς καθυστέρηση — οι δικονομικές προθεσμίες τρέχουν ανεξάρτητα από την ασφάλισή σας.',
             en: 'If you receive a formal notice, a lawsuit or any court document, forward it without delay — procedural deadlines run regardless of your insurance.',
         },
     ],

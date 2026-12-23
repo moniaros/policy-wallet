@@ -88,5 +88,5 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
         [task.context, task.date && formatDate(task.date, lang), task.date && task.date <= v.today && t("urgent")]
             .filter(Boolean)
             .join(" · ")
-    return { tasks, next, describe }
+    return { tasks, suggestions, next, describe }
 }

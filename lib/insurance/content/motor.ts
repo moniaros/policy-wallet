@@ -57,7 +57,7 @@ export const motorContent: BranchContent = {
             id: 'motor_theft_gap',
             title: { el: 'Χωρίς κάλυψη κλοπής', en: 'No theft coverage' },
             description: {
-                el: 'Πολλά βασικά ασφαλιστήρια δεν καλύπτουν ολική ή μερική κλοπή. Αν το όχημα έχει αξία, ίσως αξίζει να το ελέγξεις.',
+                el: 'Πολλά βασικά ασφαλιστήρια δεν καλύπτουν ολική ή μερική κλοπή. Αν το όχημα έχει αξία, ίσως αξίζει να το ελέγξετε.',
                 en: 'Many basic policies do not cover total or partial theft. If the vehicle holds value, it may be worth checking.',
             },
             relatedRuleId: 'motor-theft',

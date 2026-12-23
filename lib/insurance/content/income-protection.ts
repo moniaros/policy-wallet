@@ -16,7 +16,7 @@ import type { BranchContent } from './types'
 export const incomeProtectionContent: BranchContent = {
     branchId: 'income_protection',
     tagline: {
-        el: 'Αν σταματήσει ο μισθός επειδή δεν μπορείτε να δουλέψεις, αυτό το ασφαλιστήριο είναι που συνεχίζει να πληρώνει.',
+        el: 'Αν σταματήσει ο μισθός επειδή δεν μπορείτε να δουλέψετε, αυτό το ασφαλιστήριο είναι που συνεχίζει να πληρώνει.',
         en: 'If the salary stops because you cannot work, this is the policy that keeps paying.',
     },
     shortDescription: {
@@ -41,7 +41,7 @@ export const incomeProtectionContent: BranchContent = {
             en: 'Without indexation, a benefit that looks adequate today may have lost much of its value after years of payment.',
         },
         {
-            el: 'Η παροχή συχνά συνυπολογίζεται με ό,τι λαμβάνεις από τον εργοδότη ή τον φορέα σας — το άθροισμα μπορεί να είναι μικρότερο από όσο περιμένετε.',
+            el: 'Η παροχή συχνά συνυπολογίζεται με ό,τι λαμβάνετε από τον εργοδότη ή τον φορέα σας — το άθροισμα μπορεί να είναι μικρότερο από όσο περιμένετε.',
             en: 'The benefit is often offset against what you receive from your employer or state scheme — the total can be less than you expect.',
         },
     ],
@@ -69,7 +69,7 @@ export const incomeProtectionContent: BranchContent = {
             en: 'If you changed occupation or moved from employment to freelancing, tell your insurer: the incapacity definition is tied to the occupation you declared.',
         },
         {
-            el: 'Δείτε τι ακριβώς προβλέπει ο εργοδότης σας σε μακρά ασθένεια πριν αποφασίσεις ύψος και διάρκεια παροχής — οι δύο πηγές αλληλεπιδρούν.',
+            el: 'Δείτε τι ακριβώς προβλέπει ο εργοδότης σας σε μακρά ασθένεια πριν αποφασίσετε ύψος και διάρκεια παροχής — οι δύο πηγές αλληλεπιδρούν.',
             en: 'Check exactly what your employer provides during long-term illness before settling on benefit level and duration — the two sources interact.',
         },
         {

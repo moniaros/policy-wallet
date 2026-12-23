@@ -7,6 +7,18 @@ import { displayPolicyNumber } from "@/lib/wallet/policy-identity"
 
 type Language = "el" | "en"
 
+/** Where we got the person's details, which ones, and why — by who invited them. */
+const NOTICE_SOURCE = {
+    el: {
+        advisor: "Τα στοιχεία σας δεν τα λάβαμε από εσάς αλλά από τον ασφαλιστικό σας σύμβουλο: ονοματεπώνυμο, email, τηλέφωνο, ΑΦΜ εφόσον δόθηκε, και τα ασφαλιστήρια που προσθέτει για λογαριασμό σας. Σκοπός είναι η διαχείριση του ασφαλιστικού σας χαρτοφυλακίου μαζί με τον σύμβουλό σας.",
+        policyholder: "Το email σας δεν το λάβαμε από εσάς αλλά από το πρόσωπο που σας προσκάλεσε. Σκοπός είναι να σας στείλουμε την πρόσκληση και να τη συνδέσουμε με τον λογαριασμό σας, αν την αποδεχτείτε.",
+    },
+    en: {
+        advisor: "We did not receive your details from you but from your insurance advisor: name, email, phone, tax ID (ΑΦΜ) if given, and the policies they add on your behalf. The purpose is managing your insurance portfolio together with your advisor.",
+        policyholder: "We did not receive your email address from you but from the person who invited you. The purpose is to send you the invitation and to connect it to your account if you accept it.",
+    },
+} as const
+
 /**
  * GDPR Art. 14 — information to a data subject whose personal data was NOT
  * obtained from them. The person receiving an invite was added by their agent,
@@ -15,10 +27,15 @@ type Language = "el" | "en"
  * do about it. Owner decision D2: this notice lives ONLY inside the invite
  * email — not on the invite page, not in the notification bell.
  *
+ * Someone invited by a policyholder (a share, a family wallet, a client's own
+ * advisor) is told what is true for them: we hold their address and nothing
+ * else (`fromAdvisor: false`).
+ *
  * The controller is the operating company as /privacy names it
  * (lib/legal/entity-placeholders.ts), never the product name alone.
  */
-export function article14Notice(language: Language): string {
+export function article14Notice(language: Language, fromAdvisor = true): string {
+    const source = NOTICE_SOURCE[language][fromAdvisor ? "advisor" : "policyholder"]
     const entity = LEGAL_ENTITY[language]
     const privacyUrl = absoluteUrl(language === "el" ? "/privacy" : "/en/privacy")
     const dpo = escapeHtml(entity.dpoEmail)
@@ -28,8 +45,7 @@ export function article14Notice(language: Language): string {
         return (
             `<p style="margin: 0 0 12px;"><strong>Ενημέρωση για τα προσωπικά σας δεδομένα (άρθρο 14 ΓΚΠΔ).</strong> ` +
             `Υπεύθυνος επεξεργασίας είναι η εταιρεία ${company} (PolicyWallet). ` +
-            `Τα στοιχεία σας δεν τα λάβαμε από εσάς αλλά από τον ασφαλιστικό σας σύμβουλο: ονοματεπώνυμο, email, τηλέφωνο, ΑΦΜ εφόσον δόθηκε, και τα ασφαλιστήρια που προσθέτει για λογαριασμό σας. ` +
-            `Σκοπός είναι η διαχείριση του ασφαλιστικού σας χαρτοφυλακίου μαζί με τον σύμβουλό σας. ` +
+            `${source} ` +
             `Έχετε δικαίωμα πρόσβασης, διόρθωσης, διαγραφής και εναντίωσης στην επεξεργασία — γράψτε μας στο <a href="mailto:${dpo}">${dpo}</a>.</p>` +
             `<p style="margin: 0;">Αναλυτικά: <a href="${privacyUrl}">Πολιτική απορρήτου</a>.</p>`
         )
@@ -37,16 +53,21 @@ export function article14Notice(language: Language): string {
     return (
         `<p style="margin: 0 0 12px;"><strong>Information about your personal data (GDPR Article 14).</strong> ` +
         `The controller is ${company} (PolicyWallet). ` +
-        `We did not receive your details from you but from your insurance advisor: name, email, phone, tax ID (ΑΦΜ) if given, and the policies they add on your behalf. ` +
-        `The purpose is managing your insurance portfolio together with your advisor. ` +
+        `${source} ` +
         `You have the right to access, rectify and erase your data and to object to its processing — write to <a href="mailto:${dpo}">${dpo}</a>.</p>` +
         `<p style="margin: 0;">Full details: <a href="${privacyUrl}">Privacy policy</a>.</p>`
     )
 }
 
-/** One line, name-sized: it also reaches the subject, and strangers' inboxes. */
+/**
+ * One line, name-sized: it also reaches the subject, and strangers' inboxes.
+ * A web address typed as a name would become a link there, in an email that
+ * carries our own sender; a space after the dot («Γ. Παπαδόπουλος») stops that.
+ */
 function shownName(name: string | null | undefined) {
-    return name?.replace(/\s+/g, " ").trim().slice(0, 80).trim()
+    const line = name?.replace(/\s+/g, " ").trim()
+    const isAddress = line ? /^[^\s@/]+@[^\s@/]+$/.test(line) : false
+    return (isAddress ? line : line?.replace(/([.:])(?=\S)/g, "$1 "))?.slice(0, 80).trim()
 }
 
 function sanitizeName(name: string | null | undefined, language: Language) {
@@ -74,6 +95,8 @@ export async function sendPolicyInviteEmail(params: {
     token: string
     inviterName?: string | null
     policyNumber?: string | null
+    /** False when a policyholder shares: all they gave us is the address. */
+    fromAdvisor?: boolean
     language?: Language
 }) {
     const language: Language = params.language === "el" ? "el" : "en"
@@ -106,7 +129,7 @@ export async function sendPolicyInviteEmail(params: {
             footerText: inviteFooter(language),
             // The recipient's data came from the inviter, not from them —
             // the Art. 14 notice rides inside this email and nowhere else (D2).
-            legalNotice: article14Notice(language),
+            legalNotice: article14Notice(language, params.fromAdvisor),
         }),
     })
 }
@@ -145,7 +168,7 @@ export async function sendFamilyInviteEmail(params: {
             actionUrl: inviteUrl,
             actionLabel: copy.action,
             footerText: inviteFooter(language),
-            legalNotice: article14Notice(language),
+            legalNotice: article14Notice(language, false),
         }),
     })
 }
@@ -185,6 +208,7 @@ export async function sendAdvisorInviteEmail(params: {
             actionUrl: inviteUrl,
             actionLabel: copy.action,
             footerText: inviteFooter(language),
+            legalNotice: article14Notice(language, false),
         }),
     })
 }

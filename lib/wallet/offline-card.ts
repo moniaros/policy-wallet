@@ -1,6 +1,8 @@
 import { resolvePolicyLifecycle } from "../policy-status"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
-import { displayInsurerName } from "@/lib/wallet/policy-identity"
+import { claimDeadlineLine, claimDeadlines } from "@/lib/wallet/claim-deadlines"
+import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
+import { policyTitleLine } from "@/lib/wallet/policy-title"
 import { extractedField } from "@/lib/wallet/unreadable-value"
 
 /**
@@ -17,10 +19,20 @@ export interface OfflineCardRow {
     branch: { el: string; en: string }
     endDate: string | null
     phones: OfflinePhone[]
+    /** «Toyota Yaris · ΙΚΖ-4821»: which of the policies this is. */
+    title: { el: string; en: string }
+    /** The number the insurer asks for first. */
+    policyNumber: string | null
+    /** The reporting deadline as the policy states it; empty when none is recorded. */
+    deadlines: { el: string[]; en: string[] }
+}
+
+function deadlineLines(acordData: unknown, language: "el" | "en"): string[] {
+    return claimDeadlines(acordData, language).map(claimDeadlineLine)
 }
 
 export function offlineCardRows(
-    policies: Array<{ id: string; insurerName: string; lineOfBusiness: string; endDate: Date | null; acordData: unknown }>,
+    policies: Array<{ id: string; insurerName: string; lineOfBusiness: string; endDate: Date | null; acordData: unknown; nickname?: string | null; policyNumber?: string | null }>,
     /** The insurer's VERIFIED call centre — used only when the document states no number. */
     callCentreFor: (insurerName: string) => { phone: string } | null = () => null
 ): OfflineCardRow[] {
@@ -51,6 +63,9 @@ export function offlineCardRows(
             branch: { el: branch.label.el, en: branch.label.en },
             endDate: resolvePolicyLifecycle(p).endDate?.toISOString().slice(0, 10) ?? null,
             phones,
+            title: { el: policyTitleLine(p, "el"), en: policyTitleLine(p, "en") },
+            policyNumber: displayPolicyNumber(p.policyNumber),
+            deadlines: { el: deadlineLines(p.acordData, "el"), en: deadlineLines(p.acordData, "en") },
         })
     }
     return rows

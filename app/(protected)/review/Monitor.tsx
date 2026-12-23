@@ -9,9 +9,15 @@ import { periods } from "@/lib/review/rules"
 import { Form } from "./Form"
 import { Upgrade, Meta, Select, Check, card, link, input, type Props } from "./UI"
 
+/** Someone who already pays is never sold the plan again because the feature is switched off. */
+function NoMonitor({ paid, lang }: { paid: boolean; lang: Props["lang"] }) {
+    if (paid) return <p className="text-sm text-muted-foreground">{translator(lang)("monitorUnavailable")}</p>
+    return <Upgrade message="previewAlerts" lang={lang} />
+}
+
 export function Digest({ v, lang, fromAlert }: Props & { fromAlert?: boolean }) {
     const t = translator(lang)
-    if (!v.permission.monitor) return <Upgrade message="previewAlerts" lang={lang} />
+    if (!v.permission.monitor) return <NoMonitor paid={v.permission.paid} lang={lang} />
     const settings = fromAlert ? preference(v) : null
     const focused = settings && settings.cadence !== "off"
     const rows = focused ? alertSignals(v, settings) : signals(v)
@@ -42,7 +48,7 @@ export async function Monitor({ v, lang }: Props) {
     const t = translator(lang)
     const s = preference(v)
     const row = v.records.find((r) => r.kind === "settings")
-    if (!v.permission.monitor) return <Upgrade message="previewAlerts" lang={lang} />
+    if (!v.permission.monitor) return <NoMonitor paid={v.permission.paid} lang={lang} />
     const history = await db.notificationEvent.findMany({
         where: { userId: v.userId, eventType: "review_ready" },
         select: {

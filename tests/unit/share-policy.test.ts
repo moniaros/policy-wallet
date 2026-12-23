@@ -13,7 +13,7 @@ vi.mock('@/lib/db', () => {
         policy: { findUnique: vi.fn() },
         user: { findUnique: vi.fn() },
         accessGrant: { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), findFirst: vi.fn() },
-        invite: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
+        invite: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
         customerRelationship: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
         notificationEvent: { create: vi.fn() },
         activityLog: { create: vi.fn() },
@@ -73,13 +73,22 @@ vi.mock('@/lib/subscription-entitlements', () => ({ resolveUserEntitlements: vi.
 vi.mock('@google/generative-ai', () => ({ GoogleGenerativeAI: vi.fn() }))
 
 import { resolveUserEntitlements } from '@/lib/subscription-entitlements'
-import { sharePolicy, revokeShare, getPolicyShares } from '@/app/(protected)/wallet/actions'
+import { cancelShareInvite, sharePolicy, revokeShare, getPolicyShares } from '@/app/(protected)/wallet/actions'
 import { db } from '@/lib/db'
 import { emit } from '@/lib/notifications/dispatch'
 import { sendPolicyInviteEmail } from '@/lib/email/invite-emails'
 
 const OWNER_ID = 'owner-1'
 const AGENT_EMAIL = 'agent@example.com'
+
+/** Closing every unanswered link this owner sent this address for policy-1, and no other. */
+const openLinksTo = (inviteeEmail: string) => ({
+    where: {
+        inviterUserId: OWNER_ID, inviteeEmail, inviteType: 'share', scope: 'policy:policy-1',
+        consumedAt: null, expiresAt: { gt: expect.any(Date) },
+    },
+    data: { expiresAt: expect.any(Date) },
+})
 
 describe('sharePolicy ownership gate', () => {
     beforeEach(() => {
@@ -164,6 +173,8 @@ describe('sharePolicy ownership gate', () => {
 
         expect(db.accessGrant.create).not.toHaveBeenCalled()
         expect(db.accessGrant.update).toHaveBeenCalledWith({ where: { id: 'grant-1' }, data: { permissions: 'edit' } })
+        // The link sent before they proved their address dies here, or it would outlive a withdrawal.
+        expect(db.invite.updateMany).toHaveBeenCalledWith(openLinksTo(AGENT_EMAIL))
     })
 
     it('sharing to an advisor whose relationship ended revives the relationship with the grant', async () => {
@@ -204,7 +215,8 @@ describe('sharePolicy ownership gate', () => {
             expect(db.customerRelationship.create).not.toHaveBeenCalled()
             expect(db.customerRelationship.update).not.toHaveBeenCalled()
             expect(emit).not.toHaveBeenCalled()
-            expect(sendPolicyInviteEmail).toHaveBeenCalledWith(expect.objectContaining({ to: AGENT_EMAIL, token: 'tok-1' }))
+            // The recipient's notice must not claim an advisor handed us their details.
+            expect(sendPolicyInviteEmail).toHaveBeenCalledWith(expect.objectContaining({ to: AGENT_EMAIL, token: 'tok-1', fromAdvisor: false }))
             expect(db.invite.create).toHaveBeenCalledWith(expect.objectContaining({
                 data: expect.objectContaining({ inviteeEmail: AGENT_EMAIL, scope: 'policy:policy-1', requestedPermissions: 'edit' }),
             }))
@@ -282,6 +294,12 @@ describe('revokeShare — the shared-access ledger revoke', () => {
         expect(vi.mocked(db.accessGrant.update).mock.calls[0]![0].data.revokedAt).toBeInstanceOf(Date)
     })
 
+    it('also closes an invitation still open to the same person, so the access cannot come back', async () => {
+        vi.mocked(db.accessGrant.update).mockResolvedValue({ granteeUserId: 'agent-1', scope: 'policy:policy-1', grantee: { email: 'Agent@Example.com' } } as any)
+        await revokeShare('grant-1')
+        expect(db.invite.updateMany).toHaveBeenCalledWith(openLinksTo(AGENT_EMAIL))
+    })
+
     it('rejects an unauthenticated caller without touching any grant', async () => {
         mockGetAuthenticatedUserOrNull.mockResolvedValue(null)
 
@@ -289,5 +307,32 @@ describe('revokeShare — the shared-access ledger revoke', () => {
 
         expect(res).toEqual({ error: 'Unauthorized' })
         expect(db.accessGrant.update).not.toHaveBeenCalled()
+    })
+})
+
+describe('cancelShareInvite — an invitation nobody has answered', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        mockGetAuthenticatedUserOrNull.mockResolvedValue({ dbUser: { id: OWNER_ID } })
+        vi.mocked(db.invite.updateMany).mockResolvedValue({ count: 1 })
+    })
+
+    it('ends the link at once, and only the caller\'s own', async () => {
+        expect(await cancelShareInvite('inv-1')).toEqual({ success: true })
+        const { where, data } = vi.mocked(db.invite.updateMany).mock.calls[0]![0]
+        expect(where).toEqual({ id: 'inv-1', inviterUserId: OWNER_ID, inviteType: 'share', consumedAt: null })
+        expect((data.expiresAt as Date).getTime()).toBeLessThanOrEqual(Date.now())
+    })
+
+    it('says so when there is nothing to cancel: someone else\'s, or already accepted', async () => {
+        vi.mocked(db.invite.updateMany).mockResolvedValue({ count: 0 })
+        expect(await cancelShareInvite('inv-1')).toEqual({ error: 'NOT_FOUND' })
+    })
+
+    it('refuses an anonymous caller and an id that is not a string', async () => {
+        expect(await cancelShareInvite({ not: 'x' } as any)).toEqual({ error: 'NOT_FOUND' })
+        mockGetAuthenticatedUserOrNull.mockResolvedValue(null)
+        expect(await cancelShareInvite('inv-1')).toEqual({ error: 'Unauthorized' })
+        expect(db.invite.updateMany).not.toHaveBeenCalled()
     })
 })

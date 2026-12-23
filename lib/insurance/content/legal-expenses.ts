@@ -28,7 +28,7 @@ export const legalExpensesContent: BranchContent = {
             en: 'Almost every plan sets a waiting period. A dispute born before inception, or within the first months of cover, usually stays out — even if you learned of it later.',
         },
         {
-            el: 'Πριν αναλάβει τα έξοδα, ο ασφαλιστής εξετάζει αν η υπόθεση έχει εύλογες πιθανότητες επιτυχίας. Αν κρίνει πως δεν έχει, ενδέχεται να αρνηθεί την ανάληψη — και το ασφαλιστήριο συνήθως προβλέπει διαδικασία για να αμφισβητήσεις αυτή την κρίση.',
+            el: 'Πριν αναλάβει τα έξοδα, ο ασφαλιστής εξετάζει αν η υπόθεση έχει εύλογες πιθανότητες επιτυχίας. Αν κρίνει πως δεν έχει, ενδέχεται να αρνηθεί την ανάληψη — και το ασφαλιστήριο συνήθως προβλέπει διαδικασία για να αμφισβητήσετε αυτή την κρίση.',
             en: 'Before taking on the costs, the insurer assesses whether the case has reasonable prospects of success. If it decides there are none, it may decline — and the contract usually provides a route to challenge that assessment.',
         },
         {
@@ -36,7 +36,7 @@ export const legalExpensesContent: BranchContent = {
             en: 'Free choice of lawyer is recognised once the case reaches court or an administrative procedure. The insurer, though, reimburses only up to the contract’s limit — whatever the fee exceeds it stays with you.',
         },
         {
-            el: 'Στην ελληνική αγορά η νομική προστασία πωλείται πολύ συχνά ως πρόσθετη κάλυψη μέσα στο ασφαλιστήριο του αυτοκινήτου, με πεδίο μόνο τα τροχαία. Αν περιμένετε να καλύψει εργασιακή ή καταναλωτική διαφορά, αξίζει να το επιβεβαιώσεις στο κείμενο.',
+            el: 'Στην ελληνική αγορά η νομική προστασία πωλείται πολύ συχνά ως πρόσθετη κάλυψη μέσα στο ασφαλιστήριο του αυτοκινήτου, με πεδίο μόνο τα τροχαία. Αν περιμένετε να καλύψει εργασιακή ή καταναλωτική διαφορά, αξίζει να το επιβεβαιώσετε στο κείμενο.',
             en: 'In the Greek market legal expenses is very often sold as an add-on inside the motor policy, scoped to traffic matters only. If you expect it to cover an employment or consumer dispute, it is worth confirming in the wording.',
         },
     ],
@@ -56,7 +56,7 @@ export const legalExpensesContent: BranchContent = {
     ],
     howToUseBetter: [
         {
-            el: 'Ενημερώστε τον ασφαλιστή πριν αναθέσεις υπόθεση σε δικηγόρο. Έξοδα που έγιναν χωρίς προηγούμενη αναγγελία συχνά δεν αναγνωρίζονται αναδρομικά.',
+            el: 'Ενημερώστε τον ασφαλιστή πριν αναθέσετε υπόθεση σε δικηγόρο. Έξοδα που έγιναν χωρίς προηγούμενη αναγγελία συχνά δεν αναγνωρίζονται αναδρομικά.',
             en: 'Notify the insurer before instructing a lawyer. Costs incurred without prior notification are often not recognised retroactively.',
         },
         {

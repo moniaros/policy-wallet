@@ -2,10 +2,10 @@ import Link from "next/link"
 import { channels } from "@/lib/review/rules"
 import { translator } from "@/lib/i18n/review"
 import { formatDate } from "@/lib/i18n/format"
-import { pickLang } from "@/lib/wallet/policy-detail"
+import { claimDeadlineLine, claimDeadlines } from "@/lib/wallet/claim-deadlines"
 import { offlineCardRows } from "@/lib/wallet/offline-card"
 import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
-import { explore, scenarios } from "@/lib/review/scenarios"
+import { asksAbout, explore, scenarios } from "@/lib/review/scenarios"
 import { stages, incidents } from "@/lib/review/rules"
 import { card, link, Field, Meta, Notes, Select, Remove, Check, Upgrade, input, type Props } from "./UI"
 import { Form, Attachment, CasePackage } from "./Form"
@@ -16,13 +16,20 @@ export async function Assistance({
     lang,
     view,
     topic,
-}: Props & { view: "claim" | "help" | "scenario"; topic?: string }) {
+    policyId,
+}: Props & { view: "claim" | "scenario"; topic?: string; policyId?: string }) {
     const t = translator(lang)
     const catalogue = view === "scenario" ? [] : await loadCatalogueInsurers().catch(() => [])
     const phones = offlineCardRows(view === "scenario" ? [] : v.active, (name) =>
         matchVerifiedCallCentre(catalogue, name),
     )
     const scenario = scenarios.find((k) => k === topic) ?? scenarios[0]
+    // From the incident guide: that policy first, its new record open and typed.
+    const incident = incidents.find((k) => k === topic)
+    const policies =
+        view === "scenario"
+            ? v.active.filter((p) => asksAbout(scenario, p.lineOfBusiness))
+            : [...v.active].sort((a, b) => Number(b.id === policyId) - Number(a.id === policyId))
     return (
         <>
             {view === "scenario" && (
@@ -45,19 +52,21 @@ export async function Assistance({
                 </>
             )}
             {view === "claim" && <p>{t("personal")}</p>}
-            {v.active.map((p) => {
+            {v.active.length > 0 && policies.length === 0 && <p>{t("scenarioNone")}</p>}
+            {policies.map((p) => {
                 const numbers = phones.find((row) => row.id === p.id)?.phones ?? []
                 const path = "/wallet/" + p.id
                 const evidence = explore(view === "scenario" ? p.acordData : null, lang, scenario)
                 const doc = p.documents.find((d) => d.id === evidence.source)
                 const historyMissing = !!evidence.source && !doc
-                const deadlines = p.deadlines
-                    .map((d) => [pickLang(d.summary, lang), d.deadline, d.value].filter(Boolean).join(" · "))
-                    .filter(Boolean)
+                const deadlines = claimDeadlines(p.acordData, lang).map(claimDeadlineLine)
                 const cases = v.records.filter((r) => r.policyId === p.id && r.kind === "claim")
                 return (
                     <article className={card} key={p.id}>
-                        <h3 className="text-title font-semibold">{p.label}</h3>
+                        <div>
+                            <h3 className="text-title font-semibold">{p.label}</h3>
+                            {p.detail && !p.label.includes(p.detail) && <p className="text-muted-foreground">{p.detail}</p>}
+                        </div>
                         {view !== "scenario" && (
                             <>
                                 {p.policyNumber && !p.label.endsWith("(" + p.policyNumber + ")") && p.label !== p.policyNumber && (
@@ -147,7 +156,7 @@ export async function Assistance({
                             {t("terms")} · {deadlines.join(" · ") || t("unknown")}
                         </p>
                         <Link className={link} href={path + "?section=claims#claims"}>
-                            {t("viewRecord")}
+                            {t("viewPolicy")}
                         </Link>
                         {view === "claim" &&
                             v.permission.paid &&
@@ -167,6 +176,7 @@ export async function Assistance({
                                     <details
                                         id={row ? "record-" + row.id : undefined}
                                         key={row?.id ?? "add"}
+                                        open={!row && !!incident && p.id === policyId}
                                         className="border-t border-border"
                                     >
                                         <summary className="cursor-pointer py-4 font-semibold">
@@ -233,7 +243,7 @@ export async function Assistance({
                                                 label="incident"
                                                 lang={lang}
                                                 options={incidents}
-                                                value={d?.incident}
+                                                value={d?.incident ?? incident}
                                             />
                                             <Field
                                                 name="date"
@@ -346,12 +356,12 @@ export async function Assistance({
                     </article>
                 )
             })}
-            {view !== "claim" && (
+            {view === "scenario" && (
                 <Link href="/review?view=claim" className={link}>
                     {t("claim")}
                 </Link>
             )}
-            {!v.permission.paid && view !== "help" && (
+            {!v.permission.paid && (
                 <Upgrade lang={lang} message={view === "claim" ? "previewClaim" : "previewScenario"} />
             )}
         </>

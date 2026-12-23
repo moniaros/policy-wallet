@@ -29,7 +29,7 @@ export const groupLifeContent: BranchContent = {
             en: 'The beneficiary nomination sits inside the employer’s scheme, not on a form of your own. If no nomination is on your file, the amount follows whatever the scheme rules provide.',
         },
         {
-            el: 'Η κάλυψη λήγει μαζί με την εργασιακή σχέση. Την ημέρα που αποχωρείς, συνταξιοδοτείσαι ή τίθεσαι σε παρατεταμένη άδεια, ενδέχεται να μην υπάρχει πια — και η οικογένεια σπάνια το γνωρίζει.',
+            el: 'Η κάλυψη λήγει μαζί με την εργασιακή σχέση. Την ημέρα που αποχωρείτε, συνταξιοδοτείστε ή τίθεστε σε παρατεταμένη άδεια, ενδέχεται να μην υπάρχει πια — και η οικογένεια σπάνια το γνωρίζει.',
             en: 'Cover ends with the employment relationship. The day you leave, retire or go on extended leave it may no longer exist — and the family rarely knows.',
         },
         {
@@ -57,7 +57,7 @@ export const groupLifeContent: BranchContent = {
     ],
     howToUseBetter: [
         {
-            el: 'Ρωτήστε το HR αν υπάρχει καταχωρημένη δήλωση δικαιούχου στο όνομά σας και επικαιροποίησέ την μετά από γάμο, γέννηση ή διαζύγιο — η δήλωση δεν μεταφέρεται από άλλα έγγραφά σας.',
+            el: 'Ρωτήστε το HR αν υπάρχει καταχωρημένη δήλωση δικαιούχου στο όνομά σας και επικαιροποιήστε την μετά από γάμο, γέννηση ή διαζύγιο — η δήλωση δεν μεταφέρεται από άλλα έγγραφά σας.',
             en: 'Ask HR whether a beneficiary nomination is on file in your name and refresh it after a marriage, a birth or a divorce — the nomination does not carry over from your other documents.',
         },
         {

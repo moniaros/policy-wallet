@@ -128,7 +128,7 @@ function readableText(value: unknown): string | null {
 }
 
 /** What the owner calls it, when the document says: make and model, or a vessel's name. */
-function describeAsset(type: AssetType, policy: PolicyAssetIdentitySource): string | null {
+export function describeAsset(type: AssetType, policy: PolicyAssetIdentitySource): string | null {
     const acord = (policy.acordData ?? null) as Record<string, any> | null
     if (!acord || typeof acord !== 'object') return null
     if (type === 'vehicle') {

@@ -245,6 +245,14 @@ describe("commitScannedPolicy rejects before any write", () => {
         expect(canAgentAddCustomer).not.toHaveBeenCalled()
     })
 
+    it("a new customer past the plan's limit at the moment of writing", async () => {
+        canAgentAddCustomer.mockResolvedValue({ allowed: true, limit: 5, current: 4 })
+        dbTransaction.mockImplementationOnce(async (fn: any) => fn({ $queryRaw: vi.fn(), customerRelationship: { count: vi.fn(async () => 5) } }))
+        const res = await commitScannedPolicy({ mode: "create_new", customer: GOOD_CUSTOMER }, GOOD_POLICY)
+        expect(res).toMatchObject({ success: false, error: "CUSTOMER_LIMIT_REACHED" })
+        expect(mockCreateCustomer).not.toHaveBeenCalled()
+    })
+
     it("a policy with a bad date, even when the decision is valid", async () => {
         const res = await commitScannedPolicy(
             { mode: "attach", customerId: "cust-1" },

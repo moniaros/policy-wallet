@@ -84,7 +84,7 @@ const STEPS: { n: string; title: { el: string; en: string }; body: { el: string;
     {
         n: "04",
         title: {
-            el: "«Δεν ξέρω» δεν σημαίνει «δεν καλύπτεσαι»",
+            el: "«Δεν ξέρω» δεν σημαίνει «δεν καλύπτεστε»",
             en: "“Unknown” does not mean “not covered”",
         },
         body: {

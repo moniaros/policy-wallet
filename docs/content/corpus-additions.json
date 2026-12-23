@@ -441,6 +441,7 @@
   "inline:lib/notifications/registry.ts::Ένα ασφαλιστήριό σας καταγράφει παροχές που μπορείτε να χρησιμοποιήσετε. Δείτε ποιες είναι και με ποιους όρους.",
   "inline:lib/services/gap-engine/recommendation-generator.ts::Ελέγξτε το ασφαλιστήριό σας για αυτό το κενό κάλυψης.",
   "bundle:settings.profile.emailConfirmCta::Αποστολή συνδέσμου",
+  "bundle:settings.security.activityEmptyTitle::Δεν έχει καταγραφεί κάτι",
   "bundle:settings.profile.emailEditHint::Θα στείλουμε σύνδεσμο στη νέα διεύθυνση. Μέχρι να τον ανοίξετε, συνδέεστε με τη σημερινή.",
   "inline:app/(protected)/activity/actions.ts::Προσθήκη πελάτη",
   "inline:app/(protected)/activity/actions.ts::Προσθέσατε στους πελάτες σας: ${label}.",

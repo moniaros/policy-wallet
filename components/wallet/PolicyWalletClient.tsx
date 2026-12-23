@@ -24,6 +24,7 @@ import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
 import { usePolling } from "@/hooks/usePolling"
 import { getOrRegisterServiceWorker } from "@/lib/push/register"
+import { saveOfflineCard } from "@/lib/wallet/offline-cache"
 import { policyLabel } from '@/lib/wallet/policy-identity'
 
 interface PolicyWalletClientProps {
@@ -114,14 +115,7 @@ export function PolicyWalletClient({ fullCapacity, review, initialStatusFilter, 
         .map(p => [p.id, p.lastUpdated].join(":")).sort().join("|")
     React.useEffect(() => {
         const controller = new AbortController()
-        const refresh = () => {
-            void fetch("/api/v1/me/offline-card", { cache: "no-store", signal: controller.signal }).catch(() => undefined)
-        }
-        void getOrRegisterServiceWorker().then(registration => {
-            if (!registration || controller.signal.aborted) return
-            if (navigator.serviceWorker.controller) refresh()
-            else navigator.serviceWorker.addEventListener("controllerchange", refresh, { once: true, signal: controller.signal })
-        })
+        void saveOfflineCard(controller.signal)
         return () => controller.abort()
     }, [cardRevision, language])
 

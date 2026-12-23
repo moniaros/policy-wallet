@@ -14,7 +14,7 @@ import type { BranchContent } from './types'
 export const groupPensionContent: BranchContent = {
     branchId: 'group_pension',
     tagline: {
-        el: 'Κεφάλαιο που χτίζεται στο όνομά σας με χρήματα που δεν διαχειρίζεσαι εσείς — αξίζει να ξέρετε τι σας ανήκει ήδη.',
+        el: 'Κεφάλαιο που χτίζεται στο όνομά σας με χρήματα που δεν διαχειρίζεστε εσείς — αξίζει να ξέρετε τι σας ανήκει ήδη.',
         en: 'Capital building in your name from money you do not manage — worth knowing how much of it is already yours.',
     },
     shortDescription: {
@@ -27,7 +27,7 @@ export const groupPensionContent: BranchContent = {
             en: 'Contributions come from two sources, yours and the employer’s, and often follow different rules: your part is normally yours from the start, while the employer’s part usually vests gradually.',
         },
         {
-            el: 'Η περίοδος κατοχύρωσης είναι το κλειδί. Αν αποχωρήσεις πριν συμπληρώσετε τα έτη που ορίζει ο κανονισμός, ενδέχεται να πάρετε μόνο μέρος του εργοδοτικού σκέλους — ή τίποτα από αυτό.',
+            el: 'Η περίοδος κατοχύρωσης είναι το κλειδί. Αν αποχωρήσετε πριν συμπληρώσετε τα έτη που ορίζει ο κανονισμός, ενδέχεται να πάρετε μόνο μέρος του εργοδοτικού σκέλους — ή τίποτα από αυτό.',
             en: 'The vesting period is the crux. Leave before completing the years the rules set and you may take only part of the employer’s share — or none of it.',
         },
         {
@@ -71,7 +71,7 @@ export const groupPensionContent: BranchContent = {
             en: 'If the scheme offers an optional employee contribution matched by the employer, check whether you are using it — it is part of your remuneration package.',
         },
         {
-            el: 'Για κάθε φορολογικό ερώτημα, απευθύνσου σε λογιστή ή φοροτεχνικό: η μεταχείριση εξαρτάται από τα συνολικά σας οικονομικά, όχι μόνο από το πρόγραμμα.',
+            el: 'Για κάθε φορολογικό ερώτημα, απευθυνθείτε σε λογιστή ή φοροτεχνικό: η μεταχείριση εξαρτάται από τα συνολικά σας οικονομικά, όχι μόνο από το πρόγραμμα.',
             en: 'For any tax question, go to an accountant or tax adviser: the treatment depends on your finances as a whole, not on the scheme alone.',
         },
     ],
@@ -80,7 +80,7 @@ export const groupPensionContent: BranchContent = {
             id: 'group_pension_vesting_gap',
             title: { el: 'Άγνωστη περίοδος κατοχύρωσης', en: 'Vesting period unknown' },
             description: {
-                el: 'Αν δεν ξέρετε πόσα έτη απαιτούνται για πλήρη κατοχύρωση, δεν μπορείτε να αποτιμήσεις τι πραγματικά αξίζει σήμερα το εργοδοτικό σκέλος.',
+                el: 'Αν δεν ξέρετε πόσα έτη απαιτούνται για πλήρη κατοχύρωση, δεν μπορείτε να αποτιμήσετε τι πραγματικά αξίζει σήμερα το εργοδοτικό σκέλος.',
                 en: 'Without knowing how many years full vesting takes, you cannot value what the employer’s share is actually worth today.',
             },
         },

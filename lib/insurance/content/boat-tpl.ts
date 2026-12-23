@@ -69,11 +69,11 @@ export const boatTplContent: BranchContent = {
             en: 'Keep the certificate of insurance aboard alongside the registry papers — a port check asks for them together.',
         },
         {
-            el: 'Αν το σκάφος χρησιμοποιείται από άλλους ή εκναυλώνεται έστω περιστασιακά, δήλωσέ το: η ιδιωτική και η επαγγελματική χρήση κρίνονται με διαφορετικά όρια και διαφορετικό πλαίσιο.',
+            el: 'Αν το σκάφος χρησιμοποιείται από άλλους ή εκναυλώνεται έστω περιστασιακά, δηλώστε το: η ιδιωτική και η επαγγελματική χρήση κρίνονται με διαφορετικά όρια και διαφορετικό πλαίσιο.',
             en: 'If others use the craft, or it is chartered even occasionally, declare it: private and commercial use are judged on different limits and a different framework.',
         },
         {
-            el: 'Αν κάνετε θαλάσσιο σκι ή σύρετε φουσκωτά, ζητήστε να αναγράφεται ρητά η σχετική κάλυψη με το όριό της, αντί να θεωρείς ότι περιλαμβάνεται.',
+            el: 'Αν κάνετε θαλάσσιο σκι ή σύρετε φουσκωτά, ζητήστε να αναγράφεται ρητά η σχετική κάλυψη με το όριό της, αντί να θεωρείτε ότι περιλαμβάνεται.',
             en: 'If you water-ski or tow inflatables, ask for that cover and its limit to be written in explicitly, rather than assuming it is included.',
         },
         {

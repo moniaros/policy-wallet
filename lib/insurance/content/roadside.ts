@@ -29,7 +29,7 @@ export const roadsideContent: BranchContent = {
             en: 'Most assistance services are not unlimited: they allow a set number of call-outs per year, after which the next tow is charged.',
         },
         {
-            el: 'Η ακτίνα ρυμούλκησης καθορίζει αν θα φτάσεις στο συνεργείο της επιλογής σας ή στο πλησιέστερο· η διαφορά φαίνεται μόνο όταν έχετε μείνει μακριά από την πόλη σας.',
+            el: 'Η ακτίνα ρυμούλκησης καθορίζει αν θα φτάσετε στο συνεργείο της επιλογής σας ή στο πλησιέστερο· η διαφορά φαίνεται μόνο όταν έχετε μείνει μακριά από την πόλη σας.',
             en: 'The towing radius decides whether you reach the garage you want or the nearest one; the difference only shows when you break down far from home.',
         },
         {

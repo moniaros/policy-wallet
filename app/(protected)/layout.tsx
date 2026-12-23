@@ -22,8 +22,8 @@ import { signOut } from "@/app/auth/actions"
 import { db } from "@/lib/db"
 import type { NavigationSection, UserRole } from "@/types/navigation"
 
-import { Wallet, Shield, PieChart, Bell, LayoutDashboard, Users, Lightbulb, HeartPulse, Settings, Building2, Gavel, ShieldAlert, ReceiptText, ClipboardList, Activity, RefreshCw, Euro, UsersRound, FileQuestion, Flag, Handshake, FileText, Inbox, Coins, Zap, LogOut, UserRound } from 'lucide-react'
-import { displayInsurerName, displayPersonName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
+import { Wallet, Shield, PieChart, Bell, LayoutDashboard, Users, Lightbulb, HeartPulse, Settings, Building2, Gavel, ShieldAlert, ReceiptText, ClipboardList, Activity, RefreshCw, Euro, UsersRound, FileQuestion, Flag, Handshake, FileText, Inbox, Coins, Zap, LogOut, UserRound, LifeBuoy, ListTodo } from 'lucide-react'
+import { displayInsurerName, displayPersonName, displayPolicyNumber, scrubRenderableText } from "@/lib/wallet/policy-identity"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import type { CommandSearchItem } from "@/components/shell/CommandSearch"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -82,7 +82,7 @@ export default async function ProtectedLayout({
     const roleCopy = getRoleCopy(language)
 
     // The desktop top bar's search — the policyholder's own policies, the same
-    // held-policy predicate the wallet and the dashboard apply. Three columns,
+    // held-policy predicate the wallet and the dashboard apply. A few columns,
     // one indexed query; agents and admins get no field (their books are not
     // "my policies").
     let searchItems: CommandSearchItem[] | undefined
@@ -90,7 +90,7 @@ export default async function ProtectedLayout({
         const lang: 'el' | 'en' = language
         const rows = await db.policy.findMany({
             where: { ownerUserId: dbUser.id, status: { not: "deleted" } },
-            select: { id: true, insurerName: true, policyNumber: true, lineOfBusiness: true },
+            select: { id: true, nickname: true, insurerName: true, policyNumber: true, lineOfBusiness: true },
             orderBy: { updatedAt: "desc" },
         })
         searchItems = rows.map((row) => {
@@ -101,13 +101,14 @@ export default async function ProtectedLayout({
             // renders in the list — nor matches a search: the keywords are the
             // scrubbed values plus the branch in both languages, never the raw
             // columns.
-            const title = displayInsurerName(row.insurerName, branchLabel)
+            const insurer = displayInsurerName(row.insurerName, branchLabel)
+            const title = scrubRenderableText(row.nickname?.trim() ?? "") || insurer
             return {
                 id: row.id,
                 title,
                 subtitle: number ? `${branchLabel} · ${number}` : branchLabel,
                 href: `/wallet/${row.id}`,
-                keywords: `${title} ${number ?? ""} ${branch.label.el} ${branch.label.en}`,
+                keywords: `${insurer} ${number ?? ""} ${branch.label.el} ${branch.label.en}`,
             }
         })
     }
@@ -134,13 +135,14 @@ export default async function ProtectedLayout({
                 { label: t.nav.home, href: "/dashboard", icon: <LayoutDashboard className="w-5 h-5" /> },
                 { label: t.nav.wallet, href: "/wallet", icon: <Wallet className="w-5 h-5" /> },
                 { label: t.nav.protection, href: "/protection", icon: <Shield className="w-5 h-5" /> },
-                { label: t.nav.recommendations, href: "/recommendations", icon: <Lightbulb className="w-5 h-5" /> },
+                { label: t.nav.recommendations, href: "/recommendations", icon: <ListTodo className="w-5 h-5" /> },
                 { label: t.nav.wellness, href: "/wellness", icon: <HeartPulse className="w-5 h-5" /> },
             ]
         })
         navigation.push({
             title: t.nav.groupSupport,
             items: [
+                { label: t.incident.title, href: "/incident", icon: <LifeBuoy className="w-5 h-5" /> },
                 { label: t.nav.myAgent, href: "/agent", icon: <Users className="w-5 h-5" /> },
                 { label: t.nav.reminders, href: "/notifications", icon: <Bell className="w-5 h-5" />, badge: unreadNotificationCount || undefined },
             ]

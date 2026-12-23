@@ -32,15 +32,17 @@ export function ImproveSection({
     /** null when the engine snapshot failed — the door hides rather than lie. */
     recommendationCount: number | null
     showUpgradeTrigger: boolean
-    lastCheckedLabel: string
+    /** null while the wallet is empty: there is nothing to check, so nothing to refresh. */
+    lastCheckedLabel: string | null
     language: "el" | "en"
     copy: ImproveSectionCopy
 }) {
     const countLabel =
         recommendationCount === 1 ? copy.recommendationsCountOne : copy.recommendationsCount.replace("{n}", String(recommendationCount ?? 0))
+    const hasCard = lastCheckedLabel !== null || !!recommendationCount
     return (
-        <section id="improve" aria-labelledby="protection-improve-heading" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 scroll-mt-20">
-            <div className="pw-card pw-pad">
+        <section id="improve" aria-labelledby={hasCard ? "protection-improve-heading" : undefined} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 scroll-mt-20">
+            {hasCard && <div className="pw-card pw-pad">
                 <CardHead icon={Lightbulb} title={copy.title} id="protection-improve-heading" />
                 {recommendationCount !== null && recommendationCount > 0 ? (
                     <Link href="/recommendations" data-count="recommendation.openCount" className="pw-soft-button mt-4">
@@ -50,11 +52,11 @@ export function ImproveSection({
                 ) : recommendationCount === 0 ? (
                     <p className="mt-4 text-sm text-muted-foreground">{copy.noRecommendations}</p>
                 ) : null}
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-muted-foreground">
+                {lastCheckedLabel && <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-caption text-muted-foreground">
                     <span data-last-checked>{lastCheckedLabel}</span>
                     <RefreshAnalysisButton labels={copy.refresh} />
-                </div>
-            </div>
+                </div>}
+            </div>}
             {showUpgradeTrigger && (
                 <UpgradeTriggerCard featureKey="advanced_gap_detection" triggerSource="protection_page" returnTo="/protection" dismissible />
             )}

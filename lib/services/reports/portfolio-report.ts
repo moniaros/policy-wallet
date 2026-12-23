@@ -3,7 +3,8 @@ import { formatDate, formatDateTime } from "@/lib/i18n/format"
 import { premiumCode } from "@/lib/wallet/premium-footprint"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { getStatusLabel, resolvePolicyLifecycle } from "@/lib/policy-status"
-import { displayInsurerName, policyLabel } from "@/lib/wallet/policy-identity"
+import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
+import { policyTitle } from "@/lib/wallet/policy-title"
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
 
@@ -40,7 +41,9 @@ export function generatePortfolioReportHtml(policies: PortfolioPolicyInput[], la
     const rows = policies.map((p) => {
         const lc = resolvePolicyLifecycle(p, generatedAt)
         const branch = normalizeBranch(p.lineOfBusiness)
-        return `<tr><td>${esc(p.nickname || policyLabel(p, branch.label[language]))}</td><td>${esc(displayInsurerName(p.insurerName) ?? "—")}</td><td>${esc(branch.label[language])}</td><td>${esc(getStatusLabel(lc.status, language))}</td><td>${esc(date(lc.endDate))}</td><td>${esc(money(p.premiumAmount, p.premiumCurrency))}</td></tr>`
+        const { title, mark } = policyTitle(p, language)
+        const number = displayPolicyNumber(p.policyNumber)
+        return `<tr><td>${esc([title, mark].filter(Boolean).join(" · "))}${number ? `<br><small>${esc(number)}</small>` : ""}</td><td>${esc(displayInsurerName(p.insurerName) ?? "—")}</td><td>${esc(branch.label[language])}</td><td>${esc(getStatusLabel(lc.status, language))}</td><td>${esc(date(lc.endDate))}</td><td>${esc(money(p.premiumAmount, p.premiumCurrency))}</td></tr>`
     }).join("")
     return `<!doctype html><html lang="${language}"><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta charset="utf-8"><title>${esc(copy.title)}</title>
 <style>body{font-family:system-ui,sans-serif;margin:32px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:16px;font-size:13px}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}th{font-weight:600}p.meta{color:#555;font-size:12px}tr{break-inside:avoid}td{overflow-wrap:anywhere}@media screen and (max-width:760px){body{margin:16px}table{display:block;overflow-x:auto}}@media print{button{display:none}}</style></head>

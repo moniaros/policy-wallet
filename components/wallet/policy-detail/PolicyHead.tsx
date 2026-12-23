@@ -107,6 +107,7 @@ const ATTENTION_ICON: Record<string, typeof AlertTriangle> = {
     expiring: CalendarClock,
     items_to_review: AlertTriangle,
     unverified: FileText,
+    unchecked: FileText,
     clear: CheckCircle2,
 }
 

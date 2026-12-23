@@ -12,6 +12,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { scrubEventForBrowser, scrubEvent, scrubBreadcrumb, scrubReplayRecorder, scrubReplayRecordingEvent, replayEventScrub, isLocalTelemetryOrigin, resolveSentryDsn, resolveSentryEnvironment } from "./lib/observability/sentry-scrub";
 
+// Our Content-Security-Policy forbids evaluating strings. Zod tries it once before
+// its first check, which logs a violation on every form page. Zod keeps an existing
+// config, so setting it here costs no page the ~5 KB of importing `z.config`.
+(globalThis as { __zod_globalConfig?: { jitless?: boolean } }).__zod_globalConfig = { jitless: true };
+
 if (!isLocalTelemetryOrigin(typeof location === "undefined" ? undefined : location.origin, process.env.NEXT_PUBLIC_SITE_URL)) Sentry.init({
   dsn: resolveSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN)
     || "https://7f85e67c475b91e81dc9de9214b36cd4@o4510750648303616.ingest.de.sentry.io/4510750671634512",

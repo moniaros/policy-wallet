@@ -95,14 +95,6 @@ export async function changePassword(
         return { error: "PASSWORD_UPDATE_FAILED" }
     }
 
-    await db.securityEvent.create({
-        data: {
-            userId: authResult.dbUser.id,
-            eventType: "password_change",
-            ipAddress: "unknown",
-            userAgent: "account-settings",
-        },
-    })
     await alertPasswordChanged(authResult.dbUser.id)
 
     revalidatePath("/account/security")

@@ -3,7 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react"
 import { getTranslations } from "@/lib/i18n"
 import { CollaborationPanel } from "@/components/wallet/CollaborationPanel"
 
-const actions = vi.hoisted(() => ({ sharePolicy: vi.fn(), revokeShare: vi.fn() }))
+const actions = vi.hoisted(() => ({ sharePolicy: vi.fn(), revokeShare: vi.fn(), cancelShareInvite: vi.fn() }))
 vi.mock("@/app/(protected)/wallet/actions", () => actions)
 vi.mock("@/lib/journey/funnel", () => ({ trackJourneyEvent: vi.fn() }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
@@ -47,5 +47,38 @@ describe("owner access management", () => {
         fireEvent.click(confirm)
         await waitFor(() => expect(ui.queryByLabelText(revokeLabel)).toBeNull())
         expect(actions.revokeShare).toHaveBeenLastCalledWith(share.id)
+    })
+
+    // «Not shared yet» stood over a link that still worked, and nothing could take it back.
+    it("lists an unanswered invitation instead of saying nothing is shared, and cancels it", async () => {
+        actions.cancelShareInvite.mockResolvedValueOnce({ success: true })
+        const pending = { id: "inv-1", email: "typo@example.test", permissions: "edit" as const, expiresAt: "2026-12-29T10:00:00.000Z" }
+        const ui = render(<CollaborationPanel {...props} pendingShares={[pending]} />)
+        expect(ui.queryByText(t.collaboration.notSharedYet)).toBeNull()
+        expect(ui.getByText(pending.email).closest("li")!.textContent).toMatch(/No access yet.*29/)
+        fireEvent.click(ui.getByLabelText(t.cancelInvitation + " · " + pending.email))
+        const dialog = ui.getByRole("dialog")
+        expect(dialog.textContent).toContain(pending.email)
+        expect(dialog.textContent).toContain(t.cancelInvitationNote)
+        fireEvent.click(ui.getByText(t.cancelInvitation, { selector: "button" }))
+        await waitFor(() => expect(actions.cancelShareInvite).toHaveBeenCalledWith("inv-1"))
+        expect(actions.revokeShare).not.toHaveBeenCalledWith("inv-1")
+    })
+
+    it("says who the invitation was sent to, and claims no email when none was delivered", async () => {
+        const send = async (emailDelivered: boolean) => {
+            actions.sharePolicy.mockResolvedValueOnce({ success: true, emailDelivered, link: "https://x.test/invite/tok" })
+            const ui = render(<CollaborationPanel {...props} shareRequest={1} />)
+            const email = ui.getByLabelText(t.collaboration.collaboratorEmail)
+            fireEvent.change(email, { target: { value: share.email } })
+            fireEvent.submit(email.closest("form")!)
+            await ui.findByDisplayValue("https://x.test/invite/tok")
+            const text = ui.container.textContent
+            ui.unmount()
+            return text
+        }
+        const sentTo = t.invitationSentTo.replace("{email}", share.email)
+        expect(await send(true)).toContain(sentTo)
+        expect(await send(false)).not.toContain(sentTo)
     })
 })
