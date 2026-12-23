@@ -45,6 +45,7 @@ import { isAgentRole } from "@/lib/auth/require-agent";
 import { hasAnyRole } from "@/lib/api-auth";
 import { validateUploadFile, sanitizeDisplayName, REJECTION_MESSAGES } from "@/lib/security/file-upload";
 import { buildCloseFields, recordStageTransition } from "@/lib/agent/opportunity-lifecycle";
+import { isOpportunityStatus } from "@/types/enums";
 import { normalizeEmail } from "@/lib/identity/normalize-email";
 import { addressAsName, isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email";
 import { isPhantomCustomer } from "@/lib/agent-consent";
@@ -674,6 +675,12 @@ export async function updateOpportunityStatus(
     if (!authResult) return { error: "UNAUTHORIZED" }
     if (!isAgentRole(authResult.dbUser.roles)) return { error: "UNAUTHORIZED" }
 
+    if (typeof status !== "string" || !isOpportunityStatus(status)) return { error: "VALIDATION_ERROR" }
+    if (notes !== undefined && (typeof notes !== "string" || notes.length > 5000)) return { error: "VALIDATION_ERROR" }
+    // An omitted date leaves the stored one alone; an emptied field clears it.
+    const nextActionAt = nextActionDate === undefined ? undefined : nextActionDate === "" ? null : new Date(nextActionDate)
+    if (nextActionAt && Number.isNaN(nextActionAt.getTime())) return { error: "VALIDATION_ERROR" }
+
     // Verify ownership
     const oppAuth = await db.opportunity.findUnique({
         where: { id: opportunityId },
@@ -698,7 +705,7 @@ export async function updateOpportunityStatus(
             data: {
                 status,
                 notes,
-                nextActionAt: nextActionDate ? new Date(nextActionDate) : undefined,
+                nextActionAt,
                 ...closeFields,
             }
         })
@@ -1894,6 +1901,15 @@ export async function updateAgentProfile(data: {
     if (!isAgentRole(authResult.dbUser.roles)) return { error: "UNAUTHORIZED" }
 
     const agentId = authResult.dbUser.id
+
+    // Every commission figure in the workspace is computed from these rates.
+    const validText = (value: unknown) => value === undefined || (typeof value === "string" && value.length <= 200)
+    const rates = data.commissionRates
+    const validRates = rates === undefined || (
+        typeof rates === "object" && rates !== null && !Array.isArray(rates) && Object.keys(rates).length <= 60 &&
+        Object.values(rates).every((rate) => typeof rate === "number" && rate >= 0 && rate <= 100)
+    )
+    if (!validText(data.agencyName) || !validText(data.licenseNumber) || !validRates) return { error: "VALIDATION_ERROR" }
 
     try {
         const updateData: Record<string, unknown> = {

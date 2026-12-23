@@ -32,6 +32,7 @@ export type LinkableObjectType =
     | "recommendation"
     | "renewal"
     | "opportunity"
+    | "team"
 
 /** Identifies the subject; deliberately has no page to open. */
 export type UnlinkedObjectType =
@@ -54,6 +55,7 @@ export const LINKABLE_OBJECT_TYPES: LinkableObjectType[] = [
     "recommendation",
     "renewal",
     "opportunity",
+    "team",
 ]
 
 /**
@@ -93,6 +95,8 @@ export function notificationActionPath(
             return "/renewals"
         case "opportunity":
             return "/opportunities"
+        case "team":
+            return "/team"
         default:
             // Unknown type: no link, rather than a guessed one. A notification
             // that opens the wrong page is worse than one that opens nothing.

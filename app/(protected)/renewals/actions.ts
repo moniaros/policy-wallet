@@ -12,6 +12,8 @@ import { athensDate } from "@/lib/wellness/nudges"
 import { notifyCounterparty } from "@/lib/notifications"
 import { calendarDaysUntil, startOfAthensDay } from "@/lib/policy-status"
 
+const RENEWAL_OUTCOMES = ["renewed_same_insurer", "renewed_different_insurer", "lapsed", "cancelled"]
+
 export type RenewalView = {
     id: string
     policyId: string
@@ -158,17 +160,23 @@ export async function updateRenewalOutcome(
         return { success: false, error: "NOT_FOUND" }
     }
 
+    // The outcome is told to the customer, so a repeated or stale submit must not
+    // tell them twice, and only the four outcomes the form offers are recorded.
+    if (!RENEWAL_OUTCOMES.includes(data.outcome)) return { success: false, error: "VALIDATION_ERROR" }
+    const notes = typeof data.notes === "string" ? data.notes.trim().slice(0, 2000) : ""
+
     const isRenewed = data.outcome === "renewed_same_insurer" || data.outcome === "renewed_different_insurer"
 
-    await db.policyRenewal.update({
-        where: { id: renewalId },
+    const recorded = await db.policyRenewal.updateMany({
+        where: { id: renewalId, status: { in: ["pending", "overdue"] } },
         data: {
             status: isRenewed ? "completed" : data.outcome,
             outcome: data.outcome,
-            outcomeNotes: data.notes ?? null,
+            outcomeNotes: notes || null,
             outcomeAt: new Date(),
         },
     })
+    if (recorded.count === 0) return { success: false, error: "ALREADY_RECORDED" }
 
     // Close the agent's own renewal task. The cron never wrote `taskId`, so the
     // task it opened stayed pending after the outcome was recorded; it names the
@@ -189,7 +197,12 @@ export async function updateRenewalOutcome(
     // Break the silent handoff: tell the customer where their renewal landed.
     // Skip when the agent is also the owner (self-managed policy) to avoid a
     // self-notification.
-    if (renewal.policy && renewal.policy.ownerUserId !== dbUser.id) {
+    // Only someone who accepted this advisor hears from them, as with reminders.
+    const accepted = await db.customerRelationship.findFirst({
+        where: { agentUserId: dbUser.id, policyholderUserId: renewal.policy.ownerUserId, status: "active" },
+        select: { id: true },
+    })
+    if (accepted && renewal.policy.ownerUserId !== dbUser.id) {
         const outcomeMessage: Record<typeof data.outcome, { el: string; en: string }> = {
             renewed_same_insurer: {
                 el: "Το ασφαλιστήριό σας ανανεώθηκε στην ίδια ασφαλιστική.",
@@ -301,6 +314,8 @@ export async function getRenewalStats(): Promise<{
 export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
     success: boolean
     sent: number
+    /** Chosen renewals nothing was sent for: already reminded today, no accepted connection, or closed since. */
+    skipped?: number
     error?: string
 }> {
     const { dbUser } = await getAuthenticatedUser()
@@ -313,12 +328,13 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
         return { success: false, sent: 0, error: "PLAN_REQUIRED" }
     }
     const { sendNotification } = await import("@/lib/notifications")
+    const chosen = [...new Set(Array.isArray(renewalIds) ? renewalIds : [])].filter((id) => typeof id === "string").slice(0, 500)
 
     let sent = 0
     // Each renewal once per call, and once per day per customer: the list comes
     // from the caller, and a repeated id was a repeated email.
     const renewals = await db.policyRenewal.findMany({
-        where: { id: { in: [...new Set(renewalIds)] }, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
+        where: { id: { in: chosen }, agentUserId: dbUser.id, policy, status: { in: ["pending", "overdue"] } },
         include: {
             policy: {
                 select: {
@@ -361,8 +377,11 @@ export async function sendBatchRenewalReminder(renewalIds: string[]): Promise<{
             relatedObjectId: renewal.policy.id,
             dedupeKey: `renewal-reminder:${renewal.id}:${athensDate()}`,
         })
-        if (!outcome?.deduped) sent++
+        if (outcome?.deduped) continue
+        sent++
+        // So the row can say when the client last heard about this renewal.
+        await db.policyRenewal.update({ where: { id: renewal.id }, data: { lastReminderAt: new Date() } })
     }
 
-    return { success: true, sent }
+    return { success: true, sent, skipped: chosen.length - sent }
 }

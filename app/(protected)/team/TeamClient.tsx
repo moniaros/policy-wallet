@@ -18,10 +18,22 @@ import { TableShell } from "@/components/ui/TableShell"
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
 import {
     createAgencyAction, inviteMemberAction, removeMemberAction,
-    updateRoleAction, transferCustomerAction
+    updateRoleAction, acceptInviteAction, declineInviteAction, leaveTeamAction
 } from "./actions"
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
+import { toast } from "sonner"
 import { resolveLocale } from "@/lib/i18n/format"
 
+
+interface PendingInvite {
+    tenantName: string
+    role: "owner" | "manager" | "member"
+    invitedByName: string | null
+}
+
+/** The sentence for a refusal; anything unexpected reads as «try again». */
+const errorText = (t: typeof copy.en, error?: string) =>
+    error === "UPGRADE_REQUIRED" ? t.upgradeRequired : t.errors[error as keyof typeof t.errors] ?? t.actionFailed
 
 interface PipelineItem {
     id: string
@@ -41,6 +53,9 @@ interface Props {
     team: TeamOverview | null
     pipeline: PipelineItem[]
     canCreateAgency?: boolean
+    /** An invitation waiting for this advisor's answer. */
+    invite?: PendingInvite | null
+    viewerId?: string
 }
 
 type TeamSortKey = "customer" | "agent" | "lob" | "status" | "value"
@@ -49,7 +64,7 @@ type TeamSortKey = "customer" | "agent" | "lob" | "status" | "value"
 // no CSS uppercase (Greek capitals drop the tonos).
 const pill = "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold"
 
-export function TeamClient({ team, pipeline, canCreateAgency = false }: Props) {
+export function TeamClient({ team, pipeline, canCreateAgency = false, invite = null, viewerId }: Props) {
     const { language } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
 
@@ -62,6 +77,7 @@ export function TeamClient({ team, pipeline, canCreateAgency = false }: Props) {
         }).format(n)
 
     if (!team) {
+        if (invite) return <InviteView t={t} invite={invite} />
         return <CreateAgencyView t={t} canCreate={canCreateAgency} />
     }
 
@@ -72,10 +88,13 @@ export function TeamClient({ team, pipeline, canCreateAgency = false }: Props) {
                 {/* Header — what the screen is. The «ΠΡΑΚΤΟΡΕΙΟ» eyebrow is gone:
                     the heading carries its own weight, and CSS uppercase strips
                     the tonos off Greek. */}
+                <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="text-h3 font-semibold tracking-tight text-foreground">{team.tenantName}</h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
                     <p className="mt-2 text-sm text-muted-foreground">{t.role}: {t[team.viewerRole]}</p>
+                </div>
+                {team.viewerRole !== "owner" && <LeaveTeam t={t} teamName={team.tenantName} />}
                 </div>
 
                 {/* Four fact tiles on the shared StatTile — the accent tints the
@@ -91,7 +110,7 @@ export function TeamClient({ team, pipeline, canCreateAgency = false }: Props) {
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     {/* Team Members */}
                     <div className="lg:col-span-1">
-                        <MembersPanel team={team} t={t} fmt={fmt} />
+                        <MembersPanel team={team} t={t} fmt={fmt} viewerId={viewerId} />
                     </div>
 
                     {/* Shared Pipeline */}
@@ -106,7 +125,66 @@ export function TeamClient({ team, pipeline, canCreateAgency = false }: Props) {
 
 // ── Sub-components ──
 
-function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en; fmt: (n: number) => string }) {
+function LeaveTeam({ t, teamName }: { t: typeof copy.en; teamName: string }) {
+    const [open, setOpen] = useState(false)
+    const leave = async () => {
+        const result = await leaveTeamAction().catch(() => ({ error: "FAILED" }))
+        if (result.error) toast.error(errorText(t, result.error))
+        else setOpen(false)
+    }
+    return (
+        <>
+            <button type="button" onClick={() => setOpen(true)} className="pw-soft-button">{t.leave}</button>
+            <ConfirmDialog open={open} onOpenChange={setOpen} title={t.leaveTitle.replace("{team}", teamName)} description={t.leaveBody} confirmLabel={t.leave} destructive onConfirm={leave} />
+        </>
+    )
+}
+
+/** Joining opens this advisor's book to the team's managers, so it says so before the button. */
+function InviteView({ t, invite }: { t: typeof copy.en; invite: PendingInvite }) {
+    const { t: gt } = useLanguage()
+    const [accepting, setAccepting] = useState(false)
+    const [declining, setDeclining] = useState(false)
+    const [error, setError] = useState("")
+    const answer = async (action: () => Promise<{ error?: string }>) => {
+        setError("")
+        const result = await action().catch(() => ({ error: "FAILED" }))
+        if (result.error) setError(errorText(t, result.error))
+        setDeclining(false)
+    }
+    const role = t[invite.role]
+    return (
+        <div className="pw-page-shell">
+            <div className="mx-auto max-w-lg px-4 pb-10 pt-6 sm:px-6 lg:pt-8">
+                <section className="pw-card pw-pad-roomy">
+                    <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.inviteTitle.replace("{team}", invite.tenantName)}</h1>
+                    <p className="mt-2 text-sm text-foreground">
+                        {invite.invitedByName
+                            ? t.inviteFrom.replace("{name}", invite.invitedByName).replace("{role}", role)
+                            : t.inviteAs.replace("{role}", role)}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.inviteMeans}</p>
+                    {error && <p role="alert" className="mt-4 text-sm font-semibold text-status-danger">{error}</p>}
+                    <div className="mt-6 flex gap-3">
+                        <button type="button" onClick={() => setDeclining(true)} disabled={accepting} className="pw-soft-button flex-1">{t.decline}</button>
+                        <button
+                            type="button"
+                            onClick={async () => { setAccepting(true); await answer(acceptInviteAction); setAccepting(false) }}
+                            disabled={accepting}
+                            aria-busy={accepting}
+                            className="pw-primary-button flex-1"
+                        >
+                            {accepting ? gt.common.loading : t.accept}
+                        </button>
+                    </div>
+                </section>
+                <ConfirmDialog open={declining} onOpenChange={setDeclining} title={t.declineTitle} description={t.declineBody} confirmLabel={t.decline} onConfirm={() => answer(declineInviteAction)} />
+            </div>
+        </div>
+    )
+}
+
+function MembersPanel({ team, t, fmt, viewerId }: { viewerId?: string; team: TeamOverview; t: typeof copy.en; fmt: (n: number) => string }) {
     const { t: gt } = useLanguage()
     const headingId = useId()
     const [showInvite, setShowInvite] = useState(false)
@@ -119,6 +197,7 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
     // destructive server actions with no optimistic UI, so without this the
     // menu sat inert after the click and a second click fired them twice.
     const [memberError, setMemberError] = useState("")
+    const [confirming, setConfirming] = useState<{ member: TeamOverview["members"][number]; action: "remove" | "role" } | null>(null)
     const [memberBusy, setMemberBusy] = useState<string | null>(null)
 
     /** Runs a member mutation with a busy guard and a surfaced failure. */
@@ -129,26 +208,28 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
         try {
             const result = await action()
             if (result.error) {
-                setMemberError(t.actionFailed)
+                setMemberError(errorText(t, result.error))
                 return
             }
             setMenuOpen(null)
         } catch {
             setMemberError(t.actionFailed)
         } finally {
+            setConfirming(null)
             setMemberBusy(null)
         }
     }
 
     const handleInvite = async () => {
-        if (!inviteEmail) return
+        if (!inviteEmail.trim()) return
         setInviteLoading(true)
         setInviteError("")
         try {
             const result = await inviteMemberAction(inviteEmail, inviteRole)
             if (result.error) {
-                setInviteError(result.error === "UPGRADE_REQUIRED" ? t.upgradeRequired : t.actionFailed)
+                setInviteError(errorText(t, result.error))
             } else {
+                toast.success(t.inviteSent)
                 setInviteEmail("")
                 setShowInvite(false)
             }
@@ -207,15 +288,18 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
 
             {/* Invite form — a sub-card inside the card. */}
             {showInvite && (
-                <div className="pw-subcard mt-4 space-y-3 p-3 sm:p-4">
+                <form className="pw-subcard mt-4 space-y-3 p-3 sm:p-4" onSubmit={(event) => { event.preventDefault(); void handleInvite() }}>
                     <input
                         type="email"
+                        required
+                        autoFocus
                         aria-label={t.email}
                         placeholder={t.email}
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
                         className="pw-input pw-input-sm"
                     />
+                    <p className="text-caption text-muted-foreground">{t.inviteHint}</p>
                     <select
                         aria-label={t.role}
                         value={inviteRole}
@@ -239,16 +323,15 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
                             {t.cancel}
                         </button>
                         <button
-                            type="button"
-                            onClick={handleInvite}
+                            type="submit"
                             disabled={inviteLoading || !inviteEmail}
                             aria-busy={inviteLoading}
                             className="pw-primary-button flex-1"
                         >
-                            {inviteLoading ? "..." : t.invite}
+                            {inviteLoading ? gt.common.loading : t.invite}
                         </button>
                     </div>
-                </div>
+                </form>
             )}
 
             {/* Members list — each member a sub-card row: avatar · name with the
@@ -278,7 +361,7 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
                                 </span>
                             </div>
                         </div>
-                        {m.role !== "owner" && (team.viewerRole === "owner" || (team.viewerRole === "manager" && m.role === "member")) && (
+                        {m.role !== "owner" && m.userId !== viewerId && (team.viewerRole === "owner" || (team.viewerRole === "manager" && m.role === "member")) && (
                             <button
                                 type="button"
                                 onClick={() => setMenuOpen(menuOpen === m.id ? null : m.id)}
@@ -296,14 +379,7 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
                             <div className="absolute right-0 top-full z-10 mt-1 w-48 rounded-2xl border border-border bg-card p-1 shadow-xl">
                                 {team.viewerRole === "owner" && <button
                                     type="button"
-                                    onClick={() =>
-                                        runMemberAction(m.userId, () =>
-                                            updateRoleAction(
-                                                m.userId,
-                                                m.role === "manager" ? "member" : "manager"
-                                            )
-                                        )
-                                    }
+                                    onClick={() => setConfirming({ member: m, action: "role" })}
                                     disabled={memberBusy === m.userId}
                                     className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                                 >
@@ -312,11 +388,11 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
                                     ) : (
                                         <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
                                     )}
-                                    {t.changeRole}
+                                    {m.role === "manager" ? t.makeMember : t.makeManager}
                                 </button>}
                                 <button
                                     type="button"
-                                    onClick={() => runMemberAction(m.userId, () => removeMemberAction(m.userId))}
+                                    onClick={() => setConfirming({ member: m, action: "remove" })}
                                     disabled={memberBusy === m.userId}
                                     className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium text-status-danger transition-colors hover:bg-status-danger-tint disabled:cursor-not-allowed disabled:opacity-50"
                                 >
@@ -325,13 +401,32 @@ function MembersPanel({ team, t, fmt }: { team: TeamOverview; t: typeof copy.en;
                                     ) : (
                                         <X className="h-4 w-4" aria-hidden="true" />
                                     )}
-                                    {t.remove}
+                                    {m.status === "invited" ? t.withdraw : t.remove}
                                 </button>
                             </div>
                         )}
                     </li>
                 ))}
             </ul>
+            {confirming && (() => {
+                const { member, action } = confirming
+                const invited = member.status === "invited"
+                const nextRole = member.role === "manager" ? "member" as const : "manager" as const
+                const [title, body, label] = action === "role"
+                    ? nextRole === "manager" ? [t.managerTitle, t.managerBody, t.makeManager] : [t.memberTitle, t.memberBody, t.makeMember]
+                    : invited ? [t.withdrawTitle, t.withdrawBody, t.withdraw] : [t.removeTitle, t.removeBody, t.remove]
+                return (
+                    <ConfirmDialog
+                        open
+                        onOpenChange={(open) => { if (!open) setConfirming(null) }}
+                        title={title.replace("{name}", member.name)}
+                        description={body}
+                        confirmLabel={label}
+                        destructive={action === "remove"}
+                        onConfirm={() => runMemberAction(member.userId, () => action === "remove" ? removeMemberAction(member.userId) : updateRoleAction(member.userId, nextRole))}
+                    />
+                )
+            })()}
         </section>
     )
 }
@@ -449,6 +544,7 @@ function PipelinePanel({ pipeline, team, t, fmt }: {
 }
 
 function CreateAgencyView({ t, canCreate }: { t: typeof copy.en; canCreate: boolean }) {
+    const { t: gt } = useLanguage()
     const [name, setName] = useState("")
     const [website, setWebsite] = useState("")
     const [phone, setPhone] = useState("")
@@ -463,7 +559,7 @@ function CreateAgencyView({ t, canCreate }: { t: typeof copy.en; canCreate: bool
         setError("")
         try {
             const result = await createAgencyAction({ name, website, phone, address, taxId })
-            if (result.error) setError(result.error === "UPGRADE_REQUIRED" ? t.upgradeRequired : t.actionFailed)
+            if (result.error) setError(errorText(t, result.error))
         } catch {
             setError(t.actionFailed)
         } finally {
@@ -558,7 +654,7 @@ function CreateAgencyView({ t, canCreate }: { t: typeof copy.en; canCreate: bool
                         aria-busy={loading}
                         className="pw-primary-button mt-6 w-full"
                     >
-                        {loading ? "..." : t.createAgency}
+                        {loading ? gt.common.loading : t.createAgency}
                     </button>}
                 </section>
             </div>

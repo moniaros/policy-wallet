@@ -34,3 +34,38 @@ price and no checkout change.
 - Agent plan prices keep the shared public format (`€29`).
 - An analysis with no recorded date reads awkwardly in Greek. Only synthetic rows were seen like this.
 - `verify:migrations` needs a migrated database. The local one was built from the schema, so it was not verified here. This change contains no schema edit.
+
+# Second pass, the same day
+
+Asked for: security, speed in task completion, clarity and consistency in every
+section. Walked by doing the work, not by looking at pages. No migration, plan row,
+price or checkout change.
+
+## Broken or insecure (now fixed)
+
+| Where | What happened | Now |
+|---|---|---|
+| Renewals | Ticked rows survived a filter, so clients no longer on screen got reminders | Only visible rows that can be reached are ticked, and the count is confirmed before sending |
+| Renewals | An outcome could be recorded twice and told the client twice; any text was stored as the outcome; clients who never accepted the advisor were messaged | One of four outcomes, once, and only accepted clients are told |
+| Questionnaires | Editing a template renumbered its questions, so stored answers moved to other questions | Ids never change and are never reused |
+| Questionnaires | A Greek select answer never reached the profile; "AI analysis" used no AI, was English only and its checks never fired | Answers are matched by value or label. The view shows the answers in the reader's language and concludes nothing |
+| Questionnaires | All answers, including health answers, were sent to the browser with the list | Read only when one is opened |
+| Team | An invitation could not be accepted anywhere | Accept or decline on `/team`, which says first what joining opens to the managers |
+| Team | One tap removed a member or changed a role; database messages could reach the screen | Confirmed, and only named refusals are shown |
+| Opportunities | Results of a book scan did not appear; a saved next action date looked empty | Both show |
+| Tasks, opportunities, commission rates | The server stored whatever the browser sent | Validated before any write (`agent-actions-validate.test.ts`) |
+
+## Faster and clearer (UI)
+
+- Client and policy search in the top bar on every agent page (Ctrl K), without accents. On a phone, search is on Clients, Renewals, Opportunities and Questionnaires.
+- Renewal filters run in the browser and no longer wait for the server.
+- Send a questionnaire straight from its card. The WhatsApp link no longer disappears after two seconds.
+- Dashboard: tasks are listed once and can be ticked off in place. No empty area. The activity card is about clients only.
+- Plan limits are stated before a form is filled in.
+- Closing a half-written template asks first.
+- The same policy shows the same number of days everywhere.
+
+## Left as is
+
+- Moving a client to another advisor has a server action and no screen. The page no longer promises it.
+- `team.service` still counts invited people in "total members".

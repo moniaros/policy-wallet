@@ -5,6 +5,8 @@ import * as Sentry from "@sentry/nextjs"
 import { toast } from "sonner"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useDialog } from "@/hooks/useDialog"
+import { X } from "lucide-react"
+import { athensDate } from "@/lib/wellness/nudges"
 import { MedicScorecard } from "@/components/agent/MedicScorecard"
 import {
     logOpportunityNote,
@@ -25,6 +27,8 @@ interface OpportunityUpdateModalProps {
         title: string
         status: string
         notes?: string
+        nextActionAt?: Date | string | null
+        outcome?: string | null
         /** MEDIC qualification snapshot (read view — blueprint §F). */
         medic?: MedicData | null
     }
@@ -46,10 +50,10 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
     const tt = t.agentModals.opportunityUpdate
     const OPPORTUNITY_STATUSES = [
         { value: 'open', label: tt.statusOpen, color: 'bg-status-warning-tint text-status-warning border-2 border-status-warning' },
-        { value: 'contacted', label: tt.statusContacted, color: 'bg-status-info-tint text-status-info border-2 border-blue-500' },
+        { value: 'contacted', label: tt.statusContacted, color: 'bg-status-info-tint text-status-info border-2 border-status-info' },
         { value: 'quoted', label: tt.statusQuoted, color: 'bg-primary-soft text-primary dark:text-mint border-2 border-primary' },
-        { value: 'won', label: tt.statusWon, color: 'bg-primary-soft text-status-success border-2 border-primary' },
-        { value: 'lost', label: tt.statusLost, color: 'bg-status-danger-tint text-status-danger border-2 border-red-500' },
+        { value: 'won', label: tt.statusWon, color: 'bg-status-success-tint text-status-success border-2 border-status-success' },
+        { value: 'lost', label: tt.statusLost, color: 'bg-status-danger-tint text-status-danger border-2 border-status-danger' },
         { value: 'on_hold', label: tt.statusOnHold, color: 'bg-muted text-foreground border-2 border-border' },
     ]
 
@@ -75,8 +79,10 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
 
     const [status, setStatus] = useState(opportunity.status)
     const [notes, setNotes] = useState(opportunity.notes || '')
-    const [nextActionDate, setNextActionDate] = useState('')
-    const [outcome, setOutcome] = useState('')
+    const [nextActionDate, setNextActionDate] = useState(
+        opportunity.nextActionAt ? athensDate(new Date(opportunity.nextActionAt)) : ''
+    )
+    const [outcome, setOutcome] = useState(opportunity.outcome ?? '')
     const [isSubmitting, setIsSubmitting] = useState(false)
     // Discovery-note capture (MEDIC note create-path) — separate from the
     // status form so a note never rides along with an accidental status change.
@@ -86,7 +92,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
     const handleLogNote = async () => {
         if (!noteDraft.trim()) return
         setSavingNote(true)
-        const res = await logOpportunityNote(opportunity.id, noteDraft)
+        const res = await logOpportunityNote(opportunity.id, noteDraft).catch(() => null)
         setSavingNote(false)
         if (res && 'success' in res && res.success) {
             setNoteDraft('')
@@ -106,7 +112,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
     const handleSuggest = async () => {
         setSuggesting(true)
         setSuggestions(null)
-        const res = await suggestQualificationFromNotes(opportunity.id)
+        const res = await suggestQualificationFromNotes(opportunity.id).catch(() => null)
         setSuggesting(false)
         if (res && 'success' in res && res.success) {
             const s = res.suggestions
@@ -135,7 +141,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
             pain: suggestions.pain && !rejected.has('pain') ? suggestions.pain : null,
         }
         setApplying(true)
-        const res = await applyQualificationSuggestions(opportunity.id, accepted)
+        const res = await applyQualificationSuggestions(opportunity.id, accepted).catch(() => null)
         setApplying(false)
         if (res && 'success' in res && res.success) {
             setSuggestions(null)
@@ -187,7 +193,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                 opportunity.id,
                 status,
                 notes,
-                nextActionDate || undefined,
+                nextActionDate,
                 outcomeChoices.length ? outcome || undefined : undefined
             )
             onClose()
@@ -209,9 +215,9 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
             <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="opportunity-update-title" tabIndex={-1} className="pw-card w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
                 {/* Header */}
                 <div className="border-b border-border px-6 py-4">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 id="opportunity-update-title" className="text-2xl font-bold text-foreground">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <h2 id="opportunity-update-title" className="text-h4 font-semibold text-foreground">
                                 {tt.title}
                             </h2>
                             <p className="text-sm text-muted-foreground mt-1">
@@ -221,20 +227,224 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                         <button
                             onClick={onClose}
                             aria-label={t.common.close}
-                            className="text-muted-foreground hover:text-muted-foreground dark:hover:text-foreground transition-colors"
+                            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
-                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
+                            <X className="h-5 w-5" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                    {/* Status */}
+                    <div>
+                        {/* Group name + per-option state: this writes the pipeline
+                            status, and selection was conveyed by colour alone. */}
+                        <span id="opp-status-label" className="block text-sm font-semibold text-foreground mb-2">
+                            {tt.statusLabel}
+                        </span>
+                        <div role="group" aria-labelledby="opp-status-label" className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                            {OPPORTUNITY_STATUSES.map((s) => (
+                                <button
+                                    key={s.value}
+                                    type="button"
+                                    aria-pressed={status === s.value}
+                                    onClick={() => {
+                                        setStatus(s.value)
+                                        // Reasons are stage-scoped; carrying one across
+                                        // stages would submit a reason the server drops.
+                                        setOutcome('')
+                                    }}
+                                    className={`px-4 py-3 rounded-xl font-semibold text-sm transition-all ${status === s.value
+                                            ? s.color
+                                            : 'bg-muted text-muted-foreground border-2 border-transparent hover:border-border'
+                                        }`}
+                                >
+                                    {s.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Close reason — only meaningful once the deal is won or lost */}
+                    {outcomeChoices.length > 0 && (
+                        <div>
+                            <label htmlFor="outcome" className="block text-sm font-semibold text-foreground mb-2">
+                                {tt.outcomeLabel}
+                            </label>
+                            <select
+                                id="outcome"
+                                value={outcome}
+                                onChange={(e) => setOutcome(e.target.value)}
+                                className="pw-input"
+                            >
+                                <option value="">{tt.outcomeNone}</option>
+                                {outcomeChoices.map((o) => (
+                                    <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                            </select>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                                {tt.outcomeHint}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Notes */}
+                    <div>
+                        <label htmlFor="notes" className="block text-sm font-semibold text-foreground mb-2">
+                            {tt.notesLabel}
+                        </label>
+                        <textarea
+                            id="notes"
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            rows={4}
+                            className="pw-input dark:focus:border-mint"
+                            placeholder={tt.notesPlaceholder}
+                        />
+                    </div>
+
+                    {/* Next Action Date */}
+                    <div>
+                        <label htmlFor="nextActionDate" className="block text-sm font-semibold text-foreground mb-2">
+                            {tt.nextActionLabel}
+                        </label>
+                        <input
+                            type="date"
+                            id="nextActionDate"
+                            value={nextActionDate}
+                            onChange={(e) => setNextActionDate(e.target.value)}
+                            className="pw-input dark:focus:border-mint"
+                        />
+                    </div>
+
+                    <div className="space-y-6 border-t border-border pt-6">
+                    {/* Log note — the MEDIC discovery capture path. Separate
+                        button, never submits the status form. */}
+                    <div>
+                        <label htmlFor="opp-log-note" className="block text-sm font-semibold text-foreground mb-2">
+                            {tt.logNoteLabel}
+                        </label>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <textarea
+                                id="opp-log-note"
+                                value={noteDraft}
+                                onChange={(e) => setNoteDraft(e.target.value)}
+                                placeholder={tt.logNotePlaceholder}
+                                rows={2}
+                                className="pw-input flex-1 resize-none"
+                            />
+                            <button
+                                type="button"
+                                onClick={handleLogNote}
+                                disabled={savingNote || !noteDraft.trim()}
+                                className="pw-secondary-button pw-btn-sm self-end disabled:opacity-50"
+                            >
+                                {savingNote ? tt.logNoteSaving : tt.logNoteCta}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* suggestQualification (§I): AI proposes rows with verbatim
+                        evidence; the advisor unchecks rejects and applies. */}
+                    <div>
+                        <button
+                            type="button"
+                            onClick={handleSuggest}
+                            disabled={suggesting}
+                            className="pw-secondary-button pw-btn-sm disabled:opacity-50"
+                        >
+                            {suggesting ? tt.suggesting : tt.suggestCta}
+                        </button>
+                        {suggestions && (
+                            <div className="mt-3 rounded-xl border border-border bg-muted p-3">
+                                <p className="mb-2 text-xs text-muted-foreground">{tt.suggestReview}</p>
+                                <ul className="space-y-2">
+                                    {suggestions.stakeholders.map((s, i) => (
+                                        <li key={`s${i}`} className="flex items-start gap-2 text-xs">
+                                            <input
+                                                type="checkbox"
+                                                id={`sug-s${i}`}
+                                                checked={!rejected.has(`s${i}`)}
+                                                onChange={() => setRejected((prev) => {
+                                                    const next = new Set(prev)
+                                                    if (next.has(`s${i}`)) next.delete(`s${i}`)
+                                                    else next.add(`s${i}`)
+                                                    return next
+                                                })}
+                                                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                                            />
+                                            <label htmlFor={`sug-s${i}`} className="min-w-0 flex-1 cursor-pointer">
+                                                <span className="font-semibold text-foreground">{s.name}</span>{" "}
+                                                <span className="text-muted-foreground">— {stanceLabel[s.stance] ?? s.stance}</span>
+                                                <span className="mt-0.5 block text-muted-foreground">
+                                                    {tt.suggestEvidence}: «{s.evidenceSnippet}»
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                    {suggestions.criteria.map((c, i) => (
+                                        <li key={`c${i}`} className="flex items-start gap-2 text-xs">
+                                            <input
+                                                type="checkbox"
+                                                id={`sug-c${i}`}
+                                                checked={!rejected.has(`c${i}`)}
+                                                onChange={() => setRejected((prev) => {
+                                                    const next = new Set(prev)
+                                                    if (next.has(`c${i}`)) next.delete(`c${i}`)
+                                                    else next.add(`c${i}`)
+                                                    return next
+                                                })}
+                                                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                                            />
+                                            <label htmlFor={`sug-c${i}`} className="min-w-0 flex-1 cursor-pointer">
+                                                <span className="font-semibold text-foreground">{tt.suggestCriterionLabel}:</span>{" "}
+                                                <span className="text-muted-foreground">{c.label}</span>
+                                                <span className="mt-0.5 block text-muted-foreground">
+                                                    {tt.suggestEvidence}: «{c.evidenceSnippet}»
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                    {suggestions.pain && (
+                                        <li className="flex items-start gap-2 text-xs">
+                                            <input
+                                                type="checkbox"
+                                                id="sug-pain"
+                                                checked={!rejected.has('pain')}
+                                                onChange={() => setRejected((prev) => {
+                                                    const next = new Set(prev)
+                                                    if (next.has('pain')) next.delete('pain')
+                                                    else next.add('pain')
+                                                    return next
+                                                })}
+                                                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                                            />
+                                            <label htmlFor="sug-pain" className="min-w-0 flex-1 cursor-pointer">
+                                                <span className="font-semibold text-foreground">{tt.suggestPainLabel}:</span>{" "}
+                                                <span className="text-muted-foreground">{suggestions.pain.summary}</span>
+                                                <span className="mt-0.5 block text-muted-foreground">
+                                                    {tt.suggestEvidence}: «{suggestions.pain.evidenceSnippet}»
+                                                </span>
+                                            </label>
+                                        </li>
+                                    )}
+                                </ul>
+                                <button
+                                    type="button"
+                                    onClick={handleApplySuggestions}
+                                    disabled={applying}
+                                    className="pw-primary-button pw-btn-sm mt-3 disabled:opacity-50"
+                                >
+                                    {applying ? tt.suggestApplying : tt.suggestApply}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
                     {/* MEDIC scorecard — read view, progressive disclosure */}
                     <details className="group">
-                        <summary className="cursor-pointer list-none text-sm font-bold text-foreground">
+                        <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
                             <span className="group-open:hidden">{tt.scorecardShow}</span>
                             <span className="hidden group-open:inline">{tt.scorecardHide}</span>
                             <span className="ml-2 text-xs font-normal text-muted-foreground">{tt.scorecardTitle}</span>
@@ -269,214 +479,10 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                             />
                         </div>
                     </details>
-
-                    {/* suggestQualification (§I): AI proposes rows with verbatim
-                        evidence; the advisor unchecks rejects and applies. */}
-                    <div>
-                        <button
-                            type="button"
-                            onClick={handleSuggest}
-                            disabled={suggesting}
-                            className="pw-secondary-button pw-btn-sm disabled:opacity-50"
-                        >
-                            {suggesting ? tt.suggesting : tt.suggestCta}
-                        </button>
-                        {suggestions && (
-                            <div className="mt-3 rounded-xl border border-border bg-muted p-3">
-                                <p className="mb-2 text-xs text-muted-foreground">{tt.suggestReview}</p>
-                                <ul className="space-y-2">
-                                    {suggestions.stakeholders.map((s, i) => (
-                                        <li key={`s${i}`} className="flex items-start gap-2 text-xs">
-                                            <input
-                                                type="checkbox"
-                                                id={`sug-s${i}`}
-                                                checked={!rejected.has(`s${i}`)}
-                                                onChange={() => setRejected((prev) => {
-                                                    const next = new Set(prev)
-                                                    if (next.has(`s${i}`)) next.delete(`s${i}`)
-                                                    else next.add(`s${i}`)
-                                                    return next
-                                                })}
-                                                className="mt-0.5"
-                                            />
-                                            <label htmlFor={`sug-s${i}`} className="min-w-0 flex-1 cursor-pointer">
-                                                <span className="font-semibold text-black dark:text-white">{s.name}</span>{" "}
-                                                <span className="text-muted-foreground">— {stanceLabel[s.stance] ?? s.stance}</span>
-                                                <span className="mt-0.5 block text-muted-foreground">
-                                                    {tt.suggestEvidence}: «{s.evidenceSnippet}»
-                                                </span>
-                                            </label>
-                                        </li>
-                                    ))}
-                                    {suggestions.criteria.map((c, i) => (
-                                        <li key={`c${i}`} className="flex items-start gap-2 text-xs">
-                                            <input
-                                                type="checkbox"
-                                                id={`sug-c${i}`}
-                                                checked={!rejected.has(`c${i}`)}
-                                                onChange={() => setRejected((prev) => {
-                                                    const next = new Set(prev)
-                                                    if (next.has(`c${i}`)) next.delete(`c${i}`)
-                                                    else next.add(`c${i}`)
-                                                    return next
-                                                })}
-                                                className="mt-0.5"
-                                            />
-                                            <label htmlFor={`sug-c${i}`} className="min-w-0 flex-1 cursor-pointer">
-                                                <span className="font-semibold text-black dark:text-white">{tt.suggestCriterionLabel}:</span>{" "}
-                                                <span className="text-muted-foreground">{c.label}</span>
-                                                <span className="mt-0.5 block text-muted-foreground">
-                                                    {tt.suggestEvidence}: «{c.evidenceSnippet}»
-                                                </span>
-                                            </label>
-                                        </li>
-                                    ))}
-                                    {suggestions.pain && (
-                                        <li className="flex items-start gap-2 text-xs">
-                                            <input
-                                                type="checkbox"
-                                                id="sug-pain"
-                                                checked={!rejected.has('pain')}
-                                                onChange={() => setRejected((prev) => {
-                                                    const next = new Set(prev)
-                                                    if (next.has('pain')) next.delete('pain')
-                                                    else next.add('pain')
-                                                    return next
-                                                })}
-                                                className="mt-0.5"
-                                            />
-                                            <label htmlFor="sug-pain" className="min-w-0 flex-1 cursor-pointer">
-                                                <span className="font-semibold text-black dark:text-white">{tt.suggestPainLabel}:</span>{" "}
-                                                <span className="text-muted-foreground">{suggestions.pain.summary}</span>
-                                                <span className="mt-0.5 block text-muted-foreground">
-                                                    {tt.suggestEvidence}: «{suggestions.pain.evidenceSnippet}»
-                                                </span>
-                                            </label>
-                                        </li>
-                                    )}
-                                </ul>
-                                <button
-                                    type="button"
-                                    onClick={handleApplySuggestions}
-                                    disabled={applying}
-                                    className="pw-primary-button pw-btn-sm mt-3 disabled:opacity-50"
-                                >
-                                    {applying ? tt.suggestApplying : tt.suggestApply}
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Log note — the MEDIC discovery capture path. Separate
-                        button, never submits the status form. */}
-                    <div>
-                        <label htmlFor="opp-log-note" className="block text-sm font-bold text-foreground mb-2">
-                            {tt.logNoteLabel}
-                        </label>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <textarea
-                                id="opp-log-note"
-                                value={noteDraft}
-                                onChange={(e) => setNoteDraft(e.target.value)}
-                                placeholder={tt.logNotePlaceholder}
-                                rows={2}
-                                className="pw-input flex-1 resize-none"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleLogNote}
-                                disabled={savingNote || !noteDraft.trim()}
-                                className="pw-secondary-button pw-btn-sm self-end disabled:opacity-50"
-                            >
-                                {savingNote ? tt.logNoteSaving : tt.logNoteCta}
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Status */}
-                    <div>
-                        {/* Group name + per-option state: this writes the pipeline
-                            status, and selection was conveyed by colour alone. */}
-                        <span id="opp-status-label" className="block text-sm font-bold text-foreground mb-2">
-                            {tt.statusLabel}
-                        </span>
-                        <div role="group" aria-labelledby="opp-status-label" className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                            {OPPORTUNITY_STATUSES.map((s) => (
-                                <button
-                                    key={s.value}
-                                    type="button"
-                                    aria-pressed={status === s.value}
-                                    onClick={() => {
-                                        setStatus(s.value)
-                                        // Reasons are stage-scoped; carrying one across
-                                        // stages would submit a reason the server drops.
-                                        setOutcome('')
-                                    }}
-                                    className={`px-4 py-3 rounded-xl font-semibold text-sm transition-all ${status === s.value
-                                            ? s.color
-                                            : 'bg-muted text-muted-foreground border-2 border-transparent hover:border-border'
-                                        }`}
-                                >
-                                    {s.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Close reason — only meaningful once the deal is won or lost */}
-                    {outcomeChoices.length > 0 && (
-                        <div>
-                            <label htmlFor="outcome" className="block text-sm font-bold text-foreground mb-2">
-                                {tt.outcomeLabel}
-                            </label>
-                            <select
-                                id="outcome"
-                                value={outcome}
-                                onChange={(e) => setOutcome(e.target.value)}
-                                className="pw-input"
-                            >
-                                <option value="">{tt.outcomeNone}</option>
-                                {outcomeChoices.map((o) => (
-                                    <option key={o.value} value={o.value}>{o.label}</option>
-                                ))}
-                            </select>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                {tt.outcomeHint}
-                            </p>
-                        </div>
-                    )}
-
-                    {/* Notes */}
-                    <div>
-                        <label htmlFor="notes" className="block text-sm font-bold text-foreground mb-2">
-                            {tt.notesLabel}
-                        </label>
-                        <textarea
-                            id="notes"
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            rows={4}
-                            className="pw-input dark:focus:border-mint"
-                            placeholder={tt.notesPlaceholder}
-                        />
-                    </div>
-
-                    {/* Next Action Date */}
-                    <div>
-                        <label htmlFor="nextActionDate" className="block text-sm font-bold text-foreground mb-2">
-                            {tt.nextActionLabel}
-                        </label>
-                        <input
-                            type="date"
-                            id="nextActionDate"
-                            value={nextActionDate}
-                            onChange={(e) => setNextActionDate(e.target.value)}
-                            className="pw-input dark:focus:border-mint"
-                        />
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3 pt-4">
+                    <div className="sticky bottom-0 -mx-6 -mb-6 flex gap-3 border-t border-border bg-card px-6 py-4">
                         <button
                             type="button"
                             onClick={onClose}
@@ -487,7 +493,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="pw-primary-button flex-1 shadow-primary/25"
+                            className="pw-primary-button flex-1"
                         >
                             {isSubmitting ? tt.updating : tt.updateBtn}
                         </button>

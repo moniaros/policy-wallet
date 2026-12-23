@@ -6,6 +6,7 @@ import { sendNotification } from "@/lib/notifications"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { logger } from "@/lib/logger"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
+import { addressAsName } from "@/lib/identity/synthetic-email"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { Prisma } from "@prisma/client"
 
@@ -213,9 +214,11 @@ export async function inviteTeamMember(
             en: `Team invite from ${membership.tenant.name}`,
         },
         message: {
-            el: `Σας προσκάλεσαν να συμμετάσχετε στην ομάδα ${membership.tenant.name} με ρόλο ${role}`,
-            en: `You've been invited to join ${membership.tenant.name} as ${role}`,
+            el: `Σας προσκάλεσαν να συμμετάσχετε στην ομάδα ${membership.tenant.name} με ρόλο «${role === "manager" ? "Διαχειριστής" : "Μέλος"}». Αποδεχτείτε ή απορρίψτε την πρόσκληση στη σελίδα της ομάδας.`,
+            en: `You've been invited to join ${membership.tenant.name} as a ${role}. Accept or decline on the team page.`,
         },
+        relatedObjectType: "team",
+        relatedObjectId: membership.tenantId,
     })
 
     return newMembership
@@ -255,9 +258,30 @@ export async function acceptTeamInvite(userId: string) {
                 el: `Ο χρήστης ${user?.name || "ένας χρήστης"} εντάχθηκε στην ομάδα ${membership.tenant.name}`,
                 en: `${user?.name || "A user"} has joined ${membership.tenant.name}`,
             },
+            relatedObjectType: "team",
+            relatedObjectId: membership.tenantId,
         })
     }
 
+    return { success: true }
+}
+
+/** The invitation waiting for this advisor, if any. */
+export async function getPendingTeamInvite(userId: string): Promise<{ tenantName: string; role: TeamRole; invitedByName: string | null } | null> {
+    const membership = await db.tenantMembership.findFirst({
+        where: { userId, status: "invited" },
+        include: { tenant: { select: { name: true } } },
+    })
+    if (!membership) return null
+    const inviter = membership.invitedBy
+        ? await db.user.findUnique({ where: { id: membership.invitedBy }, select: { name: true } })
+        : null
+    return { tenantName: membership.tenant.name, role: membership.role as TeamRole, invitedByName: displayPersonName(inviter?.name) || null }
+}
+
+export async function declineTeamInvite(userId: string) {
+    const { count } = await db.tenantMembership.deleteMany({ where: { userId, status: "invited" } })
+    if (count === 0) throw new Error("No pending invite found")
     return { success: true }
 }
 
@@ -530,7 +554,7 @@ export async function getTeamOverview(userId: string): Promise<TeamOverview | nu
             return {
                 id: m.id,
                 userId: m.userId,
-                name: m.user.name || "Unknown",
+                name: m.user.name || addressAsName(m.user.email),
                 email: m.user.email,
                 role: m.role as TeamRole,
                 status: m.status as "active" | "suspended" | "invited",

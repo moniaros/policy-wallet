@@ -45,11 +45,14 @@ export function ClientCard({ client, onClick }: ClientCardProps) {
             </div>
 
             {/* Info */}
-            <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">
+            {/* On a phone the review facts sit under the name; beside it they
+                squeezed the name down to a few letters. */}
+            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                     {client.name} {client.surname}
                 </p>
-                <div className="flex items-center gap-2 mt-0.5">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2">
                     <span className="flex items-center gap-1 text-caption text-muted-foreground">
                         <Shield className="h-3 w-3" aria-hidden="true" />
                         {client.policyCount} {t.agentUi.policiesAbbr}
@@ -63,13 +66,14 @@ export function ClientCard({ client, onClick }: ClientCardProps) {
                 </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-x-3 empty:hidden sm:shrink-0 sm:flex-nowrap">
             {/* B1.7 (PW-TRANSPARENCY-02): the protection score is gone from this
                 card. What stays is a COUNT of open findings — a number the advisor
                 can open and check, not a grade — with its subject named for
                 assistive tech, since «4» beside an icon has none. */}
             {(client.gapCount ?? 0) > 0 && (
                 <span
-                    className="mr-1 flex shrink-0 items-center gap-0.5 text-caption font-semibold tabular-nums text-status-danger"
+                    className="flex shrink-0 items-center gap-0.5 text-caption font-semibold tabular-nums text-status-danger"
                     data-count="client.openGapCount"
                 >
                     <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -79,7 +83,7 @@ export function ClientCard({ client, onClick }: ClientCardProps) {
             )}
             {(client.underReviewCount ?? 0) > 0 && (
                 <span
-                    className="mr-1 flex shrink-0 items-center gap-0.5 text-caption tabular-nums text-muted-foreground"
+                    className="flex shrink-0 items-center gap-0.5 text-caption tabular-nums text-muted-foreground"
                     data-count="client.underReviewCount"
                     data-count-subject={client.id}
                 >
@@ -91,12 +95,14 @@ export function ClientCard({ client, onClick }: ClientCardProps) {
                 Text, not a tick's absence — a zero gap count over unassessed
                 policies must not read as a clean book. */}
             {(client.unassessedPolicyCount ?? 0) > 0 && (
-                <span className="mr-1 max-w-[9rem] shrink-0 text-caption leading-snug text-muted-foreground" data-count="client.unassessedPolicyCount">
+                <span className="sm:max-w-[9rem] text-caption leading-snug text-muted-foreground" data-count="client.unassessedPolicyCount">
                     {client.unassessedPolicyCount === 1
                         ? t.agentUi.unassessedPoliciesOne
                         : t.agentUi.unassessedPoliciesMany.replace("{count}", String(client.unassessedPolicyCount))}
                 </span>
             )}
+            </div>
+            </div>
 
             {/* Arrow */}
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

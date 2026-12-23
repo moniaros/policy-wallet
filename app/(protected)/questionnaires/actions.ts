@@ -9,25 +9,10 @@ import { db } from "@/lib/db"
 import { revalidatePath } from "next/cache"
 import { isAgentRole } from "@/lib/auth/require-agent"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
-import { branchFamilyId } from "@/lib/insurance/taxonomy"
+import { answerFlags, answerText } from "@/lib/questionnaires/answer-view"
+import { cleanTemplateInput, type TemplateInput, type TemplateQuestion } from "@/lib/questionnaires/template-input"
 
 // ── Types ──
-
-export interface TemplateQuestion {
-    id: string
-    type: "text" | "number" | "boolean" | "select"
-    label: string
-    labelEl?: string
-    required: boolean
-    options?: { label: string; labelEl?: string; value: string }[]
-    /**
-     * Risk-profile field this question writes (a `MappableProfileField`).
-     * Optional: questions carrying a canonical `risk.*` id map without it, and
-     * questions that map to nothing are simply advisor-readable notes.
-     * See lib/services/questionnaire/profile-mapping.ts.
-     */
-    profileField?: string
-}
 
 export interface TemplateData {
     id: string
@@ -43,18 +28,19 @@ export interface TemplateData {
 export interface InstanceData {
     id: string
     templateName: string
+    customerId: string
     customerName: string
     status: string
     sentAt: string
     completedAt: string | null
     responseCount: number
-    answers: Record<string, unknown> | null
 }
 
 // ── Template CRUD ──
 
 export async function getTemplates(): Promise<TemplateData[]> {
     const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles)) return []
 
     const templates = await db.questionnaireTemplate.findMany({
         where: {
@@ -65,7 +51,8 @@ export async function getTemplates(): Promise<TemplateData[]> {
             isActive: true,
         },
         include: {
-            _count: { select: { instances: true } },
+            // The caller's own sends: a shared template must not show how often others use it.
+            _count: { select: { instances: { where: { sentByUserId: dbUser.id } } } },
         },
         orderBy: [{ isSystem: "desc" }, { createdAt: "desc" }],
     })
@@ -82,17 +69,13 @@ export async function getTemplates(): Promise<TemplateData[]> {
     }))
 }
 
-export async function createTemplate(data: {
-    name: string
-    lineOfBusiness: string
-    questions: TemplateQuestion[]
-}) {
+export async function createTemplate(input: TemplateInput) {
     const { dbUser } = await getAuthenticatedUser()
-    if (!isAgentRole(dbUser.roles)) return { error: "Unauthorized" }
+    if (!isAgentRole(dbUser.roles)) return { error: "UNAUTHORIZED" }
 
-    if (!data.name || !data.lineOfBusiness || data.questions.length === 0) {
-        return { error: "Name, line of business, and at least one question required" }
-    }
+    const parsed = cleanTemplateInput(input)
+    if (!parsed.ok) return { error: parsed.error }
+    const { data } = parsed
 
     // Enforce the tier cap on custom templates (agent_free = 0, Starter = 5,
     // Pro/Agency = unlimited). Was previously unenforced — free agents could
@@ -100,15 +83,11 @@ export async function createTemplate(data: {
     const { questionnaireTemplates: cap } = (await resolveAgentEntitlements(dbUser.id)).limits
     if (cap !== null) {
         const existing = await db.questionnaireTemplate.count({
-            where: { createdByUserId: dbUser.id, isSystem: false },
+            // A deleted template is only deactivated; it no longer takes a place.
+            where: { createdByUserId: dbUser.id, isSystem: false, isActive: true },
         })
         if (existing >= cap) {
-            return {
-                error:
-                    cap === 0
-                        ? "Custom questionnaire templates require the Starter plan or higher."
-                        : `You've reached your plan's limit of ${cap} custom templates. Upgrade for more.`,
-            }
+            return cap === 0 ? { error: "PLAN_NONE" } : { error: "PLAN_LIMIT", limit: cap }
         }
     }
 
@@ -128,9 +107,14 @@ export async function createTemplate(data: {
 
 export async function updateTemplate(
     templateId: string,
-    data: { name?: string; lineOfBusiness?: string; questions?: TemplateQuestion[] }
+    input: TemplateInput
 ) {
     const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles)) return { error: "UNAUTHORIZED" }
+
+    const parsed = cleanTemplateInput(input)
+    if (!parsed.ok) return { error: parsed.error }
+    const { data } = parsed
 
     const template = await db.questionnaireTemplate.findUnique({ where: { id: templateId } })
     if (!template) return { error: "Template not found" }
@@ -140,9 +124,9 @@ export async function updateTemplate(
     await db.questionnaireTemplate.update({
         where: { id: templateId },
         data: {
-            ...(data.name && { name: data.name }),
-            ...(data.lineOfBusiness && { lineOfBusiness: data.lineOfBusiness }),
-            ...(data.questions && { questions: data.questions as any }),
+            name: data.name,
+            lineOfBusiness: data.lineOfBusiness,
+            questions: data.questions as any,
             version: { increment: 1 },
         },
     })
@@ -153,6 +137,7 @@ export async function updateTemplate(
 
 export async function deleteTemplate(templateId: string) {
     const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles)) return { error: "UNAUTHORIZED" }
 
     const template = await db.questionnaireTemplate.findUnique({ where: { id: templateId } })
     if (!template) return { error: "Template not found" }
@@ -173,14 +158,17 @@ export async function deleteTemplate(templateId: string) {
 
 export async function getSentQuestionnaires(): Promise<InstanceData[]> {
     const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles)) return []
 
     const instances = await db.questionnaireInstance.findMany({
         where: { sentByUserId: dbUser.id },
         include: {
             template: { select: { id: true, name: true, isSystem: true } },
             relationship: LIVE_SENDER_SELECT.relationship,
-            receiver: { select: { name: true, email: true } },
-            responses: { select: { answers: true } },
+            receiver: { select: { id: true, name: true, email: true } },
+            // The count only: answers can hold health details, so they are read
+            // when one questionnaire is opened, not for the whole list.
+            _count: { select: { responses: true } },
         },
         orderBy: { sentAt: "desc" },
         take: 50,
@@ -189,12 +177,12 @@ export async function getSentQuestionnaires(): Promise<InstanceData[]> {
     return instances.filter(senderStillAdvises).map((i) => ({
         id: i.id,
         templateName: questionnaireTitle(i.template, dbUser.preferredLanguage),
+        customerId: i.receiver.id,
         customerName: i.receiver.name || addressAsName(i.receiver.email),
         status: i.status,
         sentAt: i.sentAt.toISOString(),
         completedAt: i.completedAt?.toISOString() || null,
-        responseCount: i.responses.length,
-        answers: i.responses.length > 0 ? normalizeStoredAnswers(i.responses[0].answers) : null,
+        responseCount: i._count.responses,
     }))
 }
 
@@ -221,16 +209,22 @@ function normalizeStoredAnswers(raw: unknown): Record<string, unknown> | null {
     return null
 }
 
-// ── AI response analysis ──
+// ── Reading a response ──
 
+/**
+ * What the client answered, which «Yes» answers an advisor will want to ask
+ * about, and the lines with no policy this advisor can see. It restates and
+ * concludes nothing; no model is involved.
+ */
 export async function analyzeQuestionnaireResponse(instanceId: string) {
     const { dbUser } = await getAuthenticatedUser()
+    if (!isAgentRole(dbUser.roles)) return { error: "Permission denied" }
 
     const instance = await db.questionnaireInstance.findUnique({
         where: { id: instanceId },
         include: {
             template: true,
-            receiver: { select: { name: true } },
+            receiver: { select: { name: true, email: true } },
             responses: { orderBy: { submittedAt: "desc" }, take: 1 },
             relationship: { select: { policyholderUserId: true, agentUserId: true, status: true } },
         },
@@ -241,19 +235,8 @@ export async function analyzeQuestionnaireResponse(instanceId: string) {
     if (instance.responses.length === 0) return { error: "No responses yet" }
 
     const questions = instance.template.questions as unknown as TemplateQuestion[]
-    const answers = (normalizeStoredAnswers(instance.responses[0].answers) ?? {}) as Record<string, string>
-    const customerName = instance.receiver.name || "Customer"
-    const lob = instance.template.lineOfBusiness
+    const answers = normalizeStoredAnswers(instance.responses[0].answers) ?? {}
 
-    // Build structured summary from answers
-    const answerSummary = questions.map((q) => ({
-        question: q.label,
-        answer: answers[q.id] ?? "Not answered",
-        type: q.type,
-        required: q.required,
-    }))
-
-    // Run cross-sell analysis for the customer
     const { analyzePortfolioGaps } = await import("@/lib/services/cross-sell.service")
 
     // Get customer's existing LoB — ONLY from policies this agent may see.
@@ -270,55 +253,15 @@ export async function analyzeQuestionnaireResponse(instanceId: string) {
     const existingLobs = [...new Set(customerPolicies.map((p) => p.lineOfBusiness.toLowerCase()))]
     const missingLines = analyzePortfolioGaps(existingLobs)
 
-    // Build AI-like analysis summary (deterministic for now — can be wired to LLM later)
-    const needsIdentified: string[] = []
-    const recommendations: string[] = []
-
-    // Analyze based on LoB-specific patterns
-    for (const item of answerSummary) {
-        if (item.answer === "true" || item.answer === "yes") {
-            if (item.question.toLowerCase().includes("claim") || item.question.toLowerCase().includes("ζημι")) {
-                needsIdentified.push(`Has recent claims history — review current coverage limits`)
-            }
-            if (item.question.toLowerCase().includes("pre-existing") || item.question.toLowerCase().includes("προϋπάρχ")) {
-                needsIdentified.push(`Pre-existing conditions disclosed — ensure coverage includes them`)
-            }
-            if (item.question.toLowerCase().includes("earthquake") || item.question.toLowerCase().includes("σεισμ")) {
-                needsIdentified.push(`Earthquake coverage needed — critical for Greek properties`)
-            }
-            if (item.question.toLowerCase().includes("flood") || item.question.toLowerCase().includes("πλημμύρ")) {
-                needsIdentified.push(`Property in flood-risk zone — requires enhanced coverage`)
-            }
-        }
-    }
-
-    // Add cross-sell recommendations
-    for (const ml of missingLines.slice(0, 3)) {
-        recommendations.push(`Missing ${ml.label.en} coverage — ${ml.reason.en}`)
-    }
-
-    // Add LoB-specific recommendations
-    if (branchFamilyId(lob) === "motor") {
-        const coverageQ = answerSummary.find((a) => a.question.toLowerCase().includes("coverage type"))
-        if (coverageQ && (coverageQ.answer === "third_party" || coverageQ.answer === "none")) {
-            recommendations.push("Currently on basic/no coverage — strong upgrade opportunity")
-        }
-    }
-
-    if (branchFamilyId(lob) === "health") {
-        const budgetQ = answerSummary.find((a) => a.question.toLowerCase().includes("budget"))
-        if (budgetQ && budgetQ.answer === "high") {
-            recommendations.push("High budget preference — present premium plan options")
-        }
-    }
-
     return {
-        customerName,
+        customerName: instance.receiver.name || addressAsName(instance.receiver.email),
         templateName: questionnaireTitle(instance.template, dbUser.preferredLanguage),
-        lineOfBusiness: lob,
-        answerSummary,
-        needsIdentified: needsIdentified.length > 0 ? needsIdentified : ["No critical needs flagged from responses"],
-        recommendations: recommendations.length > 0 ? recommendations : ["Follow up to discuss policy options"],
-        missingCoverage: missingLines.map((ml) => ({ lob: ml.lob, label: ml.label.en, essential: ml.essential })),
+        answers: questions.map((q) => ({
+            question: { el: q.labelEl || q.label, en: q.label },
+            answer: answerText(q, answers[q.id]),
+        })),
+        flags: answerFlags(questions, answers),
+        // Not "missing cover": the client may hold policies they have not shared.
+        linesWithoutPolicy: missingLines.map((line) => ({ el: line.label.el, en: line.label.en })),
     }
 }

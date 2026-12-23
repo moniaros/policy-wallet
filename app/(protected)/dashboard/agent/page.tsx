@@ -25,7 +25,7 @@ import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getAgentPortalData } from "@/lib/services/agent-portal.service"
 import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
-import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem, AgentTaskItem } from "@/components/agent/types"
+import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem } from "@/components/agent/types"
 import { calendarDaysUntil, startOfAthensDay, endOfAthensDay } from "@/lib/policy-status"
 import { excludeUnderReview } from "@/lib/gaps/provenance"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
@@ -503,21 +503,10 @@ export default async function DashboardPage() {
         clientsByUrgency[urgencyTier].push(clientCard)
     }
 
-    // ── Pending tasks (real UserTasks assigned to the agent) ──────
-    // Driven by actual UserTask rows (agent's own, due today or overdue) — not
-    // a re-slice of the synthetic action queue. `overdue` = due before today.
-    const pendingTasks: AgentTaskItem[] = agentTasks.map((task) => ({
-        id: task.id,
-        title: task.title,
-        dueDate: task.dueDate ? task.dueDate.toISOString() : null,
-        href: task.href ?? "/tasks",
-        dueToday: Boolean(task.dueDate && task.dueDate >= startOfToday && task.dueDate <= endOfToday),
-        overdue: Boolean(task.dueDate && task.dueDate < startOfToday),
-        priority: task.priority === "high" || task.priority === "low" ? task.priority : "medium",
-    }))
-
     // ── Activity Feed ─────────────────────────────────────────────
-    const feed = await getActivityFeed(10)
+    // The card is about clients. The product's own messages to the advisor have
+    // the bell and /activity; here they pushed client news off the list.
+    const feed = (await getActivityFeed(30)).filter((f) => f.customerName)
     const recentActivity = feed.map((f) => {
         let type = "policy_added"
         if (f.type.includes("join") || f.type.includes("invite") || f.type.includes("questionnaire")) type = "customer_invited"
@@ -527,7 +516,7 @@ export default async function DashboardPage() {
         return {
             id: f.id,
             type,
-            customerName: f.customerName || "PolicyWallet",
+            customerName: f.customerName!,
             timestamp: f.timestamp.toISOString(),
             details: f.title[lang] || f.title.el,
         }
@@ -594,7 +583,6 @@ export default async function DashboardPage() {
         revenue,
         portfolioHealth,
         clientsByUrgency,
-        pendingTasks,
         crossSellOpportunities,
         gapsSummary,
         portalStats,

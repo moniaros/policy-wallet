@@ -508,5 +508,30 @@
     "locator": "inline:lib/guides/content.ts",
     "text": "Αν η ασφάλιση λήγει πριν από το δάνειο και ποιος φροντίζει την ανανέωση.",
     "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
+  },
+  {
+    "locator": "inline:app/(protected)/questionnaires/QuestionnairesClient.tsx",
+    "text": "{ title: \"Διαχείριση",
+    "reason": "The object holds the whole screen. It grew by new states, not longer sentences: sending from the list, plan limit, discard question, search and the answers view."
+  },
+  {
+    "locator": "inline:app/(protected)/renewals/RenewalsClient.tsx",
+    "text": "{ title: \"Ανανεώσεις\"",
+    "reason": "The object holds the whole screen. It grew by new states: send confirmation, skipped reminders, last reminder, search and who is told the outcome."
+  },
+  {
+    "locator": "inline:components/agent/DesktopDashboard.tsx",
+    "text": "Νέο ασφαλιστήριο",
+    "reason": "The quick-add card became a header action, so the label says what it creates. Rendered at 390 and 1360 px."
+  },
+  {
+    "locator": "inline:components/agent/QuestionnaireSender.tsx",
+    "text": "{ sendRequest: \"Ερωτηματολόγιο\"",
+    "reason": "The object holds the whole dialog. It grew by the client picker and its loading, empty and failed states."
+  },
+  {
+    "locator": "inline:lib/services/team.service.ts",
+    "text": "Σας προσκάλεσαν να",
+    "reason": "The invitation now names the role in Greek and says where to answer it. Both were missing."
   }
 ]

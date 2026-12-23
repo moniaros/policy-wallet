@@ -76,9 +76,9 @@ export function AgentSettingsClient({
 
     const save = async (which: "profile" | "commissions") => {
         setSaving(which)
-        const result = await updateAgentProfile({ agencyName, licenseNumber, commissionRates })
+        const result = await updateAgentProfile({ agencyName, licenseNumber, commissionRates }).catch(() => ({ error: "FAILED" }))
         setSaving(null)
-        if (result.success) toast.success(copy.updatedSuccess)
+        if ("success" in result && result.success) toast.success(copy.updatedSuccess)
         else toast.error(copy.updatedError)
     }
 

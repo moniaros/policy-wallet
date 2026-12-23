@@ -11,9 +11,17 @@ import { Car, Home, HeartPulse, Shield, PawPrint, FileQuestion } from "lucide-re
 import { useDialog } from "@/hooks/useDialog"
 
 import { Alert } from "@/components/ui/Alert"
+import { ListSearch } from "@/components/ui/ListSearch"
+import { matchesQuery } from "@/lib/text/fold"
+import type { ConnectedClient } from "@/lib/agent/connected-clients"
 interface QuestionnaireSenderProps {
-    relationshipId: string
-    customerName: string
+    /** The recipient, when the sender opens from one client's page. */
+    relationshipId?: string
+    customerName?: string
+    /** Otherwise the clients to choose from. */
+    clients?: ConnectedClient[]
+    initialTemplateId?: string
+    onSent?: () => void
     /** Controlled open state — omit to keep the component self-triggered. */
     open?: boolean
     onOpenChange?: (open: boolean) => void
@@ -34,6 +42,14 @@ const copy = {
         followUpWhatsApp: "Follow up via WhatsApp",
         sendFailed: "Failed to send. Please try again.",
         cancel: "Cancel",
+        close: "Close",
+        client: "Client",
+        chooseClientHint: "Choose who receives it. They get a message and answer in their account.",
+        searchClient: "Search client…",
+        noClients: "No client has accepted your connection yet. A questionnaire can be sent once one does.",
+        noClientMatch: "No client matches.",
+        loadingTemplates: "Loading questionnaires…",
+        loadFailed: "The questionnaires could not be loaded. Close this and try again.",
         sendInsightsRequest: "Send questionnaire",
         sending: "Sending...",
         questions: "questions",
@@ -49,6 +65,14 @@ const copy = {
         followUpWhatsApp: "Μήνυμα στο WhatsApp",
         sendFailed: "Αποτυχία αποστολής. Δοκιμάστε ξανά.",
         cancel: "Ακύρωση",
+        close: "Κλείσιμο",
+        client: "Πελάτης",
+        chooseClientHint: "Διαλέξτε ποιος θα το λάβει. Ενημερώνεται με μήνυμα και απαντά από τον λογαριασμό του.",
+        searchClient: "Αναζήτηση πελάτη…",
+        noClients: "Κανένας πελάτης δεν έχει αποδεχτεί ακόμη τη σύνδεσή σας. Το ερωτηματολόγιο στέλνεται μόλις γίνει η αποδοχή.",
+        noClientMatch: "Δεν βρέθηκε πελάτης.",
+        loadingTemplates: "Φόρτωση ερωτηματολογίων…",
+        loadFailed: "Τα ερωτηματολόγια δεν φορτώθηκαν. Κλείστε το παράθυρο και δοκιμάστε ξανά.",
         sendInsightsRequest: "Αποστολή ερωτηματολογίου",
         sending: "Αποστολή...",
         questions: "ερωτήσεις",
@@ -56,7 +80,7 @@ const copy = {
     },
 } as const
 
-export function QuestionnaireSender({ relationshipId, customerName, open, onOpenChange, hideTrigger }: QuestionnaireSenderProps) {
+export function QuestionnaireSender({ relationshipId, customerName, clients, initialTemplateId, onSent, open, onOpenChange, hideTrigger }: QuestionnaireSenderProps) {
     const [internalOpen, setInternalOpen] = useState(false)
     const isControlled = open !== undefined
     const isOpen = isControlled ? open : internalOpen
@@ -69,7 +93,12 @@ export function QuestionnaireSender({ relationshipId, customerName, open, onOpen
     const qsDialogRef = useDialog<HTMLDivElement>(() => { if (!isSendingRef.current) setIsOpen(false) }, isOpen)
     const qsTitleId = useId()
     const [templates, setTemplates] = useState<any[]>([])
-    const [selectedTemplate, setSelectedTemplate] = useState("")
+    const [selectedTemplate, setSelectedTemplate] = useState(initialTemplateId ?? "")
+    const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading")
+    const [clientQuery, setClientQuery] = useState("")
+    const [chosen, setChosen] = useState<ConnectedClient | null>(null)
+    const recipient: ConnectedClient | null = relationshipId ? { relationshipId, name: customerName ?? "" } : chosen
+    const matchingClients = (clients ?? []).filter((c) => matchesQuery(clientQuery, c.name))
     const [isSending, setIsSending] = useState(false)
     const isSendingRef = useRef(false)
     useEffect(() => { isSendingRef.current = isSending }, [isSending])
@@ -79,33 +108,22 @@ export function QuestionnaireSender({ relationshipId, customerName, open, onOpen
     const questionsLabel = t.questions // captured here because `t` is shadowed by the template map var below
 
     useEffect(() => {
-        if (isOpen) {
-            getQuestionnaireTemplates().then(setTemplates)
-        }
+        if (!isOpen) return
+        setStatus("idle")
+        setLoadState("loading")
+        getQuestionnaireTemplates()
+            .then((loaded) => { setTemplates(loaded); setLoadState("ready") })
+            .catch(() => setLoadState("failed"))
     }, [isOpen])
 
-    // Close on Escape (the modal previously only closed via the backdrop, which
-    // was off-screen when the card overflowed the viewport).
-    useEffect(() => {
-        if (!isOpen) return
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && !isSending) setIsOpen(false)
-        }
-        window.addEventListener("keydown", onKey)
-        return () => window.removeEventListener("keydown", onKey)
-    }, [isOpen, isSending])
-
     const handleSend = async () => {
-        if (!selectedTemplate) return
+        if (!selectedTemplate || !recipient) return
         setIsSending(true)
         try {
-            await sendQuestionnaire(relationshipId, selectedTemplate)
+            await sendQuestionnaire(recipient.relationshipId, selectedTemplate)
             setStatus('success')
-            setTimeout(() => {
-                setIsOpen(false)
-                setStatus('idle')
-                setSelectedTemplate("")
-            }, 2000)
+            // Stays open: the WhatsApp link below is only useful while it shows.
+            onSent?.()
         } catch (error) {
             console.error(error)
             setStatus('error')
@@ -147,16 +165,46 @@ export function QuestionnaireSender({ relationshipId, customerName, open, onOpen
                                 {t.gatherInsights}
                             </h3>
                             <p className="text-muted-foreground text-sm mb-5 leading-relaxed">
-                                {t.requestInfo} <span className="font-bold text-foreground">{customerName}</span> {t.identifyGaps}
+                                {recipient ? <>{t.requestInfo} <span className="font-semibold text-foreground">{recipient.name}</span> {t.identifyGaps}</> : t.chooseClientHint}
                             </p>
 
-                            <div className="space-y-6">
+                            <div className={status === "success" ? "hidden" : "space-y-6"}>
+                                {!relationshipId && (
+                                    <fieldset>
+                                        <legend className="mb-3 block text-caption font-semibold text-muted-foreground">{t.client}</legend>
+                                        {(clients ?? []).length === 0 ? (
+                                            <p className="text-sm text-muted-foreground">{t.noClients}</p>
+                                        ) : (
+                                            <>
+                                                {(clients ?? []).length > 6 && <ListSearch value={clientQuery} onChange={setClientQuery} label={t.searchClient} className="mb-2" />}
+                                                <div className="max-h-56 space-y-1 overflow-y-auto rounded-2xl border border-border p-1">
+                                                    {matchingClients.map((client) => (
+                                                        <label key={client.relationshipId} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm text-foreground hover:bg-muted has-[:checked]:bg-primary-tint">
+                                                            <input
+                                                                type="radio"
+                                                                name="questionnaire-client"
+                                                                checked={chosen?.relationshipId === client.relationshipId}
+                                                                onChange={() => setChosen(client)}
+                                                                className="h-4 w-4 shrink-0 accent-primary"
+                                                            />
+                                                            <span className="min-w-0 [overflow-wrap:anywhere]">{client.name}</span>
+                                                        </label>
+                                                    ))}
+                                                    {matchingClients.length === 0 && <p className="p-3 text-sm text-muted-foreground">{t.noClientMatch}</p>}
+                                                </div>
+                                            </>
+                                        )}
+                                    </fieldset>
+                                )}
                                 <div>
                                     <span id="questionnaire-template-label" className="block text-caption font-semibold text-muted-foreground mb-3">
                                         {t.selectTemplate}
                                     </span>
                                     <div role="group" aria-labelledby="questionnaire-template-label" className="grid grid-cols-1 gap-3">
-                                        {templates.map(t => {
+                                        {loadState === "loading" && <p role="status" className="text-sm text-muted-foreground">{t.loadingTemplates}</p>}
+                                        {loadState === "failed" && <Alert variant="error">{t.loadFailed}</Alert>}
+                                        {/* Opened on one questionnaire, it shows that one. */}
+                                        {templates.filter((tpl) => !initialTemplateId || tpl.id === initialTemplateId).map(t => {
                                             const Icon = getBranchIcon(t.lineOfBusiness)
                                             const questionCount = Array.isArray(t.questions) ? t.questions.length : 0
                                             return (
@@ -203,7 +251,7 @@ export function QuestionnaireSender({ relationshipId, customerName, open, onOpen
                                         {t.requestSent}
                                     </div>
                                     <a
-                                        href={`https://wa.me/?text=${encodeURIComponent(t.whatsappMessage.replace('{name}', customerName))}`}
+                                        href={`https://wa.me/?text=${encodeURIComponent(t.whatsappMessage.replace('{name}', recipient?.name ?? ''))}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="pw-soft-button"
@@ -224,12 +272,13 @@ export function QuestionnaireSender({ relationshipId, customerName, open, onOpen
                                 disabled={isSending}
                                 className="pw-soft-button"
                             >
-                                {t.cancel}
+                                {status === 'success' ? t.close : t.cancel}
                             </button>
                             <button
                                 onClick={handleSend}
-                                disabled={isSending || !selectedTemplate || status === 'success'}
-                                className="pw-primary-button"
+                                disabled={isSending || !selectedTemplate || !recipient}
+                                aria-busy={isSending}
+                                className={status === 'success' ? 'hidden' : 'pw-primary-button'}
                             >
                                 {isSending ? (
                                     <div className="flex items-center justify-center gap-2">

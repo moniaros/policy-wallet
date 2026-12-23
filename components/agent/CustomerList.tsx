@@ -23,6 +23,8 @@ import { EmptyState, CustomerPreviewRow } from "@/components/ui/EmptyState"
 import { ConsentStatusBadge, type ConsentStatus } from "@/components/ui/ConsentStatusBadge"
 import { TableShell } from "@/components/ui/TableShell"
 import { RowCheckbox } from "@/components/ui/form"
+import { ListSearch } from "@/components/ui/ListSearch"
+import { matchesQuery } from "@/lib/text/fold"
 import { resolveLocale } from "@/lib/i18n/format"
 
 /**
@@ -109,15 +111,9 @@ export function CustomerList({
 
     const filteredCustomers = useMemo(() => {
         let filtered = customers
+        // The placeholder address of a client with no email is not something to find them by.
         if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase()
-            filtered = customers.filter(
-                (c) =>
-                    c.name.toLowerCase().includes(query) ||
-                    c.surname.toLowerCase().includes(query) ||
-                    c.email.toLowerCase().includes(query) ||
-                    c.phone?.toLowerCase().includes(query),
-            )
+            filtered = customers.filter((c) => matchesQuery(searchQuery, c.name, c.surname, customerHasNoEmail(c) ? "" : c.email, c.phone, c.phone?.replace(/\D/g, "")))
         }
         if (bookFilter) filtered = filtered.filter(BOOK_FILTERS[bookFilter])
         if (statusFilter !== "all") {
@@ -153,6 +149,10 @@ export function CustomerList({
 
     const statusLabel = (status: CustomerActivationPill) =>
         status === "not_invited" ? custCopy.statusNotInvited : roleCopy.customerList[status]
+
+    // A bulk export or email covers the ticked clients on screen, never one a
+    // search or a filter has since hidden.
+    React.useEffect(() => { setSelectedIds(new Set()) }, [searchQuery, statusFilter, bookFilter])
 
     const toggleSelection = (id: string) => {
         const next = new Set(selectedIds)
@@ -243,17 +243,7 @@ export function CustomerList({
                 recipe, and (from xl, where the table exists) the table/grid
                 toggle. No card around it: a toolbar is not content. */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full flex-1 sm:max-w-md">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <input
-                        type="search"
-                        aria-label={roleCopy.customerList.searchPlaceholder}
-                        placeholder={roleCopy.customerList.searchPlaceholder}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pw-input pw-input-sm pl-10 pr-4"
-                    />
-                </div>
+                <ListSearch value={searchQuery} onChange={setSearchQuery} label={roleCopy.customerList.searchPlaceholder} className="w-full flex-1 sm:max-w-md" />
 
                 <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                     <div className="pw-segmented pw-scroll-strip min-w-0" role="group" aria-label={roleCopy.customerList.tableClient}>

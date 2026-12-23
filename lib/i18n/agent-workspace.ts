@@ -11,7 +11,7 @@ export const agentWorkspaceCopy = {
         statusActivated: 'Συνδεδεμένος λογαριασμός', statusInvited: 'Αναμονή αποδοχής', statusInactive: 'Ανενεργή σχέση', statusNotInvited: 'Χωρίς πρόσκληση',
         filterExpiring: 'Ανανέωση σε 30 ημέρες', filterGaps: 'Με κενά κάλυψης', filterUploaded: 'Νέα ασφαλιστήρια αυτόν τον μήνα', filterFollowups: 'Προτεινόμενες επανεπαφές', clearFilter: 'Καθαρισμός φίλτρου', emptyFilter: 'Κανένας πελάτης δεν ταιριάζει σε αυτό το φίλτρο.',
         csvName: 'Όνομα', csvPhone: 'Τηλέφωνο', csvFile: 'pelates.csv',
-        findingsAwaiting: '{count} ευρήματα χρειάζονται έλεγχο πηγής', reviewFindings: 'Έλεγχος ευρημάτων', openTask: 'Άνοιγμα εργασίας', ownTask: 'Δική σας εργασία', noDeadline: 'Χωρίς προθεσμία',
+        findingsAwaiting: '{count} ευρήματα χρειάζονται έλεγχο πηγής', reviewFindings: 'Έλεγχος ευρημάτων', openTask: 'Άνοιγμα εργασίας', ownTask: 'Δική σας εργασία', taskTick: 'Έγινε', noDeadline: 'Χωρίς προθεσμία',
 
         portfolioFacts: 'Εικόνα ελέγχου', detectedCustomers: 'Πελάτες με ανιχνευμένα κενά', recordedPolicies: 'Πελάτες με ασφαλιστήρια', pendingFindings: 'Πελάτες με ευρήματα υπό έλεγχο', visibleScope: 'Με βάση τα ορατά ασφαλιστήρια. Μηδενικά ευρήματα δεν σημαίνουν πλήρη κάλυψη.',
 
@@ -36,7 +36,7 @@ export const agentWorkspaceCopy = {
         statusActivated: 'Account connected', statusInvited: 'Awaiting acceptance', statusInactive: 'Inactive relationship', statusNotInvited: 'Not invited',
         filterExpiring: 'Renewing within 30 days', filterGaps: 'With coverage gaps', filterUploaded: 'New policies this month', filterFollowups: 'Recommended follow-ups', clearFilter: 'Clear filter', emptyFilter: 'No clients match this filter.',
         csvName: 'Name', csvPhone: 'Phone', csvFile: 'clients.csv',
-        findingsAwaiting: '{count} findings need source review', reviewFindings: 'Review findings', openTask: 'Open task', ownTask: 'Your task', noDeadline: 'No deadline',
+        findingsAwaiting: '{count} findings need source review', reviewFindings: 'Review findings', openTask: 'Open task', ownTask: 'Your task', taskTick: 'Done', noDeadline: 'No deadline',
 
         portfolioFacts: 'Review coverage', detectedCustomers: 'Customers with detected gaps', recordedPolicies: 'Customers with policies', pendingFindings: 'Customers with findings to review', visibleScope: 'Based on visible policies. Zero findings does not mean complete coverage.',
 

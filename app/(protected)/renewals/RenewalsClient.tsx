@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
     CalendarClock,
@@ -11,7 +11,6 @@ import {
     Filter,
     Send,
     ChevronDown,
-    RefreshCw,
     TrendingUp,
     ShieldAlert,
     Euro,
@@ -29,13 +28,21 @@ import { EmptyState, RenewalPreviewRow } from "@/components/ui/EmptyState"
 import { StatTile } from "@/components/ui/StatTile"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import type { RenewalView } from "./actions"
-import { updateRenewalOutcome, getAgentRenewals, sendBatchRenewalReminder } from "./actions"
+import { updateRenewalOutcome, sendBatchRenewalReminder } from "./actions"
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
+import { ListSearch } from "@/components/ui/ListSearch"
+import { matchesQuery } from "@/lib/text/fold"
 import { useDialog } from "@/hooks/useDialog"
 import { TableShell } from "@/components/ui/TableShell"
 import { RowCheckbox } from "@/components/ui/form"
 
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
 import { displayInsurerName, displayPolicyNumber } from '@/lib/wallet/policy-identity'
+
+const isOpen = (r: RenewalView) => r.status === "pending" || r.status === "overdue"
+/** A reminder can only reach a client who has accepted this advisor. */
+const canBeReminded = (r: RenewalView) => isOpen(r) && !r.readiness.missing.includes("consent_to_contact")
+
 const copy = {
     en: {
         title: "Renewals",
@@ -73,6 +80,7 @@ const copy = {
         status: "Status",
         actions: "Actions",
         markOutcome: "Record outcome",
+        outcomeShort: "Outcome",
         renewedSame: "Renewed (same insurer)",
         renewedDifferent: "Renewed (another insurer)",
         cancelled: "Policy cancelled",
@@ -87,13 +95,28 @@ const copy = {
         emptyExampleName: "Maria K. — Motor",
         emptyExampleMeta: "Interamerican · €312/yr",
         emptyExampleDays: "in 45 days",
-        selected: "selected",
+        selected: "Selected",
         notes: "Notes (optional)",
         save: "Save",
         cancel: "Cancel",
         outcomeRecorded: "Outcome recorded",
         actionFailed: "Failed",
         remindersNeedPlan: "Sending reminders from here needs the Agent Pro plan.",
+        anyExpiry: "Any expiry",
+        seePlans: "See plans",
+        search: "Search client, policy or insurer…",
+        reminded: "Reminded {date}",
+        select: "Select {name} for a reminder",
+        selectAll: "Select everyone who can be reminded",
+        confirmTitle: "Send {count} reminders?",
+        confirmTitleOne: "Send 1 reminder?",
+        confirmBody: "Each client gets a message now, with their policy number and its expiry date. A client is reminded about the same renewal at most once a day.",
+        remindersSent: "Reminders sent: {sent}",
+        remindersSkipped: "Not sent: {skipped}. Those clients were already reminded today, or the renewal has changed.",
+        chooseOutcome: "What happened with this renewal?",
+        clientIsTold: "The client is told the outcome. Your notes stay with you.",
+        clientNotTold: "The client has not accepted your connection, so they are not told. Your notes stay with you.",
+        alreadyRecorded: "An outcome has already been recorded for this renewal.",
     },
     el: {
         title: "Ανανεώσεις",
@@ -131,6 +154,7 @@ const copy = {
         status: "Κατάσταση",
         actions: "Ενέργειες",
         markOutcome: "Καταγραφή αποτελέσματος",
+        outcomeShort: "Αποτέλεσμα",
         renewedSame: "Ανανέωση στην ίδια ασφαλιστική",
         renewedDifferent: "Ανανέωση σε άλλη ασφαλιστική",
         cancelled: "Ακυρώθηκε το ασφαλιστήριο",
@@ -145,13 +169,28 @@ const copy = {
         emptyExampleName: "Μαρία Κ. — Αυτοκίνητο",
         emptyExampleMeta: "Interamerican · €312/έτος",
         emptyExampleDays: "σε 45 ημέρες",
-        selected: "επιλεγμένα",
+        selected: "Επιλεγμένα",
         notes: "Σημειώσεις (προαιρετικά)",
         save: "Αποθήκευση",
         cancel: "Ακύρωση",
         outcomeRecorded: "Το αποτέλεσμα καταγράφηκε",
         actionFailed: "Αποτυχία",
         remindersNeedPlan: "Η αποστολή υπενθυμίσεων από εδώ χρειάζεται το πρόγραμμα Agent Pro.",
+        anyExpiry: "Κάθε λήξη",
+        seePlans: "Δείτε τα προγράμματα",
+        search: "Αναζήτηση πελάτη, αριθμού ή ασφαλιστικής…",
+        reminded: "Υπενθύμιση {date}",
+        select: "Επιλογή για υπενθύμιση: {name}",
+        selectAll: "Επιλογή όλων όσοι μπορούν να λάβουν υπενθύμιση",
+        confirmTitle: "Αποστολή {count} υπενθυμίσεων;",
+        confirmTitleOne: "Αποστολή 1 υπενθύμισης;",
+        confirmBody: "Κάθε πελάτης λαμβάνει μήνυμα τώρα, με τον αριθμό και τη λήξη του ασφαλιστηρίου του. Για την ίδια ανανέωση στέλνεται το πολύ μία υπενθύμιση την ημέρα.",
+        remindersSent: "Υπενθυμίσεις που στάλθηκαν: {sent}",
+        remindersSkipped: "Δεν στάλθηκαν: {skipped}. Οι πελάτες αυτοί έλαβαν ήδη υπενθύμιση σήμερα ή η ανανέωση έχει αλλάξει.",
+        chooseOutcome: "Τι έγινε με αυτή την ανανέωση;",
+        clientIsTold: "Ο πελάτης ενημερώνεται για το αποτέλεσμα. Οι σημειώσεις μένουν σε εσάς.",
+        clientNotTold: "Ο πελάτης δεν έχει αποδεχτεί τη σύνδεση, οπότε δεν ενημερώνεται. Οι σημειώσεις μένουν σε εσάς.",
+        alreadyRecorded: "Έχει ήδη καταγραφεί αποτέλεσμα για αυτή την ανανέωση.",
     },
 }
 
@@ -168,79 +207,62 @@ interface Props {
         expiringThisMonth: number
         premiumAtRisk: PremiumTotals
     }
+    /** Whether this advisor's plan sends reminders from here. */
+    canRemind?: boolean
 }
 
 type OutcomeType = "renewed_same_insurer" | "renewed_different_insurer" | "lapsed" | "cancelled"
 
 type RenewalSortKey = "customer" | "insurer" | "lob" | "premium" | "expires"
 
-export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stats }: Props) {
+export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stats, canRemind = false }: Props) {
     const { language, t: gt } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
     const router = useRouter()
 
-    const [renewalRows, setRenewals] = useState(initialRenewals)
+    const [query, setQuery] = useState("")
     const [statusFilter, setStatusFilter] = useState("all")
     const [timeframe, setTimeframe] = useState<"7" | "15" | "30" | "60" | "90" | "all">(initialTimeframe)
     // The server order (expiry ascending) is the meaningful default, so the
     // third toggle state returns to it rather than cycling asc/desc forever.
     const { sort, toggle, setSort } = useTableSort<RenewalSortKey>()
+    const visibleRows = useMemo(
+        () => initialRenewals.filter((r) =>
+            (statusFilter === "all" || r.status === statusFilter) &&
+            (timeframe === "all" || (r.daysBeforeExpiry >= 0 && r.daysBeforeExpiry <= Number(timeframe))) &&
+            matchesQuery(query, r.customerName, displayPolicyNumber(r.policyNumber), displayInsurerName(r.insurerName))
+        ),
+        [initialRenewals, statusFilter, timeframe, query]
+    )
     const renewals = useMemo(
-        () => applySort<RenewalView, RenewalSortKey>(renewalRows, sort, {
+        () => applySort<RenewalView, RenewalSortKey>(visibleRows, sort, {
             customer: (r) => r.customerName,
             insurer: (r) => displayInsurerName(r.insurerName),
             lob: (r) => r.lineOfBusiness,
             premium: (r) => r.premiumAmount,
             expires: (r) => (r.policyEndDate ? new Date(r.policyEndDate) : null),
         }),
-        [renewalRows, sort]
+        [visibleRows, sort]
     )
 
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-    const [outcomeModal, setOutcomeModal] = useState<{ renewalId: string; customerName: string } | null>(null)
+    const [confirmSend, setConfirmSend] = useState(false)
+    const remindable = renewals.filter(canBeReminded)
+    // A tick belongs to a row the advisor can see. One left behind by a filter
+    // or a search would send a message to a client who is no longer on screen.
+    const selected = remindable.filter((r) => selectedIds.has(r.id))
+    useEffect(() => { setSelectedIds(new Set()) }, [statusFilter, timeframe, query])
+    const [outcomeModal, setOutcomeModal] = useState<{ renewalId: string; customerName: string; connected: boolean } | null>(null)
     // The outcome modal was a bare overlay: no trap, no Escape, no dialog role.
     const renewDialogRef = useDialog<HTMLDivElement>(() => setOutcomeModal(null), Boolean(outcomeModal))
     const renewTitleId = useId()
-    const [outcomeChoice, setOutcomeChoice] = useState<OutcomeType>("renewed_same_insurer")
+    const [outcomeChoice, setOutcomeChoice] = useState<OutcomeType | null>(null)
     const [outcomeNotes, setOutcomeNotes] = useState("")
     const [isSaving, setIsSaving] = useState(false)
     const [isSending, setIsSending] = useState(false)
 
-    /**
-     * Sequence number for the in-flight filter fetch. Switching filters quickly
-     * fired overlapping requests and whichever RESOLVED last won — so a slow
-     * response for an abandoned filter could overwrite the list the user is
-     * actually looking at. Only the newest request may commit its result.
-     */
-    const filterRequestRef = useRef(0)
-    const [isFiltering, setIsFiltering] = useState(false)
-
-    const handleFilterChange = async (newStatus: string, newTimeframe?: typeof timeframe) => {
-        const s = newStatus
-        const tf = newTimeframe ?? timeframe
-        setStatusFilter(s)
-        if (newTimeframe) setTimeframe(tf)
-
-        const requestId = ++filterRequestRef.current
-        setIsFiltering(true)
-        try {
-            const result = await getAgentRenewals({
-                status: s === "all" ? undefined : s,
-                timeframe: tf,
-            })
-            if (requestId !== filterRequestRef.current) return // superseded
-            setRenewals(result)
-        } catch (error) {
-            if (requestId !== filterRequestRef.current) return
-            console.error("[RenewalsClient] filter fetch failed", error)
-            toast.error(t.actionFailed)
-        } finally {
-            if (requestId === filterRequestRef.current) setIsFiltering(false)
-        }
-    }
-
     const handleOutcomeSave = async () => {
-        if (!outcomeModal) return
+        if (!outcomeModal || !outcomeChoice) return
         setIsSaving(true)
         try {
             const result = await updateRenewalOutcome(outcomeModal.renewalId, {
@@ -249,7 +271,8 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
             })
 
             if (!result.success) {
-                toast.error(t.actionFailed)
+                toast.error(result.error === "ALREADY_RECORDED" ? t.alreadyRecorded : t.actionFailed)
+                if (result.error === "ALREADY_RECORDED") router.refresh()
                 return
             }
 
@@ -257,18 +280,6 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
             setOutcomeModal(null)
             setOutcomeNotes("")
             router.refresh()
-
-            // Best-effort list refresh: the outcome is already saved, so a
-            // failure here must not report the save itself as failed.
-            try {
-                const updated = await getAgentRenewals({
-                    status: statusFilter === "all" ? undefined : statusFilter,
-                    timeframe,
-                })
-                setRenewals(updated)
-            } catch {
-                // router.refresh() above will reconcile the list.
-            }
         } catch {
             // A transport failure used to skip setIsSaving(false) entirely,
             // pinning the modal on "Saving…" with the outcome unrecorded.
@@ -279,29 +290,29 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
     }
 
     const handleBatchReminder = async () => {
-        if (selectedIds.size === 0) return
+        if (selected.length === 0) return
         setIsSending(true)
         try {
-            const result = await sendBatchRenewalReminder(Array.from(selectedIds))
+            const result = await sendBatchRenewalReminder(selected.map((r) => r.id))
 
             if (!result.success) {
                 toast.error(result.error === "PLAN_REQUIRED" ? t.remindersNeedPlan : t.actionFailed)
                 return
             }
 
-            toast.success(
-                language === "el"
-                    ? `${result.sent} υπενθυμίσεις στάλθηκαν`
-                    : `${result.sent} reminders sent`
-            )
+            const skipped = result.skipped ? t.remindersSkipped.replace("{skipped}", String(result.skipped)) : undefined
+            if (result.sent > 0) toast.success(t.remindersSent.replace("{sent}", String(result.sent)), { description: skipped })
+            else toast.info(skipped ?? t.remindersSent.replace("{sent}", "0"))
             // Only clear the selection once the send is confirmed — clearing it
             // on a failure would leave the advisor unable to retry without
             // re-selecting every renewal.
             setSelectedIds(new Set())
+            router.refresh()
         } catch {
             toast.error(t.actionFailed)
         } finally {
             setIsSending(false)
+            setConfirmSend(false)
         }
     }
 
@@ -315,12 +326,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
     }
 
     const toggleSelectAll = () => {
-        const pendingIds = renewals.filter(r => r.status === "pending" || r.status === "overdue").map(r => r.id)
-        if (selectedIds.size === pendingIds.length) {
-            setSelectedIds(new Set())
-        } else {
-            setSelectedIds(new Set(pendingIds))
-        }
+        setSelectedIds(selected.length === remindable.length ? new Set() : new Set(remindable.map((r) => r.id)))
     }
 
     // «5d» was hardcoded English on a Greek-default UI — and the countdown reached
@@ -403,26 +409,24 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             <button
                                 key={s}
                                 type="button"
-                                onClick={() => handleFilterChange(s)}
-                                disabled={isFiltering}
-                                aria-busy={isFiltering}
+                                onClick={() => setStatusFilter(s)}
                                 aria-pressed={statusFilter === s}
-                                className="pw-segment disabled:cursor-progress"
+                                className="pw-segment"
                             >
                                 {s === "all" ? t.all : s === "pending" ? t.pending : s === "overdue" ? t.overdue : s === "completed" ? t.completed : t.lapsed}
                             </button>
                         ))}
                     </div>
 
-                    <div className="ml-auto flex items-center gap-2">
+                    <div className="flex w-full items-center gap-2 lg:ml-auto lg:w-auto">
+                        <ListSearch value={query} onChange={setQuery} label={t.search} className="min-w-0 flex-1 lg:w-72" />
                         <select
                             aria-label={gt.a11yLabels.timeframeFilter}
                             value={timeframe}
-                            onChange={(e) => handleFilterChange(statusFilter, e.target.value as typeof timeframe)}
-                            disabled={isFiltering}
-                            className="pw-input pw-input-sm"
+                            onChange={(e) => setTimeframe(e.target.value as typeof timeframe)}
+                            className="pw-input pw-input-sm w-auto shrink-0"
                         >
-                            <option value="all">{t.all}</option>
+                            <option value="all">{t.anyExpiry}</option>
                             <option value="7">7 {t.days}</option>
                             <option value="15">15 {t.days}</option>
                             <option value="30">30 {t.days}</option>
@@ -430,18 +434,32 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             <option value="90">90 {t.days}</option>
                         </select>
 
-                        {selectedIds.size > 0 && (
-                            <button
-                                onClick={handleBatchReminder}
-                                disabled={isSending}
-                                className="pw-primary-button"
-                            >
-                                <Send className="w-3.5 h-3.5" />
-                                {t.sendBatchReminder} ({selectedIds.size})
-                            </button>
-                        )}
                     </div>
                 </div>
+
+                {canRemind && selected.length > 0 && (
+                    <div className="pw-card pw-pad-tight sticky top-20 z-20 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+                        <p className="text-sm font-semibold tabular-nums text-foreground" role="status">{t.selected}: {selected.length}</p>
+                        <button type="button" onClick={() => setConfirmSend(true)} disabled={isSending} className="pw-primary-button">
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                            {t.sendBatchReminder}
+                        </button>
+                    </div>
+                )}
+                {!canRemind && initialRenewals.some(canBeReminded) && (
+                    <p className="text-caption text-muted-foreground">
+                        {t.remindersNeedPlan}{" "}
+                        <Link href="/agent/pricing" className="inline-flex min-h-6 items-center font-semibold text-primary underline underline-offset-4 dark:text-mint">{t.seePlans}</Link>
+                    </p>
+                )}
+                <ConfirmDialog
+                    open={confirmSend}
+                    onOpenChange={setConfirmSend}
+                    title={selected.length === 1 ? t.confirmTitleOne : t.confirmTitle.replace("{count}", String(selected.length))}
+                    description={t.confirmBody}
+                    confirmLabel={t.sendReminder}
+                    onConfirm={handleBatchReminder}
+                />
 
                 {/* Timeline Table */}
                 {renewals.length === 0 ? (
@@ -467,7 +485,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             description={t.noRenewalsDesc}
                             cta={{
                                 label: gt.emptyStates.clearFilters,
-                                onClick: () => handleFilterChange("all", "all"),
+                                onClick: () => { setStatusFilter("all"); setTimeframe("all"); setQuery("") },
                             }}
                         />
                     )
@@ -496,11 +514,11 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 <thead>
                                     <tr className="border-b border-border">
                                         <th className="px-4 py-3 text-left">
-                                            <RowCheckbox
-                                                label={t.all}
-                                                checked={selectedIds.size > 0 && selectedIds.size === renewals.filter(r => r.status === "pending" || r.status === "overdue").length}
+                                            {canRemind && remindable.length > 0 && <RowCheckbox
+                                                label={t.selectAll}
+                                                checked={selected.length > 0 && selected.length === remindable.length}
                                                 onChange={toggleSelectAll}
-                                            />
+                                            />}
                                         </th>
                                         <SortableColumn columnKey="customer" sort={sort} onSort={toggle} label={t.customer} align="left" />
                                         <SortableColumn columnKey="insurer" sort={sort} onSort={toggle} label={t.insurer} align="left" />
@@ -513,13 +531,13 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 </thead>
                                 <tbody>
                                     {renewals.map((r) => {
-                                        const isActionable = r.status === "pending" || r.status === "overdue"
+                                        const isActionable = isOpen(r)
                                         return (
                                             <tr key={r.id} className="border-b border-border/60 transition-colors hover:bg-muted/40">
                                                 <td className="px-4 py-3">
-                                                    {isActionable && (
+                                                    {canRemind && canBeReminded(r) && (
                                                         <RowCheckbox
-                                                            label={r.customerName}
+                                                            label={t.select.replace("{name}", r.customerName)}
                                                             checked={selectedIds.has(r.id)}
                                                             onChange={() => toggleSelect(r.id)}
                                                         />
@@ -559,19 +577,24 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                             {t.noActiveConnection}
                                                         </span>
                                                     )}
+                                                    {isActionable && r.lastReminderAt && (
+                                                        <span className="mt-1 block text-caption text-muted-foreground">
+                                                            {t.reminded.replace("{date}", formatDate(r.lastReminderAt))}
+                                                        </span>
+                                                    )}
                                                 </td>
                                                 <td data-label={t.actions} className="px-4 py-3 text-right">
                                                     {isActionable && (
                                                         <button
                                                             onClick={() => {
-                                                                setOutcomeModal({ renewalId: r.id, customerName: r.customerName })
-                                                                setOutcomeChoice("renewed_same_insurer")
+                                                                setOutcomeModal({ renewalId: r.id, customerName: r.customerName, connected: canBeReminded(r) })
+                                                                setOutcomeChoice(null)
                                                                 setOutcomeNotes("")
                                                             }}
-                                                            className="inline-flex min-h-11 items-center gap-1 text-caption font-semibold text-primary transition-colors hover:underline dark:text-mint"
+                                                            aria-label={`${t.markOutcome}: ${r.customerName}`}
+                                                            className="pw-soft-button whitespace-nowrap"
                                                         >
-                                                            <RefreshCw className="w-3.5 h-3.5" />
-                                                            {t.markOutcome}
+                                                            {t.outcomeShort}
                                                         </button>
                                                     )}
                                                     {r.outcome && (
@@ -596,7 +619,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             <h3 id={renewTitleId} className="text-title font-semibold text-foreground">
                                 {t.markOutcome}
                             </h3>
-                            <p className="text-sm text-muted-foreground">{outcomeModal.customerName}</p>
+                            <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">{outcomeModal.customerName}</span> · {t.chooseOutcome}</p>
 
                             <div className="space-y-2">
                                 {(Object.entries(outcomeLabels) as [OutcomeType, string][]).map(([value, label]) => (
@@ -633,6 +656,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 />
                             </div>
 
+                            <p className="text-caption text-muted-foreground">{outcomeModal.connected ? t.clientIsTold : t.clientNotTold}</p>
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setOutcomeModal(null)}
@@ -642,10 +666,11 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 </button>
                                 <button
                                     onClick={handleOutcomeSave}
-                                    disabled={isSaving}
+                                    disabled={isSaving || !outcomeChoice}
+                                    aria-busy={isSaving}
                                     className="pw-primary-button flex-1"
                                 >
-                                    {isSaving ? "..." : t.save}
+                                    {isSaving ? gt.common.loading : t.save}
                                 </button>
                             </div>
                         </div>
