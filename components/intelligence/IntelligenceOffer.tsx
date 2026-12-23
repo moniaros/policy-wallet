@@ -22,7 +22,9 @@ export function ManageBilling({ language }: { language: Locale }) {
 export function BillingNotice({ language, status }: { language: Locale; status?: string }) {
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const message =
-        status === "limit"
+        status === "territory"
+            ? t("Η συνδρομή διατίθεται μόνο για επαγγελματική χρήση με έδρα στην Ελλάδα.", "Subscriptions are available only to professionals based in Greece.")
+            : status === "limit"
             ? t("Περιμένετε ένα λεπτό και δοκιμάστε ξανά.", "Please wait a minute and try again.")
             : status === "error"
               ? t(
@@ -82,7 +84,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                 <p className={s.kicker}>
                     {locked
                         ? t("Απαιτείται ενεργή συνδρομή", "Active subscription required")
-                        : t("Για ασφαλιστές και μεσίτες", "For agents and brokers")}
+                        : t("Για ασφαλιστές και μεσίτες στην Ελλάδα", "For agents and brokers in Greece")}
                 </p>
                 <h1>Insurance Intelligence</h1>
                 <p className={s.lead}>
@@ -142,7 +144,12 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                         </>
                     )}
                     {subscribing && !checking && (
-                        <form action={beginSubscription}>
+                        <form action={beginSubscription} className={s.purchase}>
+                            <label>
+                                <input name="businessCountry" type="checkbox" required value="GR" />
+                                {t("Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα.",
+                                    "I confirm my business and billing address are in Greece.")}
+                            </label>
                             <BillingButton
                                 primary
                                 label={t("Συνέχεια για πληρωμή", "Continue to payment")}

@@ -214,7 +214,7 @@ describe("Insurance Intelligence subscription", () => {
             origin_context: "web",
             line_items: [{ price: price.id, quantity: 1 }],
             metadata: { account, service: SERVICE },
-            subscription_data: { metadata: { account, service: SERVICE } },
+            subscription_data: { metadata: { account, service: SERVICE, declared_business_country: "GR" } },
         })
         expect(args.integration_identifier).toMatch(/^hosted_web_0001_[a-z]{8}$/)
         expect(args.metadata).not.toHaveProperty("userId")

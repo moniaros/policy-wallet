@@ -29,8 +29,12 @@ async function openBilling(action: "checkout" | "manage", caller: Awaited<Return
     redirect(url)
 }
 
-export async function beginSubscription() {
-    await openBilling("checkout", await getAuthenticatedUser())
+export async function beginSubscription(form: FormData) {
+    const caller = await getAuthenticatedUser()
+    // Apply the launch territory to purchases only. Never prevent an existing subscriber from cancelling.
+    const country = form.getAll("businessCountry")
+    if (country.length !== 1 || country[0] !== "GR") redirect("/market-desk?billing=territory")
+    await openBilling("checkout", caller)
 }
 
 export async function manageSubscription() {
