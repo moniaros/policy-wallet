@@ -539,5 +539,21 @@
   "ternary:lib/services/team.service.ts::Διαχειριστής",
   "ternary:lib/services/team.service.ts::Μέλος",
   "ternary:lib/agent/format.ts::Χωρίς σύνδεση",
-  "inline:lib/services/team.service.ts::Αναλάβατε: ${customerName}. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί."
+  "inline:lib/services/team.service.ts::Αναλάβατε: ${customerName}. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί.",
+  "inline:lib/notifications/registry.ts::Αλλαγή σε ασφαλιστήριο: {client}",
+  "inline:lib/notifications/registry.ts::Άλλαξαν τα στοιχεία ενός ασφαλιστηρίου. Δείτε τον φάκελο του πελάτη.",
+  "inline:lib/notifications/registry.ts::Αφαιρέθηκε ασφαλιστήριο: {client}",
+  "inline:lib/notifications/registry.ts::Ένα ασφαλιστήριο αφαιρέθηκε από το πορτοφόλι του πελάτη.",
+  "inline:lib/notifications/registry.ts::Έληξε χωρίς ανανέωση: {client}",
+  "inline:lib/notifications/registry.ts::Η ημερομηνία λήξης πέρασε και δεν έχει καταγραφεί ανανέωση.",
+  "inline:lib/notifications/registry.ts::Ζητήθηκε προσφορά ανανέωσης: {client}",
+  "inline:lib/notifications/registry.ts::Ο πελάτης ζήτησε προσφορά για ανανέωση ασφαλιστηρίου.",
+  "inline:lib/notifications/registry.ts::Νέα σύνδεση: {client}",
+  "inline:lib/notifications/registry.ts::Η σύνδεση με τον πελάτη είναι ενεργή. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί.",
+  "inline:lib/notifications/registry.ts::Αλλαγή συμβούλου: {client}",
+  "inline:lib/notifications/registry.ts::Ο πελάτης μεταφέρθηκε σε άλλον σύμβουλο.",
+  "inline:lib/notifications/registry.ts::Τέλος συνεργασίας: {client}",
+  "inline:lib/notifications/registry.ts::Η σύνδεση με τον πελάτη τερματίστηκε και η πρόσβασή σας σταμάτησε.",
+  "inline:lib/notifications/registry.ts::Έλεγχος κάλυψης: {client}",
+  "inline:lib/notifications/registry.ts::Άνοιξε έλεγχος κάλυψης για τον πελάτη. Δείτε τον φάκελό του."
 ]

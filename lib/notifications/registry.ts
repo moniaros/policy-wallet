@@ -138,6 +138,13 @@ export interface NotificationEventDefinition {
      * are machine rows every notification surface filters out.
      */
     copy: NotificationCopy | null
+    /**
+     * What the ADVISOR reads when the event also goes to the owner. `copy` is
+     * written to the owner («your policy»), and an owner's reason for a review
+     * can be a birth or a divorce. `{client}` is the client's name as this
+     * advisor may see it. Without this, the orchestrator does not tell the advisor.
+     */
+    advisorCopy?: NotificationCopy
     category: NotificationCategory
     priority: NotificationPriority
     /**
@@ -337,6 +344,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Ένα ασφαλιστήριό σας ενημερώθηκε", en: "One of your policies was updated" },
             message: { el: "Τα στοιχεία ενός ασφαλιστηρίου σας άλλαξαν. Ρίξτε μια ματιά.", en: "The details of one of your policies changed. Take a look." },
         },
+        advisorCopy: {
+            title: { el: "Αλλαγή σε ασφαλιστήριο: {client}", en: "Policy updated: {client}" },
+            message: { el: "Άλλαξαν τα στοιχεία ενός ασφαλιστηρίου. Δείτε τον φάκελο του πελάτη.", en: "The details of a policy changed. Open the client's record to see it." },
+        },
         triggerCondition: "Policy update commits a change to cover, dates or premium",
         category: "policy",
         priority: "normal",
@@ -359,6 +370,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         copy: {
             title: { el: "Ένα ασφαλιστήριο αφαιρέθηκε", en: "A policy was removed" },
             message: { el: "Ένα ασφαλιστήριο αφαιρέθηκε από το πορτοφόλι σας. Αν δεν το κάνατε εσείς, επικοινωνήστε μαζί μας.", en: "A policy was removed from your wallet. If this wasn't you, contact us." },
+        },
+        advisorCopy: {
+            title: { el: "Αφαιρέθηκε ασφαλιστήριο: {client}", en: "Policy removed: {client}" },
+            message: { el: "Ένα ασφαλιστήριο αφαιρέθηκε από το πορτοφόλι του πελάτη.", en: "A policy was removed from the client's wallet." },
         },
         triggerCondition: "deletePolicy() commits",
         category: "policy",
@@ -831,6 +846,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Ένα ασφαλιστήριο έληξε χωρίς ανανέωση", en: "A policy lapsed without renewal" },
             message: { el: "Η ημερομηνία λήξης πέρασε χωρίς ανανέωση — ίσως μένετε χωρίς κάλυψη.", en: "The end date passed without a renewal — you may be without cover." },
         },
+        advisorCopy: {
+            title: { el: "Έληξε χωρίς ανανέωση: {client}", en: "Lapsed without renewal: {client}" },
+            message: { el: "Η ημερομηνία λήξης πέρασε και δεν έχει καταγραφεί ανανέωση.", en: "The end date passed and no renewal is recorded." },
+        },
         triggerCondition: "renewal-check cron finds endDate in the past and no successor policy",
         category: "policy",
         priority: "critical",
@@ -873,6 +892,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         copy: {
             title: { el: "Ζητήθηκε προσφορά ανανέωσης", en: "Renewal quote requested" },
             message: { el: "Ζητήθηκε προσφορά για την ανανέωση ενός ασφαλιστηρίου.", en: "A quote was requested for a policy renewal." },
+        },
+        advisorCopy: {
+            title: { el: "Ζητήθηκε προσφορά ανανέωσης: {client}", en: "Renewal quote requested: {client}" },
+            message: { el: "Ο πελάτης ζήτησε προσφορά για ανανέωση ασφαλιστηρίου.", en: "The client asked for a quote to renew a policy." },
         },
         triggerCondition: "A renewal quote request is submitted",
         category: "advisory",
@@ -1286,6 +1309,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Συνδεθήκατε με σύμβουλο", en: "You are connected with an advisor" },
             message: { el: "Η σύνδεση συμβούλου και πελάτη ενεργοποιήθηκε.", en: "The advisor and client connection is now active." },
         },
+        advisorCopy: {
+            title: { el: "Νέα σύνδεση: {client}", en: "New connection: {client}" },
+            message: { el: "Η σύνδεση με τον πελάτη είναι ενεργή. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί.", en: "The connection with the client is active. You see the policies they share with you." },
+        },
         triggerCondition: "CustomerRelationship becomes active",
         category: "advisory",
         priority: "high",
@@ -1308,6 +1335,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
             title: { el: "Αλλαγή συμβούλου", en: "Advisor change" },
             message: { el: "Η συνεργασία μεταφέρθηκε σε άλλον σύμβουλο.", en: "The relationship was transferred to another advisor." },
         },
+        advisorCopy: {
+            title: { el: "Αλλαγή συμβούλου: {client}", en: "Advisor change: {client}" },
+            message: { el: "Ο πελάτης μεταφέρθηκε σε άλλον σύμβουλο.", en: "The client was transferred to another advisor." },
+        },
         triggerCondition: "CustomerRelationship agentUserId changes",
         category: "advisory",
         priority: "high",
@@ -1328,6 +1359,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         copy: {
             title: { el: "Η συνεργασία τερματίστηκε", en: "The connection has ended" },
             message: { el: "Η σύνδεση συμβούλου και πελάτη τερματίστηκε και η πρόσβαση σταμάτησε.", en: "The advisor and client connection ended, and access has stopped." },
+        },
+        advisorCopy: {
+            title: { el: "Τέλος συνεργασίας: {client}", en: "Connection ended: {client}" },
+            message: { el: "Η σύνδεση με τον πελάτη τερματίστηκε και η πρόσβασή σας σταμάτησε.", en: "The connection with the client ended, and your access has stopped." },
         },
         triggerCondition: "CustomerRelationship becomes terminated, from either side",
         category: "advisory",
@@ -1953,6 +1988,10 @@ export const NOTIFICATION_EVENTS: Record<string, NotificationEventDefinition> = 
         copy: {
             title: { el: "Ώρα για έλεγχο της κάλυψής σας", en: "Time for a cover review" },
             message: { el: "Ένας περιοδικός έλεγχος της κάλυψής σας είναι έτοιμος να ξεκινήσει.", en: "A periodic review of your cover is due." },
+        },
+        advisorCopy: {
+            title: { el: "Έλεγχος κάλυψης: {client}", en: "Cover review: {client}" },
+            message: { el: "Άνοιξε έλεγχος κάλυψης για τον πελάτη. Δείτε τον φάκελό του.", en: "A cover review opened for this client. Open their record to see it." },
         },
         triggerCondition: "No emitter yet — needs a review cadence per customer",
         category: "advisory",
