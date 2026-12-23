@@ -449,7 +449,7 @@ function surfaceProps(overrides: Partial<ProtectionSurfaceProps> = {}): Protecti
             rows: COVERAGE.rows,
             family: "all",
             status: null,
-            copy: { ...t.protection.categories, status: t.protection.status, caveats: t.protection.statusCaveats, filters: t.protection.filters, policyTypeLabels: POLICY_TYPE_LABELS },
+            copy: { ...t.protection.categories, notStarted: t.policyStatus.upcoming, status: t.protection.status, caveats: t.protection.statusCaveats, filters: t.protection.filters, policyTypeLabels: POLICY_TYPE_LABELS },
         },
         riskLens: null,
         life: { lifeEvents: { options: [LIFE_EVENT_OPTION], recent: [] }, wizard: { show: true, initialData: undefined }, copy: t.protection.life },

@@ -114,7 +114,7 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
 
       <div {...(stacked ? {} : panelProps)} className="focus-visible:outline-none">
       {stacked && (
-        <h3 className="text-kicker font-black uppercase tracking-widest text-black/55 dark:text-white/55">
+        <h3 className="text-caption font-semibold text-black/55 dark:text-white/55">
           {copy.whatsCovered}
         </h3>
       )}
@@ -141,7 +141,7 @@ export function CoverageTabView({ acordData, lineOfBusiness, language, hints, la
       )}
 
       {stacked && (
-        <h3 className="mt-6 text-kicker font-black uppercase tracking-widest text-black/55 dark:text-white/55">
+        <h3 className="mt-6 text-caption font-semibold text-black/55 dark:text-white/55">
           {copy.whatsNotCovered}
         </h3>
       )}

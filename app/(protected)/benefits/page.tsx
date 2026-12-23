@@ -1,6 +1,6 @@
 export const runtime = 'nodejs'
 
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getTranslations } from "@/lib/i18n"
 import { getOffersForUser } from "@/lib/partner-offers/catalog"

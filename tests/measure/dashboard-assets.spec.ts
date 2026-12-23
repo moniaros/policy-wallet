@@ -112,8 +112,8 @@ for (const width of WIDTHS) {
         // Each policy inside keeps its own identity and its own status.
         await yaris.locator("summary").click()
         await expect(yarisMembers.filter({ hasText: "Interamerican" })).toBeVisible()
-        await expect(yarisMembers.filter({ hasText: "Ergo" })).toContainText("ΛΗΓΕΙ ΣΥΝΤΟΜΑ", { ignoreCase: true })
-        await expect(yarisMembers.filter({ hasText: "Generali" })).toContainText("ΛΗΓΜΕΝΟ", { ignoreCase: true })
+        await expect(yarisMembers.filter({ hasText: "Ergo" })).toContainText("Λήγει σύντομα", { ignoreCase: true })
+        await expect(yarisMembers.filter({ hasText: "Generali" })).toContainText("Ληγμένο", { ignoreCase: true })
 
         // ── the only cover ends inside the window; a six-month premium is not «/έτος» ──
         const panda = assetRow(page, "Fiat Panda")
@@ -315,7 +315,7 @@ for (const width of WIDTHS) {
         expect(landed.length, "the door lists exactly as many policies as the home page counted").toBe(counted)
         expect(new Set(landed)).toEqual(new Set(ASSET_HOUSEHOLD.expiredPolicyKeys.map((key) => idByKey[key])))
         for (const card of await page.locator('[data-testid="policy-card"]:visible').all()) {
-            await expect(card).toContainText("ΛΗΓΜΕΝΟ", { ignoreCase: true })
+            await expect(card).toContainText("Ληγμένο", { ignoreCase: true })
         }
         // Nothing on the landing page calls an expired policy's car «Σε ισχύ».
         await expect(list).not.toContainText("Σε ισχύ έως")

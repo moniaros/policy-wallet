@@ -54,7 +54,7 @@ export function AssetGroups({
                 if (ofType.length === 0) return null
                 return (
                     <div key={type}>
-                        <h3 className="mb-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+                        <h3 className="mb-2 text-sm font-semibold text-foreground">
                             {copy.types[type]}
                         </h3>
                         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">

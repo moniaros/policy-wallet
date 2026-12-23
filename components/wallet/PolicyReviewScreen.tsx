@@ -288,7 +288,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
             >
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <p id={`review-label-${field}`} className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <p id={`review-label-${field}`} className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {label}
                         </p>
                         {CHIP_FIELDS.includes(field) && !isDirty && (
@@ -385,7 +385,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                     aria-expanded={open}
                     className="flex min-h-11 w-full items-center gap-2 text-left"
                 >
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {title}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-kicker font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -424,14 +424,14 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                         <p className="text-sm text-slate-500 dark:text-slate-400">
                             {lobLabel(data.lineOfBusiness)}
                         </p>
-                        <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-white/10 px-2 py-0.5 text-caption font-bold text-slate-600 dark:text-slate-300">
                             {statusLabel}
                         </span>
                     </div>
                 </div>
                 {data.overallConfidence !== null && (
                     <div className="flex-shrink-0 text-right">
-                        <p className="text-kicker font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <p className="text-caption font-semibold text-slate-500 dark:text-slate-400">
                             {reviewCopy.overallConfidence}
                         </p>
                         <p className={`text-lg font-black ${confidenceLevel(data.overallConfidence) === "high" ? "text-primary dark:text-mint" : confidenceLevel(data.overallConfidence) === "medium" ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}`}>
@@ -474,7 +474,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
             {/* Coverage summary */}
             {data.coverageSummary && (
                 <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900/40">
-                    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                         <ShieldCheck className="h-3.5 w-3.5 text-primary dark:text-mint" />
                         {reviewCopy.coverageType}
                     </p>
@@ -536,7 +536,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                                     </span>
                                 )}
                                 {condition.userActionRequired && (
-                                    <span className="rounded-full bg-status-warning-tint px-2 py-0.5 text-kicker font-bold uppercase tracking-wider text-status-warning">
+                                    <span className="rounded-full bg-status-warning-tint px-2 py-0.5 text-caption font-bold text-status-warning">
                                         {reviewCopy.actionRequired}
                                     </span>
                                 )}
@@ -606,7 +606,7 @@ export function PolicyReviewScreen({ data, insurers, types, onDone }: PolicyRevi
                     type="button"
                     onClick={handleConfirm}
                     disabled={isPending}
-                    className="pw-primary-button w-full uppercase tracking-widest shadow-primary/25"
+                    className="pw-primary-button w-full shadow-primary/25"
                 >
                     <span className="flex items-center justify-center gap-2">
                         <Check className="h-5 w-5" />

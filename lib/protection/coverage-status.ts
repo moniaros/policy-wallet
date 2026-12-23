@@ -67,6 +67,8 @@ export interface CoverageStatusPolicy {
     status: string | null
     policyNumber: string | null
     insurerName: string | null
+    /** Read by the lifecycle: cover that has not started yet is not cover in force. */
+    startDate?: Date | string | null
     endDate: Date | string | null
     acordData: unknown
     lastAnalyzedAt: Date | string | null

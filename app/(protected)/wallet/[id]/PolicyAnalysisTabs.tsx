@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { AnalysisCard } from './AnalysisCard'
 import { useTabs } from '@/hooks/useTabs'
-import { localizeCoverageName, toGreekUppercaseNoAccents } from '@/lib/i18n/text-format'
+import { localizeCoverageName } from '@/lib/i18n/text-format'
 import { formatDateTime } from '@/lib/i18n/format'
 import type { GapReportItem } from '@/lib/wallet/gap-report'
 import { displayInsurerName } from '@/lib/wallet/policy-identity'
@@ -62,7 +62,6 @@ export function PolicyAnalysisTabs({
         return cov.explanation.en || cov.explanation.el
     }
 
-    const heading = (text: string) => toGreekUppercaseNoAccents(text, locale)
 
     return (
         <div className="space-y-6">
@@ -112,17 +111,17 @@ export function PolicyAnalysisTabs({
                     <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 bg-white dark:bg-black rounded-3xl p-6 sm:p-8 border border-black/10 dark:border-white/15 shadow-sm">
                         <div className="flex items-center justify-between mb-6">
                             <div className="flex items-center gap-3">
-                                <h2 className="text-sm font-black text-black dark:text-white uppercase tracking-widest">{heading(t.wallet.aiPolicyInsights)}</h2>
-                                <span className="px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-mint text-kicker font-black uppercase tracking-widest border border-primary/30 dark:border-primary/35">
-                                    {heading(t.wallet.acordVerified)}
+                                <h2 className="text-sm font-semibold text-black dark:text-white">{t.wallet.aiPolicyInsights}</h2>
+                                <span className="px-2 py-0.5 rounded-full bg-primary/10 dark:bg-primary/15 text-primary dark:text-mint text-caption font-semibold border border-primary/30 dark:border-primary/35">
+                                    {t.wallet.acordVerified}
                                 </span>
                             </div>
                             {lastAnalyzedAt && (
-                                <span className="text-kicker text-muted-foreground font-bold uppercase tracking-widest hidden sm:inline-block">
+                                <span className="text-caption text-muted-foreground font-bold hidden sm:inline-block">
                                     {/* Athens-pinned + time-of-day: a freshness stamp
                                         an intermediary can trust, consistent with every
                                         other date the app renders. */}
-                                    {heading(t.wallet.lastCheck)}: {formatDateTime(lastAnalyzedAt, isGreek ? 'el' : 'en')}
+                                    {t.wallet.lastCheck}: {formatDateTime(lastAnalyzedAt, isGreek ? 'el' : 'en')}
                                 </span>
                             )}
                         </div>
@@ -130,7 +129,7 @@ export function PolicyAnalysisTabs({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-6">
                                 <div>
-                                    <p className="text-kicker font-black text-muted-foreground uppercase tracking-widest mb-2">{heading(t.wallet.verificationOverview)}</p>
+                                    <p className="text-caption font-semibold text-muted-foreground mb-2">{t.wallet.verificationOverview}</p>
                                     <div className="p-4 bg-black/5 dark:bg-black rounded-2xl border border-black/10 dark:border-white/15">
                                         <p className="text-xs text-black/65 dark:text-white/70 leading-relaxed">
                                             {t.wallet.verificationDesc}
@@ -140,13 +139,13 @@ export function PolicyAnalysisTabs({
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="p-3 bg-black/5 dark:bg-black rounded-xl border border-black/10 dark:border-white/15">
-                                        <p className="text-kicker font-black text-muted-foreground uppercase tracking-widest mb-1">{heading(t.wallet.contractInsurer)}</p>
+                                        <p className="text-caption font-semibold text-muted-foreground mb-1">{t.wallet.contractInsurer}</p>
                                         <p className="text-xs font-bold text-black dark:text-white truncate">
                                             {displayInsurerName((acordData as any).policy?.insurerName ?? null)}
                                         </p>
                                     </div>
                                     <div className="p-3 bg-primary/10 dark:bg-primary/15 rounded-xl border border-primary/30">
-                                        <p className="text-kicker font-black text-muted-foreground uppercase tracking-widest mb-1">{heading(t.wallet.premiumFound)}</p>
+                                        <p className="text-caption font-semibold text-muted-foreground mb-1">{t.wallet.premiumFound}</p>
                                         <p className="text-xs font-bold text-primary dark:text-mint">
                                             {String((acordData as any).policy?.premium?.amount || '')} {String((acordData as any).policy?.currency || '')}
                                         </p>
@@ -155,13 +154,13 @@ export function PolicyAnalysisTabs({
                             </div>
 
                             <div className="space-y-3">
-                                <p className="text-kicker font-black text-muted-foreground uppercase tracking-widest mb-2">{heading(t.wallet.structuredCoverages)}</p>
+                                <p className="text-caption font-semibold text-muted-foreground mb-2">{t.wallet.structuredCoverages}</p>
                                 <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
                                     {(acordData as any).coverages?.map((cov: any, idx: number) => (
                                         <div key={idx} className="flex flex-col gap-2 p-3 bg-white dark:bg-black rounded-xl border border-black/10 dark:border-white/15 hover:border-primary/35 transition-colors shadow-sm group">
                                             <div className="flex justify-between items-start">
                                                 <div className="flex flex-col">
-                                                    <span className="font-bold text-xs text-black dark:text-white uppercase tracking-tight">
+                                                    <span className="font-bold text-xs text-black dark:text-white">
                                                         {localizeCoverageName(String(cov.name || ''), t.coverage_names as Record<string, string>)}
                                                     </span>
                                                     {cov.deductible && <span className="text-kicker text-muted-foreground">{t.wallet.deductibleLabel} {String(cov.deductible)}</span>}

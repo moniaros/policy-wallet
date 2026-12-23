@@ -1,6 +1,6 @@
 "use client"
 
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { useState, useMemo } from "react"
 import {
     Activity,

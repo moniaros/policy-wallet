@@ -1,4 +1,4 @@
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 import { EmergencyCalls } from "@/components/incident/EmergencyCalls"

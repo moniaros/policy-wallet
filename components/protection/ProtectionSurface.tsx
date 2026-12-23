@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react"
 
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { ProtectionLensTabs, type ProtectionLens } from "./ProtectionLensTabs"
 import { ProtectionRiskLens } from "./ProtectionRiskLens"
 import { ProtectionNextStep } from "./ProtectionNextStep"

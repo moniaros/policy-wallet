@@ -29,7 +29,7 @@ export interface AreaDetailProps {
     onAnswer: (input: AnswerInput) => Promise<AnswerResult>
 }
 
-const sectionTitle = "text-caption font-semibold uppercase tracking-wide text-muted-foreground"
+const sectionTitle = "text-sm font-semibold text-foreground"
 
 /** One part of the explanation triplet, honouring the density the person chose (§F). */
 function Explanation({ heading, body, density, always }: { heading: string; body: string; density: AreaDetailModel["explanation"]["density"]; always?: boolean }) {

@@ -24,9 +24,9 @@ export function GapGroupSection({ area, count, copy, children }: GapGroupSection
                 type="button"
                 onClick={() => setOpen(!open)}
                 aria-expanded={open}
-                className="mb-2.5 flex w-full items-center justify-between text-left"
+                className="mb-1 flex min-h-11 w-full items-center justify-between text-left"
             >
-                <span className="text-kicker font-black uppercase tracking-widest text-black/60 dark:text-white/55">
+                <span className="text-caption font-semibold text-muted-foreground">
                     {label} ({count})
                 </span>
                 {open ? (

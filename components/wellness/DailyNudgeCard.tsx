@@ -36,7 +36,7 @@ export function DailyNudgeCard({ day, text, copy, push }: {
             <div className="flex items-start gap-3">
                 <span className="pw-card-chip" aria-hidden="true"><Footprints className="h-4 w-4" strokeWidth={1.75} /></span>
                 <div className="min-w-0 flex-1">
-                    <p id="daily-nudge-kicker" className="pw-kicker">{copy.kicker}</p>
+                    <p id="daily-nudge-kicker" className="text-caption font-medium text-muted-foreground">{copy.kicker}</p>
                     {hidden ? (
                         <p className="mt-1 text-sm text-muted-foreground">{copy.hidden}</p>
                     ) : (

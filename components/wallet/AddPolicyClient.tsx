@@ -453,7 +453,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                             setSelectedFiles([])
                                             setPhase('form')
                                         }}
-                                        className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm uppercase tracking-widest transition-all shadow-xl shadow-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                        className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm transition-all shadow-xl shadow-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     >
                                         <span className="flex items-center justify-center gap-2">
                                             <UploadCloud className="w-5 h-5" />
@@ -503,7 +503,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                                 }
                                             }}
                                             disabled={retryingAnalysis}
-                                            className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm uppercase tracking-widest transition-all shadow-xl shadow-primary/25 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                            className="w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-2xl py-4 font-bold text-sm transition-all shadow-xl shadow-primary/25 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                         >
                                             <span className="flex items-center justify-center gap-2">
                                                 <RefreshCw className={`w-5 h-5 ${retryingAnalysis ? 'animate-spin' : ''}`} />
@@ -635,7 +635,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                         [reviewCopy.premium, hasRecordedPremium(reviewData) ? formatCurrency(Number(reviewData.premiumAmount), locale, { currency: reviewData.premiumCurrency, decimals: 2 }) : null],
                                     ] as Array<[string, string | null | undefined]>).map(([label, value]) => (
                                         <div key={label} className="min-w-0">
-                                            <dt className="text-caption uppercase tracking-wide text-muted-foreground">{label}</dt>
+                                            <dt className="text-caption text-muted-foreground">{label}</dt>
                                             <dd className={`font-semibold [overflow-wrap:anywhere] ${value ? 'text-foreground' : 'text-muted-foreground'}`}>{value || reviewCopy.notFound}</dd>
                                         </div>
                                     ))}
@@ -656,7 +656,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                                 type="button"
                                                 onClick={analyseCoverage}
                                                 disabled={analysing}
-                                                className="pw-primary-button w-full uppercase tracking-widest"
+                                                className="pw-primary-button w-full"
                                             >
                                                 {analysing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
                                                 {t.dashboard.runAnalysis}
@@ -939,7 +939,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                 {/* Insurer - OPTIONAL */}
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center ml-1">
-                                        <label htmlFor="add-insurerName" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                        <label htmlFor="add-insurerName" className="text-xs font-bold text-muted-foreground">
                                             {t.wallet.insurerProvider}
                                         </label>
                                         <span hidden={manual} className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
@@ -965,7 +965,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                             {/* Policy Number - OPTIONAL */}
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center ml-1">
-                                    <label htmlFor="add-policyNumber" className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                                    <label htmlFor="add-policyNumber" className="text-xs font-bold text-muted-foreground">
                                         {t.wallet.policyNumber}
                                     </label>
                                     <span hidden={manual} className="text-kicker font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{t.wallet.optional}</span>
@@ -990,7 +990,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                             )}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label htmlFor="add-startDate" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1 block">{t.wallet.startDate}</label>
+                                    <label htmlFor="add-startDate" className="text-xs font-bold text-muted-foreground ml-1 block">{t.wallet.startDate}</label>
                                     <input
                                         onChange={event => setStartDate(event.target.value)} required={manual} id="add-startDate"
                                         type="date"
@@ -999,7 +999,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label htmlFor="add-endDate" className="text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1 block">{t.wallet.endDate}</label>
+                                    <label htmlFor="add-endDate" className="text-xs font-bold text-muted-foreground ml-1 block">{t.wallet.endDate}</label>
                                     <input
                                         min={manual && startDate && Number.isFinite(Date.parse(startDate)) ? new Date(Date.parse(startDate) + 86400000).toISOString().slice(0, 10) : undefined}
                                         required={manual} id="add-endDate"

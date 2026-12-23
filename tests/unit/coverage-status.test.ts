@@ -89,7 +89,7 @@ const row = (result: ReturnType<typeof derive>, branch: string) => {
     return found
 }
 
-const FLAGS = { expiringSoon: false, unknownDuration: false, lapsedOnly: false, limitsUnread: false, partialRun: false, staleCatalogue: false }
+const FLAGS = { expiringSoon: false, unknownDuration: false, lapsedOnly: false, upcomingOnly: false, limitsUnread: false, partialRun: false, staleCatalogue: false }
 
 describe("coverage status — the four statuses", () => {
     it("a current run over every coverage input, nothing fired → appears covered with its denominator", () => {
@@ -168,6 +168,16 @@ describe("coverage status — the four statuses", () => {
         const health = row(lapsed, "health")
         expect(health.status).toBe("no_policy")
         expect(health.flags.lapsedOnly).toBe(true)
+    })
+
+    it("cover that has not started yet is flagged, so the row does not say no policy was seen", () => {
+        const r = derive({
+            expectedLines: ["life"],
+            policies: [policy({ id: "u1", lineOfBusiness: "life", startDate: new Date("2099-01-01T00:00:00.000Z"), endDate: new Date("2100-01-01T00:00:00.000Z"), acordData: {} })],
+        })
+        expect(row(r, "life").status).toBe("no_policy")
+        expect(row(r, "life").flags.upcomingOnly).toBe(true)
+        expect(row(r, "life").flags.lapsedOnly).toBe(false)
     })
 
     it("a line the person declared they hold elsewhere is disclosed, not called «Χωρίς ασφαλιστήριο»", () => {

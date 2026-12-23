@@ -451,7 +451,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                         if (!lowest || !sorted[1] || lowest.premiumAmount === sorted[1].premiumAmount) return null
                                         return (
                                             <div className="bg-card p-4 rounded-xl">
-                                                <p className="text-xs text-muted-foreground font-bold uppercase mb-1">{c.lowestPremium}</p>
+                                                <p className="text-xs text-muted-foreground font-bold mb-1">{c.lowestPremium}</p>
                                                 <p className="text-lg font-bold text-primary dark:text-mint">{displayInsurerName(lowest.insurerName)}</p>
                                                 <p className="text-sm text-muted-foreground">{formatCurrency(lowest.premiumAmount, lowest.premiumCurrency)}</p>
                                             </div>
@@ -481,7 +481,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                                   : `${c.inPrefix} ${daysUntil} ${c.daysSuffix}`
                                         return (
                                             <div className="bg-card p-4 rounded-xl">
-                                                <p className="text-xs text-muted-foreground font-bold uppercase mb-1">{c.expiresSoonest}</p>
+                                                <p className="text-xs text-muted-foreground font-bold mb-1">{c.expiresSoonest}</p>
                                                 <p className="text-lg font-bold text-amber-700 dark:text-amber-400">{displayInsurerName(soonest.insurerName)}</p>
                                                 <p className="text-sm text-muted-foreground">{whenLabel}</p>
                                             </div>
@@ -497,7 +497,7 @@ export function PolicyComparison({ policies, isOpen, onClose, selectedPolicyIds 
                                         // anything. Same defect the wallet footprint had.
                                         return (
                                             <div className="bg-card p-4 rounded-xl">
-                                                <p className="text-xs text-muted-foreground font-bold uppercase mb-1">{c.totalAnnualCost}</p>
+                                                <p className="text-xs text-muted-foreground font-bold mb-1">{c.totalAnnualCost}</p>
                                                 <p className="text-lg font-bold text-foreground">
                                                     {!premiums.currency ? c.totalMixedCurrency
                                                         : premiums.total === null ? c.totalMissing

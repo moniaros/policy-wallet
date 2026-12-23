@@ -120,8 +120,11 @@ describe("the timeline is mobile-first and accessible", () => {
 
     it("keeps the kind filter in a scrollable strip", () => {
         // Eight kind chips wrap to four lines at 320px.
-        expect(UI).toMatch(/overflow-x-auto/)
-        expect(UI).toMatch(/whitespace-nowrap/)
+        // The shared primitive scrolls and forbids shrinking and wrapping (app/globals.css).
+        expect(UI).toMatch(/role="[^"]+"[\s\S]{0,300}pw-scroll-strip|pw-scroll-strip[\s\S]{0,300}role="/)
+        const css = readFileSync("app/globals.css", "utf-8")
+        expect(css).toMatch(/\.pw-scroll-strip \{\s*@apply flex overflow-x-auto;/)
+        expect(css).toMatch(/\.pw-scroll-strip > \* \{[^}]*white-space: nowrap;/)
     })
 
     it("holds the WCAG 2.5.8 touch floor on every control", () => {

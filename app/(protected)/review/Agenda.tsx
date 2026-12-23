@@ -159,6 +159,10 @@ function Receipt({
 export function Agenda({ v, lang }: Props) {
     const t = translator(lang)
     const { tasks, next, describe } = agenda(v, lang)
+    // With nothing to review, the next step is a policy, not the prevention plan.
+    const idle = v.active.length
+        ? { text: t("empty"), href: "/wellness", label: t("all") }
+        : { text: t("noPolicy"), href: "/wallet", label: t("wallet") }
     return (
         <section
             className="pw-card pw-pad !border-transparent !bg-primary-soft [overflow-wrap:anywhere] dark:!bg-primary/15"
@@ -172,12 +176,12 @@ export function Agenda({ v, lang }: Props) {
                     <h2 id="review-next" className="text-body-lg font-semibold leading-snug tracking-tight">
                         {next ? next.title : t("next")}
                     </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-foreground/80">{next ? describe(next) : t("empty")}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-foreground/80">{next ? describe(next) : idle.text}</p>
                 </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Link href={next?.href ?? "/wellness"} className="pw-primary-button inline-flex min-h-11 items-center gap-2">
-                    {next ? t("next") : t("all")}
+                <Link href={next?.href ?? idle.href} className="pw-primary-button inline-flex min-h-11 items-center gap-2">
+                    {next ? t("next") : idle.label}
                     <ArrowRight className="size-4" aria-hidden />
                 </Link>
                 {tasks.length > 1 && (

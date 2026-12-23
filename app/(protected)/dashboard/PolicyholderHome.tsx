@@ -1176,7 +1176,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
                         {nextStep && <NextStepBanner step={nextStep} />}
-                        <ReviewLinks lang={lang} />
+                        {hasPolicies && <ReviewLinks lang={lang} />}
                         {hasPolicies && <div id="overview">{overview}</div>}
                         {alsoWaiting.length > 0 && (
                             <section className="pw-card pw-pad" aria-labelledby="home-todo">
@@ -1217,7 +1217,9 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                                 countMany: home.sharedWithYouCountMany,
                             }}
                         />
+                        {/* An empty wallet has one job: the first policy. The guides follow it. */}
                         {!hasPolicies && <div id="overview">{overview}</div>}
+                        {!hasPolicies && <ReviewLinks lang={lang} />}
                         {carriedPlan && <CarriedPlanCard planId={carriedPlan} billingPeriod={carriedBilling} />}
                         <section id="prevention" aria-label={experience.prevention} className="space-y-5 scroll-mt-20">
                             <div id="attention" className="scroll-mt-20"><AttentionList

@@ -95,37 +95,38 @@ export function PremiumInsightCards({
          * them. */
         <div id="premium-insights" className={className}>
             <div className="mb-3">
-                <h3 className="flex items-center gap-2 text-base font-black text-black dark:text-white">
+                <h3 className="flex items-center gap-2 text-body font-semibold text-foreground">
                     <Lock className="h-4 w-4 text-primary dark:text-mint" />
                     {pick(SECTION.heading, language)}
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">{pick(SECTION.sub, language)}</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Rows, not three boxed cards inside a boxed card inside the section. */}
+            <ul className="divide-y divide-border">
                 {CARDS.map((card) => {
                     const copy = getUpgradeCopy(card.featureKey, language)
                     const { Icon } = card
                     return (
-                        <button
-                            key={card.featureKey}
-                            type="button"
-                            onClick={() => openCard(card.featureKey)}
-                            className="group relative flex flex-col items-start rounded-2xl border border-black/10 bg-white/60 p-4 text-left transition-all hover:border-primary/40 hover:bg-primary-soft/40 dark:border-white/10 dark:bg-white/5 dark:hover:border-mint/30"
-                        >
-                            <div className="flex w-full items-start justify-between gap-2">
-                                <div className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-primary-soft">
-                                    <Icon className="h-4.5 w-4.5 text-primary dark:text-mint" />
-                                </div>
-                                <Lock className="h-3.5 w-3.5 flex-shrink-0 text-black/30 dark:text-white/35" />
-                            </div>
-                            <h4 className="mt-3 text-sm font-bold text-black dark:text-white">{pick(card.title, language)}</h4>
-                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{copy.body}</p>
-                            <span className="mt-3 text-xs font-bold text-primary dark:text-mint">{copy.primaryCta} →</span>
-                        </button>
+                        <li key={card.featureKey}>
+                            <button
+                                type="button"
+                                onClick={() => openCard(card.featureKey)}
+                                className="group flex min-h-11 w-full items-start gap-3 py-3 text-left"
+                            >
+                                <span className="pw-card-chip" aria-hidden="true">
+                                    <Icon className="h-4 w-4" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-semibold text-foreground">{pick(card.title, language)}</span>
+                                    <span className="mt-0.5 block text-caption leading-relaxed text-muted-foreground">{copy.body}</span>
+                                    <span className="mt-1 block text-caption font-semibold text-primary group-hover:underline dark:text-mint">{copy.primaryCta}</span>
+                                </span>
+                            </button>
+                        </li>
                     )
                 })}
-            </div>
+            </ul>
 
             {openFeature && (
                 <UpgradeModal

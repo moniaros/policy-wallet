@@ -1,6 +1,6 @@
 export const runtime = 'nodejs'
 
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"

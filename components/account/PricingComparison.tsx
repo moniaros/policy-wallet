@@ -266,7 +266,7 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                             <button
                                 onClick={() => selectPlan(tier.id)}
                                 disabled={isNeutral || !!loadingPlanId}
-                                className={`w-full py-4 rounded-xl font-black text-xs uppercase tracking-widest transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${isNeutral
+                                className={`w-full py-4 rounded-xl font-semibold text-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${isNeutral
                                     ? 'bg-muted text-muted-foreground cursor-default'
                                     : loadingPlanId === tier.id
                                         ? 'bg-primary text-primary-foreground animate-pulse cursor-wait'

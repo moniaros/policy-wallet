@@ -27,7 +27,7 @@ import { translator } from "@/lib/i18n/review"
 import { overview } from "@/lib/review/service"
 import { Agenda, Benefits } from "./Agenda"
 import { link } from "./UI"
-import { WorkspacePage } from "@/components/shell/WorkspacePage"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 
 const TOOL_HINT = {
     benefits: "hintBenefits",
@@ -122,7 +122,8 @@ export default async function Review({
                 v.benefits.some(
                     (b) => b.item.state === "documented" && !b.item.activationUnconfirmed && !b.stale,
                 ) && <Visit kind="benefit_discovered" />}
-            {!v.active.length && (
+            {/* On the landing the next-step banner says this itself. */}
+            {!v.active.length && view !== "review" && (
                 <p>
                     {t("noPolicy")}{" "}
                     <Link href="/wallet" className={link}>
