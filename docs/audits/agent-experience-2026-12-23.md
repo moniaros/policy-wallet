@@ -69,3 +69,8 @@ price or checkout change.
 
 - Moving a client to another advisor has a server action and no screen. The page no longer promises it.
 - `team.service` still counts invited people in "total members".
+
+## Found on the live site after the second release
+
+- **Broken, fixed:** the dashboard filed an unconnected client with a lapsed policy or an open gap under "Inactive", below everyone else. Pending work now decides first (`classifyUrgencyTier`, `tests/unit/agent-urgency-tier.test.ts`).
+- **Wording, fixed:** that group is now "Not connected". The client directory uses "Inactive" for relationships that ended, so the two pages disagreed on the count.
