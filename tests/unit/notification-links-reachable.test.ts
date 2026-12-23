@@ -119,6 +119,8 @@ const RECIPIENTS: Record<string, Role[]> = {
     "insurance_review::review_ready": ["policyholder"],
     "prevention::benefit_reminder": ["policyholder"],
     "prevention::prevention_reminder": ["policyholder"],
+    // The return lookup reads both events above, restricted to the signed-in recipient.
+    "prevention::@lib/prevention/reminder-return.ts": ["policyholder"],
     "recommendation::GAP_DETECTED": ["policyholder"],
     "recommendation::risk_level_changed": ["policyholder"],
     "recommendation::recommendation_generated": ["policyholder"],
