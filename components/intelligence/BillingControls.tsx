@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
+import { trackJourneyEvent } from "@/lib/journey/funnel"
 import { ArrowRight } from "lucide-react"
 import s from "./market.module.css"
 
@@ -11,6 +12,9 @@ export function BillingButton({ label, busy, primary = false }: { label: string;
     return (
         <button
             type="submit"
+            onClick={primary ? () => trackJourneyEvent("upgrade_started", {
+                tier: "intelligence", source: "market_desk",
+            }) : undefined}
             className={primary ? "pw-primary-button" : s.textLink}
             disabled={pending}
             aria-busy={pending}
@@ -41,4 +45,36 @@ export function RefreshPayment({ label }: { label: string }) {
             {label}
         </button>
     ) : null
+}
+
+// Recheck a visible report at its paid boundary and while Stripe is collecting
+// the renewal. The browser never decides whether the next period is paid.
+export function RefreshRenewal({ paidThrough }: { paidThrough?: number }) {
+    const router = useRouter()
+    useEffect(() => {
+        let timer: number
+        let lastRequest = paidThrough ? 0 : Date.now()
+        const check = () => {
+            window.clearTimeout(timer)
+            if (document.visibilityState !== "visible") return
+            const now = Date.now()
+            const boundary = paidThrough ? paidThrough * 1000 : 0
+            if (boundary > now) {
+                timer = window.setTimeout(check, Math.min(boundary - now + 1000, 86_400_000))
+                return
+            }
+            if (now - lastRequest >= 30_000) {
+                lastRequest = now
+                router.refresh()
+            }
+            timer = window.setTimeout(check, 60_000)
+        }
+        check()
+        document.addEventListener("visibilitychange", check)
+        return () => {
+            window.clearTimeout(timer)
+            document.removeEventListener("visibilitychange", check)
+        }
+    }, [router, paidThrough])
+    return null
 }

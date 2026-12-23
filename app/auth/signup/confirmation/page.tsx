@@ -296,7 +296,7 @@ function SignupConfirmationContent() {
                                 {copy.authMissing}
                             </div>
                             <Link
-                                href={authHref(intelligence ? "/auth/signin?callbackUrl=%2Fmarket-desk" : "/auth/signin", authLocale)}
+                                href={authHref(intelligence ? "/auth/signin?as=agent&callbackUrl=%2Fmarket-desk" : "/auth/signin", authLocale)}
                                 className={AUTH_PRIMARY_LINK_CLASS}
                             >
                                 {copy.signin}

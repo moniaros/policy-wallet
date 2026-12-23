@@ -51,7 +51,10 @@ export async function getAgentRenewals(filters?: {
     let dateFilter = {}
     if (filters?.timeframe && filters.timeframe !== "all") {
         const days = parseInt(filters.timeframe)
-        const cutoff = new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+        // Anchor at midday to stay on the intended Athens date across both DST changes.
+        const today = startOfAthensDay(now)
+        const followingDay = startOfAthensDay(new Date(today.getTime() + (days + 1.5) * 86_400_000))
+        const cutoff = new Date(followingDay.getTime() - 1)
         // From the start of today in Athens, not from this instant: end dates are
         // stored at midnight, so `gte: now` hid a policy expiring TODAY from the
         // "next 30 days" view three hours into the day it still covered.

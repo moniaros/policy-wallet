@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getPrimaryRole } from "@/lib/auth/role-routing"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { getPlanCatalog } from "@/lib/pricing/plan-catalog"
+import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import { AgentPricingClient } from "./AgentPricingClient"
 
 export default async function AgentPricingPage() {
@@ -22,5 +23,6 @@ export default async function AgentPricingPage() {
         catalog.filter((p) => p.planType === "agent").map((p) => [p.id, p.monthlyEur])
     )
 
-    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} />
+    const { plans } = buildPublicPricingContent(catalog).agent
+    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} plans={plans} />
 }

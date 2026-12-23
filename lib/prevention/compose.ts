@@ -91,6 +91,21 @@ export function composeBenefits(input: ContractDocument[], now = new Date()): Be
                 if (item.conflicts.length) { item.state = 'conflicting'; issues.add('conflicting_terms') }
                 item.perk = { ...prior.perk, ...perk, terms: { ...oldTerms, ...newTerms } }
                 item.sources = { ...prior.sources, ...refs }
+                // A network change can repeat the benefit code with the schema's
+                // "not_stated" frequency. Preserve the existing period only for
+                // a sourced network-only change, never for a new frequency.
+                const replacements = changes.filter(c => c.code === code)
+                const networkOnly = explicitReplacement && replacements.length === 1 &&
+                    ['network', 'providernetwork', 'δικτυο', 'δικτυοπαροχων'].includes(fold(replacements[0].scope)) &&
+                    refs['terms.network']?.located === true && !newTerms?.frequency &&
+                    conflicts.every(field => field === 'network')
+                if (networkOnly && rules.success && rules.data.frequencyBasis === 'not_stated' &&
+                    Object.keys(rules.data).every(field => field === 'code' || field === 'frequencyBasis') &&
+                    prior.sources['terms.frequency']?.located && prior.perk.rules) {
+                    item.perk.rules = prior.perk.rules
+                    if (prior.sources.rules) item.sources.rules = prior.sources.rules
+                    else delete item.sources.rules
+                }
                 // A new value cannot inherit the citation for the old wording.
                 for (const field of conflicts) {
                     const path = 'terms.' + field

@@ -27,10 +27,10 @@ export function IntelligenceLanding({ language, salesOpen = false }: { language:
         },
         {
             icon: BriefcaseBusiness,
-            title: t("Το χαρτοφυλάκιό σας", "Your agency’s portfolio"),
+            title: t("Προετοιμασία ανανεώσεων", "Plan upcoming renewals"),
             copy: t(
-                "Εντοπίστε σε ποιες εταιρείες συγκεντρώνεται η παραγωγή σας και πόσα ασφαλιστήρια λήγουν τις επόμενες 30 ημέρες. Κάθε μέλος βλέπει μόνο όσα του επιτρέπεται να διαχειρίζεται.",
-                "Check which insurers account for most of your premiums and how many policies expire in the next 30 days. Each team member sees only the policies they can access.",
+                "Δείτε την αξία των επόμενων ανανεώσεων ανά ασφαλιστική. Υπολογίστε τη διαφορά αν αλλάξει το ποσοστό διατήρησης και ανοίξτε τις ανανεώσεις της ίδιας περιόδου.",
+                "See which insurers account for the most premium due for renewal in your book. Model a change in retention and open the tracked renewals for the same period.",
             ),
         },
     ]
@@ -52,6 +52,13 @@ export function IntelligenceLanding({ language, salesOpen = false }: { language:
                             </article>
                         ))}
                     </section>
+                    <div className={s.actions} style={{ marginTop: 24 }}>
+                        <a className="pw-secondary-button" href="#subscription">
+                            {t("Τιμή και πρόσβαση", "Price and access")}
+                        </a>
+                        <p>{t("Μπορείτε να συγκρίνετε κλάδους και ασφαλιστικές χωρίς εισαγωγή πελατών. Ο σχεδιασμός ανανεώσεων απαιτεί καταχωρισμένα ασφαλιστήρια.",
+                            "Compare lines and insurers without importing clients. Renewal planning requires policies in your workspace.")}</p>
+                    </div>
                 </div>
             </main>
             <PublicMegaFooter locale={language} audience="agent" />

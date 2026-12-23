@@ -1,6 +1,6 @@
 "use client"
 
-import { PasskeyAvailability } from "./PasskeyAvailability"
+import { AdminSignIn, PasskeyAvailability } from "./PasskeyAvailability"
 import { Suspense, useContext, useId, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -24,8 +24,10 @@ import { Button } from "@/src/design-system"
 import { cn } from "@/lib/utils"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
 import { isLikelyEmail, resolveAuthEmailIdentifier } from "@/lib/auth/phone-auth"
-import { getPostLoginRedirectByRole } from "@/lib/auth/role-routing"
+import { getPostLoginRedirectByRole, sessionRoleClaim } from "@/lib/auth/role-routing"
+import { adminDestination, claimHoldsAdmin } from "@/lib/auth/admin-host"
 import { safeInternalPath } from "@/lib/auth/safe-redirect"
+import { presentationCopy } from "@/lib/i18n/presentation"
 import { useDialog } from "@/hooks/useDialog"
 import { authHref, localizeHref } from "@/lib/seo/locale-links"
 
@@ -63,12 +65,18 @@ function preventionFragment() {
 
 function SignInForm() {
     const passkeysEnabled = useContext(PasskeyAvailability)
+    const adminOnly = useContext(AdminSignIn)
     const router = useRouter()
     const { language, setLanguage, t } = useLanguage()
     const copy = t.auth.signInPage
     // Resolve notices at render time, even if language changed during a request.
     type Notice = keyof typeof copy
-    const destination = safeInternalPath(useSearchParams().get("callbackUrl"), "")
+    const searchParams = useSearchParams()
+    const destination = safeInternalPath(searchParams.get("callbackUrl"), "")
+    // Agents and brokers arrive from agent.policywallet.gr (lib/auth/agent-host.ts).
+    // Copy and sign-up role only: what an account may do comes from the account.
+    const forAgents = !adminOnly && searchParams.get("as") === "agent"
+    const audience = forAgents ? "agent" : "policyholder"
     const fragment = useSyncExternalStore(subscribeToHashChange, preventionFragment, () => "")
     const callbackUrl = destination === "/wellness" ? destination + fragment : destination
     const pwdRef = useRef<HTMLInputElement | null>(null)
@@ -144,6 +152,19 @@ function SignInForm() {
     const [webAuthnAvailable, setWebAuthnAvailable] = useState(false)
     useEffect(() => { setWebAuthnAvailable("PublicKeyCredential" in window) }, [])
 
+    /**
+     * On the admin host a customer's or an advisor's session has nowhere to go,
+     * so it ends here instead of lingering behind a form that never opens.
+     * Local scope: their sessions in the app are not this page's to close.
+     */
+    const keepAdminSession = async () => {
+        const supabase = createClient()
+        const { data } = await supabase.auth.getUser()
+        if (claimHoldsAdmin(sessionRoleClaim(data.user))) return true
+        await supabase.auth.signOut({ scope: "local" })
+        return false
+    }
+
     const passkeySignIn = async () => {
         const identifier = email.trim()
         if (!identifier || !identifierRef.current?.validity.valid) {
@@ -177,10 +198,15 @@ function SignInForm() {
             })
             if (!verify.ok) throw new Error(`verify ${verify.status}`)
             const { data: session } = await verify.json()
+            if (adminOnly && !(await keepAdminSession())) {
+                setPasskeyNotice("adminOnly")
+                setPasskeyState("idle")
+                return
+            }
             rememberIdentifier(identifier)
             // "" when unusable, so the server-chosen route below takes over.
             router.refresh()
-            router.push(callbackUrl || session?.redirectTo || "/dashboard")
+            router.push(adminOnly ? adminDestination(callbackUrl) : callbackUrl || session?.redirectTo || "/dashboard")
         } catch {
             setPasskeyNotice("passkeyFailed")
             setPasskeyState("idle")
@@ -203,6 +229,8 @@ function SignInForm() {
             return
         }
         if (!saved) return
+        // The admin login has no phone field to put a number in.
+        if (adminOnly && !isLikelyEmail(saved)) return
         if (isLikelyEmail(saved)) {
             setTab("email")
             setEmail(saved)
@@ -210,7 +238,7 @@ function SignInForm() {
             setTab("phone")
             setPhone(saved)
         }
-    }, [])
+    }, [adminOnly])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -259,6 +287,11 @@ function SignInForm() {
                 return
             }
 
+            if (adminOnly && !(await keepAdminSession())) {
+                setError("adminOnly")
+                return
+            }
+
             if (typeof window !== "undefined") {
                 rememberIdentifier(identifier)
             }
@@ -269,7 +302,7 @@ function SignInForm() {
 
             const roleRoute = getPostLoginRedirectByRole(String(data.user?.user_metadata?.role || ""))
             router.refresh()
-            router.push(callbackUrl || roleRoute)
+            router.push(adminOnly ? adminDestination(callbackUrl) : callbackUrl || roleRoute)
         } catch {
             setError("signInFailed")
         } finally {
@@ -375,19 +408,20 @@ function SignInForm() {
     }
 
     const inputBase = AUTH_INPUT_CLASS
-    const hasSocial = liveProvidersFor("policyholder").length > 0
+    // A social round trip can create an account; the admin login never does.
+    const hasSocial = !adminOnly && liveProvidersFor(audience).length > 0
 
     return (
-        <AuthShell panel={<TrustPanel variant="policyholder" />}>
-            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{t.auth.welcomeBack}</h1>
-            <p className="mt-g-3 text-g-body text-fg-secondary">{callbackUrl.startsWith("/invite/") ? copy.signInToAccept : copy.signInToContinue}</p>
+        <AuthShell homeLink={!adminOnly} panel={adminOnly ? undefined : <TrustPanel variant={audience} />}>
+            <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary">{adminOnly ? copy.adminTitle : t.auth.welcomeBack}</h1>
+            <p className="mt-g-3 text-g-body text-fg-secondary">{adminOnly ? copy.adminSubtitle : callbackUrl.startsWith("/invite/") ? copy.signInToAccept : forAgents ? presentationCopy[locale].professionalTitle : copy.signInToContinue}</p>
 
             {/* The same buttons as signup — «Συνέχεια με …» serves both, which
                 is the point (brief §2.3). No terms line here: signing in is
                 not accepting anything new. */}
             {hasSocial && (
                 <div className="mt-g-6">
-                    <SocialAuthRow role="policyholder" locale={locale} next={callbackUrl || "/"} />
+                    <SocialAuthRow role={audience} locale={locale} next={callbackUrl || (forAgents ? "/dashboard/agent" : "/")} />
                     <AuthDivider label={locale === "el" ? "ή" : "or"} />
                 </div>
             )}
@@ -430,7 +464,7 @@ function SignInForm() {
                         {/* The identifier switch — a segmented control on the
                             sunken surface, the same control the app uses for a
                             view switch. Green is the screen's one action. */}
-                        <div className="flex gap-1 rounded-g-pill bg-surface-sunken p-1">
+                        {!adminOnly && <div className="flex gap-1 rounded-g-pill bg-surface-sunken p-1">
                             {(["email", "phone"] as const).map((option) => (
                                 <button
                                     key={option}
@@ -444,7 +478,7 @@ function SignInForm() {
                                     {option === "email" ? "Email" : copy.phoneTab}
                                 </button>
                             ))}
-                        </div>
+                        </div>}
 
                         {/* Identifier field */}
                         {/* id + htmlFor, like the password field below. Without
@@ -525,12 +559,12 @@ function SignInForm() {
                     </div>
 
                     {/* Sign up link */}
-                    <p className="mt-g-5 text-center text-g-body-sm text-fg-secondary">
+                    {!adminOnly && <p className="mt-g-5 text-center text-g-body-sm text-fg-secondary">
                         {copy.noAccountYet}{" "}
-                        <Link href={authHref("/auth/signup", locale)} className={AUTH_LINK_CLASS}>
+                        <Link href={authHref(forAgents ? "/auth/signup/agent" : "/auth/signup", locale)} className={AUTH_LINK_CLASS}>
                             {copy.createAccount}
                         </Link>
-                    </p>
+                    </p>}
                 </div>
 
             {/* Reset password modal */}

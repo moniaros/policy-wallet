@@ -46,10 +46,24 @@ export const LOB_FAQS: Record<ProductCategoryId, LobFaqItem[]> = {
     ],
     property: [
         {
+            q: { el: "Τι καλύπτει η ασφάλεια σπιτιού;", en: "What does home insurance cover?" },
+            a: {
+                el: "Το κτίριο, το περιεχόμενο ή και τα δύο, για τους κινδύνους που γράφει το ασφαλιστήριο. Η πυρκαγιά είναι ο συνηθισμένος βασικός κίνδυνος. Ο σεισμός και η πλημμύρα συχνά προστίθενται χωριστά, γι' αυτό αναζητήστε τους ονομαστικά στον πίνακα καλύψεων.",
+                en: "The building, the contents or both, for the perils the policy lists. Fire is the usual base peril. Earthquake and flood are often added separately, so look for them by name in the schedule of covers.",
+            },
+        },
+        {
+            q: { el: "Τι καλύπτει η ασφάλιση περιεχομένου σπιτιού;", en: "What does home contents insurance cover?" },
+            a: {
+                el: "Όσα έχετε μέσα στο σπίτι, όπως έπιπλα, συσκευές και ρούχα, έως το ποσό που αναφέρεται για το περιεχόμενο. Χρήματα, κοσμήματα και έργα τέχνης έχουν συχνά χαμηλότερα όρια ή εξαιρούνται. Αφορά και όσους μένουν σε ενοίκιο.",
+                en: "What you keep in the home, such as furniture, appliances and clothes, up to the amount stated for contents. Money, jewellery and works of art often have lower limits or are excluded. It is relevant to tenants too.",
+            },
+        },
+        {
             q: { el: "Πώς παίρνω έκπτωση ΕΝΦΙΑ με ασφάλιση κατοικίας;", en: "How do I get the ENFIA discount with home insurance?" },
             a: {
-                el: "Για τον ΕΝΦΙΑ 2026 χρειάζεται ασφάλιση το 2025 για σεισμό, πυρκαγιά και πλημμύρα, με το απαιτούμενο ποσό και διάρκεια τουλάχιστον τριών μηνών. Η μείωση είναι έως 20% ή 10%, ανάλογα με τη φορολογητέα αξία και τη διάρκεια. Απαιτείται αίτηση στην ΑΑΔΕ.",
-                en: "For ENFIA 2026, insurance in 2025 must cover earthquake, fire and flood, meet the required amount and last at least three months. The reduction is up to 20% or 10%, depending on taxable value and duration. An AADE application is required.",
+                el: "Για τον ΕΝΦΙΑ 2027 χρειάζεται ασφάλιση το 2026 για σεισμό, πυρκαγιά και πλημμύρα, με το απαιτούμενο ποσό και διάρκεια τουλάχιστον τριών μηνών. Η μείωση είναι έως 20% ή 10%, ανάλογα με τη φορολογητέα αξία και τη διάρκεια. Απαιτείται αίτηση στην ΑΑΔΕ.",
+                en: "For ENFIA 2027, insurance in 2026 must cover earthquake, fire and flood, meet the required amount and last at least three months. The reduction is up to 20% or 10%, depending on taxable value and duration. An AADE application is required.",
             },
         },
         {
@@ -237,6 +251,13 @@ export const LOB_FAQS: Record<ProductCategoryId, LobFaqItem[]> = {
     ],
     life: [
         {
+            q: { el: "Τι κάνει η ασφάλεια ζωής σε ένα στεγαστικό δάνειο;", en: "What does life insurance do for a mortgage?" },
+            a: {
+                el: "Αν ο ασφαλισμένος πεθάνει, η παροχή μπορεί να πληρώσει ό,τι απομένει από το δάνειο, έως το ποσό του ασφαλιστηρίου. Ελέγξτε ποιος ορίζεται δικαιούχος, αν το ποσό μειώνεται μαζί με το δάνειο και αν καλύπτονται και οι δύο δανειολήπτες.",
+                en: "If the insured person dies, the benefit can pay what remains of the loan, up to the policy amount. Check who is named as beneficiary, whether the amount falls along with the loan and whether both borrowers are covered.",
+            },
+        },
+        {
             q: { el: "Πόσο κεφάλαιο χρειάζεται μια ασφάλεια ζωής;", en: "How much should a life policy pay out?" },
             a: {
                 el: "Αρκετό ώστε να καλύψει όσα θα άφηνε πίσω η απώλεια του εισοδήματός σας: υπόλοιπο δανείου, έξοδα οικογένειας, σπουδές. Το σωστό ποσό είναι προσωπικό — γι' αυτό αξίζει να το βάλετε δίπλα στις πραγματικές σας υποχρεώσεις.",
@@ -259,6 +280,13 @@ export const LOB_FAQS: Record<ProductCategoryId, LobFaqItem[]> = {
         },
     ],
     travel: [
+        {
+            q: { el: "Τι καλύπτει η ταξιδιωτική ασφάλεια;", en: "What does travel insurance cover?" },
+            a: {
+                el: "Συνήθως επείγοντα ιατρικά έξοδα στο εξωτερικό και επαναπατρισμό. Η ακύρωση, οι αποσκευές και η ευθύνη προς άλλους εξαρτώνται από το πρόγραμμα. Ελέγξτε τις χώρες, τις ημερομηνίες, τα όρια και τι ισχύει για παθήσεις που είχατε ήδη.",
+                en: "Usually emergency medical costs abroad and repatriation. Cancellation, baggage and liability to others depend on the plan. Check the countries, dates, limits and what applies to conditions you already had.",
+            },
+        },
         {
             q: { el: "Πόση ιατρική κάλυψη χρειάζεται για βίζα Σένγκεν;", en: "How much medical cover does a Schengen visa need?" },
             a: {
@@ -356,6 +384,20 @@ export const LOB_FAQS: Record<ProductCategoryId, LobFaqItem[]> = {
             },
         },
         {
+            q: { el: "Πόσο κοστίζει η ασφάλεια επιχείρησης;", en: "How much does business insurance cost?" },
+            a: {
+                el: "Δεν υπάρχει ενιαία τιμή. Το κόστος εξαρτάται από τη δραστηριότητα, τη στέγη και την περιοχή, την αξία εξοπλισμού και εμπορευμάτων, τις καλύψεις και την απαλλαγή. Συγκρίνετε προσφορές με τα ίδια ποσά και τις ίδιες καλύψεις.",
+                en: "There is no single price. The cost depends on the activity, the premises and area, the value of equipment and stock, the covers and the deductible. Compare quotes with the same amounts and the same covers.",
+            },
+        },
+        {
+            q: { el: "Είναι υποχρεωτική η ασφάλεια επιχείρησης;", en: "Is business insurance compulsory?" },
+            a: {
+                el: "Για επιχειρήσεις με ακαθάριστα έσοδα πάνω από 500.000 € το προηγούμενο έτος, ο νόμος απαιτεί ασφάλιση για δασική πυρκαγιά, πλημμύρα και σεισμό, για τουλάχιστον το 70% της αξίας των στοιχείων που ορίζει (ν. 5162/2024, άρθρο 25). Υπάρχουν εξαιρέσεις· ρωτήστε τον λογιστή ή τον ασφαλιστή σας.",
+                en: "For businesses with gross revenue above €500,000 in the previous year, the law requires insurance against forest fire, flood and earthquake for at least 70% of the value of the assets it specifies (Law 5162/2024, article 25). There are exceptions; ask your accountant or insurance adviser.",
+            },
+        },
+        {
             q: { el: "Τι είναι η κάλυψη διακοπής εργασιών;", en: "What is business interruption cover?" },
             a: {
                 el: "Μπορεί να καλύπτει ορισμένες οικονομικές απώλειες όταν η επιχείρηση σταματήσει λόγω περιστατικού που προβλέπουν οι όροι. Ελέγξτε την αιτία, το διάστημα και τον τρόπο υπολογισμού της παροχής.",
@@ -418,6 +460,7 @@ export const LOB_RELATED: Partial<Record<ProductCategoryId, LobRelatedLink[]>> =
     property: [
         { href: "/guides/ekptosi-enfia-asfalisi-katoikias", label: { el: "Οδηγός: Έκπτωση ΕΝΦΙΑ με ασφάλιση κατοικίας", en: "Guide: The ENFIA discount with home insurance" } },
         { href: "/guides/poso-kostizei-i-asfalisi-seismou", label: { el: "Οδηγός: Πόσο κοστίζει η ασφάλιση σεισμού", en: "Guide: What earthquake insurance costs" } },
+        { href: "/guides/asfaleia-gia-stegastiko-daneio", label: { el: "Οδηγός: Ασφάλεια για στεγαστικό δάνειο", en: "Guide: Insurance for a mortgage" } },
         { href: "/lexiko/ypasfalisi", label: { el: "Όρος: Υπασφάλιση", en: "Term: Underinsurance" } },
     ],
     health: [
@@ -425,6 +468,7 @@ export const LOB_RELATED: Partial<Record<ProductCategoryId, LobRelatedLink[]>> =
         { href: "/lexiko/chronos-anamonis", label: { el: "Όρος: Χρόνος αναμονής", en: "Term: Waiting period" } },
     ],
     life: [
+        { href: "/guides/asfaleia-gia-stegastiko-daneio", label: { el: "Οδηγός: Ασφάλεια για στεγαστικό δάνειο", en: "Guide: Insurance for a mortgage" } },
         { href: "/lexiko/dikaiouchos", label: { el: "Όρος: Δικαιούχος", en: "Term: Beneficiary" } },
         { href: "/lexiko/asfalismeno-kefalaio", label: { el: "Όρος: Ασφαλισμένο κεφάλαιο", en: "Term: Sum insured" } },
     ],
@@ -434,6 +478,11 @@ export const LOB_RELATED: Partial<Record<ProductCategoryId, LobRelatedLink[]>> =
     ],
     travel: [
         { href: "/lexiko/apallagi", label: { el: "Όρος: Απαλλαγή", en: "Term: Deductible" } },
+    ],
+    business: [
+        { href: "/lexiko/asfalismeno-kefalaio", label: { el: "Όρος: Ασφαλιζόμενο κεφάλαιο", en: "Term: Sum insured" } },
+        { href: "/lexiko/apallagi", label: { el: "Όρος: Απαλλαγή", en: "Term: Deductible" } },
+        { href: "/guides/checklist-ananeosis-asfalistiriou", label: { el: "Οδηγός: Έλεγχος πριν από την ανανέωση", en: "Guide: Checks before renewal" } },
     ],
     pension: [
         { href: "/lexiko/exagora", label: { el: "Όρος: Εξαγορά", en: "Term: Surrender" } },

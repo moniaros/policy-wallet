@@ -135,6 +135,8 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
     const sourceChanged = !!composition && !!live && (live.length !== composition.documents.length || composition.documents.some(d => !live.some(l => l.id === d.id && l.documentHash === d.hash)))
     if (sourceChanged || (!composition && provenance.documentId && policy.documents && !policy.documents.some(d => d.id === provenance.documentId))) return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, domains: [area], items: [], expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null, sourceChanged: true }
     const rawPerks = composition ? composition.benefits.map(b => b.perk) : acord?.perksAndBenefits
+    const identityReview = composition && composition.documents.length > 1 &&
+        composition.issues.some(issue => issue === 'identity_conflict' || issue === 'identity_unconfirmed')
     const perks = Array.isArray(rawPerks) ? rawPerks.slice(0, 100) : []
     const items: PreventionItem[] = []
     const annualSource = safeSource(sources['acordData.health.annualCheckupIncluded'])
@@ -146,12 +148,15 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         if (!title.el && !title.en) continue
         const composite = composition?.benefits[index]
         const ref = composite?.sources.benefit
-        const source = ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(sources[`acordData.perksAndBenefits.${index}`])
+        // Composition sorts and merges entries. A matching array index in the
+        // primary extraction is not evidence for a composed benefit.
+        const primary = composite ? {} : sources
+        const source = ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(primary[`acordData.perksAndBenefits.${index}`])
         if (isAnnualCheckup(perk) && (annualExcluded || excludesAnnualCheckup(source?.snippet))) continue
         const terms = TERM_KEYS.flatMap(key => {
             const value = text(perk?.terms?.[key])
             const ref = composite?.sources[`terms.${key}`]
-            return value ? [{ key, value, source: ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(sources[`acordData.perksAndBenefits.${index}.terms.${key}`]), evidence: ref }] : []
+            return value ? [{ key, value, source: ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(primary[`acordData.perksAndBenefits.${index}.terms.${key}`]), evidence: ref }] : []
         })
         if (text(perk?.usageLimit) && !terms.some(t => t.key === 'frequency')) terms.push({ key: 'frequency', value: text(perk.usageLimit), source: undefined, evidence: undefined })
         const domains = benefitDomains(perk, area)
@@ -163,12 +168,13 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         const period = composition && rules?.frequencyBasis === 'insurance_year' ? composition.period : composition && rules?.frequencyBasis === 'calendar_year' ? { key: `calendar:${year}`, start: `${year}-01-01`, end: `${Number(year)+1}-01-01` } : null
         const item: PreventionItem = {
             id, policyId: policy.id, kind: 'benefit', title, description: localized(perk.description), domains,
-            state: historical ? 'historical' : composite ? composite.state : source?.verified === true && source.snippet ? 'documented' : 'clarify',
+            state: historical ? 'historical' : identityReview && composite?.state === 'documented' ? 'clarify' :
+                composite ? composite.state : source?.verified === true && source.snippet ? 'documented' : 'clarify',
             sourceVersion: composition ? digest([composition.sourceVersion, composite?.key, period?.key]) : digest([provenance, perk, source]),
             ...(composition ? { rules, period, periods: rules?.frequencyBasis === 'insurance_year' ? composite?.periods : period ? [period] : [], issues: composition.issues, activationUnconfirmed: true, conditions: composition.conditions, conflicts: composite?.conflicts } : {}), healthRelated: domains.includes('health'),
             costType: benefitCost(perk, source),
             terms, source, ...provenance,
-            ...(ref ? { documentId: ref.documentId, runId: ref.runId, extractedAt: composition!.generatedAt } : {}),
+            ...(composition ? { documentId: ref?.documentId ?? null, runId: ref?.runId ?? null, extractedAt: composition.generatedAt } : {}),
             contactPhone: text(perk.contactPhone) || undefined,
             contactUrl: /^https:\/\//.test(text(perk.contactUrl)) ? text(perk.contactUrl) : undefined,
         }

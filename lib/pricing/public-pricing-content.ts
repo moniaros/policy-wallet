@@ -1,3 +1,4 @@
+import { planFit, type PlanFit } from "./plan-fit"
 import { subscriptionCopy } from "@/lib/subscription-copy"
 import type { ClaimKey } from "@/lib/marketing/plan-claims"
 import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
@@ -63,6 +64,8 @@ export const OVERLAP_MINIMUM: LocalizedText = {
 export interface PublicPricingPlan {
     /** Individual plans only. A null ceiling means unlimited. */
     policyLimit?: number | null
+    /** Server-derived capacity and capabilities for the self-service selector. */
+    fit?: PlanFit
     key: string
     checkoutPlanId: string | null
     name: LocalizedText
@@ -162,6 +165,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
         plans: [
             {
                 key: "free",
+                fit: planFit("free"),
                 policyLimit: DEFAULT_ENTITLEMENT_LIMITS.free.policies,
                 checkoutPlanId: null,
                 name: { el: "Δωρεάν", en: "Free" },
@@ -184,6 +188,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "plus",
+                fit: planFit("plus"),
                 policyLimit: DEFAULT_ENTITLEMENT_LIMITS.plus.policies,
                 checkoutPlanId: "ph-plus",
                 name: { el: "Plus", en: "Plus" },
@@ -208,6 +213,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "pro",
+                fit: planFit("pro"),
                 policyLimit: DEFAULT_ENTITLEMENT_LIMITS.pro.policies,
                 checkoutPlanId: "ph-pro",
                 name: { el: "Family", en: "Family" },
@@ -399,6 +405,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
         plans: [
             {
                 key: "agent-free",
+                fit: planFit("agent_free"),
                 checkoutPlanId: null,
                 name: { el: "Agent Free", en: "Agent Free" },
                 description: { el: "Για να το δοκιμάσετε", en: "To try it out" },
@@ -418,6 +425,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "agent-starter",
+                fit: planFit("agent_starter"),
                 checkoutPlanId: "agent-starter",
                 name: { el: "Agent Starter", en: "Agent Starter" },
                 description: { el: "Για ανεξάρτητους συμβούλους", en: "For independent advisors" },
@@ -438,6 +446,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "agent-pro",
+                fit: planFit("agent_pro"),
                 checkoutPlanId: "agent-pro",
                 name: { el: "Agent Pro", en: "Agent Pro" },
                 description: { el: "Για ομάδες παραγωγής", en: "For sales teams" },
@@ -454,6 +463,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
             },
             {
                 key: "agent-agency",
+                fit: planFit("agency"),
                 checkoutPlanId: "agent-agency",
                 name: { el: "Agency", en: "Agency" },
                 description: { el: "Για γραφεία σε ανάπτυξη", en: "For growing brokerages" },

@@ -6,6 +6,7 @@ import { MONTHLY_EUR_CENTS, monthlyAmount } from "@/lib/intelligence/plan"
 import { CANCEL_CONSEQUENCE } from "@/lib/marketing/cancellation-statement"
 import { authHref } from "@/lib/seo/locale-links"
 import { beginSubscription, manageSubscription } from "@/app/(protected)/market-desk/actions"
+import { SubscriptionValue } from "./SubscriptionValue"
 import { BillingButton, RefreshPayment } from "./BillingControls"
 import s from "./market.module.css"
 
@@ -21,7 +22,9 @@ export function ManageBilling({ language }: { language: Locale }) {
 export function BillingNotice({ language, status }: { language: Locale; status?: string }) {
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const message =
-        status === "limit"
+        status === "territory"
+            ? t("Η συνδρομή διατίθεται μόνο για επαγγελματική χρήση με έδρα στην Ελλάδα.", "Subscriptions are available only to professionals based in Greece.")
+            : status === "limit"
             ? t("Περιμένετε ένα λεπτό και δοκιμάστε ξανά.", "Please wait a minute and try again.")
             : status === "error"
               ? t(
@@ -75,12 +78,13 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
         },
     ]
     return (
-        <div className={s.intro}>
+        <>
+        <div className={s.intro} id="subscription">
             <div>
                 <p className={s.kicker}>
                     {locked
                         ? t("Απαιτείται ενεργή συνδρομή", "Active subscription required")
-                        : t("Για ασφαλιστές και μεσίτες", "For agents and brokers")}
+                        : t("Για ασφαλιστές και μεσίτες στην Ελλάδα", "For agents and brokers in Greece")}
                 </p>
                 <h1>Insurance Intelligence</h1>
                 <p className={s.lead}>
@@ -129,7 +133,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                                 </Link>
                             )}
                             <Link
-                                href={authHref("/auth/signin?callbackUrl=%2Fmarket-desk", language)}
+                                href={authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", language)}
                                 prefetch={false}
                                 className={salesOpen ? s.textLink : "pw-primary-button"}
                             >
@@ -140,7 +144,12 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                         </>
                     )}
                     {subscribing && !checking && (
-                        <form action={beginSubscription}>
+                        <form action={beginSubscription} className={s.purchase}>
+                            <label>
+                                <input name="businessCountry" type="checkbox" required value="GR" />
+                                {t("Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα.",
+                                    "I confirm my business and billing address are in Greece.")}
+                            </label>
                             <BillingButton
                                 primary
                                 label={t("Συνέχεια για πληρωμή", "Continue to payment")}
@@ -175,5 +184,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                 ))}
             </section>
         </div>
+        {(!locked || (subscribing && !checking)) && <SubscriptionValue language={language} />}
+        </>
     )
 }

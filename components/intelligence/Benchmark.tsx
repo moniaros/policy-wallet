@@ -4,13 +4,17 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { Portfolio } from "@/lib/intelligence/portfolio"
 import { classes, createMarket, type MarketEdition, sectors, type Locale, type Series } from "@/lib/intelligence/market"
+import type { Horizon } from "@/lib/intelligence/renewal-value"
+import { RenewalPlanner } from "./RenewalPlanner"
 import s from "./market.module.css"
 
 export function Benchmark({
     edition,
     language,
     book,
+    horizon,
 }: {
+    horizon?: Horizon
     edition: MarketEdition
     language: Locale
     book: Portfolio | null
@@ -85,11 +89,18 @@ export function Benchmark({
                     <Link href="/insights" className={s.textLink}>
                         {t("Ανάλυση χαρτοφυλακίου", "Portfolio insights")} <ArrowRight size={15} />
                     </Link>
-                    <Link href="/renewals" className={s.textLink}>
-                        {t("Έλεγχος ανανεώσεων", "Review renewals")} <ArrowRight size={15} />
-                    </Link>
+                    {book && book.policyCount > 0 ? (
+                        <a href="#renewal-planner" className={s.textLink}>
+                            {t("Σχεδιασμός ανανεώσεων", "Plan renewals")} <ArrowRight size={15} />
+                        </a>
+                    ) : (
+                        <Link href="/customers" className={s.textLink}>
+                            {t("Πελάτες γραφείου", "Agency clients")} <ArrowRight size={15} />
+                        </Link>
+                    )}
                 </div>
             </article>
+            {book?.expiry && book.policyCount > 0 && <RenewalPlanner key={horizon} initialDays={horizon} expiry={book.expiry} language={language} />}
             <article id="compare-book" className={s.panel}>
                 <p className={s.kicker}>{t("Ιδιωτικός υπολογισμός", "Private calculation")}</p>
                 <h2>{t("Πώς μεταβλήθηκε η παραγωγή σας σε σχέση με την αγορά;", "Benchmark your growth")}</h2>

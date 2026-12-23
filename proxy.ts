@@ -5,6 +5,9 @@ import { STEP_UP_COOKIE, verifyStepUpToken } from "@/lib/auth/step-up"
 import { rateLimit } from "@/lib/rate-limit"
 import { getPostLoginRedirectByRole, resolveRequestRole, sessionRoleClaim, type AppRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
+import { adminHostRedirect, claimHoldsAdmin, isAdminHost, isAdminHostFrontPage } from "@/lib/auth/admin-host"
+import { agentHostRedirect } from "@/lib/auth/agent-host"
+import { canonicalHostRedirect } from "@/lib/seo/canonical-host"
 import { isIndexableDeployment } from "@/lib/seo/site"
 import { redactCredentials } from "@/lib/observability/sentry-scrub"
 
@@ -229,6 +232,29 @@ export async function stepUpRequired(
 export async function proxy(request: NextRequest) {
     const { nextUrl } = request
 
+    // agent.policywallet.gr forwards to the agent sign-in on the app's own host.
+    // Temporary (307), so no browser keeps an old answer if this ever changes.
+    const agentTarget = agentHostRedirect({ host: request.headers.get("host"), pathname: nextUrl.pathname, search: nextUrl.search })
+    if (agentTarget) return NextResponse.redirect(agentTarget, 307)
+
+    // admin.policywallet.gr serves the admin sign-in and the console only. Its
+    // front page is that sign-in, so it must not move to the public site.
+    const onAdminHost = isAdminHost(request.headers.get("host"))
+    // Someone who holds several roles is here as an admin. Navigation only: the
+    // cookie counts for nothing unless the session actually holds the role.
+    if (onAdminHost) request.cookies.set(ACTIVE_ROLE_COOKIE, "admin")
+
+    // Public pages live on one host. Before the session work: the answer does
+    // not depend on who is asking.
+    const canonicalUrl = onAdminHost && isAdminHostFrontPage(nextUrl.pathname) ? null : canonicalHostRedirect({
+        host: request.headers.get("host"),
+        method: request.method,
+        pathname: nextUrl.pathname,
+        search: nextUrl.search,
+        fetchDest: request.headers.get("sec-fetch-dest"),
+    })
+    if (canonicalUrl) return NextResponse.redirect(canonicalUrl, 308)
+
     // Rate limit API routes (except stripe webhooks)
     if (nextUrl.pathname.startsWith("/api/") && !nextUrl.pathname.includes("/stripe/webhook")) {
         // @ts-expect-error request.ip can be undefined depending on runtime adapter.
@@ -320,6 +346,8 @@ export async function proxy(request: NextRequest) {
     const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth")
 
     const publicPrefixes = [
+        // Per-section sitemaps (app/sitemaps): crawl infrastructure.
+        "/sitemaps/",
         // Vercel's own injected assets (/_vercel/insights/script.js,
         // /_vercel/speed-insights/…). Unallowlisted they 307 to signin and
         // analytics silently never loads — same failure shape as the cron
@@ -453,6 +481,17 @@ export async function proxy(request: NextRequest) {
 
     if (isApiAuthRoute) {
         return response
+    }
+
+    if (onAdminHost && !nextUrl.pathname.startsWith("/api/")) {
+        const isAdmin = claimHoldsAdmin(sessionRoleClaim(user))
+        const target = adminHostRedirect({ pathname: nextUrl.pathname, search: nextUrl.search, isAdmin })
+        if (target) return NextResponse.redirect(new URL(target, nextUrl))
+        // A sign-in form is not a search result.
+        response.headers.set("X-Robots-Tag", "noindex, nofollow")
+        // Anyone else stops here, signed in or not. The rules below would send
+        // a signed-in customer from the form to /dashboard, and back again.
+        if (!isAdmin) return response
     }
 
     if (isAuthRoute && isLoggedIn && !isSignedInAuthPath(nextUrl.pathname)) {

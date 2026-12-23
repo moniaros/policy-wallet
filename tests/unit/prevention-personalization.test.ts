@@ -75,6 +75,63 @@ it('applies a located amendment after the same-period schedule even when its ID 
         expect(result.sources['terms.frequency'].documentId).toBe('base')
     }
 })
+function amendedCheckup(insuredName?: string) {
+    const schedule = structuredClone(original)
+    schedule.extraction.acordData.perksAndBenefits = [structuredClone(checkup)]
+    schedule.extraction.acordData.perksAndBenefits[0].terms.waitingPeriod = '60 days'
+    const sources = schedule.extraction.acordData.extraction.sources
+    sources['acordData.perksAndBenefits.0.terms.waitingPeriod'] = { page: 7, snippet: '60 days', verified: true }
+    const change = structuredClone(schedule)
+    change.id = 'endorsement'
+    change.hash = 'new-hash'
+    const text = 'Network B replaces Network A. All other terms remain unchanged.'
+    change.extraction.acordData = {
+        benefitContract: { insuredName, changes: [{ operation: 'replace', scope: 'Network', code: 'annual_checkup', text, fullWordingIncluded: true }] },
+        perksAndBenefits: [{ name: checkup.name, rules: { code: 'annual_checkup', frequencyBasis: 'not_stated' },
+            terms: { beneficiaries: 'Insured A', network: 'Network B' } }],
+        extraction: { sources: Object.fromEntries(['benefitContract.changes.0', 'perksAndBenefits.0', 'perksAndBenefits.0.terms.network']
+            .map(key => ['acordData.' + key, { page: 1, snippet: text, verified: true }])) },
+    }
+    return { schedule, change }
+}
+
+it('retains the original usage window and waiting period after a network-only amendment', () => {
+    const { schedule, change } = amendedCheckup('Insured A')
+    for (const pair of [[schedule, change], [change, schedule]]) {
+        const composition = composeBenefits(pair, now)
+        expect(composition.benefits[0].perk.rules).toEqual(checkup.rules)
+        expect(composition.benefits[0].sources['terms.waitingPeriod'].documentId).toBe('base')
+        const [item] = resolvePreventionPolicy({ id: 'p', lineOfBusiness: 'health', status: 'active', endDate: schedule.extraction.endDate,
+            acordData: { extraction: { benefitComposition: composition } } }, new Date('2024-12-01')).items
+        expect(item.period?.key).toBe('2024-05-22/2025-05-22')
+        expect(item.terms.find(t => t.key === 'network')?.value).toBe('Network B')
+    }
+})
+it.each([undefined, 'Insured B'])('keeps unmatched amendments in review without borrowing terms (%s)', name => {
+    const { schedule, change } = amendedCheckup(name)
+    for (const pair of [[schedule, change], [change, schedule]]) {
+        const composition = composeBenefits(pair, now)
+        expect(composition.issues).toContain(name ? 'identity_conflict' : 'identity_unconfirmed')
+        const [item] = resolvePreventionPolicy({ id: 'p', lineOfBusiness: 'health', status: 'active', endDate: schedule.extraction.endDate,
+            acordData: { extraction: { benefitComposition: composition } } }, new Date('2024-12-01')).items
+        expect(item.state).toBe('clarify')
+        expect(item.period).toBeNull()
+        expect(item.terms.map(t => t.key)).not.toContain('waitingPeriod')
+    }
+})
+it('never fills a missing composite citation from an unrelated primary extraction at the same index', () => {
+    const { schedule, change } = amendedCheckup('Insured A')
+    delete change.extraction.acordData.extraction.sources['acordData.perksAndBenefits.0.terms.network']
+    const composition = composeBenefits([schedule, change], now)
+    const [item] = resolvePreventionPolicy({ id: 'p', lineOfBusiness: 'health', status: 'active', endDate: schedule.extraction.endDate,
+        acordData: { extraction: { benefitComposition: composition, sources: {
+            'acordData.perksAndBenefits.0.terms.network': { page: 5, snippet: 'Network A', verified: true },
+        } } } }, new Date('2024-12-01')).items
+    const network = item.terms.find(t => t.key === 'network')
+    expect(network?.value).toBe('Network B')
+    expect(network?.source).toBeUndefined()
+})
+
 it('source versions are stable across repeat runs, and change when actual terms change', () => {
     expect(composeBenefits([original, renewal], new Date('2026-10-03')).sourceVersion).toBe(compose().sourceVersion)
     const changed = structuredClone(original); changed.extraction.acordData.perksAndBenefits[0].terms.network = 'Network B'

@@ -1,5 +1,6 @@
 "use client"
 
+import { PlanFinder } from "@/components/pricing/PlanFinder"
 import { PlanContact } from "@/components/monetization/PlanContact"
 import { useState } from 'react'
 import { BillingPeriodPicker } from "@/components/monetization/BillingPeriodPicker"
@@ -137,6 +138,10 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                 <BillingPeriodPicker value={billingPeriod} onChange={selectBillingPeriod} />
             </div>
 
+            {fullWalletSize === undefined && (
+                <PlanFinder workspace audience="policyholder" plans={plans} language={language}
+                    period={billingPeriod} onPeriod={selectBillingPeriod} />
+            )}
             {fullWalletSize !== undefined && (
                 <div className="mx-auto mb-8 max-w-xl rounded-2xl bg-primary-soft p-4 text-sm text-foreground dark:bg-primary/10" role="status">
                     {match?.checkoutPlanId ? <>

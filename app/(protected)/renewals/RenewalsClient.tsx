@@ -39,6 +39,7 @@ import { displayInsurerName } from '@/lib/wallet/policy-identity'
 const copy = {
     en: {
         title: "Renewals",
+        intelligence: "Model premium retention",
         sortLabel: "Sort",
         defaultOrder: "Default order",
         subtitle: "Track and manage upcoming policy renewals across your portfolio.",
@@ -96,6 +97,7 @@ const copy = {
     },
     el: {
         title: "Ανανεώσεις",
+        intelligence: "Σενάρια διατήρησης ασφαλίστρων",
         sortLabel: "Ταξινόμηση",
         defaultOrder: "Προεπιλεγμένη σειρά",
         subtitle: "Παρακολούθηση και διαχείριση ανανεώσεων ασφαλιστηρίων.",
@@ -154,6 +156,7 @@ const copy = {
 }
 
 interface Props {
+    initialTimeframe?: "7" | "15" | "30" | "60" | "90" | "all"
     initialRenewals: RenewalView[]
     stats: {
         total: number
@@ -171,14 +174,14 @@ type OutcomeType = "renewed_same_insurer" | "renewed_different_insurer" | "lapse
 
 type RenewalSortKey = "customer" | "insurer" | "lob" | "premium" | "expires"
 
-export function RenewalsClient({ initialRenewals, stats }: Props) {
+export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stats }: Props) {
     const { language, t: gt } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
     const router = useRouter()
 
     const [renewalRows, setRenewals] = useState(initialRenewals)
     const [statusFilter, setStatusFilter] = useState("all")
-    const [timeframe, setTimeframe] = useState<"7" | "15" | "30" | "60" | "90" | "all">("all")
+    const [timeframe, setTimeframe] = useState<"7" | "15" | "30" | "60" | "90" | "all">(initialTimeframe)
     // The server order (expiry ascending) is the meaningful default, so the
     // third toggle state returns to it rather than cycling asc/desc forever.
     const { sort, toggle, setSort } = useTableSort<RenewalSortKey>()
@@ -366,7 +369,12 @@ export function RenewalsClient({ initialRenewals, stats }: Props) {
                 <div className="min-w-0">
                     <h1 className="text-h3 font-semibold tracking-tight text-foreground">{t.title}</h1>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.subtitle}</p>
-                    <Link href="/renewals/review" prefetch={false} className="pw-primary-button mt-3">{reviewCopy[language].title}</Link>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <Link href="/renewals/review" prefetch={false} className="pw-primary-button">{reviewCopy[language].title}</Link>
+                        <Link href={timeframe === "all" ? "/market-desk#benchmark" : "/market-desk?days=" + timeframe + "#renewal-planner"} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+                            <TrendingUp aria-hidden size={16} /> {t.intelligence} · Insurance Intelligence
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Six fact tiles on the shared StatTile — the accent tints the

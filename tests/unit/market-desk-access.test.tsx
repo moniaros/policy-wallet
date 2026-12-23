@@ -60,7 +60,7 @@ describe("Insurance Intelligence sales and access", () => {
             expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|aagora\.gr|\/report\.policywallet\.gr/i)
         }
         expect(pages[0]).toContain("source=intelligence")
-        expect(pages[0]).toContain("market-desk")
+        expect(pages[0]).toContain("as=agent&amp;callbackUrl=%2Fmarket-desk")
         expect(pages[1]).not.toContain("/market-desk")
     })
 
@@ -73,6 +73,8 @@ describe("Insurance Intelligence sales and access", () => {
         )
         expect(html).toMatch(/49/)
         expect(html).toContain(buy)
+        expect(html).toMatch(/<input(?=[^>]*name="businessCountry")(?=[^>]*required)(?=[^>]*value="GR")[^>]*>/)
+        expect(html).not.toContain('checked=""')
         expect(html).toContain(manage)
         expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|interest=intelligence|contact|προσφορά/i)
     })
@@ -142,6 +144,13 @@ describe("Market Desk role and policy visibility", () => {
         expect(html).not.toContain("/en/contact")
         expect(html).not.toMatch(/id="(market|benchmark|rankings|outlook)"|Premium\.csv|Annual estimate|receiptRef/)
         expect(fixture.grants).not.toHaveBeenCalled()
+        expect(fixture.policies).not.toHaveBeenCalled()
+    })
+
+    it.each(["policyholder", "admin", "", "invalid"])("ignores an obsolete role preference %s for an agent", async (role) => {
+        fixture.active = role
+        fixture.seat = undefined
+        expect(await renderReport()).toContain("Active subscription required")
         expect(fixture.policies).not.toHaveBeenCalled()
     })
 

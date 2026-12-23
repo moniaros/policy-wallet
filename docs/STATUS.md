@@ -1,13 +1,19 @@
 # Status
 
 ## Current phase
-Prevention follow-up (candidate only): shared priority for due conditions and chosen reminders, more conservative check-up evidence, corrected amendment citations and annual reminder suppression. [Verification and remaining release gates](audits/prevention-next-run.md).
-
-Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. No live Stripe activation.
+[Insurance Intelligence](insurance-intelligence-stripe.md) is open to agents based in Greece at €49 per month including VAT. The dedicated live Stripe account configuration is separate from consumer billing.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
-The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
+The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 23 — Activated Greek VAT for Insurance Intelligence. The Athens preview returned €39.52 net plus €9.48 VAT. Aligned Market Desk with the agent dashboard role check and restricted Stripe returns to trusted PolicyWallet hosts.
+- Dec 23 — Admin-only login for `admin.policywallet.gr`: email, password, reset and passkey, no sign-up, social buttons or public pages. Non-admin sessions are closed there. Checked locally on admin.localhost at 1280 and 390 px.
+- Dec 23 — `agent.policywallet.gr` is the way in for agents and brokers: it forwards to the agent version of the sign-in page (`?as=agent`), with agent sign-up and Google role, on the host where sessions live.
+- Dec 23 — Both addresses moved off the old build in the other Vercel account to the `policy-wallet` project (PR 429 deployed, domains verified, DNS repointed). Seen live: the admin login, and a signed-in agent landing on `/dashboard/agent`. The owner was asked to try a real admin sign-in and confirmed the switch. The signed-out agent sign-in and sign-up pages were checked only locally.
+- Dec 23 — Matched household and agency needs to the live catalog. Connected the paid renewal planner to tracked cases and stopped a public URL flag counting as a sale. 9,497 tests passed. QA uses test payments and the development database.
+- Dec 23 — Fixed the [renewal gap](insurance-intelligence-stripe.md#renewal-retest). In QA both drafts kept the last verified receipt. Payment extended access, then a decline locked the open report automatically. All ten signed events matched the audit. 9,476 unit tests passed.
+- Dec 23 — A signed-in agent bought [Insurance Intelligence](insurance-intelligence-stripe.md#verified-test-scope) in Vercel QA. Stripe test Checkout and one renewal each settled €49. Seven signed webhooks updated the development receipt before page loads. Cancellation preserved access to term, then the report locked in both the current and a new session.
+- Dec 23 — [Search visibility review](audits/search-visibility-2026-12-23.md) from Search Console and Analytics. Public pages answer on www only, old WordPress addresses redirect, sign-ups keep their real traffic source, contact messages count as leads. ENFIA pages cover 2027, a mortgage insurance guide was added, and eight section sitemaps are ready to submit.
 - Dec 23 — Verified €49 pricing and Stripe Tax in the chosen shared test account. The Athens test invoice showed €39.52 net and €9.48 tax. Tested cancellation, resumption and full refund. No recurring QA subscription remains. The Stripe API requires hosted_page for this SDK. The browser test uses simulated processor responses, separately from the Stripe test API exercise.
 - Dec 22 — Replaced the Insurance Intelligence quote funnel in the working branch with individual monthly checkout, signed event handling, payment verification and self-service billing. The local Chromium test covered initial purchase, payment recovery, a full refund and end-of-term cancellation with simulated Stripe responses. CRM plan sales remain paused.
 - Dec 22 — Prepared [named paid access](transformation/LEDGER.md#insurance-intelligence--market-desk) for production. The public page has three quote options. Only an authorized request receives the market edition. A temporary development agent saw only quotes before payment, after revocation and on expiry. A valid test seat opened the report. 9,296 tests and 89 migration checks passed. No live grants or billing changes.
@@ -79,14 +85,14 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## In progress
-- Confirm terms with each subscriber before activation. Check redistribution rights for each third-party data source.
+- Verify the self-service terms flow and redistribution rights for each licensed source before billing.
 - Keep the market edition dated. Rebuild with `php scripts/market-edition.php <Market Desk directory>` only after reviewing new source files, reporting periods, forecast labels and test totals.
 - Revalidate `tree-80effacdc67e37c14505` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
 - Monitor the next scheduled review job for failures and duplicates. Keep production-wide manual scans off.
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- Insurance Intelligence has verified test products. The host still needs dedicated restricted credentials and an authenticated webhook in the appropriate environment. Live tax and payments remain unconfigured for this service.
+- The dedicated QA environment uses development Auth and Stripe test mode. Insurance Intelligence uses its own live credentials, webhook and confirmed Greek tax registration.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
@@ -99,7 +105,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 <details>
 <summary>Billing, authentication, AI cost, consent and preview data boundaries</summary>
 
-1. Production still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
+1. Consumer checkout still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, with signup and verification now tested in production. Recheck password resets and invitations. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
@@ -108,6 +114,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Verify end-to-end Checkout, the receipt and signed delivery on the hosted test deployment before enabling live Intelligence billing. Keep ordinary checkout paused.
+1. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep consumer checkout paused until ready. Retarget and verify the QA webhook with each new Preview.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

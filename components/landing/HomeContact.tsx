@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { trackGoogleEvent } from "@/lib/analytics/google-analytics"
 import { Send } from "lucide-react"
 
 /**
@@ -60,6 +61,7 @@ export function HomeContact({ locale }: { locale: "el" | "en" }) {
                 return
             }
             setSent(true)
+            trackGoogleEvent("generate_lead", { lead_source: "home_contact" })
         } catch {
             setError(t("Το μήνυμα δεν στάλθηκε. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο.", "You went offline. Check your connection."))
         } finally {

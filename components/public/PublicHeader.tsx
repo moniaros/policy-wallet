@@ -38,7 +38,7 @@ export function PublicHeader({ locale, audience = "policyholder", ctaSource, onP
         ? authHref("/auth/signup?role=agent&source=intelligence", locale)
         : authHref(source ? `${signupHref}&source=${source}` : signupHref, locale)
     const secondaryHref = isIntelligence
-        ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale)
+        ? authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", locale)
         : authHref(source ? `${SECONDARY_CTA.href}?source=${source}_login` : SECONDARY_CTA.href, locale)
     const [open, setOpen] = useState(false)
     const menuId = useId()

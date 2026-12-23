@@ -1,5 +1,8 @@
 "use client"
 
+import { PlanFinder } from "@/components/pricing/PlanFinder"
+import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
+import { IntelligenceLink } from "@/components/intelligence/IntelligenceLink"
 import { CONTACT_ONLY_PLAN_IDS } from "@/lib/pricing/plan-defaults"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -157,7 +160,9 @@ export function AgentPricingClient({
     // Live admin-managed prices by plan id (from the server page's catalog
     // fetch); the in-file priceEur literals are only the render fallback.
     prices,
+    plans,
 }: {
+    plans?: PublicPricingPlan[]
     currentTier: string
     prices?: Record<string, number>
 }) {
@@ -223,6 +228,9 @@ export function AgentPricingClient({
                     </p>
                 </div>
 
+                {plans && <PlanFinder workspace audience="agent" plans={plans} language={language} period="monthly" />}
+                <IntelligenceLink language={language} source="agent_pricing" />
+
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                     {AGENT_PLANS.map((plan) => {
                         const Icon = plan.icon
@@ -232,7 +240,9 @@ export function AgentPricingClient({
                         return (
                             <div
                                 key={plan.id}
-                                className={`relative rounded-2xl border p-6 flex flex-col ${
+                                id={"plan-" + plan.id}
+                                tabIndex={-1}
+                                className={`relative scroll-mt-24 rounded-2xl border p-6 flex flex-col target:ring-2 target:ring-primary target:ring-offset-4 ${
                                     isCurrent
                                         ? "border-primary/60 bg-white dark:bg-neutral-900 ring-2 ring-primary/30"
                                         : plan.popular

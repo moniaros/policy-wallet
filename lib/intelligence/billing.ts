@@ -10,6 +10,13 @@ import { SERVICE, inspectSubscription, objectId, type Binding, type PaidPeriod }
 
 const customerKey = "insurance_intelligence_customer"
 const receiptKey = "insurance_intelligence_stripe"
+const receiptSchema = z.object({
+    customer: z.string(),
+    invoice: z.string().regex(/^in_[a-zA-Z0-9]+$/),
+    subscription: z.string(),
+    start: z.number().int().positive(),
+    end: z.number().int().positive(),
+})
 const bindingSchema = z.object({
     customer: z.string().regex(/^cus_[a-zA-Z0-9]+$/),
     live: z.boolean(),
@@ -21,6 +28,7 @@ type Identity = { id: string; email?: string; app_metadata: Record<string, unkno
 type Config = { stripe: Stripe; live: boolean; price: string; portal: string; webhook: string; desk: string }
 export type BillingView = {
     paid?: PaidPeriod
+    renewing?: boolean
     ending?: boolean
     portal?: boolean
     pending?: boolean
@@ -28,7 +36,7 @@ export type BillingView = {
     unavailable?: boolean
 }
 
-export function intelligenceStripe(): Config | null {
+export function intelligenceStripe(requestHost?: string | null): Config | null {
     const key = process.env.INTELLIGENCE_STRIPE_KEY
     const price = process.env.INTELLIGENCE_STRIPE_PRICE_ID
     const portal = process.env.INTELLIGENCE_STRIPE_PORTAL_ID
@@ -43,8 +51,12 @@ export function intelligenceStripe(): Config | null {
         return null
     const mode = configuredStripeMode(key)
     if (!publicCheckoutAvailability(mode).available || (mode === "live") !== live) return null
+    // Auth cookies are host-specific. Never copy a caller-provided origin into a Stripe redirect.
+    const host = requestHost?.toLowerCase()
+    const liveBase = host === "www.policywallet.gr" ? "https://www.policywallet.gr"
+        : host === "policywallet.gr" ? "https://policywallet.gr" : "https://app.policywallet.gr"
     const base = live
-        ? "https://app.policywallet.gr"
+        ? liveBase
         : process.env.VERCEL_URL
           ? "https://" + process.env.VERCEL_URL
           : "http://localhost:3000"
@@ -167,7 +179,11 @@ export async function intelligenceSalesOpen(): Promise<boolean> {
 }
 
 async function reconcile(config: Config, binding: Binding, identity: Identity) {
-    const current = await inspectSubscription(config.stripe, binding, config.price)
+    const prior = receiptSchema.safeParse(identity.app_metadata[receiptKey])
+    const previous = prior.success && prior.data.customer === binding.customer ? prior.data : undefined
+    const current = await inspectSubscription(config.stripe, binding, config.price, previous)
+    // Keep the original receipt unchanged. Only a paid invoice can replace it.
+    if (current.renewing) return current
     const receipt = current.paid ? { ...current.paid, customer: binding.customer } : null
     const saved = identity.app_metadata[receiptKey] as Partial<typeof receipt> | undefined
     if (
@@ -196,6 +212,7 @@ export async function intelligenceBilling(identity: Identity, account: string): 
             // The read path also repairs a missed or delayed webhook. A saved
             // receipt alone can never grant access after a refund or expiry.
             const state = await reconcile(config, binding, identity)
+            if (state.renewing) return { renewing: true, portal: true }
             if (state.subscribed) return { paid: state.paid, ending: state.ending, pending: state.pending, portal: true }
         }
         return { amount: await salePrice(config), portal: linked }
@@ -214,8 +231,8 @@ async function portalUrl(config: Config, binding: Binding) {
     return session.url
 }
 
-export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage") {
-    const config = intelligenceStripe()
+export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage", requestHost?: string | null) {
+    const config = intelligenceStripe(requestHost)
     if (!config || !publicCheckoutAvailability(config.live ? "live" : "test").available) {
         throw new Error(CHECKOUT_UNAVAILABLE_CODE)
     }
@@ -258,7 +275,7 @@ export async function billingDestination(identity: Identity, account: string, in
     const tag = Array.from(createHash("sha256").update(key).digest().subarray(0, 8), (n) =>
         String.fromCharCode(97 + (n % 26)),
     ).join("")
-    const metadata = { service: SERVICE, account, price: config.price }
+    const metadata = { service: SERVICE, account, price: config.price, declared_business_country: "GR" }
     const session = await config.stripe.checkout.sessions.create(
         {
             ui_mode: "hosted_page",

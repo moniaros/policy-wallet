@@ -1,8 +1,21 @@
 # Prevention follow-up · 23 December 2026
 
-Base NEW-UI at 61f8438d. Candidate only. [Authoritative ledger](../product-completion-ledger.json).
-The 47 historical G01 rows do not verify this change. The GitHub file subset cannot produce
-a complete checkout fingerprint. No clean release rounds recorded.
+Integrated NEW-UI at 7d89efc6. Candidate only. [Authoritative ledger](../product-completion-ledger.json).
+The 47 historical G01 rows do not verify this change. No clean release rounds recorded.
+
+## Integrated retest · tree-0b2a06ad728af8be44d9
+
+- Resolved the two integration conflicts in the status summary and Greek inventory counts. Preserved the commercial release and all three new prevention strings.
+- Reproduced four failed assertions on the prior implementation. A located network-only replacement for a matching insured now retains the original cited frequency and its usage period. Missing or conflicting identities require clarification; an uncited composite term cannot take its citation from another document's array position. Both languages link directly to the expanded policy documents.
+- Real local PostgreSQL, synthetic extraction replay and a storage stub: attachments 01 and 02 in both orders retained only the network with an identity warning. Removing the amendment invalidated the composition. With the explicit additional line 'Named insured: Synthetic Person 01' on **both** separate control PDFs, both orders retained the base frequency, contact and 60-day conditions with the new network and distinct sources. No model evaluation or production data.
+- **Open acceptance mismatch:** the unmodified PDFs name a policyholder only. The original matrix expects inherited terms. Do not equate that role with the insured or silently count the controls as passes on the originals. Verify the supported reanalysis route and obtain agreed test evidence before release.
+- Node 24, 112 route policies, lint, UTF-8, i18n, type check, 89 migrations and optimized build passed. Local canonical plan seed; Sentry configuration retained with external networking blocked, local Inter font cache. 481 focused checks in 32 suites passed. Supplementary isolated database probes passed for attachments, document decisions, saving, role withdrawal, annual and ordinary delivery, retry after outage, cancellation and expiry. No hosted provider or storage certification.
+- Browser tests on a local production build with automatic retries off: hub and assistant 21/21 including setup in Chromium and WebKit. Free / Plus / Family, signed-out return to the saved step, usage, policy removal and family downgrade covered. The signup fixture marks the synthetic account verified in the database; it does not test inbox verification.
+
+- With personalization enabled, 13/13 passed including setup, both browsers and four viewport widths. A separate local identity probe passed 3/3 including setup: each browser displayed the clarification and opened the expanded Documents section for the right policy in Greek and English at 320px. These three reports include three setup runs. Zero retries, skips or flaky outcomes.
+- The release ledger is stale; retain historical results on their original fingerprint. Reopen locally before the next proof cycle. Hosted preview journeys, full delivery matrix and independent replay remain outstanding.
+
+## Earlier baseline and outstanding scope
 
 | Area | Observed in isolated checks | Outstanding |
 | --- | --- | --- |

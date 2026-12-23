@@ -14,6 +14,7 @@ import { authHref } from "@/lib/seo/locale-links"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { TrustPanel, MobileTrustFacts } from "@/components/auth/TrustPanel"
+import { AGENT_SIGN_IN } from "@/lib/auth/agent-host"
 import { SocialAuthRow } from "@/components/auth/SocialAuthRow"
 import { AuthDivider } from "@/components/auth/AuthDivider"
 import { FormField, AUTH_INPUT_CLASS } from "@/components/auth/FormField"
@@ -134,11 +135,11 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
     // The sign-in link keeps the way back to an invite (journeys audit A18):
     // an existing account that signs in from here lands on /invite/{token},
     // which redeems it. Without it the invite was never accepted.
-    const signinBase = authHref("/auth/signin", locale)
+    const signinBase = authHref(fixedRole === "agent" ? AGENT_SIGN_IN : "/auth/signin", locale)
     const intelligence = fixedRole === "agent" && !token && !selectedPlan && source === "intelligence"
     const signinHref = token
         ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
-        : intelligence ? authHref("/auth/signin?callbackUrl=%2Fmarket-desk", locale) : signinBase
+        : intelligence ? authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", locale) : signinBase
 
     const role = fixedRole
     const otherRole = role === "policyholder" ? "agent" : "policyholder"
