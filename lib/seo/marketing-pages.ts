@@ -202,13 +202,13 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     "product-property": {
         path: "/product/property",
-        title: "Ασφάλεια κατοικίας: κάλυψη και έκπτωση ΕΝΦΙΑ",
+        title: "Ασφάλεια σπιτιού: καλύψεις και ΕΝΦΙΑ 2027",
         description:
-            "Δείτε τι γράφει το ασφαλιστήριο για σεισμό, πυρκαγιά και πλημμύρα. Διαβάστε τις προϋποθέσεις της ΑΑΔΕ για τη μείωση ΕΝΦΙΑ και τι χρειάζεται στην αίτηση.",
-        keywords: ["ασφάλεια κατοικίας", "έκπτωση ΕΝΦΙΑ ασφάλιση", "υπασφάλιση"],
+            "Τι καλύπτει η ασφάλεια σπιτιού σε κτίριο και περιεχόμενο, τι σημαίνει το ασφαλιζόμενο ποσό και ποιες προϋποθέσεις θέλει η έκπτωση ΕΝΦΙΑ για το 2027.",
+        keywords: ["ασφάλεια σπιτιού", "ασφάλεια κατοικίας", "ασφάλιση περιεχομένου", "έκπτωση ΕΝΦΙΑ ασφάλιση", "υπασφάλιση"],
         breadcrumb: "Κατοικία",
         en: {
-            title: "Home insurance: gaps, ENFIA, rebuild cost",
+            title: "Home insurance in Greece and ENFIA 2027",
             description:
                 "See what your home policy says about earthquake, fire and flood. Read AADE requirements for the ENFIA reduction and what to check before applying.",
             breadcrumb: "Property",
@@ -291,7 +291,7 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     "product-life": {
         path: "/product/life",
-        title: "Ασφάλεια ζωής: προστασία οικογένειας, δανείου",
+        title: "Ασφάλεια ζωής: οικογένεια και δάνειο",
         description:
             "Δείτε ποιος ασφαλίζεται, ποιος λαμβάνει την παροχή και ποια ποσά και γεγονότα αναφέρει το ασφαλιστήριο ζωής. Προετοιμάστε τις ερωτήσεις για τον ασφαλιστή σας.",
         keywords: ["ασφάλεια ζωής", "προστασία στεγαστικού δανείου", "κάλυψη σοβαρών ασθενειών"],
@@ -305,7 +305,7 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     "product-travel": {
         path: "/product/travel",
-        title: "Ταξιδιωτική ασφάλεια: Σένγκεν και ακυρώσεις",
+        title: "Ταξιδιωτική ασφάλεια: τι καλύπτει",
         description:
             "Ιατρικά έκτακτα στο εξωτερικό, ακύρωση ταξιδιού, αποσκευές και επαναπατρισμός. Ελέγξτε αν η κάλυψή σας αρκεί και για βίζα Σένγκεν πριν κλείσετε εισιτήρια.",
         keywords: ["ταξιδιωτική ασφάλεια", "ασφάλεια ταξιδιού Σένγκεν", "ακύρωση ταξιδιού"],
@@ -361,13 +361,13 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
     },
     "product-business": {
         path: "/product/business",
-        title: "Ασφάλεια επιχείρησης: πολυκάλυψη για ΜμΕ",
+        title: "Ασφάλεια επιχείρησης: τι καλύπτει, κόστος",
         description:
-            "Στέγη, εξοπλισμός, εμπορεύματα, διακοπή εργασιών και αστική ευθύνη σε μία εικόνα. Η AI διαβάζει τα ασφαλιστήρια της επιχείρησής σας και δείχνει τι αναφέρουν.",
+            "Τι καλύπτει η ασφάλεια επιχείρησης: στέγη, εξοπλισμό, εμπορεύματα, διακοπή εργασιών, ευθύνη. Από τι εξαρτάται το κόστος και πότε την απαιτεί ο νόμος.",
         keywords: ["ασφάλεια επιχείρησης", "πολυασφαλιστήριο επιχείρησης", "ασφάλιση καταστήματος"],
         breadcrumb: "Επιχείρηση",
         en: {
-            title: "Business insurance: multi-cover for SMEs",
+            title: "Business insurance: cover, cost and the law",
             description:
                 "Premises, equipment, stock, business interruption and liability in one picture. AI reads your company's policies and shows what they say, in plain language.",
             breadcrumb: "Business",

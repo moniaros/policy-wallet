@@ -20,7 +20,7 @@ export default function PropertyProductPage({ locale }: { locale: "el" | "en" })
             <section className="px-6 lg:px-12">
                 <div className="mx-auto max-w-form text-center">
                     <h1 className="text-h1 lg:text-display [overflow-wrap:anywhere] leading-[1.05] tracking-[-0.04em] font-semibold text-[#0F172A] dark:text-white mb-8 text-balance">
-                        {t("Τι προβλέπει η ασφάλεια του σπιτιού σας;", "What does your home policy provide?")}
+                        {t("Ασφάλεια σπιτιού: τι προβλέπει η δική σας;", "Home insurance: what does yours provide?")}
                     </h1>
                     <p className="mx-auto max-w-reading text-title leading-[1.5] text-[#475569] dark:text-slate-300 mb-10">
                         {t("Δείτε για ποιο ποσό είναι ασφαλισμένο το σπίτι και αν αναφέρονται σεισμός, πυρκαγιά και πλημμύρα. Η μείωση ΕΝΦΙΑ έχει και άλλες προϋποθέσεις.", "See the insured amount and whether earthquake, fire and flood are listed. ENFIA relief also has other conditions.")}
@@ -117,7 +117,7 @@ export default function PropertyProductPage({ locale }: { locale: "el" | "en" })
                         return (
                             <>
                                 <ul className="space-y-4 text-lead leading-relaxed text-[#475569] dark:text-slate-300">
-                                    <li>{t("Για τον ΕΝΦΙΑ 2026: μείωση 20% για κατοικία φορολογητέας αξίας έως 500.000 € και 10% πάνω από αυτό το ποσό, εφόσον πληρούνται οι όροι της ΑΑΔΕ και υπήρχε πλήρης ετήσια ασφάλιση το 2025.", "For ENFIA 2026: 20% relief for a home with a taxable value up to €500,000 and 10% above that, subject to AADE's conditions and a full year of qualifying insurance in 2025.")}</li>
+                                    <li>{t("Για τον ΕΝΦΙΑ 2027: μείωση 20% για κατοικία φορολογητέας αξίας έως 500.000 € και 10% πάνω από αυτό το ποσό, εφόσον πληρούνται οι όροι της ΑΑΔΕ και υπήρχε πλήρης ετήσια ασφάλιση το 2026.", "For ENFIA 2027: 20% relief for a home with a taxable value up to €500,000 and 10% above that, subject to AADE's conditions and a full year of qualifying insurance in 2026.")}</li>
                                     <li>{t("Χρειάζονται μαζί οι καλύψεις σεισμού, πυρκαγιάς και πλημμύρας. Μπορούν να προκύπτουν από περισσότερα ασφαλιστήρια, εφόσον πληρούνται οι προϋποθέσεις της ΑΑΔΕ.", "Earthquake, fire and flood cover must apply together. They may be provided by more than one policy, subject to AADE's conditions.")}</li>
                                     <li>{t("Το ποσό ασφάλισης πρέπει να καλύπτει την αξία ανακατασκευής του κτιρίου. Ελέγξτε την ελάχιστη αξία ανά τετραγωνικό στις οδηγίες της ΑΑΔΕ για το έτος της αίτησής σας.", "The insured amount must cover the building’s rebuild value. Check AADE’s minimum value per square metre for your application year.")}</li>
                                     <li>{t("Απαιτούνται τουλάχιστον τρεις μήνες ασφάλισης μέσα στο προηγούμενο έτος. Για μικρότερη διάρκεια από ένα έτος, η μείωση είναι αναλογική.", "At least three months of insurance in the preceding year are required. For less than a full year, relief is proportional.")}</li>

@@ -54,8 +54,8 @@ export const MARKET_NUMBERS: readonly MarketNumber[] = [
             en: "ENFIA discount for insured homes",
         },
         caveat: {
-            el: "Για τον ΕΝΦΙΑ 2026, υπό προϋποθέσεις. Το ποσοστό εξαρτάται από την αξία της κατοικίας και τη διάρκεια ασφάλισης το 2025.",
-            en: "For ENFIA 2026, subject to conditions. The rate depends on the home's taxable value and insurance duration in 2025.",
+            el: "Για τον ΕΝΦΙΑ 2027, υπό προϋποθέσεις. Το ποσοστό εξαρτάται από την αξία της κατοικίας και τη διάρκεια ασφάλισης το 2026.",
+            en: "For ENFIA 2027, subject to conditions. The rate depends on the home's taxable value and insurance duration in 2026.",
         },
         source: {
             name: {

@@ -8,8 +8,11 @@ import {
     flushQueuedGoogleEvents,
     googleAnalyticsAllowed,
     googleSafeLocation,
+    roundTripReferrer,
+    trackGoogleEvent,
     trackGooglePageView,
 } from "@/lib/analytics/google-analytics"
+import { signupClickFrom } from "@/lib/analytics/signup-click"
 import { CONSENT_CHANGED_EVENT } from "@/lib/compliance/consent"
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
@@ -55,6 +58,18 @@ export function GoogleAnalytics() {
         flushQueuedGoogleEvents()
     }, [consented, pathname, queryString])
 
+    // One listener for every sign-up link on the public site, so a new page is
+    // measured without anyone remembering to instrument it.
+    useEffect(() => {
+        if (!consented) return
+        const onClick = (event: MouseEvent) => {
+            const click = signupClickFrom(event.target, window.location.pathname)
+            if (click) trackGoogleEvent("signup_cta_click", click)
+        }
+        document.addEventListener("click", onClick, { capture: true })
+        return () => document.removeEventListener("click", onClick, { capture: true })
+    }, [consented])
+
     if (!GA_MEASUREMENT_ID || !consented) {
         return null
     }
@@ -81,7 +96,8 @@ export function GoogleAnalytics() {
                             send_page_view: false,
                             anonymize_ip: true,
                             allow_google_signals: false,
-                            debug_mode: ${GA_DEBUG_MODE}
+                            debug_mode: ${GA_DEBUG_MODE},
+                            ...${JSON.stringify(roundTripReferrer(document.referrer))}
                         });
                     `,
                 }}

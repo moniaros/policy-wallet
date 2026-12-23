@@ -6,6 +6,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
+- Dec 23 — [Search visibility review](audits/search-visibility-2026-12-23.md) from Search Console and Analytics. Public pages answer on www only, old WordPress addresses redirect, sign-ups keep their real traffic source, contact messages count as leads. ENFIA pages cover 2027, a mortgage insurance guide was added, and eight section sitemaps are ready to submit.
 - Dec 23 — Verified €49 pricing and Stripe Tax in the chosen shared test account. The Athens test invoice showed €39.52 net and €9.48 tax. Tested cancellation, resumption and full refund. No recurring QA subscription remains. The Stripe API requires hosted_page for this SDK. The browser test uses simulated processor responses, separately from the Stripe test API exercise.
 - Dec 22 — Replaced the Insurance Intelligence quote funnel in the working branch with individual monthly checkout, signed event handling, payment verification and self-service billing. The local Chromium test covered initial purchase, payment recovery, a full refund and end-of-term cancellation with simulated Stripe responses. CRM plan sales remain paused.
 - Dec 22 — Prepared [named paid access](transformation/LEDGER.md#insurance-intelligence--market-desk) for production. The public page has three quote options. Only an authorized request receives the market edition. A temporary development agent saw only quotes before payment, after revocation and on expiry. A valid test seat opened the report. 9,296 tests and 89 migration checks passed. No live grants or billing changes.
@@ -84,6 +85,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
+- `admin.policywallet.gr` serves an old build without the December security fixes. The owner must move the domain to the current Vercel project or remove it.
 - Insurance Intelligence has verified test products. The host still needs dedicated restricted credentials and an authenticated webhook in the appropriate environment. Live tax and payments remain unconfigured for this service.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
