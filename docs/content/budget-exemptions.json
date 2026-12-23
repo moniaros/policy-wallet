@@ -161,8 +161,8 @@
   },
   {
     "locator": "inline:lib/guides/content.ts",
-    "text": "Πόση είναι η μείωση για τον ΕΝΦΙΑ 2026;",
-    "reason": "2026-10-21 public-language review: explain insurance terms or qualify a legal/product claim in plain Greek. Reviewed against official sources and implementation; responsive rendering verified in the public-language evidence sweep."
+    "text": "Πόση είναι η μείωση για τον ΕΝΦΙΑ 2027;",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
   },
   {
     "locator": "inline:lib/guides/content.ts",
@@ -216,8 +216,8 @@
   },
   {
     "locator": "inline:lib/marketing/market-numbers.ts",
-    "text": "Για τον ΕΝΦΙΑ 2026, υπό προϋποθέσεις. Το ποσοστό εξαρτάται από την αξία της κατοικίας και τη διάρκεια ασφάλισης το 2025.",
-    "reason": "2026-10-21 public-language review: explain insurance terms or qualify a legal/product claim in plain Greek. Reviewed against official sources and implementation; responsive rendering verified in the public-language evidence sweep."
+    "text": "Για τον ΕΝΦΙΑ 2027, υπό προϋποθέσεις. Το ποσοστό εξαρτάται από την αξία της κατοικίας και τη διάρκεια ασφάλισης το 2026.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
   },
   {
     "locator": "inline:lib/marketing/positioning.ts",
@@ -256,8 +256,8 @@
   },
   {
     "locator": "inline:lib/product/lob-faqs.ts",
-    "text": "Για τον ΕΝΦΙΑ 2026 χρειάζεται ασφάλιση το 2025 για σεισμό, πυρκαγιά και πλημμύρα, με το απαιτούμενο ποσό και διάρκεια τουλάχιστον τριών μηνών. Η μείωση είναι έως 20% ή 10%, ανάλογα με τη φορολογητέα αξία και τη διάρκεια. Απαιτείται αίτηση στην ΑΑΔΕ.",
-    "reason": "2026-10-21 public-language review: explain insurance terms or qualify a legal/product claim in plain Greek. Reviewed against official sources and implementation; responsive rendering verified in the public-language evidence sweep."
+    "text": "Για τον ΕΝΦΙΑ 2027 χρειάζεται ασφάλιση το 2026 για σεισμό, πυρκαγιά και πλημμύρα, με το απαιτούμενο ποσό και διάρκεια τουλάχιστον τριών μηνών. Η μείωση είναι έως 20% ή 10%, ανάλογα με τη φορολογητέα αξία και τη διάρκεια. Απαιτείται αίτηση στην ΑΑΔΕ.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
   },
   {
     "locator": "inline:lib/product/lob-faqs.ts",
@@ -356,8 +356,8 @@
   },
   {
     "locator": "call:app/(public)/product/property/PageClient.tsx",
-    "text": "Για τον ΕΝΦΙΑ 2026: μείωση 20% για κατοικία φορολογητέας αξίας έως 500.000 € και 10% πάνω από αυτό το ποσό, εφόσον πληρούνται οι όροι της ΑΑΔΕ και υπήρχε πλήρης ετήσια ασφάλιση το 2025.",
-    "reason": "2026-10-21 public-language review: explain insurance terms or qualify a legal/product claim in plain Greek. Reviewed against official sources and implementation; responsive rendering verified in the public-language evidence sweep."
+    "text": "Για τον ΕΝΦΙΑ 2027: μείωση 20% για κατοικία φορολογητέας αξίας έως 500.000 € και 10% πάνω από αυτό το ποσό, εφόσον πληρούνται οι όροι της ΑΑΔΕ και υπήρχε πλήρης ετήσια ασφάλιση το 2026.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
   },
   {
     "locator": "call:app/(public)/product/property/PageClient.tsx",
@@ -483,5 +483,30 @@
     "locator": "inline:lib/notifications/registry.ts",
     "text": "Η Πράσινη Κάρτα σας λήγει σύντομα",
     "reason": "Unchanged, already-reviewed string. The perk reminder's old title («Ένα προνόμιο λήγει σύντομα») was retired on 2026-12-22, and the similarity pairing now takes this title for its rewrite."
+  },
+  {
+    "locator": "inline:lib/glossary/content.ts",
+    "text": "Ασφαλιζόμενο κεφάλαιο και ασφάλιστρο είναι το ίδιο;",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
+  },
+  {
+    "locator": "inline:lib/glossary/content.ts",
+    "text": "Παράδειγμα: ένα σπίτι κοστίζει 200.000 € να ξαναχτιστεί, αλλά το ασφαλιζόμενο κεφάλαιο είναι 100.000 €, δηλαδή το μισό. Αν εφαρμόζεται ο αναλογικός κανόνας, από ζημιά 20.000 € η ασφαλιστική μπορεί να πληρώσει 10.000 €, πριν από τυχόν απαλλαγή.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
+  },
+  {
+    "locator": "inline:lib/guides/content.ts",
+    "text": "Ελάχιστη διάρκεια ασφάλισης τριών μηνών μέσα στο προηγούμενο έτος. Για τον ΕΝΦΙΑ 2027, αυτό είναι το 2026. Για διάρκεια μικρότερη του έτους, η έκπτωση υπολογίζεται αναλογικά.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
+  },
+  {
+    "locator": "inline:lib/guides/content.ts",
+    "text": "Έως το ασφαλιζόμενο κεφάλαιο του κτιρίου",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
+  },
+  {
+    "locator": "inline:lib/guides/content.ts",
+    "text": "Αν η ασφάλιση λήγει πριν από το δάνειο και ποιος φροντίζει την ανανέωση.",
+    "reason": "2026-12-23 search review: ENFIA text moved to the 2027 tax year, or a worked example / direct answer added for a query the page already receives. Sources SRC-017 to SRC-020."
   }
 ]

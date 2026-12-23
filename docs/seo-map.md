@@ -67,6 +67,7 @@ tables the same way after adding routes.*
 
 ## Guides
 
+| `/guides/asfaleia-gia-stegastiko-daneio` | guide | EL+EN | Article + FAQPage |
 | `/guides/ekptosi-enfia-asfalisi-katoikias` | guide | EL+EN | Article + FAQPage |
 | `/guides/kena-kalypsis-ti-einai-pos-ta-vriskete` | guide | EL+EN | Article + FAQPage |
 | `/guides/checklist-ananeosis-asfalistiriou` | guide | EL+EN | Article + FAQPage |

@@ -59,6 +59,12 @@ Three intervals are used, and each row states which and why:
 | SRC-014 | H6 | ΕΛΓΑ covers a closed list of perils, and not the plant capital itself | 12m | 2027-08-26 |
 | SRC-015 | H6 | Loss up to 20% pays nothing; above it ΕΛΓΑ pays 88% of the part above 15% | 12m | 2027-08-26 |
 | SRC-016 | H6 | The insured value is an administratively set figure, not a market or replacement price | 12m | 2027-08-26 |
+| SRC-017 | — | ENFIA is cut 20% / 10% for homes insured against earthquake, fire and flood in the preceding year | 12m | 2027-12-23 |
+| SRC-018 | — | For ENFIA 2026, AADE set the rebuild value at €900 per square metre | 6m | 2027-06-23 |
+| SRC-019 | H2 | A mortgage lender must accept an equivalent insurance policy from another provider | 12m | 2027-12-23 |
+| SRC-020 | — | Businesses above €500,000 revenue must insure against forest fire, flood and earthquake | 12m | 2027-12-23 |
+
+SRC-017 to SRC-020 were added on 2026-12-23 for the guides and product FAQs, not for the hooks.
 
 Sixteen verified claims across **five** hooks. Five hooks (**H2, H7, H8, H9, H10**) carry no
 verified claim at all and cannot ship — see [§ Cut claims](#cut-claims).
@@ -226,6 +232,46 @@ verified claim at all and cannot ship — see [§ Cut claims](#cut-claims).
 - **interval_note:** 12 months — the per-kilo values are themselves set by a separate ΚΥΑ "εκάστοτε ισχύουσα", i.e. reissued periodically. This row claims only the **mechanism**, not any figure, which is why it survives a year.
 - **caveat:** Do not quote any specific per-kilo value from this row; none was verified.
 
+### SRC-017
+- **claim:** From 2025, ENFIA on a home is reduced by 20% when its taxable value is up to €500,000 and by 10% above that, if the home was insured against earthquake, fire and flood in the preceding year for at least three months; below a full year the reduction is proportional. The insured value is the rebuild value, which the law sets at no less than €1,000 per square metre.
+- **source:** https://www.aade.gr/sites/default/files/2024-12/%CE%9D%205162%202024%20%CE%A6%CE%95%CE%9A%20198.pdf
+- **excerpt:** «είκοσι τοις εκατό (20%)» … «δεν υπερβαίνει τις πεντακόσιες χιλιάδες (500.000) ευρώ» … «δεν μπορεί να υπολείπεται των χιλίων (1.000) ευρώ ανά τετραγωνικό μέτρο» … «με διάρκεια τουλάχιστον τριών (3) μηνών» (ν. 5162/2024, άρθρο 10, παρ. 7Ζ άρθρου 3 ν. 4223/2013)
+- **verified_at:** 2026-12-23
+- **reverify_after:** 2027-12-23
+- **hooks:** none (ENFIA guide, property page, market numbers)
+- **interval_note:** 12 months — the reduction is an annual tax rule; it is re-read each December, before the next year's applications.
+- **caveat:** Press reports of December 2026 give a platform date and a deadline for 2027. AADE had published neither, so no page states one.
+
+### SRC-018
+- **claim:** For the ENFIA 2026 reduction, AADE set the rebuild value at €900 per square metre, counted insurance held in the year before the assessment year, and sent policyholders with missing or wrong data to their insurer.
+- **source:** https://www.aade.gr/sites/default/files/2026-01/FAQs_asfalismenwn_katoik2026.pdf
+- **excerpt:** «εννιακόσια (900) ευρώ ανά τετραγωνικό μέτρο» (ερώτηση 2) … «εντός του προηγούμενου έτους από το έτος εκκαθάρισης του ΕΝΦΙΑ» (ερώτηση 3)
+- **verified_at:** 2026-12-23
+- **reverify_after:** 2027-06-23
+- **hooks:** none (ENFIA guide)
+- **interval_note:** 6 months — the figure is for one tax year. Re-read as soon as AADE publishes the 2027 instructions, without waiting for the date.
+- **caveat:** €900 is the 2026 figure and SRC-017's €1,000 is the statutory floor. The guide shows both and sends the reader to AADE for 2027.
+
+### SRC-019
+- **claim:** A mortgage lender may require an insurance policy related to the credit agreement, but must accept one from a provider other than its preferred one when the level of guarantee is equivalent.
+- **source:** https://kataggelies.mindev.gov.gr/wp-content/uploads/%CE%9D.4438_2016%CE%91220.pdf
+- **excerpt:** «το επίπεδο εγγύησης του εν λόγω ασφαλιστηρίου είναι αντίστοιχο» (ν. 4438/2016, άρθρο 11 παρ. 3, ΦΕΚ Α΄ 220/28.11.2016)
+- **verified_at:** 2026-12-23
+- **reverify_after:** 2027-12-23
+- **hooks:** H2
+- **interval_note:** 12 months — statutory procedure.
+- **caveat:** Covers the right to bring one's own insurer only. H2's other claim (whose interest a bank-mandated policy insures) is still unverified, so the hook stays cut.
+
+### SRC-020
+- **claim:** Businesses with gross revenue above €500,000 in the preceding tax year must insure the assets the law specifies against forest fire, flood and earthquake, for at least 70% of their value.
+- **source:** https://www.aade.gr/sites/default/files/2024-12/%CE%9D%205162%202024%20%CE%A6%CE%95%CE%9A%20198.pdf
+- **excerpt:** «άνω των πεντακοσίων χιλιάδων (500.000) ευρώ» … «έναντι δασικής πυρκαγιάς, πλημμύρας και σεισμού» … «για ποσοστό τουλάχιστον εβδομήντα τοις εκατό (70%) της αξίας του συνόλου του παραπάνω ενεργητικού» (ν. 5162/2024, άρθρο 25, άρθρο 5 ν. 5116/2024)
+- **verified_at:** 2026-12-23
+- **reverify_after:** 2027-12-23
+- **hooks:** none (business page FAQ)
+- **interval_note:** 12 months — statutory content; exemptions are set by ministerial decision (ΚΥΑ 96806 ΕΞ 2025) and can change.
+- **caveat:** The page names no start date, fine or exemption list; it says exceptions exist and refers to the reader's accountant or insurance adviser.
+
 ---
 
 ## Cut claims
@@ -238,7 +284,7 @@ ship, so where every claim behind a hook is cut, the hook is cut.
 | **H1** | Sums insured are commonly set at αντικειμενική αξία (tax value) rather than rebuild cost | This is a **market-practice** claim about what Greek consumers and insurers actually do. No primary source measures it. SRC-001 establishes what the wording requires; it says nothing about how often people get it wrong. Asserting a prevalence we have not measured is the same defect class as the removed `500+` / `98%` trust metrics. |
 | **H1** | What άρθρο 17 ν. 2496/1997 provides | Could not retrieve ΦΕΚ Α΄ 87/1997. et.gr's download API 404s and its search front-end is a JavaScript application that serves no document to a fetcher. SRC-004 records only that published wordings **cite** the article. |
 | **H2** | A bank-mandated fire policy on a mortgage insures the lender's interest, not the borrower's | Not verified. No primary source obtained for the assignment-of-benefit structure. |
-| **H2** | The borrower has a right to substitute their own insurer | Not verified. The relevant framework would be the mortgage-credit tying rules and ΤτΕ conduct supervision; I obtained neither text. **H2 ships nothing.** |
+| **H2** | The borrower has a right to substitute their own insurer | **Verified 2026-12-23, see SRC-019.** Original note: not verified. The relevant framework would be the mortgage-credit tying rules and ΤτΕ conduct supervision; I obtained neither text. **H2 ships nothing.** |
 | **H3** | Short-term letting constitutes an undeclared change of risk / επίταση κινδύνου | This is a **legal characterisation**, not a quoted rule. SRC-007 verifies that a materially risk-aggravating change carries a 14-day duty; no primary source states that short-term letting is such a change. Making that leap in public copy would be advice, and wrong in an unknown share of cases. |
 | **H3** | ΑΜΑ (Αριθμός Μητρώου Ακινήτου) registration is required for short-term letting | Not verified. ΑΑΔΕ's deep pages return **HTTP 403** to every fetcher I tried (see below), and I would not cite the rule from a secondary summary. |
 | **H4** | ΑΑΔΕ flags the uninsured vehicle | **Factually wrong as framed** and corrected rather than cut: the cross-check is run by Γ.Γ.Π.Σ.Ψ.Δ. and the fine by Γ.Δ. Σ.Δ.Ο.Ε. (SRC-009, SRC-010). The hook's title must change. |

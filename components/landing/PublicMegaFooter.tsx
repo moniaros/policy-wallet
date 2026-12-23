@@ -5,6 +5,7 @@ import Link from "next/link"
 import { CookieSettingsButton } from "@/components/compliance/CookieSettingsButton"
 import { FormEvent, useMemo, useState } from "react"
 import { ArrowRight, Facebook, Instagram, Linkedin, Mail, ShieldCheck, Twitter, type LucideIcon } from "lucide-react"
+import { trackGoogleEvent } from "@/lib/analytics/google-analytics"
 import { LEGAL_ENTITY } from "@/lib/legal/entity-placeholders"
 import { CATEGORY, CATEGORY_NAME_INLINE } from "@/lib/marketing/positioning"
 import { productCategories } from "@/lib/product/catalog"
@@ -139,6 +140,7 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
                 throw new Error("newsletter_submit_failed")
             }
 
+            trackGoogleEvent("newsletter_signup", { lead_source: "footer_newsletter" })
             setStatus("success")
             setStatusMessage(
                 t(

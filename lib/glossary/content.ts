@@ -171,7 +171,7 @@ export const glossaryTerms: GlossaryTerm[] = [
         term: { el: "Απαλλαγή", en: "Deductible (apallagi)" },
         aliases: [{ el: "Ίδια κράτηση", en: "Excess" }],
         metaTitle: {
-            el: "Τι σημαίνει απαλλαγή στην ασφάλιση;",
+            el: "Απαλλαγή στην ασφάλεια: τι σημαίνει",
             en: "What is a deductible (apallagi)?",
         },
         metaDescription: {
@@ -226,7 +226,7 @@ export const glossaryTerms: GlossaryTerm[] = [
                 href: "/guides/apallagi-asfaleia-ygeias-pos-leitourgei",
             },
         ],
-        dateModified: "2026-07-21",
+        dateModified: "2026-12-23",
     },
     {
         slug: "exairesi",
@@ -290,12 +290,12 @@ export const glossaryTerms: GlossaryTerm[] = [
         term: { el: "Ασφαλισμένο κεφάλαιο", en: "Sum insured (asfalismeno kefalaio)" },
         aliases: [{ el: "Ασφαλιζόμενο ποσό", en: "Insured amount" }, { el: "Ασφαλιζόμενο κεφάλαιο", en: "Insured sum" }],
         metaTitle: {
-            el: "Τι είναι το ασφαλιζόμενο κεφάλαιο;",
-            en: "What is the sum insured?",
+            el: "Ασφαλιζόμενο κεφάλαιο: τι είναι, παράδειγμα",
+            en: "What is the sum insured? With an example",
         },
         metaDescription: {
-            el: "Ασφαλισμένο κεφάλαιο είναι το ανώτατο ποσό που μπορεί να πληρώσει η ασφαλιστική. Δείτε γιατί, αν είναι λάθος, οδηγεί σε υπασφάλιση και μειωμένη αποζημίωση.",
-            en: "The sum insured is the maximum the insurer can pay. See why, if it is wrong, it leads to underinsurance and a reduced payout.",
+            el: "Ασφαλιζόμενο κεφάλαιο είναι το ανώτατο ποσό που μπορεί να πληρώσει η ασφαλιστική. Δείτε με αριθμούς πώς ένα χαμηλό ποσό μπορεί να μειώσει την αποζημίωση.",
+            en: "The sum insured is the maximum the insurer can pay. See with numbers how a low amount can reduce the payout, and where your policy states it.",
         },
         shortDefinition: {
             el: "Ασφαλισμένο κεφάλαιο είναι το ποσό που αναγράφεται για μια κάλυψη. Δεν σημαίνει αυτόματη πληρωμή ολόκληρου του ποσού. Η αποζημίωση εξαρτάται από το περιστατικό, τους όρους και τα επιμέρους όρια. Στην ασφάλιση περιουσίας, χαμηλό ποσό μπορεί να οδηγήσει σε υπασφάλιση.",
@@ -305,6 +305,10 @@ export const glossaryTerms: GlossaryTerm[] = [
             {
                 el: "Το ασφαλισμένο κεφάλαιο είναι το πιο παρεξηγημένο νούμερο στο ασφαλιστήριο. Στην κατοικία, πολλοί το μπερδεύουν με την εμπορική αξία ή την αντικειμενική — αλλά η ασφάλιση πληρώνει για να ξαναχτιστεί το σπίτι, όχι για να αγοραστεί το οικόπεδο. Το σωστό μέγεθος είναι το κόστος ανακατασκευής.",
                 en: "The sum insured is the most misunderstood number in a policy. For a home, many confuse it with market or tax value — but insurance pays to rebuild the home, not to buy the land. The right figure is the rebuild cost.",
+            },
+            {
+                el: "Παράδειγμα: ένα σπίτι κοστίζει 200.000 € να ξαναχτιστεί, αλλά το ασφαλιζόμενο κεφάλαιο είναι 100.000 €, δηλαδή το μισό. Αν εφαρμόζεται ο αναλογικός κανόνας, από ζημιά 20.000 € η ασφαλιστική μπορεί να πληρώσει 10.000 €, πριν από τυχόν απαλλαγή.",
+                en: "Example: a home costs €200,000 to rebuild but the sum insured is €100,000, half of that. If the average clause applies, a €20,000 loss may be paid at €10,000, before any deductible.",
             },
             {
                 el: "Ελέγξτε ποια αξία ζητούν οι όροι να ασφαλίσετε. Πολύ χαμηλό ποσό μπορεί να μειώσει την αποζημίωση. Υψηλότερο ποσό δεν σημαίνει απαραίτητα μεγαλύτερη πληρωμή από την πραγματική ζημιά.",
@@ -351,7 +355,7 @@ export const glossaryTerms: GlossaryTerm[] = [
             { label: { el: "Υπασφάλιση", en: "Underinsurance (ypasfalisi)" }, href: "/lexiko/ypasfalisi" },
             { label: { el: "Ασφάλεια κατοικίας", en: "Home insurance" }, href: "/product/property" },
         ],
-        dateModified: "2026-09-20",
+        dateModified: "2026-12-23",
     },
     {
         slug: "asfalistro",

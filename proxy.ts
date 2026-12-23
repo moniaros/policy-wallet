@@ -5,6 +5,7 @@ import { STEP_UP_COOKIE, verifyStepUpToken } from "@/lib/auth/step-up"
 import { rateLimit } from "@/lib/rate-limit"
 import { getPostLoginRedirectByRole, resolveRequestRole, sessionRoleClaim, type AppRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
+import { canonicalHostRedirect } from "@/lib/seo/canonical-host"
 import { isIndexableDeployment } from "@/lib/seo/site"
 import { redactCredentials } from "@/lib/observability/sentry-scrub"
 
@@ -229,6 +230,17 @@ export async function stepUpRequired(
 export async function proxy(request: NextRequest) {
     const { nextUrl } = request
 
+    // Public pages live on one host. Before the session work: the answer does
+    // not depend on who is asking.
+    const canonicalUrl = canonicalHostRedirect({
+        host: request.headers.get("host"),
+        method: request.method,
+        pathname: nextUrl.pathname,
+        search: nextUrl.search,
+        fetchDest: request.headers.get("sec-fetch-dest"),
+    })
+    if (canonicalUrl) return NextResponse.redirect(canonicalUrl, 308)
+
     // Rate limit API routes (except stripe webhooks)
     if (nextUrl.pathname.startsWith("/api/") && !nextUrl.pathname.includes("/stripe/webhook")) {
         // @ts-expect-error request.ip can be undefined depending on runtime adapter.
@@ -320,6 +332,8 @@ export async function proxy(request: NextRequest) {
     const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth")
 
     const publicPrefixes = [
+        // Per-section sitemaps (app/sitemaps): crawl infrastructure.
+        "/sitemaps/",
         // Vercel's own injected assets (/_vercel/insights/script.js,
         // /_vercel/speed-insights/…). Unallowlisted they 307 to signin and
         // analytics silently never loads — same failure shape as the cron
