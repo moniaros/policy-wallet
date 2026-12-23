@@ -82,7 +82,7 @@ export function ProfileSection({ data }: { data: ProfileData }) {
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel"
-                        hint={copy.phoneHint}
+                        hint={roles.includes("agent") ? copy.phoneHintAgent : copy.phoneHint}
                         validate={(value) =>
                             // Deliberately permissive: Greek mobiles, landlines and
                             // foreign numbers all belong here, so this rejects only

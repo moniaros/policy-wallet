@@ -955,7 +955,7 @@ pre {
 
     .pw-stacked-table tbody td[data-label]::before {
       content: attr(data-label);
-      @apply flex-shrink-0 text-[10px] font-bold uppercase tracking-widest;
+      @apply flex-shrink-0 text-caption font-medium;
       color: var(--pw-text-muted);
     }
   }

@@ -170,13 +170,21 @@ export async function updateRenewalOutcome(
         },
     })
 
-    // Complete the linked agent task if it exists
-    if (renewal.taskId) {
-        await db.userTask.updateMany({
-            where: { id: renewal.taskId, userId: dbUser.id },
-            data: { status: "completed", completedAt: new Date() },
-        })
-    }
+    // Close the agent's own renewal task. The cron never wrote `taskId`, so the
+    // task it opened stayed pending after the outcome was recorded; it names the
+    // policy in its link, which is how the cron itself finds it again.
+    await db.userTask.updateMany({
+        where: {
+            userId: dbUser.id,
+            type: "renewal",
+            status: "pending",
+            OR: [
+                ...(renewal.taskId ? [{ id: renewal.taskId }] : []),
+                { actionUrl: { contains: renewal.policyId } },
+            ],
+        },
+        data: { status: "completed", completedAt: new Date() },
+    })
 
     // Break the silent handoff: tell the customer where their renewal landed.
     // Skip when the agent is also the owner (self-managed policy) to avoid a

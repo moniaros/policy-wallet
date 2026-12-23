@@ -1,14 +1,20 @@
 export const runtime = 'nodejs'
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { db } from "@/lib/db"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import { getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
 import { OpportunitiesClient } from "./OpportunitiesClient"
-import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email"
+import { opportunityTitle } from "@/lib/opportunity/title"
+
+export const generateMetadata = pageTitle((t) => t.nav.opportunities)
 
 export default async function OpportunitiesPage() {
     const { dbUser } = await getAuthenticatedUser()
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
 
     const opportunities = await db.opportunity.findMany({
         where: { ownerAgentUserId: dbUser.id },
@@ -67,8 +73,10 @@ export default async function OpportunitiesPage() {
         return {
             id: opp.id,
             customerName: identity.name,
-            customerEmail: opp.relationship.customer.email || '',
-            title: opp.gapInstance?.definition?.title || 'General Opportunity',
+            customerId: opp.relationship.policyholderUserId,
+            // The no-email placeholder is not an address and must not read as one.
+            customerEmail: isSyntheticNoEmailAddress(opp.relationship.customer.email) ? '' : opp.relationship.customer.email || '',
+            title: opportunityTitle(opp.gapInstance?.definition?.slug, opp.lineOfBusiness, language),
             status: opp.status,
             severity: opp.gapInstance?.severity || 'medium',
             nextActionAt: opp.nextActionAt,
@@ -86,10 +94,6 @@ export default async function OpportunitiesPage() {
     return (
         <>
             <OpportunitiesClient initialOpportunities={formattedOpportunities} />
-            {/* Opportunities are generated from AI gap detection — informational. */}
-            <div className="mx-auto max-w-page px-4 sm:px-6 pb-10">
-                <AiDisclaimer />
-            </div>
         </>
     )
 }

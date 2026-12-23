@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { TrendingUp, ArrowUp, ArrowDown, Euro, Calendar, Briefcase } from "lucide-react"
+import { TrendingUp, Euro, Calendar, Briefcase } from "lucide-react"
 import { BrandCard } from "@/components/ui/brand/BrandCard"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -25,7 +25,6 @@ export function RevenuePulse({ metrics, isLoading, isPipelineGated }: RevenuePul
             label: t.agentDashboard.monthlyRevenue,
             value: formatCurrencyCompact(metrics.mrr, language),
             icon: Euro,
-            change: metrics.monthlyGrowthPercent,
         },
         {
             label: t.agentDashboard.renewalsThisMonth,
@@ -46,7 +45,7 @@ export function RevenuePulse({ metrics, isLoading, isPipelineGated }: RevenuePul
             <CardHead icon={TrendingUp} title={t.agentDashboard.revenuePulse} />
 
             {/* Three fact cells on the sunken surface. */}
-            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3">
                 {stats.map((stat) => {
                     const Icon = stat.icon
                     return (
@@ -68,18 +67,6 @@ export function RevenuePulse({ metrics, isLoading, isPipelineGated }: RevenuePul
                             {stat.subValue && (
                                 <p className="text-caption tabular-nums text-muted-foreground">
                                     {stat.subValue}
-                                </p>
-                            )}
-                            {stat.change !== undefined && (
-                                <p className={`mt-1 flex items-center gap-0.5 text-caption font-semibold tabular-nums ${
-                                    stat.change >= 0 ? "text-status-success" : "text-status-danger"
-                                }`}>
-                                    {stat.change >= 0 ? (
-                                        <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                                    ) : (
-                                        <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                                    )}
-                                    {Math.abs(stat.change).toFixed(1)}%
                                 </p>
                             )}
                         </div>

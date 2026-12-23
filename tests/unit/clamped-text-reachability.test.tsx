@@ -20,7 +20,7 @@
  *     from drifting;
  *   - components/agent/** and components/admin/** by path.
  * Components that live in shared directories but mount only on agent routes
- * (TasksClient, PolicyReviewScreen) stay ENUMERATED with an "agent-surface"
+ * (PolicyReviewScreen) stay ENUMERATED with an "agent-surface"
  * disposition — a mount can move to a B2C surface without the file moving,
  * and the register entry is where that gets noticed.
  *
@@ -335,12 +335,6 @@ const REGISTER: RegisterEntry[] = [
         clamps: { truncate: 2 },
         kind: "reachable",
         note: "The user's own name and email; /account/profile renders both in full.",
-    },
-    {
-        file: "components/tasks/TasksClient.tsx",
-        clamps: { truncate: 2 },
-        kind: "agent-surface",
-        note: "Mounts only at /tasks, agent-owned per ROUTE_OWNERSHIP — out of §12.4 change scope.",
     },
     {
         file: "components/ui/EmptyState.tsx",

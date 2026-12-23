@@ -123,7 +123,7 @@ describe('CustomerList — activation pill derives from activation_status', () =
         }
     })
 
-    it('an invited customer still reads «Προσκεκλημένοι», and an activated one «Ενεργοί»', () => {
+    it('an invited customer reads «Αναμονή αποδοχής», and an activated one does not', () => {
         renderWith([
             { ...base, id: 'c1', name: 'Α', surname: 'Β', activationStatus: 'invited', relationshipStatus: 'pending_activation', relationshipActivationStatus: 'invited' },
             { ...base, id: 'c2', name: 'Γ', surname: 'Δ', activationStatus: 'activated', relationshipStatus: 'active', relationshipActivationStatus: 'activated' },
@@ -131,7 +131,9 @@ describe('CustomerList — activation pill derives from activation_status', () =
         const values = screen.getAllByTestId('customer-activation-pill').map((p) => p.getAttribute('data-activation'))
         expect(values.filter((v) => v === 'invited')).toHaveLength(2)
         expect(values.filter((v) => v === 'activated')).toHaveLength(2)
-        expect(screen.getAllByText('Προσκεκλημένοι').length).toBeGreaterThanOrEqual(2)
+        // The pill describes one client; the plural belongs to the filter.
+        const words = screen.getAllByTestId('customer-activation-pill').map((p) => p.textContent)
+        expect(words.filter((w) => w === 'Αναμονή αποδοχής')).toHaveLength(2)
     })
 
     it('an ended relationship is «Ανενεργοί» whatever the activation column says', () => {

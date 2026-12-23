@@ -178,9 +178,12 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                                                         {formatRelativeTime(event.timestamp, t, language)}
                                                     </span>
                                                 </div>
-                                                <p className="mt-0.5 text-sm text-muted-foreground">
-                                                    {event.description[isEl ? "el" : "en"]}
-                                                </p>
+                                                {/* A notification without a body repeats its title here. */}
+                                                {event.description[language] !== event.title[language] && (
+                                                    <p className="mt-0.5 text-sm text-muted-foreground">
+                                                        {event.description[language]}
+                                                    </p>
+                                                )}
                                                 {event.customerName && (
                                                     <p className="mt-2 flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
                                                         <Users className="h-3 w-3" aria-hidden="true" />

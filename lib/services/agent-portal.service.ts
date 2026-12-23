@@ -9,7 +9,7 @@
 
 import { db } from "@/lib/db"
 import { isAgentAttestedConsent } from "@/lib/ai-consent"
-import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility"
+import { agentPolicyVisibilityWhere, getGrantedPolicyIds, liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 
@@ -21,6 +21,7 @@ const STALE_INVITE_DAYS = 7
 export type ConsentStatus = "granted" | "attested" | "none"
 
 export type RecommendedActionKey =
+    | "send_invite"
     | "resend_invite"
     | "add_first_policy"
     | "request_consent"
@@ -39,6 +40,10 @@ export interface CustomerIntelligence {
     underReviewCount?: number
     consentStatus: ConsentStatus
     recommendedAction: RecommendedActionKey
+    /** Policies this agent uploaded for the client in the current month — the set behind the KPI tile. */
+    policiesThisMonth?: number
+    /** Counted in «Προτεινόμενες επανεπαφές»: the tile and its filter read the same flag. */
+    needsFollowUp?: boolean
 }
 
 export interface AgentPortalStats {
@@ -66,7 +71,8 @@ export function deriveConsentStatus(version: string | null | undefined): Consent
 }
 
 export interface RecommendedActionFacts {
-    activationStatus: "invited" | "activated" | "inactive"
+    /** `not_invited`: the agent added the client and no invitation has left. */
+    activationStatus: "not_invited" | "invited" | "activated" | "inactive"
     relationshipCreatedAt: Date
     activePolicyCount: number
     /** Active policies a completed analysis has read. Zero with policies present means «all good» would be a verdict over nothing (H-V13). */
@@ -89,6 +95,7 @@ export interface RecommendedActionFacts {
 export function deriveRecommendedAction(facts: RecommendedActionFacts): RecommendedActionKey {
     const now = facts.now ?? new Date()
 
+    if (facts.activationStatus === "not_invited") return "send_invite"
     if (
         facts.activationStatus === "invited" &&
         now.getTime() - facts.relationshipCreatedAt.getTime() > STALE_INVITE_DAYS * DAY_MS
@@ -144,7 +151,9 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
     const [relationships, policiesThisMonth, openOpportunities] =
         await Promise.all([
             db.customerRelationship.findMany({
-                where: { agentUserId, status: { not: "terminated" } },
+                // The same live set the client list shows: an ended relationship used
+                // to be counted here and listed nowhere (6 clients over a list of 5).
+                where: liveAgentRelationshipsWhere(agentUserId),
                 select: {
                     id: true,
                     status: true,
@@ -161,7 +170,7 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
                             policiesOwned: {
                                 where: visibilityWhere,
                                 select: {
-                                    id: true, status: true, policyNumber: true, insurerName: true,
+                                    id: true, status: true, policyNumber: true, insurerName: true, createdByUserId: true, createdAt: true,
                                     startDate: true, endDate: true, acordData: true, coverageEndDate: true, lastAnalyzedAt: true,
                                 },
                             },
@@ -253,7 +262,7 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
         const consentStatus = deriveConsentStatus(rel.status === "active" ? rel.customer.aiProcessingConsentVersion : null)
         const activationStatus =
             rel.status === "pending_activation"
-                ? ("invited" as const)
+                ? rel.activationStatus === "invited" ? ("invited" as const) : ("not_invited" as const)
                 : rel.status === "active"
                     ? ("activated" as const)
                     : ("inactive" as const)
@@ -271,6 +280,9 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
             now,
         })
 
+        const needsFollowUp = recommendedAction !== "all_good" &&
+            (rel.status === "active" || recommendedAction === "resend_invite")
+
         intelligence[clientId] = {
             customerId: clientId,
             nextRenewalDate: nextRenewal ? nextRenewal.toISOString() : null,
@@ -279,12 +291,14 @@ export async function getAgentPortalData(agentUserId: string): Promise<AgentPort
             underReviewCount: gaps.underReview,
             consentStatus,
             recommendedAction,
+            policiesThisMonth: rel.customer.policiesOwned.filter((p) =>
+                p.createdByUserId === agentUserId && p.status !== "deleted" && p.createdAt >= startOfMonth).length,
+            needsFollowUp,
         }
 
         if (nextRenewal && nextRenewal <= expiryHorizon) clientsWithExpiring += 1
         if (gaps.total > 0) clientsWithGaps += 1
-        if (recommendedAction !== "all_good" &&
-            (rel.status === "active" || recommendedAction === "resend_invite")) recommendedFollowUps += 1
+        if (needsFollowUp) recommendedFollowUps += 1
     }
 
     const pipelineEstimateEur = openOpportunities.reduce(

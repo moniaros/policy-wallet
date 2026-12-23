@@ -9,6 +9,7 @@ import { ClientOverviewTab } from "./tabs/ClientOverviewTab"
 import { ClientPoliciesTab } from "./tabs/ClientPoliciesTab"
 import { ClientActivityTab } from "./tabs/ClientActivityTab"
 import { ClientFinancialsTab } from "./tabs/ClientFinancialsTab"
+import { customerHasNoEmail } from "./CustomerList"
 import type { Customer, Policy, Opportunity, Interaction } from "./types"
 import type { ViewerRole } from "@/components/collaboration/types"
 import type { AgentTier } from "@/types/subscription-entitlements"
@@ -111,7 +112,7 @@ export function ClientDetailView({
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page space-y-4 px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+            <div className="mx-auto max-w-page space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 {/* The person as a card head — back · avatar · name and contact —
                     with the sections as a segmented tablist under it. */}
                 <section className="pw-card pw-pad">
@@ -143,8 +144,7 @@ export function ClientDetailView({
                                 {customer.name} {customer.surname}
                             </h1>
                             <p className="text-caption text-muted-foreground">
-                                {customer.email}
-                                {customer.phone && ` · ${customer.phone}`}
+                                {[customerHasNoEmail(customer) ? t.agentPages.customers.noEmail : customer.email, customer.phone].filter(Boolean).join(" · ")}
                             </p>
                         </div>
                     </div>
@@ -186,6 +186,7 @@ export function ClientDetailView({
                             <ClientOverviewTab
                                 customer={customer}
                                 policies={policies}
+                                onShowPolicies={() => setActiveTab("policies")}
                                 opportunities={opportunities}
                                 onCreateProposal={onCreateProposal}
                             />
@@ -225,7 +226,7 @@ export function ClientDetailView({
 export function ClientDetailViewSkeleton() {
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page space-y-4 px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+            <div className="mx-auto max-w-page space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 <div className="pw-card pw-pad">
                     <div className="flex items-center gap-3">
                         <Skeleton className="h-12 w-12 rounded-full" />

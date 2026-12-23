@@ -17,10 +17,10 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
     const { t } = useLanguage()
     const tt = t.agentModals.createTask
     const TASK_TYPES = [
-        { value: 'reminder', label: `⏰ ${tt.typeReminder}`, description: tt.typeReminderDesc },
-        { value: 'request', label: `📄 ${tt.typeRequest}`, description: tt.typeRequestDesc },
-        { value: 'recommendation', label: `💡 ${tt.typeRecommendation}`, description: tt.typeRecommendationDesc },
-        { value: 'general', label: `📝 ${tt.typeGeneral}`, description: tt.typeGeneralDesc },
+        { value: 'reminder', label: `${tt.typeReminder}`, description: tt.typeReminderDesc },
+        { value: 'request', label: `${tt.typeRequest}`, description: tt.typeRequestDesc },
+        { value: 'recommendation', label: `${tt.typeRecommendation}`, description: tt.typeRecommendationDesc },
+        { value: 'general', label: `${tt.typeGeneral}`, description: tt.typeGeneralDesc },
     ]
     const PRIORITIES = [
         { value: 'low', label: tt.priorityLow, color: 'blue' },
@@ -73,12 +73,12 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
     }
 
     return (
-        <div onClick={onClose} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-task-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} className="bg-white dark:bg-neutral-900 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+        <div onClick={onClose} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-task-title" tabIndex={-1} onClick={(e) => e.stopPropagation()} className="pw-card w-full max-w-lg max-h-[85vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
                 {/* Header */}
-                <div className="sticky top-0 z-10 bg-white dark:bg-neutral-900 border-b border-neutral-100 dark:border-neutral-800 px-6 py-5 flex items-center justify-between">
+                <div className="sticky top-0 z-10 bg-card border-b border-border px-6 py-5 flex items-center justify-between">
                     <div>
-                        <h2 id="create-task-title" className="text-xl font-bold text-foreground">
+                        <h2 id="create-task-title" className="text-title font-semibold text-foreground">
                             {tt.titlePrefix} {customerName}
                         </h2>
                         <p className="text-sm text-muted-foreground mt-0.5">
@@ -88,7 +88,7 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                     <button
                         onClick={onClose}
                         aria-label={t.common.close}
-                        className="p-2 -mr-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 transition-colors"
+                        className="p-2 -mr-2 rounded-full hover:bg-muted dark:hover:bg-muted text-muted-foreground transition-colors"
                     >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
@@ -104,20 +104,20 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                                 aria-pressed={type === t.value}
                                 onClick={() => setType(t.value)}
                                 className={`text-left p-3 rounded-xl border transition-all ${type === t.value
-                                        ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-800 ring-1 ring-neutral-900 dark:ring-white'
-                                        : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600'
+                                        ? 'border-primary bg-primary-soft ring-1 ring-primary'
+                                        : 'border-border hover:bg-muted'
                                     }`}
                             >
                                 <div className="font-semibold text-sm text-foreground mb-0.5">{t.label}</div>
-                                <div className="text-xs text-muted-foreground line-clamp-1">{t.description}</div>
+                                <div className="text-xs text-muted-foreground">{t.description}</div>
                             </button>
                         ))}
                     </div>
 
                     {/* Title */}
                     <div>
-                        <label htmlFor="createtaskmodal-f1" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
-                            {tt.titleLabel} <span className="text-red-500">*</span>
+                        <label htmlFor="createtaskmodal-f1" className="block text-caption font-semibold text-foreground mb-2">
+                            {tt.titleLabel} <span className="text-status-danger">*</span>
                         </label>
                         <input id="createtaskmodal-f1"
                             type="text"
@@ -125,13 +125,13 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder={tt.titlePlaceholder}
-                            className="pw-input dark:focus:ring-white"
+                            className="pw-input"
                         />
                     </div>
 
                     {/* Description */}
                     <div>
-                        <label htmlFor="createtaskmodal-f2" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                        <label htmlFor="createtaskmodal-f2" className="block text-caption font-semibold text-foreground mb-2">
                             {tt.descriptionLabel}
                         </label>
                         <textarea id="createtaskmodal-f2"
@@ -139,20 +139,20 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                             onChange={(e) => setDescription(e.target.value)}
                             rows={3}
                             placeholder={tt.descriptionPlaceholder}
-                            className="pw-input dark:focus:ring-white resize-none"
+                            className="pw-input resize-none"
                         />
                     </div>
 
                     {/* Priority & Due Date */}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label htmlFor="createtaskmodal-f3" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                            <label htmlFor="createtaskmodal-f3" className="block text-caption font-semibold text-foreground mb-2">
                                 {tt.priorityLabel}
                             </label>
                             <select id="createtaskmodal-f3"
                                 value={priority}
                                 onChange={(e) => setPriority(e.target.value)}
-                                className="pw-input dark:focus:ring-white appearance-none"
+                                className="pw-input appearance-none"
                             >
                                 {PRIORITIES.map(p => (
                                     <option key={p.value} value={p.value}>{p.label}</option>
@@ -160,31 +160,31 @@ export function CreateTaskModal({ isOpen, onClose, userId, customerName }: Creat
                             </select>
                         </div>
                         <div>
-                            <label htmlFor="createtaskmodal-f4" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                            <label htmlFor="createtaskmodal-f4" className="block text-caption font-semibold text-foreground mb-2">
                                 {tt.dueDateLabel}
                             </label>
                             <input id="createtaskmodal-f4"
                                 type="date"
                                 value={dueDate}
                                 onChange={(e) => setDueDate(e.target.value)}
-                                className="pw-input dark:focus:ring-white"
+                                className="pw-input"
                             />
                         </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3 pt-2">
+                    <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-6 py-3.5 rounded-xl font-bold text-neutral-600 dark:text-neutral-300 bg-muted hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors"
+                            className="pw-soft-button"
                         >
                             {tt.cancel}
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="flex-1 px-6 py-3.5 rounded-xl font-bold text-white bg-neutral-900 dark:bg-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg"
+                            className="pw-primary-button"
                         >
                             {isSubmitting ? tt.creating : tt.createTaskBtn}
                         </button>

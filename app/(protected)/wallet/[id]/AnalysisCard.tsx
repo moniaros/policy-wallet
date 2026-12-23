@@ -86,6 +86,8 @@ interface AnalysisCardProps {
      */
     canConfirmGaps?: boolean
     canHideGaps?: boolean
+    /** Who is reading. An advisor is not told to ask their advisor, nor that the cover is theirs. */
+    audience?: "policyholder" | "agent"
     gapAdvisor?: { relationshipId: string; name: string }
     /**
      * B0.3: which run the findings below come from, and whether the latest
@@ -115,6 +117,7 @@ export function AnalysisCard({
     analysisAction = "run",
     canConfirmGaps = false,
     canHideGaps = false,
+    audience = "policyholder",
     gapAdvisor,
 }: AnalysisCardProps) {
     const [analyzing, setAnalyzing] = useState(false)
@@ -732,7 +735,7 @@ export function AnalysisCard({
                         <h2 className="text-lg font-semibold">{analysisTitle}</h2>
                         <p className="text-sm text-white/80 mt-0.5">{analysisAction === "document"
                             ? t.wallet.analysisDocumentNeeded
-                            : plan ? t.wallet.analysisPlanNote.replace("{plan}", plan) : t.wallet.analysisSubtitle}</p>
+                            : plan ? t.wallet.analysisPlanNote.replace("{plan}", plan) : audience === "agent" ? t.wallet.analysisSubtitleAgent : t.wallet.analysisSubtitle}</p>
                     </div>
                 </div>
                 {plan && !analysisInProgress && (
@@ -1051,11 +1054,12 @@ export function AnalysisCard({
                                                 </div>
                                             </div>
 
-                                            <p className="text-sm text-black/70 dark:text-white/75 leading-relaxed mb-3">
+                                            {explanation && <p className="text-sm text-black/70 dark:text-white/75 leading-relaxed mb-3">
                                                 {explanation}
-                                            </p>
+                                            </p>}
 
-                                            <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 p-3 rounded-lg mb-4">
+                                            {/* A box titled «recommendation» with nothing in it said the analysis had one. */}
+                                            {suggestion && <div className="bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 p-3 rounded-lg mb-4">
                                                 <div className="flex items-start gap-2">
                                                     <Lightbulb className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                                                     <div>
@@ -1067,8 +1071,7 @@ export function AnalysisCard({
                                                         </p>
                                                     </div>
                                                 </div>
-                                            </div>
-
+                                            </div>}
                                         </div>
                                     </div>
                                 </div>
@@ -1076,7 +1079,7 @@ export function AnalysisCard({
                         })}
                     </div>
                 )}
-                {!report && uniqueGaps.length > 0 && <AiDisclaimer />}
+                {!report && uniqueGaps.length > 0 && <AiDisclaimer audience={audience} />}
             </div>
             {/* Standard context-aware checkout (billing toggle + trial line;
                 returnTo falls back to the current pathname) — replaced the

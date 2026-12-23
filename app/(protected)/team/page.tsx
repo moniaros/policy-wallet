@@ -1,9 +1,12 @@
 export const runtime = "nodejs"
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getTeamData, getTeamPipeline } from "./actions"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { TeamClient } from "./TeamClient"
+
+export const generateMetadata = pageTitle((t) => t.nav.team)
 
 export default async function TeamPage() {
     const [team, pipeline] = await Promise.all([

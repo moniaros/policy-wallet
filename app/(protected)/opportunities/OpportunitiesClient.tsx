@@ -1,10 +1,12 @@
 "use client"
 
+import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { useState } from "react"
 import { Target, Sparkles } from "lucide-react"
 import { OpportunityUpdateModal } from "@/components/agent/OpportunityUpdateModal"
 import { EmptyState, RecommendationPreviewCard } from "@/components/ui/EmptyState"
 import { updateOpportunityStatus, runBookCrossSell } from "../agent/actions"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { TableShell } from "@/components/ui/TableShell"
@@ -15,6 +17,7 @@ import { resolveLocale } from "@/lib/i18n/format"
 interface Opportunity {
     id: string
     customerName: string
+    customerId: string
     customerEmail: string
     title: string
     status: string
@@ -237,23 +240,27 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                         <table className="pw-stacked-table w-full text-left border-collapse">
                             <thead>
                                 <tr className="border-b border-border">
-                                    <SortableColumn columnKey="customer" sort={sort} onSort={toggle} label={opp_t.colCustomer} align="left" className="px-6 py-4" />
-                                    <th className="px-6 py-4 text-caption font-semibold text-muted-foreground">{opp_t.colOpportunity}</th>
-                                    <SortableColumn columnKey="status" sort={sort} onSort={toggle} label={opp_t.colStatus} align="left" className="px-6 py-4" />
-                                    <SortableColumn columnKey="likelihood" sort={sort} onSort={toggle} label={opp_t.colLikelihood} align="left" className="px-6 py-4" />
-                                    <SortableColumn columnKey="qualification" sort={sort} onSort={toggle} label={opp_t.colQualification} align="left" className="px-6 py-4" />
-                                    <SortableColumn columnKey="nextAction" sort={sort} onSort={toggle} label={opp_t.colNextAction} align="left" className="px-6 py-4" />
-                                    <th className="px-6 py-4 text-right text-caption font-semibold text-muted-foreground">{opp_t.colActions}</th>
+                                    <SortableColumn columnKey="customer" sort={sort} onSort={toggle} label={opp_t.colCustomer} align="left" className="px-4 py-3" />
+                                    <th className="px-4 py-3 text-caption font-semibold text-muted-foreground">{opp_t.colOpportunity}</th>
+                                    <SortableColumn columnKey="status" sort={sort} onSort={toggle} label={opp_t.colStatus} align="left" className="px-4 py-3" />
+                                    <SortableColumn columnKey="likelihood" sort={sort} onSort={toggle} label={opp_t.colLikelihood} align="left" className="px-4 py-3" />
+                                    <SortableColumn columnKey="qualification" sort={sort} onSort={toggle} label={opp_t.colQualification} align="left" className="px-4 py-3" />
+                                    <SortableColumn columnKey="nextAction" sort={sort} onSort={toggle} label={opp_t.colNextAction} align="left" className="px-4 py-3" />
+                                    <th className="px-4 py-3 text-right text-caption font-semibold text-muted-foreground">{opp_t.colActions}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
                                 {sortedOpportunities.map((opp) => (
-                                        <tr key={opp.id} className="group transition-colors hover:bg-muted/40">
-                                            <td data-label={opp_t.colCustomer} className="px-6 py-5">
-                                                <div className="font-semibold text-foreground">{opp.customerName}</div>
-                                                <div className="mt-0.5 text-caption text-muted-foreground">{opp.customerEmail}</div>
+                                        <tr key={opp.id} className="transition-colors hover:bg-muted/40">
+                                            <td data-label={opp_t.colCustomer} className="px-4 py-4">
+                                                <div className="max-lg:text-right">
+                                                <Link href={`/customers/${opp.customerId}`} className="inline-flex min-h-6 items-center font-semibold text-foreground hover:underline [overflow-wrap:anywhere]">{opp.customerName}</Link>
+                                                {opp.customerEmail && opp.customerEmail !== opp.customerName && (
+                                                    <div className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">{opp.customerEmail}</div>
+                                                )}
+                                                </div>
                                             </td>
-                                            <td data-label={opp_t.colOpportunity} className="px-6 py-5">
+                                            <td data-label={opp_t.colOpportunity} className="px-4 py-4">
                                                 <div className="text-sm font-semibold text-foreground">{opp.title}</div>
                                                 {opp.notes && (
                                                     <div className="text-body-sm text-muted-foreground mt-1.5 line-clamp-1 max-w-[300px]">
@@ -261,7 +268,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     </div>
                                                 )}
                                             </td>
-                                            <td data-label={opp_t.colStatus} className="px-6 py-5">
+                                            <td data-label={opp_t.colStatus} className="px-4 py-4">
                                                 {/* The state as a word on the status tokens: won =
                                                     success, lost = danger, open = warning (it wants
                                                     attention), contacted = info, quoted = neutral. */}
@@ -274,7 +281,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     {statusLabel(opp.status)}
                                                 </span>
                                             </td>
-                                            <td data-label={opp_t.colLikelihood} className="px-6 py-5">
+                                            <td data-label={opp_t.colLikelihood} className="px-4 py-4">
                                                 {opp.conversionLikelihood ? (
                                                     <div className="flex items-center gap-1.5">
                                                         <span className={`inline-block h-2 w-2 rounded-full ${
@@ -294,7 +301,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     <span className="text-caption text-muted-foreground">—</span>
                                                 )}
                                             </td>
-                                            <td data-label={opp_t.colQualification} className="px-6 py-5">
+                                            <td data-label={opp_t.colQualification} className="px-4 py-4">
                                                 {opp.medicScore != null ? (
                                                     <span className="inline-flex items-baseline gap-1">
                                                         <span className="text-sm font-semibold tabular-nums text-foreground">{opp.medicScore}</span>
@@ -304,12 +311,12 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     <span className="text-caption text-muted-foreground">—</span>
                                                 )}
                                             </td>
-                                            <td data-label={opp_t.colNextAction} className="px-6 py-5 text-sm text-muted-foreground">
+                                            <td data-label={opp_t.colNextAction} className="px-4 py-4 text-sm text-muted-foreground">
                                                 {opp.nextActionAt ? new Date(opp.nextActionAt).toLocaleDateString(resolveLocale(language)) : '—'}
                                             </td>
-                                            <td data-label={opp_t.colActions} className="px-6 py-5 text-right">
+                                            <td data-label={opp_t.colActions} className="px-4 py-4 text-right">
                                                 {/* Soft pills: the page's one primary is the book scan. */}
-                                                <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                                                <div className="flex items-center justify-end gap-2">
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedOpp(opp)}
@@ -319,12 +326,12 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     </button>
 
                                                     {opp.policyId && (
-                                                        <a
-                                                            href={`/wallet/${opp.policyId}`}
+                                                        <Link
+                                                            href={`/customers/${opp.customerId}/policy/${opp.policyId}`}
                                                             className="pw-soft-button"
                                                         >
                                                             {opp_t.view}
-                                                        </a>
+                                                        </Link>
                                                     )}
                                                 </div>
                                             </td>
@@ -335,6 +342,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                     </TableShell>
                 </div>
                 )}
+                <AiDisclaimer audience="agent" />
             </div>
 
             {/* Update Modal */}

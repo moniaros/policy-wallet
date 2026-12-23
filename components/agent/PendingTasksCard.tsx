@@ -6,6 +6,7 @@ import { BrandCard } from "@/components/ui/brand/BrandCard"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import type { AgentTaskItem } from "./types"
 import { resolveLocale } from "@/lib/i18n/format"
 
@@ -44,7 +45,7 @@ export function PendingTasksCard({ items }: PendingTasksCardProps) {
                         {items.map((task) => (
                             <Link
                                 key={task.id}
-                                href="/tasks"
+                                href={task.href}
                                 className="pw-subcard flex min-h-11 items-center gap-3 p-3 transition-colors hover:bg-muted"
                             >
                                 {task.overdue ? (
@@ -53,7 +54,7 @@ export function PendingTasksCard({ items }: PendingTasksCardProps) {
                                     <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-semibold text-foreground">{task.title}</p>
+                                    <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{task.title}</p>
                                     {task.dueDate && (
                                         <p className="text-caption text-muted-foreground">
                                             {new Date(task.dueDate).toLocaleDateString(
@@ -70,7 +71,7 @@ export function PendingTasksCard({ items }: PendingTasksCardProps) {
                                             : "bg-status-warning-tint text-status-warning"
                                     }`}
                                 >
-                                    {task.overdue ? tb.taskOverdue : tb.taskDueToday}
+                                    {task.overdue ? tb.taskOverdue : task.dueToday ? tb.taskDueToday : agentWorkspaceCopy[language].dueInDays}
                                 </span>
                             </Link>
                         ))}

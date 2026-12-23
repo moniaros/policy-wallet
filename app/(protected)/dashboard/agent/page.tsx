@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/i18n/page-title"
 import { Inbox } from "../../review/Packets"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { isAgentVerified } from "@/lib/agent/verification"
@@ -10,27 +11,30 @@ import { DashboardClient } from "../DashboardClient"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { cookies } from "next/headers"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
-import { resolveRequestRole } from "@/lib/auth/role-routing"
+import { resolveActiveRole } from "@/lib/auth/role-routing"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { isUnauthoredBranch } from "@/lib/gaps/assessment-coverage"
 import { classifyUrgencyTier } from "@/lib/agent/format"
 import { db as prisma } from "@/lib/db"
 import { computeAgentBookRevenue, MAX_PLAUSIBLE_ANNUAL_PREMIUM } from "@/lib/agent/revenue"
 import { currentTaskLabels } from "@/lib/agent/review-tasks"
+import { currentRenewalTasks } from "@/lib/agent/renewal-tasks"
 import { commissionOn } from "@/lib/agent/commission"
 import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getAgentPortalData } from "@/lib/services/agent-portal.service"
-import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
+import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
 import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem, AgentTaskItem } from "@/components/agent/types"
 import { calendarDaysUntil, startOfAthensDay, endOfAthensDay } from "@/lib/policy-status"
 import { excludeUnderReview } from "@/lib/gaps/provenance"
 import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 
+export const generateMetadata = pageTitle((t) => t.nav.dashboard)
+
 export default async function DashboardPage() {
     const { dbUser } = await getAuthenticatedUser()
-    const role = resolveRequestRole({ app_metadata: { roles: dbUser.roles } }, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
+    const role = resolveActiveRole(dbUser.roles, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
 
     if (role !== "agent") {
         redirect(role === "admin" ? "/admin/dashboard" : "/dashboard")
@@ -80,7 +84,9 @@ export default async function DashboardPage() {
             },
         }),
         prisma.customerRelationship.findMany({
-            where: { agentUserId: agentId },
+            // The live set only. An ended relationship (a removed client, an
+            // erased account shown as "Deleted User") is not in the book.
+            where: liveAgentRelationshipsWhere(agentId),
             include: {
                 // termsVersionAccepted is the signal of the identity
                 // rule (lib/agent-consent) — never serialized to the client.
@@ -136,14 +142,29 @@ export default async function DashboardPage() {
         prisma.userTask.findMany({
             where: { userId: agentId, status: "pending", dueDate: { lte: endOfToday } },
             orderBy: { dueDate: "asc" },
-            take: 5,
+            // More than the five shown: stale renewal tasks drop out below.
+            take: 50,
             select: { id: true, title: true, dueDate: true, priority: true, type: true, actionUrl: true, creatorUserId: true },
         }),
     ])
 
     const taskLabels = await currentTaskLabels(dbUser, taskCandidates)
-    const agentTasks = taskCandidates.filter(t => t.type !== "renewal_review" || taskLabels.has(t.id))
-        .map(t => ({ ...t, title: [t.title, taskLabels.get(t.id)].filter(Boolean).join(" · ") }))
+    const lang = resolveUserLanguage(dbUser.preferredLanguage)
+    const renewalTasks = await currentRenewalTasks(dbUser, taskCandidates, lang)
+    const agentTasks = taskCandidates
+        .filter(t => t.type === "renewal" ? renewalTasks.has(t.id) : t.type !== "renewal_review" || taskLabels.has(t.id))
+        .map(t => {
+            const renewal = renewalTasks.get(t.id)
+            return {
+                ...t,
+                title: renewal?.title ?? [t.title, taskLabels.get(t.id)].filter(Boolean).join(" · "),
+                dueDate: renewal?.dueDate ?? t.dueDate,
+                priority: renewal?.priority ?? t.priority,
+                policyId: renewal?.policyId ?? null,
+                href: renewal?.href ?? null,
+            }
+        })
+        .slice(0, 5)
 
     // Real per-line commission rates the agent configured on /commissions — the
     // Revenue Pulse used to invent a flat 15% (and call premium/12 "revenue").
@@ -181,19 +202,7 @@ export default async function DashboardPage() {
     const bookRevenue = computeAgentBookRevenue(policies, commissionRates)
     const totalPremium = bookRevenue.dedupedPremium
 
-    // Monthly growth
-    const thirtyDaysAgo = new Date()
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
     const customersNow = relationships.length
-    const customersBefore = relationships.filter((r) => new Date(r.createdAt) < thirtyDaysAgo).length
-    const newCustomers = customersNow - customersBefore
-    // Suppress the vanity "+100%": going from 1→2 clients is real but a "+100%"
-    // growth chip on a near-empty book is misleading, not motivating. Require a
-    // meaningful prior-period base before reporting a percentage at all.
-    const MIN_PRIOR_CLIENTS_FOR_GROWTH = 3
-    const monthlyGrowth = customersBefore < MIN_PRIOR_CLIENTS_FOR_GROWTH
-        ? 0
-        : Math.round((newCustomers / customersBefore) * 100)
 
     // Agent commission on the open pipeline, using the agent's real per-line
     // rates (mirrors /commissions' totalEstimated) — respecting any
@@ -239,7 +248,8 @@ export default async function DashboardPage() {
     const resolvedEndByPolicy = new Map(policies.map((p) => [p.id, resolvePolicyLifecycle(p, now).endDate]))
 
     // Renewals due this month
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    // To the END of the last day: cover that stops on the 31st is due this month.
+    const endOfMonth = endOfAthensDay(new Date(now.getFullYear(), now.getMonth() + 1, 0, 12))
     const renewalsDue = policies.filter((p) => {
         const end = resolvedEndByPolicy.get(p.id)
         return Boolean(end && end >= now && end <= endOfMonth)
@@ -342,9 +352,8 @@ export default async function DashboardPage() {
             renewalsDueThisMonth: renewalsDue.length,
             renewalsDueAmount: renewalsDue.reduce((sum, p) => sum + Number(p.premiumAmount || 0), 0),
             commissionPipeline,
-            monthlyGrowthPercent: monthlyGrowth,
         }
-        : { mrr: 0, renewalsDueThisMonth: 0, renewalsDueAmount: 0, commissionPipeline: 0, monthlyGrowthPercent: 0 }
+        : { mrr: 0, renewalsDueThisMonth: 0, renewalsDueAmount: 0, commissionPipeline: 0 }
 
     // ── Portfolio Health ───────────────────────────────────────────
     // Same visibility rule as the policy query above and as gapsVisibilityWhere
@@ -376,10 +385,13 @@ export default async function DashboardPage() {
             clientName: presentName(relation.customer.id), description: '', dueDate: '', urgency: 'medium',
             oneTapAction: 'review_findings', policyId: policy.id, findingCount: count })
     }
+    // A renewal already in the queue as an expiring policy is one job, not two.
+    const queuedPolicies = new Set(actionQueue.filter((i) => i.type === "expiring_policy").map((i) => i.policyId))
     for (const task of agentTasks) {
+        if (task.policyId && queuedPolicies.has(task.policyId)) continue
         actionQueue.push({ id: `task-${task.id}`, type: 'follow_up', clientId: '', clientName: '', description: task.title,
             dueDate: task.dueDate?.toISOString() ?? '', urgency: task.dueDate && task.dueDate < startOfToday ? 'high' : 'medium',
-            oneTapAction: 'open_task', taskId: task.id })
+            oneTapAction: 'open_task', taskId: task.id, href: task.href ?? undefined })
     }
     // Operational urgency and real deadlines decide order; revenue does not hide customer work.
     actionQueue.sort((a, b) => urgencyOrder[a.urgency] - urgencyOrder[b.urgency]
@@ -498,13 +510,14 @@ export default async function DashboardPage() {
         id: task.id,
         title: task.title,
         dueDate: task.dueDate ? task.dueDate.toISOString() : null,
+        href: task.href ?? "/tasks",
+        dueToday: Boolean(task.dueDate && task.dueDate >= startOfToday && task.dueDate <= endOfToday),
         overdue: Boolean(task.dueDate && task.dueDate < startOfToday),
         priority: task.priority === "high" || task.priority === "low" ? task.priority : "medium",
     }))
 
     // ── Activity Feed ─────────────────────────────────────────────
     const feed = await getActivityFeed(10)
-    const lang = resolveUserLanguage(dbUser.preferredLanguage)
     const recentActivity = feed.map((f) => {
         let type = "policy_added"
         if (f.type.includes("join") || f.type.includes("invite") || f.type.includes("questionnaire")) type = "customer_invited"

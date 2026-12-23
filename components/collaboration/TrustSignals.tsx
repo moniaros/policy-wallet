@@ -15,14 +15,14 @@ export function TrustSignalsFooter({ licenseNumber, lastUpdated }: TrustSignalsF
     const { language, t } = useLanguage()
 
     return (
-        <div className="flex items-center justify-between border-t border-neutral-200/60 dark:border-neutral-700/60 pt-3 mt-4">
+        <div className="flex items-center justify-between border-t border-border pt-3 mt-4">
             {licenseNumber && (
-                <p className="text-kicker text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
+                <p className="text-caption text-muted-foreground flex items-center gap-1">
                     <ShieldCheck className="h-3 w-3" />
                     {t.agentUi.eaeeNo}: {licenseNumber}
                 </p>
             )}
-            <p className="text-kicker text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
+            <p className="text-caption text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3 w-3" />
                 {t.agentUi.lastUpdated}: {formatRelativeDate(lastUpdated, language)}
             </p>
@@ -51,12 +51,12 @@ export function DataConfidenceBadge({ confidence, className }: DataConfidenceBad
         pending: {
             icon: Hourglass,
             label: { en: "Pending verification", el: "Εκκρεμεί επαλήθευση" },
-            style: "text-neutral-500 italic dark:text-neutral-400",
+            style: "text-muted-foreground italic dark:text-muted-foreground",
         },
         agent_suggested: {
             icon: Lightbulb,
             label: { en: "Advisor suggested", el: "Πρόταση συμβούλου" },
-            style: "text-blue-700 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-950/20",
+            style: "text-status-info bg-blue-50/50 ",
         },
     }
 
@@ -64,7 +64,7 @@ export function DataConfidenceBadge({ confidence, className }: DataConfidenceBad
     const Icon = config.icon
 
     return (
-        <span className={`inline-flex items-center gap-1 text-kicker font-medium ${config.style} ${className || ""}`}>
+        <span className={`inline-flex items-center gap-1 text-caption font-medium ${config.style} ${className || ""}`}>
             <Icon className="h-3 w-3" />
             {language === "el" ? config.label.el : config.label.en}
         </span>
@@ -80,8 +80,8 @@ export function VerifiedInsurerBadge({ insurerName, verified = true }: VerifiedI
     const { language } = useLanguage()
 
     return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-neutral-700 dark:text-neutral-300">
-            {verified && <ShieldCheck className="h-3 w-3 text-green-500 dark:text-green-400" />}
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+            {verified && <ShieldCheck className="h-3 w-3 text-status-success" />}
             {insurerName}
         </span>
     )

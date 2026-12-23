@@ -147,6 +147,12 @@ describe("Market Desk role and policy visibility", () => {
         expect(fixture.policies).not.toHaveBeenCalled()
     })
 
+    it.each(["admin", "policyholder", "stale-value", ""])("opens for an agent-only account whatever role an earlier account left behind (%s)", async (left) => {
+        fixture.active = left
+        const html = await renderReport()
+        expect(html).toContain('id="benchmark"')
+    })
+
     it("opens the desk for a dual-role user only after switching to the agent role", async () => {
         fixture.roles = "policyholder, agent"
         const html = await renderReport()

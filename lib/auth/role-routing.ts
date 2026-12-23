@@ -58,3 +58,20 @@ export function resolveRequestRole(
     }
     return getPrimaryRole(claim)
 }
+
+/**
+ * The role a signed-in page or action acts as, from the DB roles and the
+ * active-role cookie.
+ *
+ * The cookie outlives a sign-out and lasts a year, so it can name a role this
+ * account does not hold. Reading it raw sent an agent from /market-desk back
+ * to the dashboard with no explanation (2026-12-23): the shell ignored the
+ * stale value and drew the agent menu, the page believed it. Every reader of
+ * the cookie goes through here or resolveRequestRole, so they cannot disagree.
+ */
+export function resolveActiveRole(
+    dbRoles: string | null | undefined,
+    activeRoleCookie: string | null | undefined
+): AppRole {
+    return resolveRequestRole({ app_metadata: { roles: dbRoles ?? "" } }, activeRoleCookie)
+}

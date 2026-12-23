@@ -1,6 +1,16 @@
 /** Copy shared by the advisor review and intake workspaces. */
 export const agentWorkspaceCopy = {
     el: {
+        renewalTask: 'Ανανέωση: {customer} · {branch}', renewalLapsed: 'Έληξε στις {date} χωρίς καταγεγραμμένη ανανέωση', renewalToday: 'Λήγει σήμερα', renewalAhead: 'Λήγει στις {date}',
+        tasksSubtitle: 'Ανανεώσεις και υπενθυμίσεις που περιμένουν ενέργειά σας.', tasksEmptyTitle: 'Καμία ανοιχτή εργασία', tasksEmpty: 'Οι υπενθυμίσεις που δημιουργείτε και οι ανανεώσεις που πλησιάζουν εμφανίζονται εδώ.',
+        noTaskMatch: 'Καμία εργασία με αυτά τα φίλτρα', noTaskMatchHint: 'Καθαρίστε τα φίλτρα για να δείτε όλες τις εργασίες.', dueInDays: 'Προσεχώς',
+        newReminder: 'Νέα υπενθύμιση', reminderTitle: 'Τι θέλετε να θυμηθείτε;', reminderDate: 'Ημερομηνία (προαιρετικά)',
+        renewalType: 'Ανανεώσεις', due: 'Προθεσμία {date}', overdueSince: 'Εκπρόθεσμη από {date}', taskDone: 'Η εργασία ολοκληρώθηκε', taskFailed: 'Η εργασία δεν ενημερώθηκε. Δοκιμάστε ξανά.', undo: 'Αναίρεση', markDone: 'Ολοκλήρωση: {title}',
+        sendInvite: 'Αποστολή πρόσκλησης', openClient: 'Άνοιγμα πελάτη {name}',
+        planTitle: 'Το επαγγελματικό σας πρόγραμμα', planDesc: 'Καθορίζει πόσους πελάτες και πόσες αναλύσεις έχετε.', planClients: 'Πελάτες', planUnlimitedClients: 'Χωρίς όριο πελατών', planAnalyses: 'Αναλύσεις ανά μήνα', planUnlimited: 'Χωρίς όριο', planCompare: 'Σύγκριση προγραμμάτων', planPaymentFailed: 'Η τελευταία χρέωση απέτυχε και το πρόγραμμα είναι σε παύση. Ενημερώστε την κάρτα σας από τη χρέωση.',
+        statusActivated: 'Συνδεδεμένος λογαριασμός', statusInvited: 'Αναμονή αποδοχής', statusInactive: 'Ανενεργή σχέση', statusNotInvited: 'Χωρίς πρόσκληση',
+        filterExpiring: 'Ανανέωση σε 30 ημέρες', filterGaps: 'Με κενά κάλυψης', filterUploaded: 'Νέα ασφαλιστήρια αυτόν τον μήνα', filterFollowups: 'Προτεινόμενες επανεπαφές', clearFilter: 'Καθαρισμός φίλτρου', emptyFilter: 'Κανένας πελάτης δεν ταιριάζει σε αυτό το φίλτρο.',
+        csvName: 'Όνομα', csvPhone: 'Τηλέφωνο', csvFile: 'pelates.csv',
         findingsAwaiting: '{count} ευρήματα χρειάζονται έλεγχο πηγής', reviewFindings: 'Έλεγχος ευρημάτων', openTask: 'Άνοιγμα εργασίας', ownTask: 'Δική σας εργασία', noDeadline: 'Χωρίς προθεσμία',
 
         portfolioFacts: 'Εικόνα ελέγχου', detectedCustomers: 'Πελάτες με ανιχνευμένα κενά', recordedPolicies: 'Πελάτες με ασφαλιστήρια', pendingFindings: 'Πελάτες με ευρήματα υπό έλεγχο', visibleScope: 'Με βάση τα ορατά ασφαλιστήρια. Μηδενικά ευρήματα δεν σημαίνουν πλήρη κάλυψη.',
@@ -16,6 +26,16 @@ export const agentWorkspaceCopy = {
         retry: 'Επανάληψη', reviewOnly: 'Η AI προτείνει· ελέγξτε την πηγή πριν επιβεβαιώσετε ή κοινοποιήσετε.',
     },
     en: {
+        renewalTask: 'Renewal: {customer} · {branch}', renewalLapsed: 'Expired on {date} with no renewal recorded', renewalToday: 'Expires today', renewalAhead: 'Expires on {date}',
+        tasksSubtitle: 'Renewals and reminders waiting for you.', tasksEmptyTitle: 'No open tasks', tasksEmpty: 'Reminders you create and upcoming renewals appear here.',
+        noTaskMatch: 'No tasks match these filters', noTaskMatchHint: 'Clear the filters to see every task.', dueInDays: 'Coming up',
+        newReminder: 'New reminder', reminderTitle: 'What should we remind you about?', reminderDate: 'Date (optional)',
+        renewalType: 'Renewals', due: 'Due {date}', overdueSince: 'Overdue since {date}', taskDone: 'Task completed', taskFailed: 'The task was not updated. Please try again.', undo: 'Undo', markDone: 'Mark as done: {title}',
+        sendInvite: 'Send invitation', openClient: 'Open client {name}',
+        planTitle: 'Your professional plan', planDesc: 'It sets how many clients and analyses you have.', planClients: 'Clients', planUnlimitedClients: 'No client limit', planAnalyses: 'Analyses per month', planUnlimited: 'No limit', planCompare: 'Compare plans', planPaymentFailed: 'The last charge failed and the plan is paused. Update your card under billing.',
+        statusActivated: 'Account connected', statusInvited: 'Awaiting acceptance', statusInactive: 'Inactive relationship', statusNotInvited: 'Not invited',
+        filterExpiring: 'Renewing within 30 days', filterGaps: 'With coverage gaps', filterUploaded: 'New policies this month', filterFollowups: 'Recommended follow-ups', clearFilter: 'Clear filter', emptyFilter: 'No clients match this filter.',
+        csvName: 'Name', csvPhone: 'Phone', csvFile: 'clients.csv',
         findingsAwaiting: '{count} findings need source review', reviewFindings: 'Review findings', openTask: 'Open task', ownTask: 'Your task', noDeadline: 'No deadline',
 
         portfolioFacts: 'Review coverage', detectedCustomers: 'Customers with detected gaps', recordedPolicies: 'Customers with policies', pendingFindings: 'Customers with findings to review', visibleScope: 'Based on visible policies. Zero findings does not mean complete coverage.',

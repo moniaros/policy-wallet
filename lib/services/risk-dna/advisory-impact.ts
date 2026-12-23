@@ -88,9 +88,14 @@ export function advisoryImpact(inputs: ImpactInputs): AdvisoryImpact {
         recoverable * 0.4 + exposure * 0.3 + reach * 0.15 + unresolved * 0.15
     )
 
+    // An area is a place to start only when its facts are settled. On a client
+    // whose questionnaire is empty every area is "open", and the line read as
+    // though we had measured their health cover.
     const topDimension = [...dimensions]
-        .filter((d) => d.openCount > 0)
+        .filter((d) => d.openCount > 0 && d.confidence !== "low")
         .sort((a, b) => (b.ifActioned?.points ?? 0) - (a.ifActioned?.points ?? 0))[0]
+
+    const attention = urgentCount + soonCount
 
     return {
         userId,
@@ -108,35 +113,51 @@ export function advisoryImpact(inputs: ImpactInputs): AdvisoryImpact {
                       el: `${worsening} ${worsening === 1 ? "περιοχή υποχώρησε" : "περιοχές υποχώρησαν"} από τον προηγούμενο έλεγχο.`,
                   }
                 : null,
-        whyItMatters:
+        whyItMatters: joinSentences(
             dependantCount > 0
                 ? {
-                      en: `${dependantCount} ${dependantCount === 1 ? "person depends" : "people depend"} on this household's protection, and ${urgentCount + soonCount} ${urgentCount + soonCount === 1 ? "area needs" : "areas need"} attention.`,
-                      el: `${dependantCount} ${dependantCount === 1 ? "άτομο εξαρτάται" : "άτομα εξαρτώνται"} από την προστασία αυτού του νοικοκυριού, και ${urgentCount + soonCount} ${urgentCount + soonCount === 1 ? "περιοχή χρειάζεται" : "περιοχές χρειάζονται"} προσοχή.`,
+                      en: `${dependantCount} ${dependantCount === 1 ? "person depends" : "people depend"} on this household's protection.`,
+                      el: `${dependantCount} ${dependantCount === 1 ? "άτομο εξαρτάται" : "άτομα εξαρτώνται"} από την προστασία αυτού του νοικοκυριού.`,
                   }
-                : {
-                      en: `${urgentCount + soonCount} ${urgentCount + soonCount === 1 ? "area needs" : "areas need"} attention.`,
-                      el: `${urgentCount + soonCount} ${urgentCount + soonCount === 1 ? "περιοχή χρειάζεται" : "περιοχές χρειάζονται"} προσοχή.`,
-                  },
+                : null,
+            attention > 0
+                ? {
+                      en: `${attention} ${attention === 1 ? "area needs" : "areas need"} attention.`,
+                      el: `${attention} ${attention === 1 ? "περιοχή χρειάζεται" : "περιοχές χρειάζονται"} προσοχή.`,
+                  }
+                : // Zero is a finding only where the facts were there to look at.
+                  health.confidence === "low"
+                  ? {
+                        en: "Not enough information to say which areas are open.",
+                        el: "Δεν υπάρχουν αρκετά στοιχεία για να πούμε ποιες περιοχές είναι ανοιχτές.",
+                    }
+                  : {
+                        en: "No area is marked for attention in the details we hold.",
+                        el: "Καμία περιοχή δεν έχει σημανθεί για προσοχή στα στοιχεία που έχουμε.",
+                    },
+        ),
         nextAction: topDimension
             ? {
-                  en: `Start with ${topDimension.label.en.toLowerCase()} — it is where the most protection is recoverable.`,
-                  el: `Ξεκινήστε από: ${topDimension.label.el.toLowerCase()} — εκεί ανακτάται η μεγαλύτερη προστασία.`,
+                  en: `First area: ${topDimension.label.en.toLowerCase()}. It has the most left open.`,
+                  el: `Πρώτη περιοχή: ${topDimension.label.el.toLowerCase()}. Εκεί υπάρχουν τα περισσότερα ανοιχτά σημεία.`,
               }
-            : lowConfidence > 0
+            : lowConfidence > 0 || health.confidence === "low"
               ? {
-                    en: "Nothing is open, but several areas rest on facts we could not settle. Confirm them.",
-                    el: "Τίποτα δεν είναι ανοιχτό, αλλά αρκετές περιοχές στηρίζονται σε στοιχεία που δεν μπορέσαμε να επιβεβαιώσουμε. Επιβεβαιώστε τα.",
+                    en: "We know too little about this client to rank their areas. Complete their details first.",
+                    el: "Γνωρίζουμε λίγα για τον πελάτη και δεν μπορούμε να ιεραρχήσουμε τις περιοχές. Συμπληρώστε πρώτα τα στοιχεία του.",
                 }
               : {
-                    en: "Nothing needs attention right now.",
-                    el: "Τίποτα δεν χρειάζεται προσοχή αυτή τη στιγμή.",
+                    en: "No open area in the details we hold.",
+                    el: "Καμία ανοιχτή περιοχή στα στοιχεία που έχουμε.",
                 },
         // The advisor's own confidence in this ranking, which is the customer's
         // health confidence — the ranking cannot be surer than its inputs.
         confidence: health.confidence,
     }
 }
+
+const joinSentences = (first: Bilingual | null, second: Bilingual): Bilingual =>
+    first ? { en: `${first.en} ${second.en}`, el: `${first.el} ${second.el}` } : second
 
 // ── Executive view ───────────────────────────────────────────────────
 

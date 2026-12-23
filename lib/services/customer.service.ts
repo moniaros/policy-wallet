@@ -204,7 +204,7 @@ export class CustomerService extends BaseService {
                 opportunities: {
                     orderBy: { createdAt: 'desc' },
                     include: {
-                        policy: { select: { policyNumber: true, insurerName: true } },
+                        policy: { select: { policyNumber: true, insurerName: true, lineOfBusiness: true } },
                         gapInstance: { include: { definition: true } }
                     }
                 }
@@ -324,7 +324,8 @@ export class CustomerService extends BaseService {
                 policyId: o.policyId,
                 gapInstanceId: o.gapInstanceId,
                 relatedPolicy: o.policy?.policyNumber,
-                relatedGap: o.gapInstance?.definition.title
+                gapSlug: o.gapInstance?.definition.slug ?? null,
+                lineOfBusiness: o.lineOfBusiness ?? o.policy?.lineOfBusiness ?? null,
             }))
         };
     }

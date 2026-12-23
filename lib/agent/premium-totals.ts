@@ -24,3 +24,9 @@ export function premiumTotals(prices: Price[]): PremiumTotals {
 export function formatTotals(totals: PremiumTotals, language: "el" | "en") {
     return totals.map(({ currency, amount }) => formatCurrency(amount, language, { currency, decimals: 2 })).join(" · ") || "—"
 }
+
+/** For a stat tile: no cents from a thousand up, so the amount keeps to one line on a phone. */
+export function formatTotalsCompact(totals: PremiumTotals, language: "el" | "en") {
+    return totals.map(({ currency, amount }) =>
+        formatCurrency(amount, language, { currency, decimals: Math.abs(amount) >= 1_000 ? 0 : 2 })).join(" · ") || "—"
+}

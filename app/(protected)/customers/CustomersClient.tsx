@@ -3,49 +3,37 @@
 import { csvCell } from "@/lib/csv/csv-cell"
 import { useState, useMemo } from "react"
 import { CustomerList, AddCustomerModal } from "@/components/agent"
-import { customerHasNoEmail } from "@/components/agent/CustomerList"
+import { customerActivationPill, customerHasNoEmail, customerStatusLabel } from "@/components/agent/CustomerList"
 import { UploadPolicyModal } from "@/components/agent/UploadPolicyModal"
 import { BulkImportModal } from "@/components/agent/BulkImportModal"
 import { AddCustomerEmailModal } from "@/components/agent/AddCustomerEmailModal"
 import { AgentKpiStrip } from "@/components/agent/AgentKpiStrip"
 import { Customer } from "@/components/agent/types"
-import { getCustomers, createAgentInvite } from "../agent/actions"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import { getRoleCopy } from "@/lib/i18n/role-copy"
+import { createAgentInvite } from "../agent/actions"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Clock, User, FileText, AlertTriangle, Upload } from "lucide-react"
+import { User, FileText, Upload } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { describeActionError } from "@/lib/i18n/action-error"
 import type { AgentPortalStats } from "@/lib/services/agent-portal.service"
 
 interface Props {
-    initialCustomers: Customer[]
+    /** Read from props, never copied into state: `router.refresh()` after an add, an import or an invitation must change this list. */
+    customers: Customer[]
     portalStats?: AgentPortalStats | null
+    /** `?filter=` from a KPI tile. */
+    initialFilter?: string
 }
 
-type FilterType = 'all' | 'activated' | 'invited' | 'inactive'
-type SortType = 'recent' | 'name' | 'policies' | 'gaps'
-
-// Type for CustomerList component
-interface CustomerListItem {
-    id: string
-    name: string
-    email: string
-    phone?: string
-    policiesCount: number
-    totalPremium?: number
-    lastContact?: string
-    status: 'active' | 'invited' | 'inactive'
-    hasOpenOpportunities?: boolean
-    avatar?: string
-}
-
-export function CustomersClient({ initialCustomers, portalStats }: Props) {
-    const [customers, setCustomers] = useState(initialCustomers)
+export function CustomersClient({ customers, portalStats, initialFilter }: Props) {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false)
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
     const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
     const router = useRouter()
-    const { t } = useLanguage()
+    const { t, language } = useLanguage()
+    const workspace = agentWorkspaceCopy[language]
     const cust_t = t.agentPages.customers
 
     const customerById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers])
@@ -72,20 +60,21 @@ export function CustomersClient({ initialCustomers, portalStats }: Props) {
 
         if (action === 'export') {
             // Real client-side CSV download of the selected customers.
-            const header = ['Name', 'Email', 'Phone', 'Policies', 'Status']
+            const header = [workspace.csvName, 'Email', workspace.csvPhone, getRoleCopy(language).customerList.tablePolicies, getRoleCopy(language).customerList.tableStatus]
             const rows = selected.map((c) => [
                 `${c.name} ${c.surname}`.trim(),
-                c.email,
+                // The placeholder address of a client with no email is not an address.
+                customerHasNoEmail(c) ? '' : c.email,
                 c.phone,
                 c.policyCount ?? 0,
-                c.activationStatus,
+                customerStatusLabel(customerActivationPill(c), language),
             ])
             const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n')
             const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = 'customers.csv'
+            a.download = workspace.csvFile
             a.click()
             URL.revokeObjectURL(url)
         }
@@ -154,10 +143,6 @@ export function CustomersClient({ initialCustomers, portalStats }: Props) {
         setIsUploadModalOpen(true)
     }
 
-    // Map Customer to CustomerListItem format (CustomerList expects 'Customer' interface which matches our agent/types Customer mostly but check compatibility)
-    // The CustomerList defines its own Customer interface at top of file.
-    // I should probably export/import the shared type to be safe, but for now I'll let TS check or cast.
-
     return (
         <div className="pw-page-shell">
             <div className="mx-auto max-w-page-wide space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
@@ -202,6 +187,8 @@ export function CustomersClient({ initialCustomers, portalStats }: Props) {
 
                 <CustomerList
                     customers={customers}
+                    initialFilter={initialFilter}
+                    onAddCustomer={() => setIsAddModalOpen(true)}
                     onCustomerClick={(id: string) => router.push(`/customers/${id}`)}
                     onBulkAction={handleBulkAction}
                     onCall={handleCall}

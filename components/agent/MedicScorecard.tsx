@@ -42,8 +42,8 @@ interface ScorecardCopy {
 }
 
 const RATING_STYLE: Record<0 | 1 | 2, string> = {
-    0: "bg-black/5 text-black/55 dark:bg-white/10 dark:text-white/60",
-    1: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+    0: "bg-black/5 text-muted-foreground dark:bg-white/10",
+    1: "bg-status-warning-tint text-status-warning",
     2: "bg-primary-soft text-primary dark:text-mint",
 }
 
@@ -114,9 +114,9 @@ export function MedicScorecard({
     const champion = medic?.stakeholders?.find((s) => s.stance === "champion")
 
     const inputClass =
-        "w-24 rounded-lg border border-black/15 bg-white px-2 py-1 text-xs text-black focus:outline-none focus:ring-1 focus:ring-primary dark:border-white/20 dark:bg-white/10 dark:text-white"
+        "w-24 rounded-lg border border-border bg-white px-2 py-1 text-xs text-black focus:outline-none focus:ring-1 focus:ring-primary dark:bg-white/10 dark:text-white"
     const miniBtnClass =
-        "rounded-lg border border-black/15 px-2 py-1 text-kicker font-bold uppercase tracking-wider text-black/70 transition hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:text-white/70 dark:hover:bg-white/10"
+        "rounded-lg border border-border px-2 py-1 text-caption font-bold text-muted-foreground transition hover:bg-black/5 disabled:opacity-50 dark:hover:bg-muted/10"
 
     // An insurance amount: localised suffix formatting, cents only when the
     // advisor actually typed them (saveValueAtRisk accepts decimals).
@@ -141,35 +141,35 @@ export function MedicScorecard({
 
     if (!hasAnyEvidence) {
         return (
-            <p className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5 text-xs text-black/60 dark:border-white/15 dark:bg-white/5 dark:text-white/60">
+            <p className="rounded-xl border border-border bg-muted px-3 py-2.5 text-xs text-muted-foreground">
                 {copy.scorecardEmpty}
             </p>
         )
     }
 
     return (
-        <div className="rounded-xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/15 dark:bg-white/5">
+        <div className="rounded-xl border border-border bg-muted p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="font-mono text-lg font-black text-black dark:text-white">{result.score}</span>
-                    <span className="text-kicker text-muted-foreground">/100</span>
-                    <span className={`rounded-full px-2 py-0.5 text-kicker font-bold uppercase tracking-wider ${result.qualified ? RATING_STYLE[2] : RATING_STYLE[0]}`}>
+                    <span className="font-mono text-lg font-semibold text-black dark:text-white">{result.score}</span>
+                    <span className="text-caption text-muted-foreground">/100</span>
+                    <span className={`rounded-full px-2 py-0.5 text-caption font-bold ${result.qualified ? RATING_STYLE[2] : RATING_STYLE[0]}`}>
                         {result.qualified ? copy.qualifiedYes : copy.qualifiedNo}
                     </span>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-kicker font-bold uppercase tracking-wider ${result.complianceClear ? RATING_STYLE[2] : RATING_STYLE[1]}`}>
+                <span className={`rounded-full px-2 py-0.5 text-caption font-bold ${result.complianceClear ? RATING_STYLE[2] : RATING_STYLE[1]}`}>
                     {result.complianceClear ? copy.complianceClear : copy.complianceOpen}
                 </span>
             </div>
             <ul className="space-y-1">
                 {rows.map((row) => (
                     <li key={row.label} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-black/70 dark:text-white/70">{row.label}</span>
+                        <span className="text-muted-foreground">{row.label}</span>
                         <span className="flex min-w-0 items-center gap-1.5">
                             {row.detail && (
                                 <span className="max-w-[160px] truncate text-muted-foreground">{row.detail}</span>
                             )}
-                            <span className={`rounded-full px-2 py-0.5 text-kicker font-bold uppercase tracking-wider ${RATING_STYLE[row.rating]}`}>
+                            <span className={`rounded-full px-2 py-0.5 text-caption font-bold ${RATING_STYLE[row.rating]}`}>
                                 {ratingLabel(row.rating)}
                             </span>
                         </span>
@@ -177,9 +177,9 @@ export function MedicScorecard({
                 ))}
             </ul>
             {onPatch && (
-                <div className="mt-2 space-y-1.5 border-t border-black/10 pt-2 dark:border-white/15">
+                <div className="mt-2 space-y-1.5 border-t border-border pt-2">
                     <div className="flex items-center justify-between gap-2">
-                        <label htmlFor="medic-var" className="text-micro text-black/60 dark:text-white/60">
+                        <label htmlFor="medic-var" className="text-micro text-muted-foreground">
                             {copy.scValueAtRisk}
                         </label>
                         <span className="flex items-center gap-1.5">
@@ -200,7 +200,7 @@ export function MedicScorecard({
                     {eb ? (
                         !eb.identified && (
                             <div className="flex items-center justify-between gap-2">
-                                <span className="max-w-[160px] truncate text-micro text-black/60 dark:text-white/60">
+                                <span className="max-w-[160px] truncate text-micro text-muted-foreground">
                                     {copy.dimEconomicBuyer}: {eb.name}
                                 </span>
                                 <button type="button" onClick={() => markIdentified("economic_buyer")} disabled={busy} className={miniBtnClass}>
@@ -210,7 +210,7 @@ export function MedicScorecard({
                         )
                     ) : (
                         <div className="flex items-center justify-between gap-2">
-                            <label htmlFor="medic-eb-name" className="text-micro text-black/60 dark:text-white/60">
+                            <label htmlFor="medic-eb-name" className="text-micro text-muted-foreground">
                                 {copy.scAddEb}
                             </label>
                             <span className="flex items-center gap-1.5">
@@ -231,7 +231,7 @@ export function MedicScorecard({
                     )}
                     {champion && !champion.identified && (
                         <div className="flex items-center justify-between gap-2">
-                            <span className="max-w-[160px] truncate text-micro text-black/60 dark:text-white/60">
+                            <span className="max-w-[160px] truncate text-micro text-muted-foreground">
                                 {copy.dimChampion}: {champion.name}
                             </span>
                             <button type="button" onClick={() => markIdentified("champion")} disabled={busy} className={miniBtnClass}>

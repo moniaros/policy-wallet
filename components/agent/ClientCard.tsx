@@ -83,8 +83,7 @@ export function ClientCard({ client, onClick }: ClientCardProps) {
                     data-count="client.underReviewCount"
                     data-count-subject={client.id}
                 >
-                    +{client.underReviewCount}
-                    <span className="sr-only"> {t.agentUi.underReviewLabel}</span>
+                    +{client.underReviewCount} {t.agentUi.underReviewLabel}
                 </span>
             )}
 

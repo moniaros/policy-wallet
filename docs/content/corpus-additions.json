@@ -519,5 +519,21 @@
   "inline:lib/product/lob-faqs.ts::Τι καλύπτει η ασφάλιση περιεχομένου σπιτιού;",
   "inline:lib/product/lob-faqs.ts::Τι καλύπτει η ταξιδιωτική ασφάλεια;",
   "inline:lib/product/lob-faqs.ts::Το κτίριο, το περιεχόμενο ή και τα δύο, για τους κινδύνους που γράφει το ασφαλιστήριο. Η πυρκαγιά είναι ο συνηθισμένος βασικός κίνδυνος. Ο σεισμός και η πλημμύρα συχνά προστίθενται χωριστά, γι' αυτό αναζητήστε τους ονομαστικά στον πίνακα καλύψεων.",
-  "call:app/(public)/product/property/PageClient.tsx::Ασφάλεια σπιτιού: τι προβλέπει η δική σας;"
+  "call:app/(public)/product/property/PageClient.tsx::Ασφάλεια σπιτιού: τι προβλέπει η δική σας;",
+  "bundle:clientOverview.identifiedGaps::Ανοιχτές ευκαιρίες",
+  "bundle:clientOverview.linesHeld::Κλάδοι με ενεργό ασφαλιστήριο",
+  "bundle:insights.practice.activationRate::Συνδεδεμένοι πελάτες",
+  "bundle:insights.practice.active::Συνδεδεμένοι",
+  "bundle:insights.practice.invited::Με πρόσκληση",
+  "bundle:insights.practice.lapsed::Δεν ανανεώθηκαν",
+  "bundle:insights.practice.portfolioHealth::Σύνδεση πελατών",
+  "bundle:insights.practice.premiumBreakdown::Ασφαλιστήρια ανά κλάδο",
+  "bundle:insights.practice.tracked::Σε παρακολούθηση",
+  "bundle:nav.insights::Αναλυτικά στοιχεία",
+  "inline:app/(protected)/activity/actions.ts::Επικοινωνία με πελάτη",
+  "inline:app/(protected)/activity/actions.ts::Τελευταία επικοινωνία: ${label}.",
+  "inline:lib/services/risk-dna/advisory-impact.ts::Γνωρίζουμε λίγα για τον πελάτη και δεν μπορούμε να ιεραρχήσουμε τις περιοχές. Συμπληρώστε πρώτα τα στοιχεία του.",
+  "inline:lib/services/risk-dna/advisory-impact.ts::Καμία ανοιχτή περιοχή στα στοιχεία που έχουμε.",
+  "inline:lib/services/risk-dna/advisory-impact.ts::Καμία περιοχή δεν έχει σημανθεί για προσοχή στα στοιχεία που έχουμε.",
+  "ternary:lib/agent/format.ts::Χωρίς γνωστή εκκρεμότητα"
 ]

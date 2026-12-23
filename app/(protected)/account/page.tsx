@@ -1,5 +1,6 @@
 export const runtime = 'nodejs'
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { redirect } from "next/navigation"
 import { LEGACY_TAB_REDIRECTS } from "@/lib/settings/sections"
 import { getPublicPartnerOffers } from "@/lib/partner-offers/catalog"
@@ -16,6 +17,8 @@ import { getProfileData } from "./data"
  * `/account` and `/account/profile`. Which one you see is decided in CSS, not
  * by measuring the viewport.
  */
+export const generateMetadata = pageTitle((t) => t.settings.pageTitle)
+
 export default async function AccountPage({
     searchParams,
 }: {

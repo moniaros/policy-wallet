@@ -38,9 +38,9 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
                     <p className="text-sm font-semibold text-foreground">{agent.name}</p>
                     <div className="flex items-center gap-1">
                         {isAgentVerified(agent.verificationStatus) && (
-                            <ShieldCheck className="h-3 w-3 text-green-500 dark:text-green-400" />
+                            <ShieldCheck className="h-3 w-3 text-status-success" />
                         )}
-                        <span className="text-kicker text-muted-foreground">
+                        <span className="text-caption text-muted-foreground">
                             {t.agentUi.licensedAgent}
                         </span>
                     </div>
@@ -74,7 +74,7 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
                             {agent.name}
                         </h3>
                         {isAgentVerified(agent.verificationStatus) && (
-                            <span className="flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-kicker font-medium text-[#166534] dark:text-mint">
+                            <span className="flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-caption font-medium text-status-success">
                                 <ShieldCheck className="h-3 w-3" />
                                 {t.agentUi.verified}
                             </span>
@@ -89,7 +89,7 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
                         {agent.phone && (
                             <a
                                 href={`tel:${agent.phone}`}
-                                className="min-h-[44px] flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-mint transition"
+                                className="min-h-[44px] flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary dark:hover:text-mint transition"
                             >
                                 <Phone className="h-3.5 w-3.5" />
                                 {agent.phone}
@@ -97,7 +97,7 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
                         )}
                         <a
                             href={`mailto:${agent.email}`}
-                            className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-mint transition"
+                            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary dark:hover:text-mint transition"
                         >
                             <Mail className="h-3.5 w-3.5" />
                             {agent.email}
@@ -107,7 +107,7 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
                                 href={agent.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-mint transition"
+                                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary dark:hover:text-mint transition"
                             >
                                 <Globe className="h-3.5 w-3.5" />
                                 {t.agentUi.website}
@@ -120,8 +120,8 @@ export function AgentCard({ agent, viewerRole, compact }: AgentCardProps) {
 
             {/* License footer */}
             {agent.licenseNumber && (
-                <div className="mt-4 pt-3 border-t border-neutral-200/60 dark:border-neutral-700/60">
-                    <p className="text-kicker text-neutral-500 dark:text-neutral-400">
+                <div className="mt-4 pt-3 border-t border-border">
+                    <p className="text-caption text-muted-foreground">
                         {t.agentUi.eaeeLicenseNo}: {agent.licenseNumber}
                     </p>
                 </div>

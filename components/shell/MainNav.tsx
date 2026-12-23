@@ -10,6 +10,8 @@ export interface MainNavProps {
     navigation: NavigationGroup[]
     /** Fired alongside navigation (analytics, closing the mobile drawer). */
     onNavigate?: (href: string) => void
+    /** An advisor has no advisor to message. */
+    forAgent?: boolean
 }
 
 /** Shared classes for every nav row, so the <Link> and the '#' <button> match.
@@ -30,7 +32,7 @@ const ROW_CLASSES = `
  * sentence-case captions (Greek capitals drop their accents), and the help
  * entry is a quiet panel at the foot rather than one more row.
  */
-export function MainNav({ navigation, onNavigate }: MainNavProps) {
+export function MainNav({ navigation, onNavigate, forAgent = false }: MainNavProps) {
     const { t, language } = useLanguage()
     return (
         <nav aria-label={t.nav.primaryNavigation} className="flex h-full flex-col px-3">
@@ -144,7 +146,7 @@ export function MainNav({ navigation, onNavigate }: MainNavProps) {
             <div className="mt-auto pt-6">
                 <div className="rounded-xl bg-muted p-4">
                     <p className="text-sm font-semibold text-foreground">{t.common.needHelp}</p>
-                    <p className="mt-1 text-xs leading-snug text-muted-foreground">{t.common.needHelpBody}</p>
+                    <p className="mt-1 text-xs leading-snug text-muted-foreground">{forAgent ? t.common.needHelpBodyAgent : t.common.needHelpBody}</p>
                     <Link
                         href="/help"
                         onClick={() => onNavigate?.('/help')}

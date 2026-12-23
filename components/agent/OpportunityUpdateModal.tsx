@@ -45,12 +45,12 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
     const dialogRef = useDialog<HTMLDivElement>(onClose, isOpen)
     const tt = t.agentModals.opportunityUpdate
     const OPPORTUNITY_STATUSES = [
-        { value: 'open', label: tt.statusOpen, color: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border-2 border-amber-500' },
-        { value: 'contacted', label: tt.statusContacted, color: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-2 border-blue-500' },
+        { value: 'open', label: tt.statusOpen, color: 'bg-status-warning-tint text-status-warning border-2 border-status-warning' },
+        { value: 'contacted', label: tt.statusContacted, color: 'bg-status-info-tint text-status-info border-2 border-blue-500' },
         { value: 'quoted', label: tt.statusQuoted, color: 'bg-primary-soft text-primary dark:text-mint border-2 border-primary' },
-        { value: 'won', label: tt.statusWon, color: 'bg-primary-soft text-[#166534] dark:text-mint border-2 border-primary' },
-        { value: 'lost', label: tt.statusLost, color: 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-2 border-red-500' },
-        { value: 'on_hold', label: tt.statusOnHold, color: 'bg-neutral-100 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border-2 border-neutral-400' },
+        { value: 'won', label: tt.statusWon, color: 'bg-primary-soft text-status-success border-2 border-primary' },
+        { value: 'lost', label: tt.statusLost, color: 'bg-status-danger-tint text-status-danger border-2 border-red-500' },
+        { value: 'on_hold', label: tt.statusOnHold, color: 'bg-muted text-foreground border-2 border-border' },
     ]
 
     // Close reasons, scoped to the stage they belong to — these mirror
@@ -206,22 +206,22 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="opportunity-update-title" tabIndex={-1} className="bg-white dark:bg-neutral-800 rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="opportunity-update-title" tabIndex={-1} className="pw-card w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
                 {/* Header */}
-                <div className="border-b border-neutral-200 dark:border-neutral-700 px-6 py-4">
+                <div className="border-b border-border px-6 py-4">
                     <div className="flex items-center justify-between">
                         <div>
                             <h2 id="opportunity-update-title" className="text-2xl font-bold text-foreground">
                                 {tt.title}
                             </h2>
-                            <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {opportunity.customerName} • {opportunity.title}
                             </p>
                         </div>
                         <button
                             onClick={onClose}
                             aria-label={t.common.close}
-                            className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors"
+                            className="text-muted-foreground hover:text-muted-foreground dark:hover:text-foreground transition-colors"
                         >
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -234,10 +234,10 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
                     {/* MEDIC scorecard — read view, progressive disclosure */}
                     <details className="group">
-                        <summary className="cursor-pointer list-none text-sm font-bold text-neutral-700 dark:text-neutral-300">
+                        <summary className="cursor-pointer list-none text-sm font-bold text-foreground">
                             <span className="group-open:hidden">{tt.scorecardShow}</span>
                             <span className="hidden group-open:inline">{tt.scorecardHide}</span>
-                            <span className="ml-2 text-xs font-normal text-neutral-500 dark:text-neutral-400">{tt.scorecardTitle}</span>
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">{tt.scorecardTitle}</span>
                         </summary>
                         <div className="mt-2">
                             <MedicScorecard
@@ -282,8 +282,8 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                             {suggesting ? tt.suggesting : tt.suggestCta}
                         </button>
                         {suggestions && (
-                            <div className="mt-3 rounded-xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/15 dark:bg-white/5">
-                                <p className="mb-2 text-xs text-black/60 dark:text-white/65">{tt.suggestReview}</p>
+                            <div className="mt-3 rounded-xl border border-border bg-muted p-3">
+                                <p className="mb-2 text-xs text-muted-foreground">{tt.suggestReview}</p>
                                 <ul className="space-y-2">
                                     {suggestions.stakeholders.map((s, i) => (
                                         <li key={`s${i}`} className="flex items-start gap-2 text-xs">
@@ -301,7 +301,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                                             />
                                             <label htmlFor={`sug-s${i}`} className="min-w-0 flex-1 cursor-pointer">
                                                 <span className="font-semibold text-black dark:text-white">{s.name}</span>{" "}
-                                                <span className="text-black/60 dark:text-white/60">— {stanceLabel[s.stance] ?? s.stance}</span>
+                                                <span className="text-muted-foreground">— {stanceLabel[s.stance] ?? s.stance}</span>
                                                 <span className="mt-0.5 block text-muted-foreground">
                                                     {tt.suggestEvidence}: «{s.evidenceSnippet}»
                                                 </span>
@@ -324,7 +324,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                                             />
                                             <label htmlFor={`sug-c${i}`} className="min-w-0 flex-1 cursor-pointer">
                                                 <span className="font-semibold text-black dark:text-white">{tt.suggestCriterionLabel}:</span>{" "}
-                                                <span className="text-black/70 dark:text-white/70">{c.label}</span>
+                                                <span className="text-muted-foreground">{c.label}</span>
                                                 <span className="mt-0.5 block text-muted-foreground">
                                                     {tt.suggestEvidence}: «{c.evidenceSnippet}»
                                                 </span>
@@ -347,7 +347,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                                             />
                                             <label htmlFor="sug-pain" className="min-w-0 flex-1 cursor-pointer">
                                                 <span className="font-semibold text-black dark:text-white">{tt.suggestPainLabel}:</span>{" "}
-                                                <span className="text-black/70 dark:text-white/70">{suggestions.pain.summary}</span>
+                                                <span className="text-muted-foreground">{suggestions.pain.summary}</span>
                                                 <span className="mt-0.5 block text-muted-foreground">
                                                     {tt.suggestEvidence}: «{suggestions.pain.evidenceSnippet}»
                                                 </span>
@@ -370,10 +370,10 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                     {/* Log note — the MEDIC discovery capture path. Separate
                         button, never submits the status form. */}
                     <div>
-                        <label htmlFor="opp-log-note" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                        <label htmlFor="opp-log-note" className="block text-sm font-bold text-foreground mb-2">
                             {tt.logNoteLabel}
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-col gap-2 sm:flex-row">
                             <textarea
                                 id="opp-log-note"
                                 value={noteDraft}
@@ -397,7 +397,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                     <div>
                         {/* Group name + per-option state: this writes the pipeline
                             status, and selection was conveyed by colour alone. */}
-                        <span id="opp-status-label" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                        <span id="opp-status-label" className="block text-sm font-bold text-foreground mb-2">
                             {tt.statusLabel}
                         </span>
                         <div role="group" aria-labelledby="opp-status-label" className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -414,7 +414,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                                     }}
                                     className={`px-4 py-3 rounded-xl font-semibold text-sm transition-all ${status === s.value
                                             ? s.color
-                                            : 'bg-neutral-50 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-400 border-2 border-transparent hover:border-neutral-300 dark:hover:border-neutral-600'
+                                            : 'bg-muted text-muted-foreground border-2 border-transparent hover:border-border'
                                         }`}
                                 >
                                     {s.label}
@@ -426,21 +426,21 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                     {/* Close reason — only meaningful once the deal is won or lost */}
                     {outcomeChoices.length > 0 && (
                         <div>
-                            <label htmlFor="outcome" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                            <label htmlFor="outcome" className="block text-sm font-bold text-foreground mb-2">
                                 {tt.outcomeLabel}
                             </label>
                             <select
                                 id="outcome"
                                 value={outcome}
                                 onChange={(e) => setOutcome(e.target.value)}
-                                className="w-full px-4 py-3 rounded-xl border-2 border-neutral-200 dark:border-neutral-600 bg-white dark:bg-neutral-700 text-foreground focus:border-primary dark:focus:border-mint focus:ring-0 transition-colors"
+                                className="pw-input"
                             >
                                 <option value="">{tt.outcomeNone}</option>
                                 {outcomeChoices.map((o) => (
                                     <option key={o.value} value={o.value}>{o.label}</option>
                                 ))}
                             </select>
-                            <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                            <p className="mt-2 text-xs text-muted-foreground">
                                 {tt.outcomeHint}
                             </p>
                         </div>
@@ -448,7 +448,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
 
                     {/* Notes */}
                     <div>
-                        <label htmlFor="notes" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                        <label htmlFor="notes" className="block text-sm font-bold text-foreground mb-2">
                             {tt.notesLabel}
                         </label>
                         <textarea
@@ -463,7 +463,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
 
                     {/* Next Action Date */}
                     <div>
-                        <label htmlFor="nextActionDate" className="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                        <label htmlFor="nextActionDate" className="block text-sm font-bold text-foreground mb-2">
                             {tt.nextActionLabel}
                         </label>
                         <input
@@ -480,7 +480,7 @@ export function OpportunityUpdateModal({ isOpen, onClose, opportunity, onUpdate,
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-6 py-3 rounded-xl font-bold text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-600 transition-colors"
+                            className="pw-soft-button flex-1"
                         >
                             {tt.cancel}
                         </button>

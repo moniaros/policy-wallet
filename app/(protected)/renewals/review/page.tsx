@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/i18n/page-title"
 import { digestHtml } from "@/lib/services/agent-portfolio-digest"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 import { isChannelSuppressed } from "@/lib/notifications/dispatch"
@@ -16,6 +17,7 @@ import { displayInsurerName, displayPersonName, displayPolicyNumber } from "@/li
 import { ReviewClient } from "./ReviewClient"
 import { PortfolioOverview } from "./PortfolioOverview"
 
+export const generateMetadata = pageTitle((t) => t.nav.renewals)
 export const maxDuration = 120
 const size = 25
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ period?: string; page?: string; focus?: string }> }) {

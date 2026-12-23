@@ -22,7 +22,7 @@ import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { formatCurrency } from "@/lib/i18n/format"
-import { formatTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
+import { formatTotalsCompact, type PremiumTotals } from "@/lib/agent/premium-totals"
 import { formatDate as formatDateShared } from "@/lib/i18n/format"
 import { daysLeftLabel } from "@/lib/wallet/days-left-label"
 import { EmptyState, RenewalPreviewRow } from "@/components/ui/EmptyState"
@@ -35,7 +35,7 @@ import { TableShell } from "@/components/ui/TableShell"
 import { RowCheckbox } from "@/components/ui/form"
 
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
-import { displayInsurerName } from '@/lib/wallet/policy-identity'
+import { displayInsurerName, displayPolicyNumber } from '@/lib/wallet/policy-identity'
 const copy = {
     en: {
         title: "Renewals",
@@ -52,12 +52,12 @@ const copy = {
         expiresTomorrow: "Tomorrow",
         daysLeftSuffix: "d",
         completed: "Completed",
-        lapsed: "Lapsed",
+        lapsed: "Not renewed",
         all: "All",
         expiringThisWeek: "Expiring this week",
         expiringThisMonth: "Expiring this month",
         completedThisMonth: "Renewed this month",
-        lapsedThisMonth: "Lapsed this month",
+        lapsedThisMonth: "Not renewed this month",
         premiumAtRisk: "Premium at risk",
         totalTracked: "Total tracked",
         filterBy: "Filter",
@@ -72,16 +72,16 @@ const copy = {
         daysLeft: "Days left",
         status: "Status",
         actions: "Actions",
-        markOutcome: "Record Outcome",
+        markOutcome: "Record outcome",
         renewedSame: "Renewed (same insurer)",
-        renewedDifferent: "Renewed (different)",
-        cancelled: "Cancelled",
+        renewedDifferent: "Renewed (another insurer)",
+        cancelled: "Policy cancelled",
         sendReminder: "Send Reminder",
         sendBatchReminder: "Send Reminders",
         noRenewals: "No renewals to display",
         noRenewalsDesc: "Renewals will appear here as policies approach their expiry dates.",
-        emptyHeadline: "No renewal alerts",
-        emptyBenefit: "As client policies come in, expirations appear here 90 days ahead — never miss a renewal again.",
+        emptyHeadline: "No renewals waiting",
+        emptyBenefit: "As client policies come in, expirations appear here 90 days ahead.",
         emptyCta: "Add client policies",
         emptyPreviewLabel: "Example",
         emptyExampleName: "Maria K. — Motor",
@@ -110,12 +110,12 @@ const copy = {
         expiresTomorrow: "Αύριο",
         daysLeftSuffix: " ημ.",
         completed: "Ολοκληρώθηκε",
-        lapsed: "Εκπνοή",
+        lapsed: "Δεν ανανεώθηκε",
         all: "Όλα",
         expiringThisWeek: "Λήγουν αυτή την εβδομάδα",
         expiringThisMonth: "Λήγουν αυτόν τον μήνα",
         completedThisMonth: "Ανανεώθηκαν",
-        lapsedThisMonth: "Εκπνοή μήνα",
+        lapsedThisMonth: "Δεν ανανεώθηκαν τον μήνα",
         premiumAtRisk: "Ασφάλιστρα σε κίνδυνο",
         totalTracked: "Σύνολο",
         filterBy: "Φίλτρο",
@@ -123,23 +123,23 @@ const copy = {
         days: "ημέρες",
         customer: "Πελάτης",
         policy: "Ασφαλιστήριο",
-        insurer: "Ασφαλιστής",
+        insurer: "Ασφαλιστική",
         lob: "Κλάδος",
         premium: "Ασφάλιστρο",
         expires: "Λήξη",
         daysLeft: "Ημέρες",
         status: "Κατάσταση",
         actions: "Ενέργειες",
-        markOutcome: "Καταγραφή Αποτελέσματος",
-        renewedSame: "Ανανέωση (ίδιος ασφαλιστής)",
-        renewedDifferent: "Ανανέωση (διαφορετικός)",
-        cancelled: "Ακύρωση",
-        sendReminder: "Αποστολή Υπενθύμισης",
-        sendBatchReminder: "Αποστολή Υπενθυμίσεων",
+        markOutcome: "Καταγραφή αποτελέσματος",
+        renewedSame: "Ανανέωση στην ίδια ασφαλιστική",
+        renewedDifferent: "Ανανέωση σε άλλη ασφαλιστική",
+        cancelled: "Ακυρώθηκε το ασφαλιστήριο",
+        sendReminder: "Αποστολή υπενθύμισης",
+        sendBatchReminder: "Αποστολή υπενθυμίσεων",
         noRenewals: "Δεν υπάρχουν ανανεώσεις",
         noRenewalsDesc: "Οι ανανεώσεις θα εμφανιστούν εδώ καθώς πλησιάζουν οι ημερομηνίες λήξης.",
-        emptyHeadline: "Κανένας συναγερμός ανανέωσης",
-        emptyBenefit: "Μόλις προστεθούν ασφαλιστήρια πελατών, οι λήξεις εμφανίζονται εδώ 90 ημέρες πριν — ποτέ ξανά χαμένη ανανέωση.",
+        emptyHeadline: "Καμία ανανέωση σε εκκρεμότητα",
+        emptyBenefit: "Μόλις προστεθούν ασφαλιστήρια πελατών, οι λήξεις εμφανίζονται εδώ 90 ημέρες πριν.",
         emptyCta: "Προσθήκη ασφαλιστηρίων πελατών",
         emptyPreviewLabel: "Παράδειγμα",
         emptyExampleName: "Μαρία Κ. — Αυτοκίνητο",
@@ -149,7 +149,7 @@ const copy = {
         notes: "Σημειώσεις (προαιρετικά)",
         save: "Αποθήκευση",
         cancel: "Ακύρωση",
-        outcomeRecorded: "Αποτέλεσμα καταγράφηκε",
+        outcomeRecorded: "Το αποτέλεσμα καταγράφηκε",
         actionFailed: "Αποτυχία",
         remindersNeedPlan: "Η αποστολή υπενθυμίσεων από εδώ χρειάζεται το πρόγραμμα Agent Pro.",
     },
@@ -327,6 +327,13 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
     // 0 and 1, where a bare number is the wrong thing to read on the last day of
     // cover. (lint:i18n-changed only inspects CHANGED files, so a literal that
     // has always been here was never put in front of it.)
+    const outcomeLabels: Record<OutcomeType, string> = {
+        renewed_same_insurer: t.renewedSame,
+        renewed_different_insurer: t.renewedDifferent,
+        lapsed: t.lapsed,
+        cancelled: t.cancelled,
+    }
+
     const dayLabels = { today: t.expiresToday, tomorrow: t.expiresTomorrow, suffix: t.daysLeftSuffix }
 
     // Status pills on the status TOKENS, the state as a word: no palette
@@ -379,12 +386,12 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
 
                 {/* Six fact tiles on the shared StatTile — the accent tints the
                     glyph only; the number stays in the text colour. */}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
                     <StatTile icon={CalendarClock} label={t.expiringThisWeek} value={stats.expiringThisWeek} accent="warning" />
                     <StatTile icon={Clock} label={t.expiringThisMonth} value={stats.expiringThisMonth} accent="brand" />
                     <StatTile icon={ShieldAlert} label={t.overdue} value={stats.overdue} accent="critical" />
                     <StatTile icon={CheckCircle2} label={t.completedThisMonth} value={stats.completedThisMonth} accent="positive" />
-                    <StatTile icon={Euro} label={t.premiumAtRisk} value={formatTotals(stats.premiumAtRisk, language)} accent="warning" />
+                    <StatTile icon={Euro} label={t.premiumAtRisk} value={formatTotalsCompact(stats.premiumAtRisk, language)} accent="warning" />
                     <StatTile icon={TrendingUp} label={t.totalTracked} value={stats.total} />
                 </div>
 
@@ -519,9 +526,10 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                     )}
                                                 </td>
                                                 <td data-label={t.customer} className="px-4 py-3">
-                                                    <span className="font-semibold text-foreground">{r.customerName}</span>
-                                                    <br />
-                                                    <span className="text-caption text-muted-foreground">{r.policyNumber}</span>
+                                                    <div className="max-lg:text-right">
+                                                        <Link href={`/customers/${r.customerId}`} className="inline-flex min-h-6 items-center font-semibold text-foreground hover:underline">{r.customerName}</Link>
+                                                        <div className="text-caption text-muted-foreground">{displayPolicyNumber(r.policyNumber)}</div>
+                                                    </div>
                                                 </td>
                                                 <td data-label={t.insurer} className="px-4 py-3 text-foreground">{displayInsurerName(r.insurerName)}</td>
                                                 <td data-label={t.lob} className="px-4 py-3">
@@ -568,7 +576,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                     )}
                                                     {r.outcome && (
                                                         <span className="text-caption text-muted-foreground">
-                                                            {r.outcome.replace(/_/g, " ")}
+                                                            {outcomeLabels[r.outcome as OutcomeType] ?? t.completed}
                                                         </span>
                                                     )}
                                                 </td>
@@ -591,12 +599,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             <p className="text-sm text-muted-foreground">{outcomeModal.customerName}</p>
 
                             <div className="space-y-2">
-                                {([
-                                    ["renewed_same_insurer", t.renewedSame],
-                                    ["renewed_different_insurer", t.renewedDifferent],
-                                    ["lapsed", t.lapsed],
-                                    ["cancelled", t.cancelled],
-                                ] as [OutcomeType, string][]).map(([value, label]) => (
+                                {(Object.entries(outcomeLabels) as [OutcomeType, string][]).map(([value, label]) => (
                                     <label
                                         key={value}
                                         className={`pw-subcard flex min-h-11 cursor-pointer items-center gap-3 p-3 transition-colors ${

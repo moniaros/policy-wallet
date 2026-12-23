@@ -51,9 +51,12 @@ interface HelpArticleCard {
 function mapArticleToCategory(articleId: string): Exclude<CategoryKey, 'all'> {
     switch (articleId) {
         case 'upload-policy':
+        case 'agent-add-client':
             return 'gettingStarted'
         case 'sharing-access':
         case 'premium-features':
+        case 'agent-renewals':
+        case 'agent-opportunities':
         case 'notifications':
             return 'policyManagement'
         case 'reset-password':
@@ -107,7 +110,9 @@ export function HelpClient({ guideSummaries, audience }: { guideSummaries: Guide
     }
 
     const articles = useMemo<HelpArticleCard[]>(() => {
-        const helpCards = Object.values(localeArticles).map((article) => {
+        const helpCards = Object.values(localeArticles)
+            .filter((article) => !article.audience || article.audience === audience)
+            .map((article) => {
             const categoryKey = mapArticleToCategory(article.id)
             return {
                 id: article.id,
@@ -134,13 +139,15 @@ export function HelpClient({ guideSummaries, audience }: { guideSummaries: Guide
         }))
 
         return [...helpCards, ...guideCards]
-    }, [localeArticles, categoryLabels, guideSummaries, language, t.help.minRead])
+    }, [localeArticles, categoryLabels, guideSummaries, language, t.help.minRead, audience])
 
-    const featuredOrder = ['upload-policy', 'sharing-access', 'premium-features']
     const featured = useMemo(() => {
+        const featuredOrder = forAgent
+            ? ['agent-add-client', 'agent-renewals', 'agent-opportunities']
+            : ['upload-policy', 'sharing-access', 'premium-features']
         const byId = new Map(articles.map((a) => [a.id, a]))
         return featuredOrder.map((id) => byId.get(id)).filter(Boolean) as HelpArticleCard[]
-    }, [articles])
+    }, [articles, forAgent])
 
     const filtered = useMemo(() => {
         const q = stripDiacritics(query.trim().toLowerCase())

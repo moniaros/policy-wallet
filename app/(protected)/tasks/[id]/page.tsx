@@ -1,5 +1,6 @@
 export const runtime = 'nodejs'
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import Link from "next/link"
@@ -26,6 +27,8 @@ interface TemplateQuestion {
     required?: boolean
     options?: TemplateQuestionOption[]
 }
+
+export const generateMetadata = pageTitle((t) => t.tasks.actionCenter)
 
 /**
  * Answer a single questionnaire the customer was sent. Previously this route

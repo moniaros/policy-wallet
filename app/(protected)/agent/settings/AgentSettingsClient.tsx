@@ -1,5 +1,8 @@
 "use client"
 
+import { agentTierLabel } from "@/lib/agent/plan-label"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import type { AgentTier } from "@/types/subscription-entitlements"
 import { useState } from "react"
 import Link from "next/link"
 import { AlertCircle, ArrowUpRight, CheckCircle, Loader2, Save } from "lucide-react"
@@ -28,7 +31,7 @@ interface Props {
     initialCommissionRates?: Record<string, number>
     verificationStatus?: string
     subscription?: {
-        tier: string
+        tier: AgentTier
         isPaid: boolean
         maxCustomers: number | null
         currentCustomers: number
@@ -212,17 +215,17 @@ export function AgentSettingsClient({
                 <SettingsSection
                     title={copy.subscription}
                     action={
-                        <span className="pw-pill">{subscription.tier.replace(/_/g, " ")}</span>
+                        <span className="pw-pill">{agentTierLabel(subscription.tier, language)}</span>
                     }
                 >
                     <SettingsRowList>
                         <SettingRow
                             label={copy.customers}
-                            value={`${subscription.currentCustomers} / ${subscription.maxCustomers ?? "∞"}`}
+                            value={`${subscription.currentCustomers} / ${subscription.maxCustomers ?? agentWorkspaceCopy[language].planUnlimited}`}
                         />
                         <SettingRow
                             label={copy.aiAnalysesPerMonth}
-                            value={subscription.aiAnalysesPerMonth ?? "∞"}
+                            value={subscription.aiAnalysesPerMonth ?? agentWorkspaceCopy[language].planUnlimited}
                         />
                     </SettingsRowList>
                     <Link

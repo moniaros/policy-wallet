@@ -4,26 +4,25 @@ import type { Customer } from "@/components/agent/types"
 import type { UrgencyTier } from "@/components/agent/types"
 
 /**
- * Format currency in compact K notation.
- * e.g., 50000 -> "€50K", 1200 -> "€1.2K", 500 -> "€500"
+ * Money for a stat cell: no cents from a thousand up, cents below it.
+ * e.g. 50000 -> "50.000 €", 500 -> "500,00 €" (Greek); "€50,000", "€500.00" (English)
  */
 export function formatCurrencyCompact(amount: number, locale: "en" | "el" = "el"): string {
-    if (Math.abs(amount) >= 1_000_000) {
-        const millions = amount / 1_000_000
-        return `€${millions % 1 === 0 ? millions.toFixed(0) : millions.toFixed(1)}M`
-    }
+    // Whole euros from a thousand up: «1.240 €» in Greek, "€1,240" in English.
+    // The old "€1.2K" put an English suffix, a decimal point and a leading sign
+    // in front of a Greek reader, beside «1.240,00 €» on the same page.
     if (Math.abs(amount) >= 1_000) {
-        const thousands = amount / 1_000
-        return `€${thousands % 1 === 0 ? thousands.toFixed(0) : thousands.toFixed(1)}K`
+        return new Intl.NumberFormat(resolveLocale(locale), {
+            style: "currency",
+            currency: "EUR",
+            maximumFractionDigits: 0,
+        }).format(amount)
     }
     // toLocaleString defaults to THREE fraction digits, so a €15.7305 commission
     // rendered as "€15,731" — and in Greek the comma is the decimal separator, so
     // an agent read their renewals-at-risk as fifteen thousand euros instead of
     // fifteen. Money is always two decimals, matching formatCurrencyFull.
-    return `€${amount.toLocaleString(locale === "el" ? "el-GR" : "en-GB", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    })}`
+    return formatCurrencyFull(amount, locale)
 }
 
 /**
@@ -111,13 +110,14 @@ export function classifyUrgencyTier(customer: {
     if (customer.openGapsCount > 0) return "needs_attention"
     if (customer.policyCount === 0) return "needs_attention"
 
-    if (customer.policies?.some((p) => {
-        if (!p.expiresAt) return false
-        const daysToExpiry = calendarDaysUntil(new Date(p.expiresAt), new Date())
-        return daysToExpiry <= 30 && daysToExpiry >= 0
-    })) {
-        return "needs_attention"
-    }
+    // Days to expiry per policy; null where the end date is unknown.
+    const days = (customer.policies ?? []).map((p) =>
+        p.expiresAt ? calendarDaysUntil(new Date(p.expiresAt), new Date()) : null
+    )
+    // Lapsed cover is not "on track". The window used to be 0..30, so a client
+    // whose every policy had already expired was the calmest row on the page.
+    if (days.length > 0 && days.every((d) => d !== null && d < 0)) return "needs_attention"
+    if (days.some((d) => d !== null && d <= 30 && d >= -30)) return "needs_attention"
 
     return "on_track"
 }
@@ -135,7 +135,7 @@ export function getUrgencyTierDisplay(tier: UrgencyTier, locale: "en" | "el" = "
             dotColor: "bg-status-danger",
         },
         on_track: {
-            label: locale === "el" ? "Σε καλή πορεία" : "On Track",
+            label: locale === "el" ? "Χωρίς γνωστή εκκρεμότητα" : "Nothing pending found",
             color: "text-status-success",
             bgColor: "bg-status-success-tint",
             borderColor: "border-border",

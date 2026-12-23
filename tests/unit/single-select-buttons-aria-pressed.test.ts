@@ -26,10 +26,6 @@ const cases: Array<{ file: string; expr: RegExp[] }> = [
     // was additionally headed by a <label> that labelled no control at all.
     // Opportunity status is the one that writes the pipeline.
     {
-        file: 'components/agent/InviteModal.tsx',
-        expr: [/aria-pressed=\{scope === 'upload_only'\}/, /aria-pressed=\{scope === 'portfolio'\}/],
-    },
-    {
         file: 'components/agent/OpportunityUpdateModal.tsx',
         expr: [/aria-pressed=\{status === s\.value\}/],
     },
@@ -59,7 +55,6 @@ const disclosureCases: Array<{ file: string; expr: RegExp }> = [
  * are choosing between. These groups now carry a real accessible name.
  */
 const groupCases: Array<{ file: string; labelledBy: string }> = [
-    { file: 'components/agent/InviteModal.tsx', labelledBy: 'invite-scope-label' },
     { file: 'components/agent/OpportunityUpdateModal.tsx', labelledBy: 'opp-status-label' },
     { file: 'components/agent/QuestionnaireSender.tsx', labelledBy: 'questionnaire-template-label' },
 ]

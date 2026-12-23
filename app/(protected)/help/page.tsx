@@ -1,6 +1,9 @@
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getGuideSummaries } from '@/lib/guides/content'
 import { getHelpAudience } from '@/lib/help-audience'
 import { HelpClient } from './HelpClient'
+
+export const generateMetadata = pageTitle((t) => t.help.pageTitle)
 
 /**
  * Server shell: resolves the compact guide index here so the ~60KB `guides`

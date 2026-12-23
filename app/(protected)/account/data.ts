@@ -6,7 +6,11 @@ import { subscriptionRate, type SubscriptionRate } from "@/lib/billing/subscript
 import { db } from "@/lib/db"
 import { listPasskeys, passkeysEnabled, type PasskeySummary } from "@/lib/auth/passkeys"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
+import { resolveAgentEntitlements, resolveUserEntitlements } from "@/lib/subscription-entitlements"
+import { cookies } from "next/headers"
+import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
+import { resolveActiveRole } from "@/lib/auth/role-routing"
+import { liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { storedPolicyCount } from "@/lib/policy-quota"
 import { canRunDeepAnalysis } from "@/lib/monetization/feature-gates"
 import { getCanonicalPlanForTier, getPlanById } from "@/lib/pricing/plan-catalog"
@@ -14,7 +18,7 @@ import { syncRevenueCatSubscription } from "@/lib/services/revenuecat.service"
 import { startOfAthensMonth } from "@/lib/policy-status"
 import { NOTIFICATION_PREFERENCE_GROUPS } from "@/lib/notifications/preference-registry"
 import { streamReachesOut } from "@/lib/notifications/preference-channels"
-import type { EntitlementLimits, PlanTier } from "@/types/subscription-entitlements"
+import type { AgentTier, EntitlementLimits, PlanTier } from "@/types/subscription-entitlements"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 /**
@@ -367,5 +371,57 @@ export async function getPrivacyData(): Promise<PrivacyData> {
         consents: [...latest.values()],
         aiConsentGiven: Boolean(dbUser.aiProcessingConsentVersion),
         pendingDeletion: Boolean(openDeletionRequest),
+    }
+}
+
+export interface AgentPlanData {
+    tier: AgentTier
+    isPaid: boolean
+    renewal: { date: string; autoRenew: boolean } | null
+    paymentFailed: boolean
+    customers: number
+    maxCustomers: number | null
+    analysesPerMonth: number | null
+    hasBillingAccount: boolean
+    /** They also hold, or held, a personal wallet plan: show that section as well. */
+    hasPersonalPlan: boolean
+}
+
+/** The professional plan, or null for someone not working as an agent right now. */
+export async function getAgentPlanData(): Promise<AgentPlanData | null> {
+    const { dbUser } = await getAuthenticatedUser()
+    const requested = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value
+    if (resolveActiveRole(dbUser.roles, requested) !== "agent") return null
+
+    const [entitlements, subscription, pastDue, customers, personal] = await Promise.all([
+        resolveAgentEntitlements(dbUser.id),
+        db.subscription.findFirst({
+            where: { userId: dbUser.id, status: "active", plan: { planType: "agent" } },
+            orderBy: { createdAt: "desc" },
+            select: { currentPeriodEnd: true, autoRenew: true },
+        }),
+        db.subscription.findFirst({
+            where: { userId: dbUser.id, status: "past_due", plan: { planType: "agent" } },
+            select: { id: true },
+        }),
+        db.customerRelationship.count({ where: liveAgentRelationshipsWhere(dbUser.id) }),
+        db.subscription.findFirst({
+            where: { userId: dbUser.id, plan: { planType: "policyholder", price: { gt: 0 } } },
+            select: { id: true },
+        }),
+    ])
+
+    return {
+        tier: entitlements.tier,
+        isPaid: entitlements.isPaid,
+        renewal: entitlements.isPaid && subscription?.currentPeriodEnd
+            ? { date: subscription.currentPeriodEnd.toISOString(), autoRenew: subscription.autoRenew }
+            : null,
+        paymentFailed: !subscription && Boolean(pastDue),
+        customers,
+        maxCustomers: entitlements.limits.maxCustomers,
+        analysesPerMonth: entitlements.limits.aiAnalysesPerMonth,
+        hasBillingAccount: Boolean(dbUser.stripeCustomerId),
+        hasPersonalPlan: Boolean(personal),
     }
 }

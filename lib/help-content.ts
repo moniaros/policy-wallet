@@ -15,14 +15,83 @@ export interface Article {
     subtitle: string;
     readTime: string;
     category: string;
+    /** Set when an article is for one reader only; without it, everyone sees it. */
+    audience?: 'policyholder' | 'agent';
     sections: ArticleSection[];
 }
 
 
 export const helpArticles: Record<string, Record<string, Article>> = {
     en: {
+        'agent-add-client': {
+            id: 'agent-add-client',
+            audience: 'agent',
+            title: 'Add a client',
+            subtitle: 'From the client\'s details to their first policy.',
+            readTime: '2 min',
+            category: 'Getting Started',
+            sections: [
+                {
+                    heading: 'Open your clients',
+                    text: 'Select Customers and then the button to add a client. Enter their name and email. Without an email you need a valid tax number and a Greek mobile.',
+                },
+                {
+                    heading: 'Add a policy',
+                    text: 'Open the client and choose to add a policy. Upload the document and check the details that were read. AI processing needs the client\'s consent.',
+                },
+                {
+                    heading: 'Invite the client',
+                    text: 'Adding a client does not contact them. Send the invitation from the client list when you are ready. Messages, document requests and proposals open once they accept.',
+                },
+            ],
+        },
+        'agent-renewals': {
+            id: 'agent-renewals',
+            audience: 'agent',
+            title: 'Follow renewals',
+            subtitle: 'See what expires, contact the client and record the result.',
+            readTime: '2 min',
+            category: 'Clients',
+            sections: [
+                {
+                    heading: 'Find what expires',
+                    text: 'Open Renewals and choose a period. Policies whose end date has passed are marked as overdue.',
+                },
+                {
+                    heading: 'Record the result',
+                    text: 'Choose to record the outcome and say whether the policy was renewed, cancelled or not renewed. The related task closes with it.',
+                },
+                {
+                    heading: 'Your list for the day',
+                    text: 'The Action Center gathers renewals, opportunities and your own reminders. Mark each one as done when you finish.',
+                },
+            ],
+        },
+        'agent-opportunities': {
+            id: 'agent-opportunities',
+            audience: 'agent',
+            title: 'Work with opportunities',
+            subtitle: 'From a finding in a policy to a recorded result.',
+            readTime: '2 min',
+            category: 'Clients',
+            sections: [
+                {
+                    heading: 'Where they come from',
+                    text: 'Opportunities come from findings in the policies you can see and from the scan of your clients\' lines of insurance.',
+                },
+                {
+                    heading: 'Update the status',
+                    text: 'Open an opportunity to change its status, add a note and set the next action.',
+                },
+                {
+                    heading: 'What the score means',
+                    text: 'The likelihood helps you set an order. It is not a forecast, and it is not calibrated against past results.',
+                },
+            ],
+        },
         'upload-policy': {
             id: 'upload-policy',
+            audience: 'policyholder',
             title: 'How to Upload Your First Policy',
             subtitle: 'Add a document and check the details in your wallet.',
             readTime: '4 min',
@@ -48,6 +117,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         },
         'sharing-access': {
             id: 'sharing-access',
+            audience: 'policyholder',
             title: 'Sharing Policy Access',
             subtitle: 'Choose who can access your policies.',
             readTime: '2 min',
@@ -69,6 +139,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         },
         'premium-features': {
             id: 'premium-features',
+            audience: 'policyholder',
             title: 'Understanding Paid Plan Benefits',
             subtitle: 'See what each paid plan adds: more policy storage, and the full AI analysis on Family.',
             readTime: '5 min',
@@ -189,8 +260,75 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         }
     },
     el: {
+        'agent-add-client': {
+            id: 'agent-add-client',
+            audience: 'agent',
+            title: 'Προσθήκη πελάτη',
+            subtitle: 'Από τα στοιχεία του πελάτη έως το πρώτο ασφαλιστήριο.',
+            readTime: '2 λεπτά',
+            category: 'Ξεκινώντας',
+            sections: [
+                {
+                    heading: 'Ανοίξτε τους πελάτες σας',
+                    text: 'Επιλέξτε «Πελάτες» και μετά το κουμπί προσθήκης. Συμπληρώστε όνομα και email. Χωρίς email χρειάζεται έγκυρο ΑΦΜ και ελληνικό κινητό.',
+                },
+                {
+                    heading: 'Προσθέστε ασφαλιστήριο',
+                    text: 'Ανοίξτε τον πελάτη και επιλέξτε προσθήκη ασφαλιστηρίου. Ανεβάστε το έγγραφο και ελέγξτε τα στοιχεία που διαβάστηκαν. Η επεξεργασία με AI χρειάζεται τη συγκατάθεση του πελάτη.',
+                },
+                {
+                    heading: 'Προσκαλέστε τον πελάτη',
+                    text: 'Η προσθήκη δεν στέλνει μήνυμα στον πελάτη. Στείλτε την πρόσκληση από τη λίστα πελατών όταν είστε έτοιμοι. Τα μηνύματα, τα αιτήματα εγγράφων και οι προτάσεις ανοίγουν μόλις τη δεχτεί.',
+                },
+            ],
+        },
+        'agent-renewals': {
+            id: 'agent-renewals',
+            audience: 'agent',
+            title: 'Παρακολούθηση ανανεώσεων',
+            subtitle: 'Δείτε τι λήγει, επικοινωνήστε και καταγράψτε το αποτέλεσμα.',
+            readTime: '2 λεπτά',
+            category: 'Πελάτες',
+            sections: [
+                {
+                    heading: 'Βρείτε τι λήγει',
+                    text: 'Ανοίξτε τις «Ανανεώσεις» και επιλέξτε περίοδο. Όσα ασφαλιστήρια έχουν περάσει την ημερομηνία λήξης σημειώνονται ως ληξιπρόθεσμα.',
+                },
+                {
+                    heading: 'Καταγράψτε το αποτέλεσμα',
+                    text: 'Επιλέξτε καταγραφή αποτελέσματος και σημειώστε αν το ασφαλιστήριο ανανεώθηκε, ακυρώθηκε ή δεν ανανεώθηκε. Μαζί κλείνει και η σχετική εργασία.',
+                },
+                {
+                    heading: 'Η λίστα της ημέρας',
+                    text: 'Το «Κέντρο ενεργειών» συγκεντρώνει ανανεώσεις, ευκαιρίες και τις δικές σας υπενθυμίσεις. Σημειώστε κάθε εργασία ως ολοκληρωμένη όταν τελειώσετε.',
+                },
+            ],
+        },
+        'agent-opportunities': {
+            id: 'agent-opportunities',
+            audience: 'agent',
+            title: 'Διαχείριση ευκαιριών',
+            subtitle: 'Από ένα εύρημα σε ασφαλιστήριο έως το τελικό αποτέλεσμα.',
+            readTime: '2 λεπτά',
+            category: 'Πελάτες',
+            sections: [
+                {
+                    heading: 'Από πού προέρχονται',
+                    text: 'Οι ευκαιρίες προκύπτουν από ευρήματα στα ασφαλιστήρια που βλέπετε και από τον έλεγχο των κλάδων των πελατών σας.',
+                },
+                {
+                    heading: 'Ενημερώστε την κατάσταση',
+                    text: 'Ανοίξτε μια ευκαιρία για να αλλάξετε κατάσταση, να γράψετε σημείωση και να ορίσετε την επόμενη ενέργεια.',
+                },
+                {
+                    heading: 'Τι δείχνει η πιθανότητα',
+                    text: 'Η πιθανότητα σας βοηθά να βάλετε σειρά. Δεν είναι πρόβλεψη και δεν έχει ελεγχθεί με παλαιότερα αποτελέσματα.',
+                },
+            ],
+        },
         'upload-policy': {
             id: 'upload-policy',
+            audience: 'policyholder',
             title: 'Πώς να ανεβάσετε το πρώτο σας ασφαλιστήριο',
             subtitle: 'Από το έγγραφο στο πορτοφόλι σας, με έλεγχο των στοιχείων.',
             readTime: '4 λεπτά',
@@ -216,6 +354,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         },
         'sharing-access': {
             id: 'sharing-access',
+            audience: 'policyholder',
             title: 'Κοινοποίηση πρόσβασης ασφαλιστηρίου',
             subtitle: 'Επιλέξτε ποιος έχει πρόσβαση στα ασφαλιστήριά σας.',
             readTime: '2 λεπτά',
@@ -237,6 +376,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
         },
         'premium-features': {
             id: 'premium-features',
+            audience: 'policyholder',
             title: 'Κατανόηση των προνομίων των πληρωμένων πλάνων',
             subtitle: 'Δείτε τι προσθέτει κάθε πληρωμένο πλάνο: περισσότερος χώρος ασφαλιστηρίων και, με το Family, η πλήρης ανάλυση AI.',
             readTime: '5 λεπτά',

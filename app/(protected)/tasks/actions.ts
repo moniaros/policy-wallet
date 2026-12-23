@@ -1,6 +1,8 @@
 "use server"
 
 import { currentTaskLabels } from "@/lib/agent/review-tasks"
+import { currentRenewalTasks } from "@/lib/agent/renewal-tasks"
+import { isAgentRole } from "@/lib/auth/require-agent"
 import { questionnaireProgress } from "@/lib/questionnaires/progress"
 import { questionnaireTitle } from "@/lib/questionnaires/presentation"
 
@@ -29,7 +31,7 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 export type ActionItem = {
     id: string
     source: 'questionnaire' | 'task'
-    type: 'questionnaire' | 'reminder' | 'request' | 'recommendation' | 'general'
+    type: 'questionnaire' | 'renewal' | 'reminder' | 'request' | 'recommendation' | 'general'
     title: string
     description?: string
     priority: 'high' | 'medium' | 'low'
@@ -114,21 +116,27 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
 
     // Map Generic Tasks
     const labels = await currentTaskLabels(authResult.dbUser, tasks)
+    const language = resolveUserLanguage(authResult.dbUser.preferredLanguage)
+    const renewals = isAgentRole(authResult.dbUser.roles)
+        ? await currentRenewalTasks(authResult.dbUser, tasks, language)
+        : null
     tasks.forEach((t: any) => {
+        const renewal = renewals?.get(t.id)
+        if (renewals && t.type === "renewal" && !renewal) return
         if (t.type === "renewal_review" && !labels.has(t.id)) return
         items.push({
             id: t.id,
             source: 'task',
             type: t.type as any,
-            title: t.title,
-            description: labels.get(t.id) || t.description || undefined,
-            priority: t.priority as any,
+            title: renewal?.title ?? t.title,
+            description: renewal?.description || labels.get(t.id) || t.description || undefined,
+            priority: renewal?.priority ?? (t.priority as any),
             status: 'pending',
             createdAt: t.createdAt,
-            dueDate: t.dueDate || undefined,
+            dueDate: renewal?.dueDate || t.dueDate || undefined,
             actionLabel: t.actionLabel || tr.tasks.markAsDone,
             // Rows written before the write side checked may still hold an outside link.
-            actionUrl: taskLink(t.actionUrl, t.creatorUserId === t.userId) || undefined,
+            actionUrl: renewal?.href || taskLink(t.actionUrl, t.creatorUserId === t.userId) || undefined,
             metadata: {
                 creatorName: t.creator?.name,
                 creatorImage: t.creator?.image,

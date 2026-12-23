@@ -1,14 +1,16 @@
 export const runtime = 'nodejs'
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { cookies } from "next/headers"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getTranslations } from "@/lib/i18n"
-import { parseRoles } from "@/lib/api-auth"
-import { getPrimaryRole } from "@/lib/auth/role-routing"
+import { resolveActiveRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { getNotificationData } from "./actions"
 import { NotificationsClient } from "@/components/notifications/NotificationsClient"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+
+export const generateMetadata = pageTitle((t) => t.nav.notifications)
 
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
     const { dbUser } = await getAuthenticatedUser()
@@ -17,10 +19,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     // The same active-role resolution the shell uses (role cookie, else the
     // primary role): a policyholder reads this page under the menu's word for
     // it, «Υπενθυμίσεις»; an agent or admin keeps «Ειδοποιήσεις».
-    const roles = parseRoles(dbUser.roles)
-    const availableRoles = roles.length > 0 ? roles : ["policyholder"]
-    const requestedRole = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value
-    const activeRole = requestedRole && (availableRoles as string[]).includes(requestedRole) ? requestedRole : getPrimaryRole(dbUser.roles)
+    const activeRole = resolveActiveRole(dbUser.roles, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
     const title = activeRole === "policyholder" ? t.nav.reminders : undefined
 
     const deliveries = (await searchParams).tab === "deliveries"

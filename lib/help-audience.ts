@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
-import { resolveRequestRole } from "@/lib/auth/role-routing"
+import { resolveActiveRole } from "@/lib/auth/role-routing"
 
 export type HelpAudience = "policyholder" | "agent"
 
@@ -16,8 +16,8 @@ export type HelpAudience = "policyholder" | "agent"
  */
 export async function getHelpAudience(): Promise<HelpAudience> {
     const { dbUser } = await getAuthenticatedUser()
-    const role = resolveRequestRole(
-        { app_metadata: { roles: dbUser.roles } },
+    const role = resolveActiveRole(
+        dbUser.roles,
         (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value
     )
     return role === "agent" ? "agent" : "policyholder"
