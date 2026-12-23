@@ -8,6 +8,7 @@ import {
     flushQueuedGoogleEvents,
     googleAnalyticsAllowed,
     googleSafeLocation,
+    roundTripReferrer,
     trackGoogleEvent,
     trackGooglePageView,
 } from "@/lib/analytics/google-analytics"
@@ -95,7 +96,8 @@ export function GoogleAnalytics() {
                             send_page_view: false,
                             anonymize_ip: true,
                             allow_google_signals: false,
-                            debug_mode: ${GA_DEBUG_MODE}
+                            debug_mode: ${GA_DEBUG_MODE},
+                            ...${JSON.stringify(roundTripReferrer(document.referrer))}
                         });
                     `,
                 }}

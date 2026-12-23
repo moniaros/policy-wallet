@@ -44,6 +44,18 @@ describe("what reaches gtag", () => {
     })
 })
 
+describe("roundTripReferrer", () => {
+    it("ignores the trip back from sign-in or payment, and nothing else", async () => {
+        const { roundTripReferrer } = await import("@/lib/analytics/google-analytics")
+        for (const url of ["https://accounts.google.com/", "https://checkout.stripe.com/c/pay"]) {
+            expect(roundTripReferrer(url), url).toEqual({ ignore_referrer: "true" })
+        }
+        for (const url of ["", "https://www.google.com/", "https://chatgpt.com/", "https://accounts.google.com.example/"]) {
+            expect(roundTripReferrer(url), url).toEqual({})
+        }
+    })
+})
+
 describe("signupClickFrom", () => {
     const click = (html: string, path: string) => {
         document.body.innerHTML = html

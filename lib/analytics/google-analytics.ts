@@ -161,6 +161,19 @@ export function trackGoogleEvent(eventName: string, payload: AnalyticsPayload = 
 }
 
 /**
+ * Sites a visitor is sent to and back from in the middle of a visit. Google
+ * Analytics would otherwise credit the return trip as the traffic source, and
+ * `accounts.google.com` was the only referrer it reported (review 2026-12-23).
+ */
+const ROUND_TRIP_HOSTS: ReadonlySet<string> = new Set(["accounts.google.com", "checkout.stripe.com", "billing.stripe.com"])
+
+/** gtag's documented `ignore_referrer` flag, present only on a return trip. */
+export function roundTripReferrer(referrer: string): { ignore_referrer?: "true" } {
+    if (!URL.canParse(referrer)) return {}
+    return ROUND_TRIP_HOSTS.has(new URL(referrer).hostname) ? { ignore_referrer: "true" } : {}
+}
+
+/**
  * What Google may be told about where the visitor is. Set as gtag's defaults,
  * because every hit it sends by itself reads the address bar otherwise, and
  * here that can hold a password-reset link or an invitation (security scan
@@ -170,6 +183,7 @@ export function googleSafeLocation() {
     return {
         page_location: redactSensitiveQueryParams(window.location.href),
         page_referrer: redactSensitiveQueryParams(document.referrer),
+        ...roundTripReferrer(document.referrer),
     }
 }
 
