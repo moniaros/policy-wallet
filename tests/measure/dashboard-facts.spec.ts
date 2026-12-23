@@ -31,8 +31,8 @@ const OUT = path.join(EVIDENCE, RUN)
 const DASH_EMAIL = "e2e-ph-dash@policywallet.test"
 const FIXTURES: PortfolioState[] = ["seven-facts", "two-facts"]
 const WIDTHS: Array<[number, number]> = [[390, 844], [768, 1024], [1024, 768], [1280, 900], [1440, 900]]
-/** Columns the card's width admits at each viewport (the card is 314 / 518 / 678px inside at 1024 / 1280 / 1440). */
-const COLUMNS: Record<number, number> = { 1024: 2, 1280: 3, 1440: 4 }
+/** Columns the card's width admits: the rail starts at 1280, so from 1024 up the card always holds three. A fourth made the plan note three lines deep. */
+const COLUMNS: Record<number, number> = { 1024: 3, 1280: 3, 1440: 3 }
 
 test.beforeAll(() => mkdirSync(OUT, { recursive: true }))
 

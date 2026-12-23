@@ -21,7 +21,7 @@ describe("the facts row's recipe (components/dashboard/home/ProtectionStatusHero
         expect(HERO).toMatch(/className="pw-card pw-pad @container"/)
         expect(HERO).toMatch(/lg:grid-cols-2/)
         expect(HERO).toMatch(/lg:@md:grid-cols-3/)
-        expect(HERO).toMatch(/lg:@xl:grid-cols-4/)
+        expect(HERO).toMatch(/lg:@3xl:grid-cols-4/)
         expect(HERO).not.toMatch(/grid-flow-col/)
         expect(HERO).not.toMatch(/auto-cols-fr/)
     })
@@ -35,8 +35,8 @@ describe("the facts row's recipe (components/dashboard/home/ProtectionStatusHero
         }
         // the row-start suppression exists for every column step
         expect(HERO).toMatch(/lg:@max-md:pl-0/)
-        expect(HERO).toMatch(/lg:@md:@max-xl:pl-0/)
-        expect(HERO).toMatch(/lg:@xl:pl-0/)
+        expect(HERO).toMatch(/lg:@md:@max-3xl:pl-0/)
+        expect(HERO).toMatch(/lg:@3xl:pl-0/)
     })
 
     it("keeps the note screen-reader-only below lg and visible from lg, after the words", () => {

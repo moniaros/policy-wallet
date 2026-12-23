@@ -1532,6 +1532,8 @@ export async function overlappingHitAreas(page: Page, options: { includeShell?: 
         const els = Array.from(document.querySelectorAll<HTMLElement>(sel)).filter((el) => {
             const cs = getComputedStyle(el)
             if (cs.display === "none" || cs.visibility === "hidden" || cs.pointerEvents === "none") return false
+            // Inside a closed <details>: content-visibility keeps the box and paints nothing to tap.
+            if (!el.checkVisibility()) return false
             const r = el.getBoundingClientRect()
             if (!(r.width > 0 && r.height > 0)) return false
             if (includeShell) return true

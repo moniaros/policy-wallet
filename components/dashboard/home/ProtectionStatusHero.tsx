@@ -70,7 +70,7 @@ const KIND_ICON: Record<string, LucideIcon> = {
  * note beneath (DESIGN.md → "The Words Over The Number Rule", "Fact cell").
  *
  * From lg the CARD's width — not the viewport — steps the columns, through
- * container queries (@md = 28rem, @xl = 36rem; QuickActions and the branch
+ * container queries (@md = 28rem, @3xl = 48rem; QuickActions and the branch
  * map already work this way). The overview card sits beside the rail: at a
  * 1024px viewport it is 314px inside, NARROWER than on a phone, and at 1440px
  * still under 700px. Binding seven equal columns to the viewport (the first
@@ -84,7 +84,7 @@ const KIND_ICON: Record<string, LucideIcon> = {
  * `order-*` rather than flex-col-reverse at lg so the note can sit third; DOM
  * order stays number → words → note, the sentence a screen reader hears.
  */
-const ROW = "mt-5 flex flex-col gap-4 font-normal lg:grid lg:grid-cols-2 lg:gap-x-0 lg:gap-y-4 lg:@md:grid-cols-3 lg:@xl:grid-cols-4"
+const ROW = "mt-5 flex flex-col gap-4 font-normal lg:grid lg:grid-cols-2 lg:gap-x-0 lg:gap-y-4 lg:@md:grid-cols-3 lg:@3xl:grid-cols-4"
 const LEAD_CELL = "flex min-w-0 flex-col-reverse gap-1 hover:underline lg:flex-col lg:justify-start lg:pr-4"
 const LEAD_NUMBER = "text-display font-semibold leading-none tracking-tight text-foreground tabular-nums lg:order-2 lg:text-title"
 const LEAD_LABEL = "block text-body leading-snug text-muted-foreground lg:order-1 lg:flex lg:min-h-9 lg:items-end lg:text-caption lg:leading-normal"
@@ -110,10 +110,10 @@ const NOTE = "sr-only lg:not-sr-only lg:order-3 lg:text-caption lg:leading-norma
 const EDGE = {
     hair2: "lg:@max-md:border-l lg:@max-md:border-border",
     start2: "lg:@max-md:pl-0",
-    hair3: "lg:@md:@max-xl:border-l lg:@md:@max-xl:border-border",
-    start3: "lg:@md:@max-xl:pl-0",
-    hair4: "lg:@xl:border-l lg:@xl:border-border",
-    start4: "lg:@xl:pl-0",
+    hair3: "lg:@md:@max-3xl:border-l lg:@md:@max-3xl:border-border",
+    start3: "lg:@md:@max-3xl:pl-0",
+    hair4: "lg:@3xl:border-l lg:@3xl:border-border",
+    start4: "lg:@3xl:pl-0",
 }
 const cellEdge = (i: number) =>
     [i % 2 ? EDGE.hair2 : EDGE.start2, i % 3 ? EDGE.hair3 : EDGE.start3, i % 4 ? EDGE.hair4 : EDGE.start4].join(" ")

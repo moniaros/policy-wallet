@@ -143,7 +143,7 @@ for (const width of WIDTHS) {
         const paint = (pill: typeof civicPill) => pill.evaluate((el) => { const c = getComputedStyle(el); return `${c.backgroundColor}|${c.color}` })
         expect(await paint(civicPill)).not.toBe(await paint(yaris.locator('[data-fact="asset.status"]')))
         await civic.locator("summary").click()
-        await expect(civic.locator('[data-testid="asset-member"]')).toContainText("ΑΠΑΙΤΕΙΤΑΙ ΕΝΕΡΓΕΙΑ", { ignoreCase: true })
+        await expect(civic.locator('[data-testid="asset-member"]')).toContainText("Απαιτείται ενέργεια", { ignoreCase: true })
         await civic.locator("summary").click()
 
         // ── REVIEW M2: the day count does not hide the policy that ends sooner ──

@@ -1170,7 +1170,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                 </header>
                 {/* Three blocks, so a phone reads situation → problem → dates and people →
                     optional setup, while a desktop puts the second block in the rail. */}
-                <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid items-start gap-5 xl:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px]">
                     <div className="min-w-0 space-y-5">
                         {openReview && getReviewPolicy(openReview.trigger) && <RiskReviewCard
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
@@ -1289,7 +1289,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             </Link>}
                         </section>
                     </div>
-                    <aside className="min-w-0 space-y-5 lg:row-span-2">
+                    <aside className="min-w-0 space-y-5 xl:row-span-2">
                         <div id="renewals" className="scroll-mt-20">
                             <RenewalsTimelineCard
                                 items={renewalItems}
@@ -1363,7 +1363,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
 </div>
                         </details>
                     </aside>
-                    <div className="min-w-0 space-y-5 lg:col-start-1">
+                    <div className="min-w-0 space-y-5 xl:col-start-1">
                         {hasPolicies && <BranchCoverageMap
                             entries={coverageMapEntries}
                             labels={{ kicker: home.coverageMapKicker, viewAll: home.viewAllBranches }}

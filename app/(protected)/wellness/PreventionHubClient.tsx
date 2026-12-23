@@ -224,6 +224,23 @@ function HabitCheckIn({ checkin }: { checkin: Props['checkin'] }) {
         </form>
     </details>
 }
+/** Each reason is said once, over the policies it is true of, not once per policy. */
+function WithoutBenefits({ policies }: { policies: Hub['policies'] }) {
+    const { t } = useLanguage(); const copy = t.prevention
+    const groups = new Map<string, Hub['policies']>()
+    for (const p of policies) {
+        const reason = p.upcoming ? t.policyStatus.upcoming : p.sourceChanged ? copy.changed : copy.none
+        groups.set(reason, [...(groups.get(reason) ?? []), p])
+    }
+    if (!groups.size) return null
+    return <div className="pw-card pw-pad space-y-5">{[...groups].map(([reason, held]) => <div key={reason}>
+        <p className="text-sm text-muted-foreground">{reason}</p>
+        <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">{held.map(p => <li key={p.id}>
+            <Link className="flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline" href={`/wallet/${p.id}`}>{p.label}</Link>
+        </li>)}</ul>
+    </div>)}</div>
+}
+
 export function PreventionHubClient({ policies, household, actions, progress, checkin, window, shares, nudgePushOn, personalized, uses, today, legacyUsageUnknown }: Props) {
     const { t, language } = useLanguage(); const copy = t.prevention; const flow = policyholderFlowCopy(language)
     const locale = language === 'en' ? 'en' : 'el'
@@ -248,18 +265,18 @@ export function PreventionHubClient({ policies, household, actions, progress, ch
     const render = (item: PreventionItem) => <ItemCard paid={household.paid} key={item.id} item={item} policy={policyMap.get(item.policyId)!} progress={progressById.get(item.id)} window={window} personalized={personalized} uses={uses} today={today} />
     return <PageContainer width="wide" className="space-y-6 py-6 lg:py-8 [&_.pw-soft-button]:max-w-full [&_.pw-soft-button]:whitespace-normal [&_.pw-primary-button]:whitespace-normal">
         <header><h1 className="pw-holder-title">{copy.title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{copy.intro}</p></header>
-        <nav className="grid grid-cols-2 gap-2 text-center text-sm sm:flex sm:flex-wrap" aria-label={copy.title}>
+        {[allItems.length, requirements.length, actionGroups.size, household.family || household.appointments.length].filter(Boolean).length > 1 && <nav className="grid grid-cols-2 gap-2 text-center text-sm sm:flex sm:flex-wrap" aria-label={copy.title}>
             {allItems.length > 0 && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#benefit-tracker">{copy.tracker}</a>}
             {!!requirements.length && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#policy-conditions">{copy.conditionsHeading}</a>}
             {!!actionGroups.size && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#optional-actions">{copy.personalSteps}</a>}
             {(household.family || !!household.appointments.length) && <a className="pw-soft-button min-w-0 whitespace-normal px-2 py-1 leading-snug sm:px-4" href="#household-plan">{copy.household}</a>}
-        </nav>
+        </nav>}
         <div className="grid items-start gap-5 lg:grid-cols-2">
             {policies.length > 0 && <PreventionPlan key={view + domain} {...overview} />}
             <HouseholdPlan household={household} policies={policies} resetFilter={() => setDomain('all')} />
         </div>
         {!!requirements.length && <section id="policy-conditions" className="scroll-mt-24 space-y-3">
-            <h2 className="text-title font-semibold">{copy.conditionsHeading}</h2>
+            <h2 className="text-body-lg font-semibold tracking-tight">{copy.conditionsHeading}</h2>
             <div className="space-y-4">{requirements.map(render)}</div>
         </section>}
         <ReviewLinks lang={locale} />
@@ -269,7 +286,7 @@ export function PreventionHubClient({ policies, household, actions, progress, ch
         </details>}
         {legacyUsageUnknown && <p className="text-sm text-muted-foreground">{copy.legacyUnknown}</p>}
         <section id="benefit" aria-labelledby="benefits-heading" className="scroll-mt-24">
-            <h2 id="benefits-heading" className="text-title font-semibold">{copy.benefits}</h2>
+            <h2 id="benefits-heading" className="text-body-lg font-semibold tracking-tight">{copy.benefits}</h2>
             {policies.length === 0 ? <div className="pw-card pw-pad mt-4"><p className="text-sm text-muted-foreground">{copy.noPolicies}</p><Link href="/wallet/add" className="pw-primary-button mt-4 inline-flex">{copy.add}</Link></div> : <>
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-3"><div className="pw-segmented" role="group" aria-label={copy.filter}>{(['domain','policy'] as const).map(v => <button type="button" key={v} aria-pressed={view === v} className="pw-segment min-h-11" onClick={() => setView(v)}>{v === 'domain' ? copy.byDomain : copy.byPolicy}</button>)}</div>
                     {view === 'domain' && <label className="min-w-0 text-caption text-muted-foreground">{copy.filter}<select className={inputClass} value={domain} onChange={e => setDomain(e.target.value)}><option value="all">{copy.all}</option>{domains.map(d => <option value={d} key={d}>{AREAS[d].label[locale]}</option>)}</select></label>}
@@ -282,9 +299,11 @@ export function PreventionHubClient({ policies, household, actions, progress, ch
                         return <section key={d}><h3 className="mb-3 text-sm font-semibold">{AREAS[d].label[locale]}</h3><div className="grid items-start gap-4 lg:grid-cols-2">{items.map(render)}</div></section>
                     })}
 
-                    <div className="space-y-2">{policies.filter(p => !p.historical && p.items.length === 0 && (domain === 'all' || p.domains.includes(domain as any))).map(p => <div key={p.id} className="border-t border-border py-3"><Link className="text-sm font-semibold underline underline-offset-4" href={`/wallet/${p.id}`}>{p.label}</Link><p className="mt-1 text-caption text-muted-foreground">{p.upcoming ? t.policyStatus.upcoming : p.sourceChanged ? copy.changed : copy.none}</p></div>)}</div>
-                </> : policies.filter(p => !p.historical).map(p => <section key={p.id}><h3 className="mb-1 text-sm font-semibold">{p.label}</h3><p className="mb-3 text-caption text-muted-foreground">{p.domains.map(d => AREAS[d].label[locale]).join(' · ')}</p>{p.items.length ? <div className="space-y-3">{p.items.map(render)}</div> : <div className="pw-card pw-pad"><p className="text-sm text-muted-foreground">{p.upcoming ? t.policyStatus.upcoming : p.sourceChanged ? copy.changed : copy.none}</p><Link href={`/wallet/${p.id}`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}</Link></div>}</section>)}</div>
-                {!allItems.length && <p className="mt-4 text-sm text-muted-foreground">{flow.noCurrentBenefits}</p>}
+                    <WithoutBenefits policies={policies.filter(p => !p.historical && p.items.length === 0 && (domain === 'all' || p.domains.includes(domain as any)))} />
+                </> : <>{policies.filter(p => !p.historical && p.items.length > 0).map(p => <section key={p.id}><h3 className="mb-1 text-sm font-semibold">{p.label}</h3><p className="mb-3 text-caption text-muted-foreground">{p.domains.map(d => AREAS[d].label[locale]).join(' · ')}</p><div className="space-y-3">{p.items.map(render)}</div></section>)}
+                    <WithoutBenefits policies={policies.filter(p => !p.historical && p.items.length === 0)} />
+                </>}</div>
+                {!allItems.length && policies.every(p => p.historical) && <p className="mt-4 text-sm text-muted-foreground">{flow.noCurrentBenefits}</p>}
                 {!!historyItems.length && <div className="mt-6"><HashDisclosure id="historical-benefits" summary={`${flow.history} (${historyItems.length})`}><div className="space-y-3">{historyItems.filter(i => view === 'policy' || visible(i)).map(render)}</div></HashDisclosure></div>}
             </>}
         </section>
