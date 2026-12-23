@@ -538,5 +538,6 @@
   "ternary:lib/agent/format.ts::Χωρίς γνωστή εκκρεμότητα",
   "ternary:lib/services/team.service.ts::Διαχειριστής",
   "ternary:lib/services/team.service.ts::Μέλος",
-  "ternary:lib/agent/format.ts::Χωρίς σύνδεση"
+  "ternary:lib/agent/format.ts::Χωρίς σύνδεση",
+  "inline:lib/services/team.service.ts::Αναλάβατε: ${customerName}. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί."
 ]

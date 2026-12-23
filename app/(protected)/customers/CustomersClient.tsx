@@ -145,7 +145,7 @@ export function CustomersClient({ customers, portalStats, initialFilter }: Props
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page-wide space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+            <div className="mx-auto flex max-w-page-wide flex-col gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 {/* Header — what the screen is, plus the one primary action
                     (upload a policy); import and add are soft pills. min-w-0
                     lets the title column shrink so the actions keep their size;
@@ -183,7 +183,7 @@ export function CustomersClient({ customers, portalStats, initialFilter }: Props
                     </div>
                 </header>
 
-                {portalStats && <AgentKpiStrip stats={portalStats} />}
+                {portalStats && <AgentKpiStrip stats={portalStats} className="max-md:order-last" />}
 
                 <CustomerList
                     customers={customers}

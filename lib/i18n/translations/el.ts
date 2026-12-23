@@ -244,7 +244,7 @@ export const el = {
         protection: 'Καλύψεις & κενά',
         clientsShort: 'Πελάτες',
         pipelineShort: 'Ευκαιρίες',
-        insightsShort: 'Ανάλυση',
+        tasksShort: 'Ενέργειες',
         menuShort: 'Μενού',
         protectionShort: 'Καλύψεις',
         myAgent: 'Ο σύμβουλός μου',

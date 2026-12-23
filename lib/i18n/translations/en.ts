@@ -237,7 +237,7 @@ export const en: TranslationKeys = {
         protection: 'Cover & gaps',
         clientsShort: 'Clients',
         pipelineShort: 'Pipeline',
-        insightsShort: 'Insights',
+        tasksShort: 'Tasks',
         menuShort: 'Menu',
         protectionShort: 'Cover',
         myAgent: 'My advisor',

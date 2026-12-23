@@ -1,6 +1,6 @@
 
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
-import { liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
+import { getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere, relationshipEnded } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
 import { sendNotification } from "@/lib/notifications"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
@@ -355,6 +355,34 @@ export async function leaveTeam(userId: string) {
 // Customer assignment / transfer
 // ────────────────────────────────────────────────
 
+/** The clients one advisor holds, for the owner or manager who may move them. */
+export async function getMemberClients(requesterUserId: string, memberUserId: string) {
+    const requester = await getUserTenantMembership(requesterUserId)
+    if (requester?.role !== "owner" && requester?.role !== "manager") {
+        throw new Error("Only owners and managers can transfer customers")
+    }
+    if (!(await getTeamMemberIds(requesterUserId)).includes(memberUserId)) {
+        throw new Error("Customer does not belong to your team")
+    }
+
+    const relationships = await db.customerRelationship.findMany({
+        where: liveAgentRelationshipsWhere(memberUserId),
+        select: {
+            id: true,
+            agentUserId: true,
+            status: true,
+            activationStatus: true,
+            policyholderUserId: true,
+            customer: { select: { name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL } },
+        },
+    })
+    // The identity rule is judged for the advisor who holds the client, as in the pipeline.
+    const visible = await getVisiblePolicyCountsByOwner(memberUserId, relationships.map((r) => r.policyholderUserId))
+    return relationships
+        .map((r) => ({ id: r.id, name: presentCustomerIdentity(r, r.customer, visible.get(r.policyholderUserId) ?? 0).name }))
+        .sort((a, b) => a.name.localeCompare(b.name, "el"))
+}
+
 export async function transferCustomer(
     requesterUserId: string,
     relationshipId: string,
@@ -387,7 +415,24 @@ export async function transferCustomer(
         throw new Error("Customer does not belong to your team")
     }
 
+    // Moving an ended relationship would hand its history to someone new.
+    if (relationshipEnded(relationship.status)) throw new Error("Relationship not found")
+
     const previousAgent = relationship.agentUserId
+    if (previousAgent === newAgentUserId) throw new Error("INVALID_INPUT")
+
+    // One row per advisor and client, ended ones included: the move would break on it.
+    const existing = await db.customerRelationship.findFirst({
+        where: { agentUserId: newAgentUserId, policyholderUserId: relationship.policyholderUserId },
+        select: { id: true },
+    })
+    if (existing) throw new Error("ALREADY_THEIR_CLIENT")
+
+    const { limits } = await resolveAgentEntitlements(newAgentUserId)
+    if (limits.maxCustomers !== null) {
+        const held = await db.customerRelationship.count({ where: liveAgentRelationshipsWhere(newAgentUserId) })
+        if (held >= limits.maxCustomers) throw new Error("ADVISOR_FULL")
+    }
 
     // Reassignment ends the previous agent's relationship to this customer, so it
     // must end their access too — the same rule terminateRelationship enforces.
@@ -398,7 +443,8 @@ export async function transferCustomer(
     // Atomic with the reassignment: a partial apply here is an access leak.
     await db.$transaction([
         db.customerRelationship.update({
-            where: { id: relationshipId },
+            // Still theirs at the moment of the write: two managers can press at once.
+            where: { id: relationshipId, agentUserId: previousAgent },
             data: { agentUserId: newAgentUserId },
         }),
         db.accessGrant.updateMany({
@@ -451,8 +497,8 @@ export async function transferCustomer(
         eventType: "customer_transferred",
         title: { el: "Πελάτης μεταφέρθηκε σε εσάς", en: "Customer transferred to you" },
         message: {
-            el: `Ο πελάτης ${customerName} μεταφέρθηκε σε εσάς`,
-            en: `${customerName} has been transferred to you`,
+            el: `Αναλάβατε: ${customerName}. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί.`,
+            en: `${customerName} has been transferred to you. You see the policies they share with you.`,
         },
     })
 
@@ -484,8 +530,8 @@ export async function transferCustomer(
             eventType: "customer_transferred",
             title: { el: "Αλλαγή συμβούλου", en: "Your advisor has changed" },
             message: {
-                el: `Η συνεργασία σας μεταφέρθηκε ${newAgentName ? `στον σύμβουλο ${newAgentName}` : "σε νέο σύμβουλο"}. Ο νέος σύμβουλος βλέπει τα ασφαλιστήρια που ήταν κοινοποιημένα, και ο προηγούμενος όχι πια.`,
-                en: `Your relationship was moved to ${newAgentName || "a new advisor"}. They can see the policies that were shared, and your previous advisor no longer can.`,
+                el: `Η συνεργασία σας μεταφέρθηκε ${newAgentName ? `στον σύμβουλο ${newAgentName}` : "σε νέο σύμβουλο"}. Ο προηγούμενος δεν βλέπει πια τα ασφαλιστήριά σας. Ο νέος βλέπει μόνο όσα του κοινοποιήσετε εσείς.`,
+                en: `Your relationship was moved to ${newAgentName || "a new advisor"}. Your previous advisor no longer sees your policies. The new one sees only what you share with them.`,
             },
             dedupeKey: `customer_transferred:${relationshipId}:${newAgentUserId}`,
         })

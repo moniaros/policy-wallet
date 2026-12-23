@@ -1,8 +1,8 @@
 import React from "react"
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-const actions = vi.hoisted(() => ({ remove: vi.fn(), role: vi.fn(), create: vi.fn(), invite: vi.fn(), accept: vi.fn(), decline: vi.fn(), leave: vi.fn() }))
-vi.mock("@/app/(protected)/team/actions", () => ({ removeMemberAction: actions.remove, updateRoleAction: actions.role, createAgencyAction: actions.create, inviteMemberAction: actions.invite, acceptInviteAction: actions.accept, declineInviteAction: actions.decline, leaveTeamAction: actions.leave }))
+const actions = vi.hoisted(() => ({ remove: vi.fn(), role: vi.fn(), create: vi.fn(), invite: vi.fn(), accept: vi.fn(), decline: vi.fn(), leave: vi.fn(), clients: vi.fn(), transfer: vi.fn() }))
+vi.mock("@/app/(protected)/team/actions", () => ({ removeMemberAction: actions.remove, updateRoleAction: actions.role, createAgencyAction: actions.create, inviteMemberAction: actions.invite, acceptInviteAction: actions.accept, declineInviteAction: actions.decline, leaveTeamAction: actions.leave, getMemberClientsAction: actions.clients, transferCustomerAction: actions.transfer }))
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: { common: { actions: "Actions", cancel: "Cancel", confirm: "Confirm", loading: "Loading" }, agentPages: { opportunities: { status: {} } } } }) }))
 import { TeamClient } from "@/app/(protected)/team/TeamClient"
 import type { TeamOverview } from "@/lib/services/team.service"
@@ -31,6 +31,29 @@ describe("agency outcomes and scope", () => {
   fireEvent.click(confirm())
   await waitFor(() => expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument())
   expect(actions.remove).toHaveBeenCalledTimes(2)
+ })
+ it("moves a client only after both advisors and the client are chosen, and says what changes", async () => {
+  actions.clients.mockResolvedValue({ clients: [{ id: "r1", name: "Client one" }] })
+  actions.transfer.mockResolvedValue({ error: "ALREADY_THEIR_CLIENT" })
+  render(<TeamClient team={team("manager")} pipeline={[]} />)
+  fireEvent.click(screen.getByRole("button", { name: "Move a client" }))
+  const dialog = within(screen.getByRole("dialog"))
+  expect(dialog.getByText("The current advisor stops seeing the client's policies.")).toBeInTheDocument()
+  const move = () => dialog.getByRole("button", { name: "Transfer" })
+  expect(move()).toBeDisabled()
+  fireEvent.change(dialog.getByLabelText("Current advisor"), { target: { value: "u1" } })
+  await dialog.findByRole("option", { name: "Client one" })
+  expect(within(dialog.getByLabelText("New advisor")).queryByRole("option", { name: "Colleague" })).toBeNull()
+  fireEvent.change(dialog.getByLabelText("Client"), { target: { value: "r1" } })
+  expect(move()).toBeDisabled()
+  fireEvent.change(dialog.getByLabelText("New advisor"), { target: { value: "u2" } })
+  fireEvent.click(move())
+  expect(await dialog.findByRole("alert")).toHaveTextContent("Only the client can reconnect them")
+  expect(actions.transfer).toHaveBeenCalledWith("r1", "u2")
+ })
+ it("offers a plain member no way to move clients", () => {
+  render(<TeamClient team={team("member")} pipeline={[]} />)
+  expect(screen.queryByRole("button", { name: "Move a client" })).toBeNull()
  })
  it("lets an invited advisor answer, and says what joining opens before they do", async () => {
   actions.accept.mockResolvedValue({ error: "EMAIL_NOT_VERIFIED" })

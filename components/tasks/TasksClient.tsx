@@ -178,7 +178,7 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                 means «look here», and the brand green would read as
                 reassurance (task-priority-colors-urgency). */}
             {actionItems.length > 0 && (
-                <section className="pw-card pw-pad" aria-label={t.common.priority}>
+                <section className="pw-card pw-pad max-sm:hidden" aria-label={t.common.priority}>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-x-0 sm:[&>*+*]:border-l sm:[&>*+*]:border-border sm:[&>*+*]:pl-4 sm:[&>*]:pr-4 sm:[&>*:last-child]:pr-0">
                         {summary.map(({ key, count }) => (
                             <div key={key} className="flex min-w-0 flex-col gap-1">
@@ -212,9 +212,9 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <div className="flex items-center gap-2" role="group" aria-label={t.common.priority}>
-                        <span className="text-caption font-medium text-muted-foreground">{t.common.priority}</span>
-                        <div className="pw-segmented pw-scroll-strip">
+                    <div className="flex min-w-0 max-w-full items-center gap-2" role="group" aria-label={t.common.priority}>
+                        <span className="shrink-0 text-caption font-medium text-muted-foreground">{t.common.priority}</span>
+                        <div className="pw-segmented pw-scroll-strip min-w-0">
                             {priorityFilters.map((p) => (
                                 <button
                                     key={p}
@@ -224,14 +224,16 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                                     className="pw-segment"
                                 >
                                     {p === 'all' ? t.common.all : priorityLabel(p)}
+                                    {/* On a phone the summary card above is not drawn; its counts are here. */}
+                                    {p !== 'all' && priorityCounts[p] > 0 && <span className="tabular-nums font-medium sm:hidden">{priorityCounts[p]}</span>}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2" role="group" aria-label={t.common.sort}>
-                        <span className="text-caption font-medium text-muted-foreground">{t.common.sort}</span>
-                        <div className="pw-segmented pw-scroll-strip">
+                    <div className="flex min-w-0 max-w-full items-center gap-2" role="group" aria-label={t.common.sort}>
+                        <span className="shrink-0 text-caption font-medium text-muted-foreground">{t.common.sort}</span>
+                        <div className="pw-segmented pw-scroll-strip min-w-0">
                             {sortOptions.map(({ key, label }) => (
                                 <button
                                     key={key}
