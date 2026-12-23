@@ -9,6 +9,8 @@ import { formatDate } from "@/lib/i18n/format"
 import { getActivityFeed } from "../../activity/actions"
 import { DashboardClient } from "../DashboardClient"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { carriedAgentPlan } from "@/lib/pricing/carried-agent-plan"
+import { CarriedAgentPlanCard } from "@/components/monetization/CarriedAgentPlanCard"
 import { cookies } from "next/headers"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { resolveActiveRole } from "@/lib/auth/role-routing"
@@ -33,7 +35,7 @@ import { readLiveGapRows } from "@/lib/gaps/gap-rows"
 export const generateMetadata = pageTitle((t) => t.nav.dashboard)
 
 export default async function DashboardPage() {
-    const { dbUser } = await getAuthenticatedUser()
+    const { dbUser, supabaseUser } = await getAuthenticatedUser()
     const role = resolveActiveRole(dbUser.roles, (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value)
 
     if (role !== "agent") {
@@ -45,6 +47,9 @@ export default async function DashboardPage() {
     // Resolve agent tier
     const agentEntitlements = await resolveAgentEntitlements(agentId)
     const agentTier = agentEntitlements.tier
+    const carriedPlan = agentTier === "agent_free"
+        ? carriedAgentPlan(supabaseUser.user_metadata?.selected_plan, supabaseUser.user_metadata?.selected_billing)
+        : null
 
     // Day boundaries for the agent's own pending-task widget (due today +
     // overdue). Computed here so the task query can join the parallel batch.
@@ -615,6 +620,7 @@ export default async function DashboardPage() {
     return (
         <>
         <Inbox userId={dbUser.id} lang={lang}/>
+        {carriedPlan && <CarriedAgentPlanCard plan={carriedPlan} />}
         <DashboardClient
             dashboardData={dashboardData}
             recentActivity={recentActivity}

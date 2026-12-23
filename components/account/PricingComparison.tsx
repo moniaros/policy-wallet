@@ -302,14 +302,14 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
             </div>
 
             {/* In-depth Comparison Table */}
-            <div className="mt-12 mb-8 overflow-hidden">
+            <div className="mt-12 mb-8 sm:overflow-hidden">
                 <div className="text-center mb-6">
                     <h2 className="text-2xl font-semibold text-foreground tracking-tight">
                         {copy.headings.comparison.title[language]}
                     </h2>
                 </div>
 
-                <FeatureComparison plans={comparisonPlans} rows={comparisonRows} language={language} className="rounded-2xl border border-border" />
+                <FeatureComparison plans={comparisonPlans} rows={comparisonRows} language={language} className="rounded-2xl border border-border max-sm:[--table-top:4rem]" />
             </div>
 
             <div className="mt-16 bg-muted/50 rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">

@@ -35,7 +35,7 @@ reachable only from `(public)`, and **not one of them binds `t`**.
 | Tree | Files | Needs `TranslationsProvider` |
 | --- | --- | --- |
 | `(protected)` only | 68 | `app/(protected)/layout.tsx` |
-| `auth` only — `app/auth/signin/page.tsx` | 1 | `app/auth/layout.tsx` (new) |
+| `auth` only — `app/auth/signin/page.tsx` | 1 | `app/auth/layout.tsx` (three sections only, `app/auth/dictionary-sections.ts`) |
 | `onboarding` + `(protected)` — `components/ui/AiConsentModal.tsx` | 1 | both layouts |
 | **ROOT LAYOUT** — `components/compliance/CookieConsentBanner.tsx` | 1 | **handled separately, see below** |
 | Not reachable from any route entry | 3 | — |

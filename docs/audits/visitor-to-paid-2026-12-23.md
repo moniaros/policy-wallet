@@ -62,6 +62,24 @@ Checks: 9,670 unit tests, types, lint, i18n, UTF-8, encoding and API inventory p
 
 The privacy policy names the new list, its purpose and how long it is kept. **Counsel has not read that text.**
 
+## Twelfth pass, kept local (24 December, Athens)
+
+Measured instead of judged by eye: axe on 23 pages at 320 px in both themes, transfer size, and real sign-ups with email read from a local inbox.
+
+| Found | Now |
+|---|---|
+| An advisor who picked Agent Pro and confirmed from the email landed on the dashboard with the choice forgotten; the setup screen that remembered it was skipped | Sign-up names the plan, and the dashboard links to it until put away (`lib/pricing/carried-agent-plan.ts`) |
+| Yearly billing for advisors was advertised on `/pricing`; inside the app every purchase was monthly | Monthly or yearly on `/agent/pricing`, with the period carried from sign-up |
+| The plan page offered Plus to someone who had chosen Family | It offers the chosen plan |
+| The plain-text part of every email opened with the stylesheet and dropped the links | Readable text with each address on its own line (`htmlToText`) |
+| Sign-in and sign-up downloaded the whole app's copy in two languages | Three sections of it: 606 KB of script became 441 KB. Guard: `auth-dictionary-sections.test.ts` with a probe |
+| «Όχι τώρα» to AI reading returned to a form whose only button asked again | It says the file was not uploaded and links to adding the policy by hand |
+| Plan comparison on phones repeated the plan names in every row, in low contrast | The names stay on screen under the header |
+
+The «plan is open» email went through the real sender to a local test inbox in Greek and English, and both addresses were deleted.
+
+Checks of this pass: full unit suite (9,681 tests; ten that described the old layout were updated and re-run), lint, type check, money-free browser tests with checkout closed and open (14 each), 81 public-page browser tests. Not run: `prod-smoke.spec.ts`, which needs the live site, and the agent browser project.
+
 ## Checks
 
 - Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.

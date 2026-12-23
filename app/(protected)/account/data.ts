@@ -142,7 +142,11 @@ export async function getPlanData(): Promise<PlanData> {
         ? await getPlanById(subscription.planId)
         : await getCanonicalPlanForTier(entitlements.tier)
 
-    const nextTierKey = NEXT_TIER[entitlements.tier]
+    // Somebody who picked Family at sign-up is shown Family here too, as on Home.
+    const choseFamily = !entitlements.isPaid && (await db.policyholderProfile.findUnique({
+        where: { userId: dbUser.id }, select: { preferences: true },
+    }).then((row) => (row?.preferences as { selectedPlan?: unknown } | null)?.selectedPlan === "ph-pro"))
+    const nextTierKey = choseFamily ? "pro" : NEXT_TIER[entitlements.tier]
     const preferred = nextTierKey ? await getCanonicalPlanForTier(nextTierKey) : null
     // A Free user at capacity can use Plus. Only suggest Family instead if Plus isn't offered.
     const nextPlan = !entitlements.isPaid && (!preferred?.isActive || !preferred.isPublic)

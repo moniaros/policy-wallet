@@ -23,6 +23,7 @@ import { TermsCheckbox } from "@/components/auth/TermsCheckbox"
 import { FormError } from "@/components/auth/FormError"
 import { RoleSwitchLink } from "@/components/auth/RoleSwitchLink"
 import type { InvitationSummary } from "@/lib/invites/describe-invite"
+import { carriedAgentPlan } from "@/lib/pricing/carried-agent-plan"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
 import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
 import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
@@ -233,9 +234,9 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
                   underCta: t(`${FREE_AGENT_LIMIT.el}. Χωρίς κάρτα.`, `${FREE_AGENT_LIMIT.en}. No card.`),
               }
 
-    const policyholderPlan = role === "policyholder" && !token
-        ? selectedPlan === "ph-plus" ? "Plus" : selectedPlan === "ph-pro" ? "Family" : null
-        : null
+    const chosenPlan = token ? null
+        : role === "policyholder" ? (selectedPlan === "ph-plus" ? "Plus" : selectedPlan === "ph-pro" ? "Family" : null)
+        : carriedAgentPlan(selectedPlan)?.name ?? null
     // Accept an existing invitation before considering the subscription entry point.
     const oauthNext = token
         ? `/invite/${encodeURIComponent(token)}`
@@ -322,10 +323,10 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
             <h1 className="text-g-display-lg font-bold tracking-[-0.01em] text-fg-primary [overflow-wrap:anywhere]">
                 {invitation ? (invitation.inviter ? invited.titleFrom.replace("{name}", invitation.inviter) : invited.title) : copy.h1}
             </h1>
-            {invitation ? <p className="mt-g-3 text-g-body text-fg-secondary">{invited[invitation.kind]}</p> : policyholderPlan ? (
+            {invitation ? <p className="mt-g-3 text-g-body text-fg-secondary">{invited[invitation.kind]}</p> : chosenPlan ? (
                 <p className="mt-g-3 text-g-body text-fg-secondary">
-                    {t(`Επιλέξατε το ${policyholderPlan}. Με την εγγραφή ξεκινάτε με το δωρεάν πλάνο, χωρίς χρέωση.`,
-                        `You selected ${policyholderPlan}. Signing up starts you on the free plan, with no charge.`)}
+                    {t(`Επιλέξατε το ${chosenPlan}. Με την εγγραφή ξεκινάτε με το δωρεάν πλάνο, χωρίς χρέωση.`,
+                        `You selected ${chosenPlan}. Signing up starts you on the free plan, with no charge.`)}
                     {checkoutBlock && <> {checkoutUnavailableSentence(checkoutBlock, language)}</>}
                 </p>
             ) : <p className="mt-g-3 text-g-body text-fg-secondary">{copy.sub}</p>}

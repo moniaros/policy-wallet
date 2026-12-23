@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4720
-# inline entries: 5758 across 263 files
+# bundle entries: 4722
+# inline entries: 5759 across 264 files
 # ternary entries: 307 across 54 files
 # call entries: 1292 across 92 files
 
@@ -884,6 +884,7 @@ bundle	billing.carriedPlan.checkoutFailed	"Δεν ήταν δυνατή η έν�
 bundle	billing.carriedPlan.cta	"Ενεργοποίηση {plan}"
 bundle	billing.carriedPlan.dismiss	"Όχι τώρα"
 bundle	billing.carriedPlan.title	"Το πλάνο που επιλέξατε στην εγγραφή"
+bundle	billing.carriedPlan.view	"Δείτε το {plan}"
 bundle	billing.edit	"Επεξεργασία"
 bundle	billing.endsOn	"Η πρόσβαση λήγει στις"
 bundle	billing.expires	"Λήγει"
@@ -1116,6 +1117,7 @@ bundle	common.aiAdviceDisclaimer	"Οι αναλύσεις AI παρέχουν υ
 bundle	common.aiConsentAccept	"Συναινώ στην επεξεργασία με AI"
 bundle	common.aiConsentBody	"Για να αναλύσουμε τα ασφαλιστήριά σας, το περιεχόμενο των εγγράφων σας — που ενδέχεται να περιλαμβάνει δεδομένα υγείας — αποστέλλεται για επεξεργασία σε πάροχο τεχνητής νοημοσύνης (κυρίως Google), και εκτός ΕΕ (κυρίως ΗΠΑ). Η συγκατάθεσή σας καταγράφεται και μπορείτε να την ανακαλέσετε ανά πάσα στιγμή από τις ρυθμίσεις απορρήτου."
 bundle	common.aiConsentCancel	"Όχι τώρα"
+bundle	common.aiConsentDeclined	"Το αρχείο δεν ανέβηκε. Μπορείτε να καταχωρίσετε το ασφαλιστήριο χωρίς AI."
 bundle	common.aiConsentEmailFailed	"Το αίτημα καταχωρήθηκε, αλλά το email δεν παραδόθηκε."
 bundle	common.aiConsentEmailFailedLinkCopied	"Το αίτημα καταχωρήθηκε, αλλά το email δεν παραδόθηκε — ο σύνδεσμος πρόσκλησης αντιγράφηκε, μοιραστείτε τον με τον κάτοχο."
 bundle	common.aiConsentInviteLinkCopied	"Ο σύνδεσμος πρόσκλησης αντιγράφηκε — μοιραστείτε τον με τον κάτοχο."
@@ -4846,7 +4848,7 @@ inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	[ "10 πελάτες
 inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	[ "100 πελάτες", "50 AI αναλύσεις/μήνα", "Ροή εσόδων με αξίες", "Ειδοποιήσεις ανανέωσης", "5 πρότυπα ερωτηματολογίων", "Μαζική εισαγωγή (100 γραμμές)", ]
 inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	[ "500 πελάτες", "150 AI αναλύσεις/μήνα", "Πλήρης ροή εσόδων + παρακολούθηση προμήθειας", "Αυτοματοποίηση ανανεώσεων", "Απεριόριστα ερωτηματολόγια", "Ομάδα (3 σύμβουλοι)", "Ευκαιρίες πώλησης", ]
 inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	[ "Απεριόριστοι πελάτες & σύμβουλοι", "400 αναλύσεις AI τον μήνα", "Απεριόριστη μαζική εισαγωγή", "Υποστήριξη μέσω email", "Όλα τα Pro χαρακτηριστικά", ]
-inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	{ title: "Πλάνα συμβούλων", subtitle: "Επιλέξτε το πλάνο που ταιριάζει στο πρακτορείο σας. Αναβαθμίστε ανά πάσα στιγμή.", free: "Δωρεάν", month: "/μήνα", currentPlan: "Τρέχον πλάνο", upgradeTo: "Αναβάθμιση σε", switchPlan: "Αλλαγή σε αυτό το πλάνο", getStarted: "Ξεκινήστε", contact: "Επικοινωνία", popular: "Προτείνεται", backToDashboard: "Πίσω στην αρχική", vatNote: "Οι τιμές περιλαμβάνουν 24% ΦΠΑ — το ποσό που βλέπετε είναι ακριβώς αυτό που χρεώνεστε.", vatIncluded: "με ΦΠΑ", recurringNote: "Τα επί πληρωμή πλάνα είναι μηνιαίες συνδρομές που ανανεώνονται αυτόματα.", }
+inline	app/(protected)/agent/pricing/AgentPricingClient.tsx	{ title: "Πλάνα συμβούλων", subtitle: "Επιλέξτε το πλάνο που ταιριάζει στο πρακτορείο σας. Αναβαθμίστε ανά πάσα στιγμή.", free: "Δωρεάν", month: "/μήνα", year: "/έτος", currentPlan: "Τρέχον πλάνο", upgradeTo: "Αναβάθμιση σε", switchPlan: "Αλλαγή σε αυτό το πλάνο", getStarted: "Ξεκινήστε", contact: "Επικοινωνία", popular: "Προτείνεται", backToDashboard: "Πίσω στην αρχική", vatNote: "Οι τιμές περιλαμβάνουν 24% ΦΠΑ — το ποσό που βλέπετε είναι ακριβώς αυτό που χρεώνεστε.", vatIncluded: "με ΦΠΑ", recurringNote: "Τα επί πληρωμή πλάνα ανανεώνονται αυτόματα, κάθε μήνα ή έτος, μέχρι να τα διακόψετε.", }
 inline	app/(protected)/agent/relationship-actions.ts	"Η συνεργασία τερματίστηκε"
 inline	app/(protected)/agent/relationship-actions.ts	`${actorName || "Ο πελάτης"} τερμάτισε τη συνεργασία. Δεν έχετε πλέον πρόσβαση στα ασφαλιστήριά του.`
 inline	app/(protected)/agent/relationship-actions.ts	`${actorName || "Ο σύμβουλός σας"} τερμάτισε τη συνεργασία. Δεν έχει πλέον πρόσβαση στα ασφαλιστήριά σας.`
@@ -5086,6 +5088,7 @@ inline	app/api/v1/recommendations/[id]/route.ts	"Η πρόταση δρομολ�
 inline	app/api/v1/recommendations/[id]/route.ts	"Προχωρήσατε μια πρόταση"
 inline	app/api/v1/recommendations/[id]/route.ts	parsed.data.reason
 inline	app/auth/forgot-password/page.tsx	"Δώστε ένα έγκυρο email"
+inline	app/auth/layout.tsx	authSections("el")
 inline	app/auth/reset-password/page.tsx	"Αποθήκευση νέου κωδικού"
 inline	app/auth/reset-password/page.tsx	"Αποθήκευση..."
 inline	app/auth/reset-password/page.tsx	"Δεν λάβαμε επιβεβαίωση. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά."

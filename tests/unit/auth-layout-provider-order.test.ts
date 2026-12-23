@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
  * In the auth layout, the translation dictionary must be chosen INSIDE the
  * language pin, not above it.
  *
- * TranslationsProvider picks its dictionary by reading LanguageStateContext
+ * The dictionary provider picks its dictionary by reading LanguageStateContext
  * from above itself. Mounted OUTSIDE AuthLanguageProvider it read the global
  * provider's Greek default and resolved the Greek dictionary before the pin
  * set "en" below it — so /auth/signin?lang=en rendered <html lang="en"> over
@@ -16,14 +16,14 @@ import { readFileSync } from 'node:fs'
 describe('auth layout provider nesting', () => {
     const src = readFileSync('app/auth/layout.tsx', 'utf-8')
 
-    it('AuthLanguageProvider wraps TranslationsProvider, not the reverse', () => {
+    it('AuthLanguageProvider wraps the dictionary provider, not the reverse', () => {
         const pin = src.indexOf('<AuthLanguageProvider>')
-        const dict = src.indexOf('<TranslationsProvider>')
+        const dict = src.indexOf('<SectionTranslationsProvider ')
         expect(pin, 'AuthLanguageProvider must be rendered').toBeGreaterThan(-1)
-        expect(dict, 'TranslationsProvider must be rendered').toBeGreaterThan(-1)
+        expect(dict, 'SectionTranslationsProvider must be rendered').toBeGreaterThan(-1)
         expect(
             pin,
-            'AuthLanguageProvider must OPEN BEFORE TranslationsProvider — the dictionary is chosen from the language context above it, so the pin has to be the outer wrapper'
+            'AuthLanguageProvider must OPEN BEFORE the dictionary provider — the dictionary is chosen from the language context above it, so the pin has to be the outer wrapper'
         ).toBeLessThan(dict)
     })
 })

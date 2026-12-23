@@ -13,6 +13,8 @@ import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { upgradeSubscription } from "../../account/actions"
 import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
 import { PlanOpening } from "@/components/monetization/PlanOpening"
+import { BillingPeriodPicker } from "@/components/monetization/BillingPeriodPicker"
+import { annualSavingsLabel } from "@/lib/pricing/annual-savings"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 
 const PRICING_COPY = {
@@ -129,6 +131,7 @@ const copy = {
         subtitle: "Choose the plan that fits your brokerage. Upgrade anytime.",
         free: "Free",
         month: "/month",
+        year: "/year",
         currentPlan: "Current plan",
         upgradeTo: "Upgrade to",
         switchPlan: "Switch to this plan",
@@ -138,13 +141,14 @@ const copy = {
         backToDashboard: "Back to Dashboard",
         vatNote: "Prices include 24% Greek VAT — the amount shown is exactly what you're charged.",
         vatIncluded: "incl. VAT",
-        recurringNote: "Paid plans are monthly subscriptions that auto-renew.",
+        recurringNote: "Paid plans renew automatically, each month or each year, until you stop them.",
     },
     el: {
         title: "Πλάνα συμβούλων",
         subtitle: "Επιλέξτε το πλάνο που ταιριάζει στο πρακτορείο σας. Αναβαθμίστε ανά πάσα στιγμή.",
         free: "Δωρεάν",
         month: "/μήνα",
+        year: "/έτος",
         currentPlan: "Τρέχον πλάνο",
         upgradeTo: "Αναβάθμιση σε",
         switchPlan: "Αλλαγή σε αυτό το πλάνο",
@@ -154,7 +158,7 @@ const copy = {
         backToDashboard: "Πίσω στην αρχική",
         vatNote: "Οι τιμές περιλαμβάνουν 24% ΦΠΑ — το ποσό που βλέπετε είναι ακριβώς αυτό που χρεώνεστε.",
         vatIncluded: "με ΦΠΑ",
-        recurringNote: "Τα επί πληρωμή πλάνα είναι μηνιαίες συνδρομές που ανανεώνονται αυτόματα.",
+        recurringNote: "Τα επί πληρωμή πλάνα ανανεώνονται αυτόματα, κάθε μήνα ή έτος, μέχρι να τα διακόψετε.",
     },
 }
 
@@ -164,24 +168,33 @@ export function AgentPricingClient({
     // fetch); the in-file priceEur literals are only the render fallback.
     prices,
     plans,
+    initialBilling = "monthly",
 }: {
     plans?: PublicPricingPlan[]
     currentTier: string
-    prices?: Record<string, number>
+    prices?: Record<string, { monthly: number; annual: number }>
+    /** The period picked on /pricing, carried through sign-up. */
+    initialBilling?: "monthly" | "annual"
 }) {
     const router = useRouter()
     const { language } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
     const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null)
+    const [billing, setBilling] = useState(initialBilling)
+    const monthlyFor = (plan: { id: string; priceEur: number }) => prices?.[plan.id]?.monthly ?? plan.priceEur
+    /** Yearly is offered only where the live row carries a yearly price; the rest stay monthly. */
+    const annualFor = (plan: { id: string; priceEur: number }) => (monthlyFor(plan) > 0 && prices?.[plan.id]?.annual) || null
+    const hasAnnual = AGENT_PLANS.some((plan) => annualFor(plan))
+    const periodFor = (plan: { id: string; priceEur: number }) => (billing === "annual" && annualFor(plan) ? "annual" : "monthly")
     const priceFor = (plan: { id: string; priceEur: number }) =>
-        prices?.[plan.id] ?? plan.priceEur
+        periodFor(plan) === "annual" ? annualFor(plan)! : monthlyFor(plan)
     // Can this deployment take money (lib/pricing/stripe-mode.ts)? A paid plan
     // keeps its price and loses its button when it cannot, as on /pricing.
     const { checkout } = usePlanFacts()
     const [checkoutRefused, setCheckoutRefused] = useState(false)
     const canBuy = checkout.available && !checkoutRefused
 
-    const handleUpgrade = async (planId: string) => {
+    const handleUpgrade = async (planId: string, period: "monthly" | "annual") => {
         // Agency is a contact plan: the button says "Contact Sales" and must
         // do exactly that — this used to fire a real €99.99 Stripe checkout.
         if (CONTACT_ONLY_PLAN_IDS.has(planId)) {
@@ -191,7 +204,7 @@ export function AgentPricingClient({
         setLoadingPlanId(planId)
         try {
             // Return to the agent dashboard after a successful upgrade.
-            const result = await upgradeSubscription(planId, "monthly", "/dashboard/agent")
+            const result = await upgradeSubscription(planId, period, "/dashboard/agent")
             if (isCheckoutUnavailable(result)) {
                 setCheckoutRefused(true)
                 return
@@ -231,13 +244,18 @@ export function AgentPricingClient({
                     </p>
                 </div>
 
-                {plans && <PlanFinder workspace audience="agent" plans={plans} language={language} period="monthly" />}
+                {hasAnnual && (
+                    <div className="mx-auto mb-8 max-w-xs">
+                        <BillingPeriodPicker value={billing} onChange={setBilling} />
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                     {AGENT_PLANS.map((plan) => {
                         const Icon = plan.icon
                         const features = plan.features[language === "el" ? "el" : "en"]
                         const isCurrent = plan.tier === currentTier
+                        const saving = periodFor(plan) === "annual" ? annualSavingsLabel(monthlyFor(plan), priceFor(plan)) : null
                         const isDowngrade = AGENT_PLANS.indexOf(plan) < AGENT_PLANS.findIndex((p) => p.tier === currentTier)
 
                         return (
@@ -272,12 +290,12 @@ export function AgentPricingClient({
                                     }`}>
                                         <Icon className="w-5 h-5" />
                                     </div>
-                                    <h3 className="text-title font-semibold text-foreground">
+                                    <h2 className="text-title font-semibold text-foreground">
                                         {plan.tier === "agent_free" && pick(PRICING_COPY.freeBadge, language)}
                                         {plan.tier === "agent_starter" && "Starter"}
                                         {plan.tier === "agent_pro" && "Pro"}
                                         {plan.tier === "agency" && pick(PRICING_COPY.agencyBadge, language)}
-                                    </h3>
+                                    </h2>
                                 </div>
 
                                 <div className="mb-6">
@@ -286,10 +304,13 @@ export function AgentPricingClient({
                                     </span>
                                     {priceFor(plan) > 0 && (
                                         <span className="text-muted-foreground text-sm">
-                                            {t.month} <span className="text-muted-foreground">{t.vatIncluded}</span>
+                                            {periodFor(plan) === "annual" ? t.year : t.month} <span className="text-muted-foreground">{t.vatIncluded}</span>
                                         </span>
                                     )}
                                 </div>
+
+                                {saving && <p className="-mt-4 mb-6 text-caption font-semibold text-primary dark:text-mint">{pick(saving, language)}</p>}
+
 
                                 <ul className="space-y-2.5 mb-8 flex-1">
                                     {features.map((feature, i) => (
@@ -306,11 +327,11 @@ export function AgentPricingClient({
                                         className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
                                     >
                                         {checkoutUnavailableSentence(checkout.reason, language)}
-                                        <PlanOpening language={language} plan={plan.tier === "agent_pro" ? "Pro" : "Starter"} planId={plan.id} billing="monthly" />
+                                        <PlanOpening language={language} plan={plan.tier === "agent_pro" ? "Pro" : "Starter"} planId={plan.id} billing={periodFor(plan)} />
                                     </div>
                                 ) : priceFor(plan) === 0 && !isCurrent ? null : (
                                 <button
-                                    onClick={() => handleUpgrade(plan.id)}
+                                    onClick={() => handleUpgrade(plan.id, periodFor(plan))}
                                     disabled={loadingPlanId !== null || isCurrent}
                                     className={`w-full min-h-11 rounded-full py-3 text-sm font-semibold transition-all disabled:opacity-50 ${
                                         isCurrent
@@ -341,6 +362,12 @@ export function AgentPricingClient({
                         )
                     })}
                 </div>
+
+                {plans && (
+                    <div className="mt-8">
+                        <PlanFinder workspace audience="agent" plans={plans} language={language} period={billing} onPeriod={setBilling} plansAbove />
+                    </div>
+                )}
 
                 <p className="text-center text-xs text-muted-foreground mt-8">
                     {t.vatNote}
