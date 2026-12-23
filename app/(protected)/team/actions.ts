@@ -27,6 +27,12 @@ const REFUSALS: Record<string, string> = {
     "Members cannot remove other members": "NOT_ALLOWED",
     "Managers cannot remove other managers": "NOT_ALLOWED",
     "Only the owner can change roles": "NOT_ALLOWED",
+    "Only owners and managers can transfer customers": "NOT_ALLOWED",
+    "Customer does not belong to your team": "CLIENT_MOVED",
+    "Relationship not found": "CLIENT_MOVED",
+    "Target agent is not in your team": "NOT_IN_TEAM",
+    ALREADY_THEIR_CLIENT: "ALREADY_THEIR_CLIENT",
+    ADVISOR_FULL: "ADVISOR_FULL",
 }
 
 function refusal(action: string, e: unknown) {
@@ -156,12 +162,27 @@ export async function updateRoleAction(memberUserId: string, newRole: TeamRole):
     }
 }
 
+/** Loaded when someone opens the dialog, not with the page: a book can be hundreds of names. */
+export async function getMemberClientsAction(memberUserId: string): Promise<{ clients?: { id: string; name: string }[]; error?: string }> {
+    const { dbUser } = await getAuthenticatedUser()
+    const { getMemberClients } = await import("@/lib/services/team.service")
+
+    try {
+        assertAdvisor(dbUser.roles)
+        if (typeof memberUserId !== "string" || !memberUserId) throw new Error("INVALID_INPUT")
+        return { clients: await getMemberClients(dbUser.id, memberUserId) }
+    } catch (e) {
+        return refusal("getMemberClientsAction", e)
+    }
+}
+
 export async function transferCustomerAction(relationshipId: string, newAgentUserId: string): Promise<TeamActionResult> {
     const { dbUser } = await getAuthenticatedUser()
     const { transferCustomer } = await import("@/lib/services/team.service")
 
     try {
         assertAdvisor(dbUser.roles)
+        if ([relationshipId, newAgentUserId].some((id) => typeof id !== "string" || !id)) throw new Error("INVALID_INPUT")
         await transferCustomer(dbUser.id, relationshipId, newAgentUserId)
         revalidatePath("/team")
         revalidatePath("/customers")

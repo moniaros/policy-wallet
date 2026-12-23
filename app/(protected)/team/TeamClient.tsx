@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { teamCopy as copy } from "@/lib/i18n/team"
-import { useId, useMemo, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { branchLabel } from "@/lib/insurance/taxonomy"
 import { EmptyState } from "@/components/ui/EmptyState"
@@ -18,7 +18,8 @@ import { TableShell } from "@/components/ui/TableShell"
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
 import {
     createAgencyAction, inviteMemberAction, removeMemberAction,
-    updateRoleAction, acceptInviteAction, declineInviteAction, leaveTeamAction
+    updateRoleAction, acceptInviteAction, declineInviteAction, leaveTeamAction,
+    getMemberClientsAction, transferCustomerAction
 } from "./actions"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { toast } from "sonner"
@@ -408,6 +409,7 @@ function MembersPanel({ team, t, fmt, viewerId }: { viewerId?: string; team: Tea
                     </li>
                 ))}
             </ul>
+            <MoveClient team={team} t={t} />
             {confirming && (() => {
                 const { member, action } = confirming
                 const invited = member.status === "invited"
@@ -428,6 +430,101 @@ function MembersPanel({ team, t, fmt, viewerId }: { viewerId?: string; team: Tea
                 )
             })()}
         </section>
+    )
+}
+
+/** Moving a client changes who may see their policies, so every effect is listed before the button. */
+function MoveClient({ team, t }: { team: TeamOverview; t: typeof copy.en }) {
+    const { t: gt } = useLanguage()
+    const id = useId()
+    const advisors = team.members.filter((m) => m.status === "active")
+    const [open, setOpen] = useState(false)
+    const [from, setFrom] = useState("")
+    const [clients, setClients] = useState<{ id: string; name: string }[] | null>(null)
+    const [client, setClient] = useState("")
+    const [to, setTo] = useState("")
+    const [error, setError] = useState("")
+    // The answer for an advisor chosen earlier must not fill the list of a later one.
+    const asked = useRef("")
+
+    const chooseFrom = async (advisor: string) => {
+        asked.current = advisor
+        setFrom(advisor)
+        setClients(null)
+        setClient("")
+        setError("")
+        if (to === advisor) setTo("")
+        if (!advisor) return
+        const result: { clients?: { id: string; name: string }[]; error?: string } =
+            await getMemberClientsAction(advisor).catch(() => ({ error: "FAILED" }))
+        if (asked.current !== advisor) return
+        if (result.clients) setClients(result.clients)
+        else setError(errorText(t, result.error))
+    }
+
+    const start = () => {
+        setOpen(true)
+        setTo("")
+        void chooseFrom("")
+    }
+
+    const move = async () => {
+        setError("")
+        const result = await transferCustomerAction(client, to).catch(() => ({ error: "FAILED" }))
+        if (result.error) return setError(errorText(t, result.error))
+        toast.success(t.transferred
+            .replace("{client}", clients?.find((c) => c.id === client)?.name ?? "")
+            .replace("{advisor}", advisors.find((m) => m.userId === to)?.name ?? ""))
+        setOpen(false)
+    }
+
+    if (team.viewerRole === "member" || advisors.length < 2) return null
+
+    const field = "mt-1 pw-input pw-input-sm w-full"
+    const label = "block text-caption font-semibold text-foreground"
+    return (
+        <>
+            <button type="button" onClick={start} className="pw-soft-button mt-4 w-full">
+                <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+                {t.transferCustomer}
+            </button>
+            <ConfirmDialog
+                open={open}
+                onOpenChange={setOpen}
+                title={t.transferCustomer}
+                description={t.transferIntro}
+                consequences={t.transferEffects}
+                confirmLabel={t.transfer}
+                confirmDisabled={!client || !to}
+                onConfirm={move}
+            >
+                <div className="space-y-3">
+                    <div>
+                        <label htmlFor={`${id}-from`} className={label}>{t.transferFrom}</label>
+                        <select id={`${id}-from`} value={from} onChange={(e) => void chooseFrom(e.target.value)} className={field}>
+                            <option value="">{t.choose}</option>
+                            {advisors.map((m) => <option key={m.userId} value={m.userId}>{m.name} ({m.customerCount})</option>)}
+                        </select>
+                    </div>
+                    <div>
+                        <label htmlFor={`${id}-client`} className={label}>{t.transferClient}</label>
+                        <select id={`${id}-client`} value={client} onChange={(e) => setClient(e.target.value)} disabled={!clients?.length} className={field}>
+                            <option value="">{from && !clients && !error ? gt.common.loading : t.choose}</option>
+                            {clients?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                        {clients?.length === 0 && <p role="status" className="mt-1 text-caption text-muted-foreground">{t.noClients}</p>}
+                    </div>
+                    <div>
+                        <label htmlFor={`${id}-to`} className={label}>{t.transferTo}</label>
+                        <select id={`${id}-to`} value={to} onChange={(e) => setTo(e.target.value)} className={field}>
+                            <option value="">{t.choose}</option>
+                            {advisors.filter((m) => m.userId !== from).map((m) => <option key={m.userId} value={m.userId}>{m.name}</option>)}
+                        </select>
+                    </div>
+                    {error && <p role="alert" className="text-sm font-semibold text-status-danger">{error}</p>}
+                </div>
+            </ConfirmDialog>
+        </>
     )
 }
 

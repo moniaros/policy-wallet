@@ -155,7 +155,7 @@ export function CommissionsClient({ data }: Props) {
                             </div>
                         ) : (
                             <TableShell label={t.byLine}>
-                                <table className="pw-stacked-table w-full text-sm">
+                                <table className="pw-stacked-table pw-stacked-compact w-full text-sm">
                                     <thead>
                                         <tr className="border-b border-border">
                                             <SortableColumn columnKey="lob" sort={sort} onSort={toggle} label={t.lob} align="left" />
@@ -167,7 +167,7 @@ export function CommissionsClient({ data }: Props) {
                                     <tbody>
                                         {sortedByLob.map((row) => (
                                             <tr key={row.lob} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
-                                                <td data-label={t.lob} className="px-4 py-3 font-semibold text-foreground">{branchLabel(row.lob, language)}</td>
+                                                <td data-label={t.lob} data-cell="title" className="px-4 py-3 font-semibold text-foreground">{branchLabel(row.lob, language)}</td>
                                                 <td data-label={t.premium} className="px-4 py-3 text-right tabular-nums text-foreground">
                                                     <div>{fmt(row.wonPremium)}</div>
                                                     {row.estimatedPremium > 0 && (

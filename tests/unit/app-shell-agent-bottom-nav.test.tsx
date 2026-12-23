@@ -34,13 +34,14 @@ const NAV = [
     },
 ]
 
-function renderAgentShell() {
+function renderAgentShell(props: Partial<React.ComponentProps<typeof AppShell>> = {}) {
     return render(
         <LanguageProvider>
             <TranslationsProvider>
                 <AppShell
                     navigation={NAV}
                     currentRole={{ role: 'agent', label: 'agent' }}
+                    {...props}
                     user={{ name: 'Test Advisor', email: 'a@example.com' }}
                 >
                     <p>page content</p>
@@ -81,6 +82,28 @@ describe('agent mobile bottom nav — the "more" slot', () => {
             .getAllByRole('link')
             .map((a) => a.getAttribute('href'))
         expect(hrefs).not.toContain('/account')
+    })
+
+    it('puts the task list one tap away', () => {
+        renderAgentShell()
+        const hrefs = within(bottomNav()).getAllByRole('link').map((a) => a.getAttribute('href'))
+        expect(hrefs).toContain('/tasks')
+    })
+
+    it('opens the client search from the phone header and closes it with Escape', async () => {
+        renderAgentShell({
+            loadSearchItems: async () => [{ id: 'c1', title: 'Μαρία', href: '/customers/c1' }],
+            searchLabels: { placeholder: 'Find', ariaLabel: 'Search clients', noResults: 'None', resultsLabel: 'Results' },
+        })
+        const boxes = screen.getAllByRole('combobox').length
+        fireEvent.click(screen.getByRole('button', { name: 'Search clients' }))
+        const phone = within(screen.getByRole('search')).getByRole('combobox')
+        expect(phone).toHaveFocus()
+        fireEvent.change(phone, { target: { value: 'μαρια' } })
+        expect(await screen.findByRole('option', { name: 'Μαρία' })).toBeInTheDocument()
+        fireEvent.keyDown(phone, { key: 'Escape' })
+        fireEvent.keyDown(phone, { key: 'Escape' })
+        expect(screen.getAllByRole('combobox')).toHaveLength(boxes)
     })
 
     it('opens the drawer when the more slot is pressed', () => {

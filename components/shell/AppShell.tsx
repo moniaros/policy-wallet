@@ -11,7 +11,7 @@ import { CommandSearch, type CommandSearchItem, type CommandSearchLabels } from 
 import { ThemeToggle } from '../ThemeToggle'
 import { PolicyWalletLogo } from '@/components/branding/Logo'
 import { InstallPrompt } from "@/components/pwa/InstallPrompt"
-import { HeartPulse, Users, Lightbulb, ListTodo, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, Plus, X } from 'lucide-react'
+import { HeartPulse, Users, ClipboardList, ListTodo, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, Plus, Search, X } from 'lucide-react'
 import { LocaleToggle } from "@/components/ui/LocaleToggle"
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useDialog } from '@/hooks/useDialog'
@@ -124,14 +124,15 @@ const getBottomNavItems = (role: UserRole['role'], t: any): BottomNavItem[] => {
             dashboard: t.nav.home,
             customers: t.nav.clientsShort,
             opportunities: t.nav.pipelineShort,
-            insights: t.nav.insightsShort,
+            tasks: t.nav.tasksShort,
             more: t.nav.menuShort
         }
         return [
             { href: '/dashboard/agent', icon: LayoutDashboard, label: translations.dashboard, id: 'dashboard' },
             { href: '/customers', icon: Users, label: translations.customers, id: 'customers' },
             { href: '/opportunities', icon: TrendingUp, label: translations.opportunities, id: 'opportunities' },
-            { href: '/insights', icon: Lightbulb, label: translations.insights, id: 'insights' },
+            // Tasks, not insights: this is the day's work, insights a monthly read.
+            { href: '/tasks', icon: ClipboardList, label: translations.tasks, id: 'tasks' },
             // Opens the drawer rather than navigating. It carries the "more"
             // icon and is labelled «Ενέργειες»/"Actions", but it used to go
             // straight to /account — so the one slot that looked like it led to
@@ -209,6 +210,8 @@ export function AppShell({
         await logoutAction()
     })
     const [sidebarOpen, setSidebarOpen] = useState(false)
+    const [phoneSearchOpen, setPhoneSearchOpen] = useState(false)
+    const phoneSearch = currentRole.role === "agent" && loadSearchItems && searchLabels ? searchLabels : null
     // Focus trap + Escape + focus-return for the mobile drawer.
     const drawerRef = useDialog<HTMLElement>(() => setSidebarOpen(false), sidebarOpen)
     const [, startRoleSwitch] = useTransition()
@@ -352,6 +355,18 @@ export function AppShell({
                                 <Plus className="size-5" aria-hidden="true" />
                             </Link>
                         )}
+                        {phoneSearch && (
+                            <button
+                                type="button"
+                                onClick={() => setPhoneSearchOpen(true)}
+                                aria-label={phoneSearch.ariaLabel}
+                                className="grid h-11 w-11 place-items-center rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                                <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-card text-foreground shadow-sm">
+                                    <Search className="h-5 w-5" strokeWidth={1.75} />
+                                </span>
+                            </button>
+                        )}
                     <Link
                         href="/notifications"
                         onClick={() => handleNavigate('/notifications')}
@@ -374,6 +389,21 @@ export function AppShell({
                         )}
                     </Link>
                     </div>
+                    {/* Over the header, not under it: the field takes the thumb's
+                        place on the bar it was opened from, and nothing shifts. */}
+                    {phoneSearch && phoneSearchOpen && (
+                        <div role="search" className="absolute inset-0 z-10 flex items-center gap-2 border-b border-border bg-card px-3">
+                            <CommandSearch load={loadSearchItems} labels={phoneSearch} className="min-w-0 flex-1" autoFocus onLeave={() => setPhoneSearchOpen(false)} />
+                            <button
+                                type="button"
+                                onClick={() => setPhoneSearchOpen(false)}
+                                aria-label={t.common.close}
+                                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                                <X className="h-5 w-5" aria-hidden="true" />
+                            </button>
+                        </div>
+                    )}
                 </header>
 
                 {/* Desktop top bar — the reference's one command surface: search,
