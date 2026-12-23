@@ -1,6 +1,7 @@
 import { requireApiUser } from "@/lib/api-auth"
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { withJobRun } from "@/lib/jobs/run-record"
+import { announcePlanOpening } from "@/lib/billing/plan-opening"
 import { runEngagementDripJobs } from "@/lib/services/engagement-drip.service"
 
 export async function POST(req: Request) {
@@ -28,8 +29,11 @@ export async function POST(req: Request) {
         // did, and how long it took — and so an operator can pause it
         // without a redeploy.
         const { result, paused } = await withJobRun("engagement-drip", async () => {
-            const summary = await runEngagementDripJobs()
-            return createApiResponse({ summary })
+            // Independent of the drip: either may fail without stopping the other.
+            const [drip, opening] = await Promise.allSettled([runEngagementDripJobs(), announcePlanOpening()])
+            if (drip.status === "rejected") throw drip.reason
+            if (opening.status === "rejected") throw opening.reason
+            return createApiResponse({ summary: drip.value, plan_opening: opening.value })
         })
         if (paused) return createApiResponse({ paused: true })
         // The wrapped body builds the route response; the wrapper only observes.

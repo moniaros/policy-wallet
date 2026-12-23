@@ -1,7 +1,7 @@
 "use client"
 
 import { PlanFinder } from "@/components/pricing/PlanFinder"
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { useState } from 'react'
 import { BillingPeriodPicker } from "@/components/monetization/BillingPeriodPicker"
 import { Check, X, Star, Shield, Zap } from 'lucide-react'
@@ -263,13 +263,13 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                                 and loses its button, exactly like the public pricing card
                                 (lib/pricing/stripe-mode.ts; journeys audit A2). */}
                             {!isNeutral && (!checkout.available || checkoutRefused) ? (
-                                <p
+                                <div
                                     data-checkout-unavailable={checkout.reason ?? 'refused'}
                                     className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                                 >
                                     {checkoutUnavailableSentence(checkout.reason, language)}
-                                    <PlanContact language={language} plan={tier.name[language]} billing={billingPeriod} />
-                                </p>
+                                    <PlanOpening language={language} plan={tier.name[language]} planId={tier.id} billing={billingPeriod} />
+                                </div>
                             ) : (
                             <button
                                 onClick={() => selectPlan(tier.id)}
@@ -293,7 +293,7 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                                                 ? copy.trial.cta[language].replace('{days}', String(proTrialDays))
                                                 : isDowngrade
                                                     ? copy.cta.switchTo[language].replace('{plan}', tier.name[language])
-                                                    : copy.cta.upgrade[language])}
+                                                    : copy.cta.upgradeTo[language].replace('{plan}', tier.name[language]))}
                             </button>
                             )}
                         </article>

@@ -177,10 +177,10 @@ export const FEATURE_GATES: Record<FeatureKey, FeatureGate> = {
 
 export const FREE_POLICY_LIMIT = DEFAULT_ENTITLEMENT_LIMITS.free.policies!
 /** "Plus" (code key `plus`) policy cap. */
-export const PLUS_POLICY_LIMIT = 10
+export const PLUS_POLICY_LIMIT = DEFAULT_ENTITLEMENT_LIMITS.plus.policies!
 /** "Family" (code key `pro`) policy cap. Finite in pricing v2 — the tier
  *  ladder is capacity, so no B2C tier is unlimited. */
-export const PRO_POLICY_LIMIT = 25
+export const PRO_POLICY_LIMIT = DEFAULT_ENTITLEMENT_LIMITS.pro.policies!
 /**
  * Complimentary lifetime AI questions for free-tier users.
  * Zero under the paid-aha-loop tier restructure — deep-AI Q&A is a paid

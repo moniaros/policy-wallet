@@ -6,7 +6,7 @@ import { ArrowRight, Check } from "lucide-react"
 import { localizeHref } from "@/lib/seo/locale-links"
 import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 import { trialDisclosure } from "@/lib/pricing/trial-disclosure"
 import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
@@ -25,6 +25,13 @@ import { PlanRecommender } from "@/src/design-system/plan-recommender"
  * band owns. Everything it renders still comes in as serialisable props from
  * the same live catalog /pricing reads.
  */
+/** What sets each plan apart, and nothing they share. The rows and their limits come from the live plan. */
+const HOME_CLAIMS: Record<string, readonly string[]> = {
+    free: ["policies", "basicSummary", "renewalEmail30"],
+    plus: ["policies", "duplicateDetection", "renewalLadder"],
+    pro: ["policies", "deepAnalysis", "gapDetection"],
+}
+
 export function PricingPreview({
     locale,
     plans,
@@ -128,7 +135,8 @@ export function PricingPreview({
 
                 <ul className="grid gap-5 md:grid-cols-3">
                     {visiblePlans.map((plan) => {
-                        const topFeature = plan.features.find((feature) => feature.included)
+                        const shown = HOME_CLAIMS[plan.key] ?? []
+                        const top = plan.features.filter((feature) => feature.included && feature.claim && shown.includes(feature.claim))
                         return (
                             <li
                                 key={plan.key}
@@ -160,19 +168,17 @@ export function PricingPreview({
                                         {pick(priceOf(plan).period)}
                                     </span>
                                 </p>
-                                <p className="mb-4 min-h-5 text-body-sm text-neutral-500 dark:text-slate-400">
-                                    {billing === "annual" && plan.pricing.annual?.savings
-                                        ? pick(plan.pricing.annual.savings)
-                                        : "\u00a0"}
-                                </p>
+                                {billing === "annual" && plan.pricing.annual?.savings && (
+                                    <p className="mb-4 text-body-sm text-neutral-500 dark:text-slate-400">{pick(plan.pricing.annual.savings)}</p>
+                                )}
                                 {billing === "annual" && plan.pricing.annual && (
                                     <AnnualCostNotice monthly={plan.pricing.monthly.value} annual={plan.pricing.annual.value} language={locale} />
                                 )}
                                 {plan.checkoutUnavailableReason ? (
-                                    <p className="mb-4 text-body-sm text-neutral-600 dark:text-slate-300">
+                                    <div className="mb-4 text-body-sm text-neutral-600 dark:text-slate-300">
                                         {checkoutUnavailableSentence(plan.checkoutUnavailableReason, locale)}
-                                        <PlanContact language={locale} plan={pick(plan.name)} billing={billing === "annual" && plan.pricing.annual ? "annual" : "monthly"} />
-                                    </p>
+                                        {plan.checkoutPlanId && <PlanOpening language={locale} plan={pick(plan.name)} planId={plan.checkoutPlanId} billing={billing === "annual" && plan.pricing.annual ? "annual" : "monthly"} />}
+                                    </div>
                                 ) : trialDisclosure(plan.trialDays ?? 0, priceOf(plan).value, billing === "annual" && plan.pricing.annual ? "annual" : "monthly") && (
                                     <p className="mb-4 text-body-sm text-neutral-600 dark:text-slate-300">
                                         {pick(trialDisclosure(plan.trialDays ?? 0, priceOf(plan).value, billing === "annual" && plan.pricing.annual ? "annual" : "monthly")!)}
@@ -183,15 +189,17 @@ export function PricingPreview({
                                     {pick(plan.description)}
                                 </p>
 
-                                {topFeature ? (
-                                    <p className="mt-auto flex items-start gap-2 text-body-lg font-medium text-neutral-900 dark:text-white">
-                                        <Check
-                                            aria-hidden
-                                            className="mt-1 h-4 w-4 flex-shrink-0 text-primary dark:text-brand-accent"
-                                        />
-                                        {pick(topFeature.label)}
-                                    </p>
-                                ) : null}
+                                <ul className="mt-auto grid gap-2">
+                                    {top.map((feature) => (
+                                        <li key={feature.claim} className="flex items-start gap-2 text-body-lg font-medium text-neutral-900 dark:text-white">
+                                            <Check
+                                                aria-hidden
+                                                className="mt-1 h-4 w-4 flex-shrink-0 text-primary dark:text-brand-accent"
+                                            />
+                                            {pick(feature.label)}
+                                        </li>
+                                    ))}
+                                </ul>
                             </li>
                         )
                     })}

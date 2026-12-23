@@ -19,7 +19,7 @@
  */
 
 import { AnnualCostNotice } from "./AnnualCostNotice"
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { useEffect, useRef, useState } from "react"
 import { Check, Crown } from "lucide-react"
 import { toast } from "sonner"
@@ -192,14 +192,14 @@ export function CarriedPlanCard({ planId, billingPeriod, className = "" }: Carri
                     <p className="mt-2 text-xs font-semibold text-primary dark:text-mint">{trial[language === "en" ? "en" : "el"]}</p>
                 )}
                 {!canBuy && (
-                    <p
+                    <div
                         role="status"
                         data-checkout-unavailable={checkout.reason ?? "refused"}
                         className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
                     >
                         {checkoutUnavailableSentence(checkout.reason, language)}
-                        <PlanContact language={language} plan={planLabel} billing={billingPeriod} />
-                    </p>
+                        <PlanOpening language={language} plan={planLabel} planId={planId} billing={billingPeriod} />
+                    </div>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                     {canBuy && (

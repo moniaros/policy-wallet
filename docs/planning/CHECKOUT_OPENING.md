@@ -47,4 +47,6 @@ Code: `lib/pricing/stripe-mode.ts`. A setting takes effect on the next deploymen
 2. Set `CHECKOUT_OPEN=true` and redeploy. `/pricing` shows the buttons.
 3. Watch the first ten purchases in Stripe and in `/admin/billing-reconciliation`.
 
+4. Everyone who pressed «Ενημερώστε με» gets one email at the next daily run of `/api/v1/jobs/engagement-drip`, and their address is then deleted. Nothing is sent while purchases are paused, with a test key, or before `CHECKOUT_OPEN=true`. See who is waiting in Admin, Submissions, «Αναμονή πλάνου».
+
 To close again: remove `CHECKOUT_OPEN` and redeploy. Running subscriptions keep renewing and can still be cancelled.

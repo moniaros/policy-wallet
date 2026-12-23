@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { formatDateTime } from "@/lib/i18n/format"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
+import { PLAN_OPENING } from "@/lib/billing/plan-opening"
 import { logAdminRead } from "@/lib/admin/admin-guard"
 
 type SearchParams = Promise<{ type?: string }>
@@ -12,6 +13,7 @@ const FILTERS = [
     { key: "all", label: "Όλα" },
     { key: "contact", label: "Επικοινωνία" },
     { key: "newsletter", label: "Newsletter" },
+    { key: PLAN_OPENING, label: "Αναμονή πλάνου" },
 ] as const
 
 // Athens, not the server's clock. This built its own Intl formatter with no
@@ -32,7 +34,7 @@ export default async function AdminSubmissionsPage({ searchParams }: { searchPar
     }
 
     const { type } = await searchParams
-    const activeFilter = type === "contact" || type === "newsletter" ? type : "all"
+    const activeFilter = FILTERS.find((filter) => filter.key === type)?.key ?? "all"
 
     const submissions = await db.formSubmission.findMany({
         where: activeFilter === "all" ? undefined : { formType: activeFilter },
@@ -53,7 +55,7 @@ export default async function AdminSubmissionsPage({ searchParams }: { searchPar
         }
     )
 
-    const unsentCount = submissions.filter((submission) => !submission.emailSent).length
+    const unsentCount = submissions.filter((submission) => !submission.emailSent && submission.formType !== PLAN_OPENING).length
 
     return (
         <div className="p-6 md:p-8">
@@ -99,7 +101,7 @@ export default async function AdminSubmissionsPage({ searchParams }: { searchPar
                         <div key={submission.id} className="rounded-2xl border border-border bg-card p-4">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
-                                    {submission.formType === "contact" ? "Επικοινωνία" : "Newsletter"}
+                                    {FILTERS.find((filter) => filter.key === submission.formType)?.label ?? submission.formType}
                                 </span>
                                 <a
                                     href={`mailto:${submission.email}`}
@@ -116,7 +118,7 @@ export default async function AdminSubmissionsPage({ searchParams }: { searchPar
                                 <span className="ml-auto text-xs text-muted-foreground">
                                     {formatDate(submission.createdAt)}
                                 </span>
-                                {!submission.emailSent ? (
+                                {!submission.emailSent && submission.formType !== PLAN_OPENING ? (
                                     <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-200">
                                         Δεν στάλθηκε ειδοποίηση
                                     </span>

@@ -137,15 +137,15 @@ describe("(b) the card keeps the price and drops the offer", () => {
             />
         )
 
-    it("renders a sentence instead of a button, and keeps the amount on screen", () => {
+    it("offers to write when it opens instead of a purchase, and keeps the amount on screen", () => {
         const plus = blocked().find((p) => p.key === "plus")!
         const { container } = cardFor(plus)
-        expect(container.querySelector("button")).toBeNull()
+        expect(screen.getAllByRole("button")).toHaveLength(1)
+        expect(screen.getByRole("button").textContent).toContain(plus.name.el)
+        expect(screen.queryByRole("button", { name: "Επιλέξτε πλάνο" })).toBeNull()
+        expect(screen.queryByRole("link")).toBeNull()
         expect(container.querySelector('[data-checkout-unavailable="sandbox_in_production"]')).not.toBeNull()
         expect(screen.getByText("4,99 €")).toBeTruthy()
-        const contact = new URL(screen.getByRole("link").getAttribute("href")!)
-        expect(contact.protocol).toBe("mailto:")
-        expect(contact.searchParams.get("subject")).toBe(`PolicyWallet ${plus.name.el} · Μηνιαία`)
         // Our problem, not the reader's: no Stripe, no keys, no modes.
         expect(container.textContent).not.toMatch(/stripe|sandbox|test mode/i)
     })
@@ -157,7 +157,7 @@ describe("(b) the card keeps the price and drops the offer", () => {
                 actionLabel={{ el: "OK", en: "Get started" }} onSelectPlan={() => {}} />
         )
         expect(screen.getByRole("button", { name: "Start on the free plan" })).toBeTruthy()
-        expect(container.textContent).toContain("Online purchases are paused")
+        expect(container.textContent).toContain("Online purchases are closed")
         expect(container.textContent).not.toMatch(/14-day trial|charged/i)
     })
 

@@ -12,6 +12,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { upgradeSubscription } from "../../account/actions"
 import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
 
 const PRICING_COPY = {
@@ -129,7 +130,7 @@ const copy = {
         free: "Free",
         month: "/month",
         currentPlan: "Current plan",
-        upgrade: "Upgrade",
+        upgradeTo: "Upgrade to",
         switchPlan: "Switch to this plan",
         getStarted: "Get Started",
         contact: "Contact Sales",
@@ -145,7 +146,7 @@ const copy = {
         free: "Δωρεάν",
         month: "/μήνα",
         currentPlan: "Τρέχον πλάνο",
-        upgrade: "Αναβάθμιση",
+        upgradeTo: "Αναβάθμιση σε",
         switchPlan: "Αλλαγή σε αυτό το πλάνο",
         getStarted: "Ξεκινήστε",
         contact: "Επικοινωνία",
@@ -300,12 +301,13 @@ export function AgentPricingClient({
                                 </ul>
 
                                 {!canBuy && !isCurrent && priceFor(plan) > 0 && plan.tier !== "agency" ? (
-                                    <p
+                                    <div
                                         data-checkout-unavailable={checkout.reason ?? "refused"}
                                         className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
                                     >
                                         {checkoutUnavailableSentence(checkout.reason, language)}
-                                    </p>
+                                        <PlanOpening language={language} plan={plan.tier === "agent_pro" ? "Pro" : "Starter"} planId={plan.id} billing="monthly" />
+                                    </div>
                                 ) : priceFor(plan) === 0 && !isCurrent ? null : (
                                 <button
                                     onClick={() => handleUpgrade(plan.id)}
@@ -331,7 +333,7 @@ export function AgentPricingClient({
                                     ) : isDowngrade ? (
                                         t.switchPlan
                                     ) : (
-                                        t.upgrade
+                                        `${t.upgradeTo} ${plan.tier === "agent_pro" ? "Pro" : "Starter"}`
                                     )}
                                 </button>
                                 )}

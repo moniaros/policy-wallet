@@ -35,9 +35,9 @@ describe.each(["en", "el"] as const)("Individual pricing in %s", language => {
         fireEvent.click(getAllByRole("radio")[1])
         expect(target()).toBe("#plan-ph-pro")
         fireEvent.click(getAllByRole("radio")[0])
-        rerender(comparison(10))
+        rerender(comparison(3))
         expect(target()).toBe("#plan-ph-pro")
-        rerender(comparison(25))
+        rerender(comparison(10))
         expect(target()).toBeUndefined()
     })
 
@@ -69,7 +69,7 @@ describe.each(["en", "el"] as const)("Individual pricing in %s", language => {
         const { plans, faqItems } = buildPublicPricingContent(catalog,
             { available: false, reason: "sandbox_in_production" }).policyholder
         const upgrade = faqItems.find(item => item.checkoutQuestion)!
-        expect(upgrade.answer[language]).toMatch(/paused|κλειστές/)
+        expect(upgrade.answer[language]).toMatch(/closed|κλειστές/)
         const plus = carriedPlanAdditions("ph-plus", language, plans)
         expect(plus.join(" ")).toContain(OVERLAP_SCOPE[language])
         expect(plus.join(" ")).toContain("8")

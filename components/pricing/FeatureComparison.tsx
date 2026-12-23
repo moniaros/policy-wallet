@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { Check, X } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 import {
     FEATURE_COLUMN_HEADER,
     canComparePolicies,
@@ -167,13 +167,13 @@ function renderCell(
                 <span
                     aria-hidden
                     className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
-                        value ? "bg-primary-soft dark:bg-primary/20" : "bg-red-100 dark:bg-red-900/30"
+                        value ? "bg-primary-soft dark:bg-primary/20" : "bg-slate-100 dark:bg-slate-800"
                     }`}
                 >
                     {value ? (
                         <Check className="h-4 w-4 text-primary dark:text-mint" />
                     ) : (
-                        <X className="h-4 w-4 text-red-500 dark:text-red-400" />
+                        <Minus className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                     )}
                 </span>
                 <span className="sr-only">{pick(value ? YES_NO.yes : YES_NO.no)}</span>

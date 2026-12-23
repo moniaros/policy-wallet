@@ -192,7 +192,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 policyLimit: DEFAULT_ENTITLEMENT_LIMITS.plus.policies,
                 checkoutPlanId: "ph-plus",
                 name: { el: "Plus", en: "Plus" },
-                description: { el: "Για όλα τα δικά σας ασφαλιστήρια", en: "For everything in your own name" },
+                description: { el: "Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις", en: "A few policies, with early reminders" },
                 pricing: {
                     monthly: {
                         value: PLUS_FACTS.monthlyEur,
@@ -205,7 +205,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                     },
                 },
                 features: [
-                    { claim: "policies", label: { el: "Έως 10 ασφαλιστήρια", en: "Up to 10 policies" }, included: true, highlight: true },
+                    { claim: "policies", label: { el: "Έως 3 ασφαλιστήρια", en: "Up to 3 policies" }, included: true, highlight: true },
                     { claim: "basicSummary", label: { el: "Βασική σύνοψη ασφαλιστηρίου", en: "Basic policy summary" }, included: true },
                     { claim: "duplicateDetection", label: { el: "Εντοπισμός διπλών καλύψεων", en: "Duplicate-cover detection" }, included: true },
                     { claim: "renewalLadder", label: LADDER_LABEL, included: true },
@@ -232,7 +232,7 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                     },
                 },
                 features: [
-                    { claim: "policies", label: { el: "Έως 25 ασφαλιστήρια", en: "Up to 25 policies" }, included: true, highlight: true },
+                    { claim: "policies", label: { el: "Έως 10 ασφαλιστήρια", en: "Up to 10 policies" }, included: true, highlight: true },
                     { claim: "deepAnalysis", label: { el: "Πλήρης ανάλυση AI", en: "Full AI analysis" }, included: true, highlight: true },
                     { claim: "interactiveQA", label: { el: "Ερωτήσεις στην τεχνητή νοημοσύνη", en: "Interactive AI Q&A" }, included: true },
                     { claim: "gapDetection", label: { el: "Εντοπισμός κενών κάλυψης", en: "Coverage-gap detection" }, included: true },
@@ -254,10 +254,10 @@ export const publicPricingContent: Record<PricingAudience, PublicPricingAudience
                 // Capacity ladder, pricing v2. These MUST equal
                 // DEFAULT_ENTITLEMENT_LIMITS.{free,plus,pro}.policies in
                 // lib/pricing/plan-defaults.ts. The plan cards higher up this
-                // same page state 3 / 10 / 25; until 2026-08-26 this row still
+                // same page state the same limits; until 2026-08-26 this row still
                 // carried the v1 figures (1 / 5 / Unlimited), so /pricing
                 // contradicted itself. No B2C tier is unlimited in v2.
-                values: { free: "1", plus: "10", pro: "25" },
+                values: { free: "1", plus: "3", pro: "10" },
             },
             {
                 claim: "basicSummary",

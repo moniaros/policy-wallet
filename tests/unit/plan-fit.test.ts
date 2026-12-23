@@ -16,8 +16,8 @@ describe("Choosing a plan by capacity and enforced capabilities", () => {
         [{ audience: "policyholder", count: 2, goal: "organize" }, "plus"],
         [{ audience: "policyholder", count: 5, goal: "analysis" }, "pro"],
         [{ audience: "policyholder", count: 1, goal: "household" }, "pro"],
-        [{ audience: "policyholder", count: 25, goal: "organize" }, "pro"],
-        [{ audience: "policyholder", count: 26, goal: "organize" }, undefined],
+        [{ audience: "policyholder", count: 10, goal: "organize" }, "pro"],
+        [{ audience: "policyholder", count: 11, goal: "organize" }, undefined],
         [{ audience: "policyholder", count: 0, goal: "organize" }, undefined],
         [{ audience: "agent", count: 10, seats: 1, goal: "organize" }, "agent-free"],
         [{ audience: "agent", count: 11, seats: 1, goal: "organize" }, "agent-starter"],
@@ -37,11 +37,11 @@ describe("Choosing a plan by capacity and enforced capabilities", () => {
         const catalog = structuredClone(buildSyntheticCatalog())
         const plus = catalog.find(p => p.id === "ph-plus")!
         Object.assign(plus, { monthlyEur: 20, effectiveAnnualEur: 49 })
-        const need = { audience: "policyholder", goal: "organize", count: 5 } as const
+        const need = { audience: "policyholder", goal: "organize", count: 3 } as const
         const plan = () => buildPublicPricingContent(catalog, { available: true, reason: null }).policyholder.plans
         expect(findPlan(plan(), need, "monthly")?.plan.key).toBe("pro")
         expect(findPlan(plan(), need, "annual")?.plan.key).toBe("plus")
-        Object.assign(plus.entitlements, { policies: 4 })
+        Object.assign(plus.entitlements, { policies: 2 })
         expect(findPlan(plan(), need, "annual")?.plan.key).toBe("pro")
         catalog.find(p => p.id === "ph-pro")!.isPublic = false
         expect(findPlan(plan(), need, "annual")).toBeNull()

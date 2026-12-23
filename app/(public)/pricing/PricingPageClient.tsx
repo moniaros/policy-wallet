@@ -143,9 +143,10 @@ export default function PricingPage({
             en: "Secure payment through Stripe",
         },
         signin: { el: "Σύνδεση", en: "Log in" },
-        getStarted: { el: "Ξεκινήστε", en: "Get started" },
+        startFree: { el: "Ξεκινήστε δωρεάν", en: "Start for free" },
+        startPlan: { el: "Ξεκινήστε με {plan}", en: "Start with {plan}" },
         viewAccount: { el: "Διαχείριση λογαριασμού", en: "Manage account" },
-        choosePlan: { el: "Επιλογή πλάνου", en: "Choose plan" },
+        choosePlan: { el: "Επιλογή {plan}", en: "Choose {plan}" },
         contactSales: { el: "Ρωτήστε για τα πλάνα", en: "Contact sales" },
     } as const
 
@@ -189,9 +190,15 @@ export default function PricingPage({
 
     const getPlanActionLabel = (plan: PublicPricingPlan) => {
         if (plan.isContactPlan) return labels.contactSales
-        if (!session) return labels.getStarted
+        // Three cards that all said «Ξεκινήστε» were three identical links to a
+        // screen reader, and said nothing about what each one starts.
+        const named = (label: { el: string; en: string }) => ({
+            el: label.el.replace("{plan}", plan.name.el),
+            en: label.en.replace("{plan}", plan.name.en),
+        })
+        if (!session) return plan.pricing.monthly.value === 0 ? labels.startFree : named(labels.startPlan)
         if (!plan.checkoutPlanId) return labels.viewAccount
-        return labels.choosePlan
+        return named(labels.choosePlan)
     }
 
     const handleSelectPlan = async (plan: PublicPricingPlan) => {
@@ -413,9 +420,6 @@ export default function PricingPage({
             {AUDIENCES.map((aud) => (
                 <section key={aud} hidden={audience !== aud} className="px-4 pb-20 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-7xl">
-                        <PlanFinder audience={aud} plans={pricingContent[aud].plans} language={language}
-                            period={billingPeriod} onPeriod={setBillingPeriod} />
-                        {aud === "agent" && <IntelligenceLink language={language} source="public_pricing" />}
                         {!pricingContent[aud].plans.length && <p className="text-center">{labels.unavailable[language]}</p>}
                         <div className={`grid grid-cols-1 gap-8 ${pricingContent[aud].plans.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" :
                             pricingContent[aud].plans.length === 3 ? "md:grid-cols-3" :
@@ -439,6 +443,12 @@ export default function PricingPage({
                                 </div>
                             ))}
                         </div>
+                        {/* After the cards: on a phone the form pushed every price off the first screen. */}
+                        <div className="mt-10">
+                            <PlanFinder audience={aud} plans={pricingContent[aud].plans} language={language}
+                                period={billingPeriod} onPeriod={setBillingPeriod} plansAbove />
+                        </div>
+                        {aud === "agent" && <IntelligenceLink language={language} source="public_pricing" />}
                     </div>
                 </section>
             ))}
@@ -446,15 +456,15 @@ export default function PricingPage({
             {!pricingContent[audience].plans.some(plan => plan.checkoutUnavailableReason) && (
                     <div className="mb-10 px-6 flex flex-wrap items-center justify-center gap-6 text-body text-[#475569] dark:text-slate-400">
                         <div className="flex items-center gap-2">
-                            <Shield className="h-5 w-5 text-[#29685B] dark:text-brand-accent" />
+                            <Shield className="h-5 w-5 shrink-0 text-[#29685B] dark:text-brand-accent" />
                             <span>{labels.secure[language]}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <CreditCard className="h-5 w-5 text-[#29685B] dark:text-brand-accent" />
+                            <CreditCard className="h-5 w-5 shrink-0 text-[#29685B] dark:text-brand-accent" />
                             <span>{labels.noHiddenFees[language]}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Lock className="h-5 w-5 text-[#29685B] dark:text-brand-accent" />
+                            <Lock className="h-5 w-5 shrink-0 text-[#29685B] dark:text-brand-accent" />
                             <span>{labels.cancelAnytime[language]}</span>
                         </div>
                     </div>

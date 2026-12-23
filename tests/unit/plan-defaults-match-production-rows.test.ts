@@ -13,12 +13,16 @@ import type { AgentTier, PlanTier } from '@/types/subscription-entitlements'
  */
 const prod = JSON.parse(readFileSync('tests/fixtures/production-plan-rows-2026-10-22.json', 'utf-8'))
 
-describe('code defaults equal the production plan rows, except the new Free cap (H-021)', () => {
+// Changed on the live rows after the fixture was read. Read back from the live /pricing on 2026-12-23
+// (1 / 3 / 10) and confirmed by the owner the same day. Remove when the fixture is next re-read.
+const LIVE_POLICY_CAPS: Record<string, number> = { free: 1, plus: 3, pro: 10 }
+
+describe('code defaults equal the production plan rows, except the policy caps read since (H-021)', () => {
     for (const [tier, row] of Object.entries<any>(prod.policyholder)) {
         it(`policyholder ${tier}: entitlements, price, annual price, trial`, () => {
             const limits: any = DEFAULT_ENTITLEMENT_LIMITS[tier as PlanTier]
             for (const key of ['policies', 'notifications', 'interactiveQA', 'questionsPerDay', 'portfolioGapView', 'gapAnalysisPerDay', 'agentCollaboration', 'savingsReportExport', 'aiAnalysisPerMonth', 'monthlyTokenBudget']) {
-                expect(limits[key], `${tier}.${key}`).toEqual(tier === "free" && key === "policies" ? 1 : row[key])
+                expect(limits[key], `${tier}.${key}`).toEqual(key === "policies" ? LIVE_POLICY_CAPS[tier] : row[key])
             }
             const fact = DEFAULT_PLAN_FACTS.find((p) => p.tierKey === tier)!
             expect(fact.monthlyEur, `${tier} monthly`).toBe(row.monthlyEur)

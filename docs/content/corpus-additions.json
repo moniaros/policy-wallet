@@ -572,5 +572,16 @@
   "inline:lib/notifications/registry.ts::Τέλος συνεργασίας: {client}",
   "inline:lib/notifications/registry.ts::Η σύνδεση με τον πελάτη τερματίστηκε και η πρόσβασή σας σταμάτησε.",
   "inline:lib/notifications/registry.ts::Έλεγχος κάλυψης: {client}",
-  "inline:lib/notifications/registry.ts::Άνοιξε έλεγχος κάλυψης για τον πελάτη. Δείτε τον φάκελό του."
+  "inline:lib/notifications/registry.ts::Άνοιξε έλεγχος κάλυψης για τον πελάτη. Δείτε τον φάκελό του.",
+  "inline:app/(public)/pricing/PricingPageClient.tsx::Ξεκινήστε με {plan}",
+  "inline:lib/email/form-emails.ts::{ subject: \"Το πλάνο {plan} είναι διαθέσιμο — PolicyWallet\", description: \"Μας ζητήσατε να σας γράψουμε όταν ανοίξουν οι αγορές. Μπορείτε πλέον να δείτε την τιμή και να ενεργοποιήσετε το πλάνο. Η χρέωση γίνεται μόνο αν ολοκληρώσετε την αγορά.\", action: \"Δείτε τα πλάνα\", footer: \"Αυτό είναι το μοναδικό email που ζητήσατε. Διαγράφουμε τη διεύθυνσή σας από αυτή τη λίστα.\", }",
+  "inline:lib/subscription-copy.ts::Έγινε. Θα σας γράψουμε μόλις ανοίξουν οι αγορές για το {plan}.",
+  "inline:lib/subscription-copy.ts::Αναβάθμιση σε {plan}",
+  "inline:lib/subscription-copy.ts::Δεν καταχωρίστηκε. Δοκιμάστε ξανά ή γράψτε μας στο {email}.",
+  "inline:lib/subscription-copy.ts::Ελέγξτε τη διεύθυνση email.",
+  "inline:lib/subscription-copy.ts::Ενημερώστε με για το {plan}",
+  "inline:lib/subscription-copy.ts::Ενημερώστε με",
+  "inline:lib/subscription-copy.ts::Θα λάβετε ένα email μόλις ανοίξουν οι αγορές. Μετά διαγράφουμε τη διεύθυνσή σας από αυτή τη λίστα.",
+  "inline:lib/subscription-copy.ts::Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις",
+  "inline:lib/subscription-copy.ts::Το email σας"
 ]

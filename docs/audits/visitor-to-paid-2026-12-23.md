@@ -43,6 +43,25 @@ Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscrip
 
 **Still open:** whether the monthly prices should become €2.99 and €7.99. If so, yearly Plus must drop below €35.88.
 
+## Eleventh pass, kept local (24 December, Athens)
+
+The owner asked to keep this one local. It is not merged or released.
+
+| Where | Before | Now |
+|---|---|---|
+| Every paid plan while purchases are paused | A mailto link: nothing happens without a mail program, and nobody is told when sales open | An email field on the plan. One email when it opens, then the address is deleted (`lib/billing/plan-opening.ts`) |
+| Plan buttons | Three cards, one identical label | Each button names its plan |
+| `/pricing` on a phone | The plan finder came before the prices | Prices first, the finder below them |
+| Plus description | «Για όλα τα δικά σας ασφαλιστήρια», untrue at a limit of 3 | «Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις» |
+| Fallback limits in code | 10 and 25 | 3 and 10, as on the live plans |
+| Home plan cards | First lines of each plan, much the same | The three things that set each plan apart |
+| Feature table | A red cross for «not included» | A neutral dash |
+| Footer on phones | One long column | Two columns |
+
+Checks: 9,670 unit tests, types, lint, i18n, UTF-8, encoding and API inventory pass (two time-limited tests needed a second run on a busy machine). Playwright: payment path 14 of 14 with purchases closed and 14 of 14 open, public pages 81 of 81; two more need the live site, which this container cannot reach. The form was submitted on seven screens against a local database. **Not checked:** delivery of the opening email.
+
+The privacy policy names the new list, its purpose and how long it is kept. **Counsel has not read that text.**
+
 ## Checks
 
 - Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.

@@ -30,7 +30,8 @@ describe("plan recommender", () => {
 
 const PAID_DEFAULT = /DEFAULT_ENTITLEMENT_LIMITS(?:\[[^\]]+\]|\.(?:plus|pro))\.policies|\d+ (?:ασφαλιστήρια|policies) \((?:Plus|Family)\)/
 // The fallback catalogue itself, used only when the plan rows cannot be read.
-const FALLBACK = new Set(["lib/pricing/public-pricing-content.ts"])
+// feature-gates names the same defaults for PlanFactsProvider, which prefers the live facts.
+const FALLBACK = new Set(["lib/pricing/public-pricing-content.ts", "lib/monetization/feature-gates.ts"])
 
 describe("paid policy limits are never printed from the code defaults", () => {
     it("holds in every tracked source file", () => {

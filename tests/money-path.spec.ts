@@ -97,13 +97,14 @@ async function fixturePolicyId(): Promise<string> {
 // Opt in explicitly for deployments that intentionally refuse checkout.
 // A missing purchase button must still fail the normal conversion suite.
 const paused = process.env.E2E_CHECKOUT_PAUSED === 'true'
-const pausedContacts = (page: Page) => page.getByRole('dialog').locator('[data-checkout-unavailable] a[href^="mailto:"]')
+const pausedOffers = (page: Page) =>
+    page.getByRole('dialog').locator('[data-checkout-unavailable]').getByRole('button', { name: /Ενημερώστε με για|Tell me when/ })
 const MODAL_PRIMARY_CTA = /(Συνέχεια με|Continue with).*€/
 
 async function expectUpgradeModalOpen(page: Page) {
     const buy = page.getByRole('button', { name: MODAL_PRIMARY_CTA })
     if (paused) {
-        await expect(pausedContacts(page).first()).toBeVisible({ timeout: 15000 })
+        await expect(pausedOffers(page).first()).toBeVisible({ timeout: 15000 })
         await expect(buy).toHaveCount(0)
     } else {
         await expect(buy.first()).toBeVisible({ timeout: 15000 })
@@ -351,8 +352,17 @@ test.describe('Feature gates on the policy page (free tier)', () => {
 
         await page.getByRole('radio', { name: /Ετήσια|Annual|Yearly/i }).click()
         if (paused) {
-            const href = await pausedContacts(page).first().getAttribute('href')
-            expect(new URL(href!).searchParams.get('subject')).toMatch(/Family · (Ετήσια|Yearly)$/)
+            let asked: any = null
+            await page.route('**/api/v1/plan-opening', async (route) => {
+                asked = route.request().postDataJSON()
+                await route.fulfill({ json: { data: { recorded: true } } })
+            })
+            await pausedOffers(page).first().click()
+            const email = page.getByRole('dialog').getByRole('textbox', { name: /email/i })
+            await email.fill('someone@example.com')
+            await email.press('Enter')
+            await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'Family' })).toBeVisible()
+            expect(asked).toMatchObject({ plan: 'ph-pro', billing: 'annual' })
             expect(checkoutBody).toBeNull()
             await closeUpgradeModal(page)
             return
@@ -402,8 +412,8 @@ test.describe('Paid Aha Loop — locked cards + matching plan (free tier)', () =
         // A cheaper plan that cannot unlock full analysis must never be sold here.
         await expectUpgradeModalOpen(page)
         if (paused) {
-            await expect(pausedContacts(page)).toHaveCount(1)
-            await expect(pausedContacts(page)).toHaveAccessibleName(/Family/i)
+            await expect(pausedOffers(page)).toHaveCount(1)
+            await expect(pausedOffers(page)).toHaveAccessibleName(/Family/i)
         } else {
             await expect(page.getByRole('button', { name: /Family.*€/i })).toBeVisible()
         }

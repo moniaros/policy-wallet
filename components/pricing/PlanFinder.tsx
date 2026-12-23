@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowDown, SlidersHorizontal } from "lucide-react"
+import { ArrowDown, ArrowUp, SlidersHorizontal } from "lucide-react"
 import { findPlan, yearDifference, type Need } from "@/lib/pricing/plan-fit"
 import type { BillingPeriod, PricingAudience, PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
 import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
@@ -10,13 +10,15 @@ import { trackJourneyEvent } from "@/lib/journey/funnel"
 const field = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-950 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
 const positive = (s: string) => /^[1-9]\d{0,6}$/.test(s) ? Number(s) : 0
 
-export function PlanFinder({ audience, plans, language, period, onPeriod, workspace = false }: {
+export function PlanFinder({ audience, plans, language, period, onPeriod, workspace = false, plansAbove = false }: {
     audience: PricingAudience
     plans: PublicPricingPlan[]
     language: "el" | "en"
     period: BillingPeriod
     onPeriod?: (period: BillingPeriod) => void
     workspace?: boolean
+    /** The cards sit above this form, so the arrow points up. */
+    plansAbove?: boolean
 }) {
     const t = (el: string, en: string) => language === "el" ? el : en
     const [count, setCount] = useState("")
@@ -75,7 +77,7 @@ export function PlanFinder({ audience, plans, language, period, onPeriod, worksp
                                 plan: match.plan.key, billing_period: period, trigger_source: workspace ? "workspace_plan_finder" : "plan_finder", locale: language,
                             })}>
                             {match.plan.name[language]} · {money(match.rate)}{match.rate > 0 && match.plan.pricing[period]?.period[language]}
-                            <ArrowDown size={16} aria-hidden />
+                            {plansAbove ? <ArrowUp size={16} aria-hidden /> : <ArrowDown size={16} aria-hidden />}
                         </a>
                         {match.plan.checkoutUnavailableReason && <span>{t("Οι νέες αγορές είναι σε παύση.", "New purchases are paused.")}</span>}
                         {onPeriod && !!delta && cheaper !== period && <button className="min-h-11 text-left font-semibold underline underline-offset-4" type="button" onClick={() => onPeriod(cheaper)}>

@@ -102,10 +102,10 @@ export const DEFAULT_ENTITLEMENT_LIMITS: Record<PlanTier, EntitlementLimits> = {
         priorityQueue: false,
         savingsReportExport: false,
     },
-    // "Plus" (displayed) = €39/yr (€4.99/mo). Ten policies, no full analysis (that is Family).
+    // "Plus" (displayed) = €39/yr (€4.99/mo). Three policies, no full analysis (that is Family).
     // (Code key stays `plus`; the display name moved from "Starter" to "Plus".)
     plus: {
-        policies: 10,
+        policies: 3,
         aiAnalysisPerMonth: null,
         questionsPerDay: 0,
         gapAnalysisPerDay: 0,
@@ -119,14 +119,16 @@ export const DEFAULT_ENTITLEMENT_LIMITS: Record<PlanTier, EntitlementLimits> = {
         priorityQueue: false,
         savingsReportExport: false,
     },
-    // "Family" (displayed) = €79/yr (€8.99/mo). Twenty-five policies — a
-    // household's worth, which is the whole reason the tier exists.
+    // "Family" (displayed) = €79/yr (€8.99/mo). Ten policies, for a household.
+    // 3 and 10 are the live plan rows (read on /pricing 2026-12-23, confirmed by the owner the same
+    // day); this file said 10 and 25, so a fallback would have advertised room nobody gets.
     // (Code key stays `pro`; the display name moved from "Plus" to "Family".)
     pro: {
-        policies: 25,
+        policies: 10,
         aiAnalysisPerMonth: null,
         questionsPerDay: null,
         gapAnalysisPerDay: null,
+        // Sized when Family held 25 policies and left as it is: too generous for ten, never too small.
         // INTERIM (round 7, FINAL until BUDGET-MEASURE): (25 policies × 253,200 batch path (R_max 151,200 + the
         // ungated upload extraction 102,000; policyholder runs are not independently verified) + ~100 questions × the 15,000-token headroom the Q&A gate asks for,
         // app/(protected)/wallet/actions.ts:1778) × 1.1 = 8,613,000 → 8,700,000. Replace with a measured budget

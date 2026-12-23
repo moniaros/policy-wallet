@@ -130,8 +130,8 @@ describe('monetization config parity (client snapshot vs server truth)', () => {
         // enforced consumer limit, and it is finite on every tier — an
         // "unlimited" tier would make the capacity ladder meaningless.
         expect(ENTITLEMENT_LIMITS.free.policies).toBe(1)
-        expect(ENTITLEMENT_LIMITS.plus.policies).toBe(10)
-        expect(ENTITLEMENT_LIMITS.pro.policies).toBe(25)
+        expect(ENTITLEMENT_LIMITS.plus.policies).toBe(3)
+        expect(ENTITLEMENT_LIMITS.pro.policies).toBe(10)
 
         // Analyses are unlimited on EVERY B2C tier, free included. Metering
         // them is what made the old model unexplainable, and a free tier that

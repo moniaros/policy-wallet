@@ -1,7 +1,7 @@
 "use client"
 
 import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -441,10 +441,10 @@ function SignupConfirmationContent() {
                                         <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
                                     ) : null}
                                     {selectedPlanBlocked ? (
-                                        <p data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
+                                        <div data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
                                             {checkoutUnavailableSentence(checkout.reason, language)}
-                                            <PlanContact language={language} plan={planDisplayName} billing={selectedBilling || "monthly"} />
-                                        </p>
+                                            <PlanOpening language={language} plan={planDisplayName} planId={selectedPlan} billing={selectedBilling || "monthly"} />
+                                        </div>
                                     ) : (
                                         selectedPlanIsPaid && <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
                                     )}
