@@ -151,7 +151,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
                 },
                 {
                     heading: 'More Policy Storage',
-                    text: `The free plan includes ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} policy and one initial AI extraction attempt per account. Plus allows up to ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} and Family up to ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — including past/expired policies for historical review.`,
+                    text: `The free plan includes ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} policy and one initial AI extraction attempt per account. Plus and Family hold more, including past/expired policies for historical review. The pricing page shows how many each plan holds.`,
                 },
                 {
                     heading: 'Support',
@@ -388,7 +388,7 @@ export const helpArticles: Record<string, Record<string, Article>> = {
                 },
                 {
                     heading: 'Περισσότερος χώρος ασφαλιστηρίων',
-                    text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήριο και μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Το Plus επιτρέπει έως ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies} και το Family έως ${DEFAULT_ENTITLEMENT_LIMITS.pro.policies} — συμπεριλαμβανομένων παλαιών/ληγμένων ασφαλιστηρίων για ιστορικό έλεγχο.`,
+                    text: `Το δωρεάν πλάνο περιλαμβάνει ${DEFAULT_ENTITLEMENT_LIMITS.free.policies} ασφαλιστήριο και μία αρχική προσπάθεια ανάγνωσης με AI ανά λογαριασμό. Το Plus και το Family χωρούν περισσότερα, μαζί με παλαιά/ληγμένα ασφαλιστήρια για ιστορικό έλεγχο. Η σελίδα τιμών δείχνει πόσα χωρά κάθε πλάνο.`,
                 },
                 {
                     heading: 'Υποστήριξη',

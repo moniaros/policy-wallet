@@ -1,0 +1,3 @@
+const ceiling = DEFAULT_ENTITLEMENT_LIMITS[tier].policies
+const text = `up to ${DEFAULT_ENTITLEMENT_LIMITS.plus.policies}`
+const benefit = "Up to 10 policies (Plus)"
