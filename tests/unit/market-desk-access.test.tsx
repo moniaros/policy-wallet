@@ -48,14 +48,15 @@ async function renderReport() {
 }
 
 describe("Insurance Intelligence sales and access", () => {
-    it.each(["el", "en"] as const)("shows self-service without leaking pricing or analysis in %s", (language) => {
+    it.each(["el", "en"] as const)("shows the same final price without leaking analysis in %s", (language) => {
         const pages = [
-            renderToStaticMarkup(<IntelligenceLanding language={language} />),
+            renderToStaticMarkup(<IntelligenceLanding language={language} salesOpen />),
             renderToStaticMarkup(<IntelligenceOffer language={language} locked />),
         ]
         for (const html of pages) {
             expect(html).toContain("Stripe")
-            expect(html).not.toMatch(/[€$]|\d+\s*(EUR|ευρώ)|checkout|free trial|δωρεάν|contact|quote|προσφορά|Ρωτήστε μας/i)
+            expect(html.replace(/\s+/g, "")).toContain({ el: "49€", en: "€49" }[language])
+            expect(html).not.toMatch(/checkout|free trial|δωρεάν|contact|quote|προσφορά|Ρωτήστε μας/i)
             expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|aagora\.gr|\/report\.policywallet\.gr/i)
         }
         expect(pages[0]).toContain("source=intelligence")
@@ -66,14 +67,26 @@ describe("Insurance Intelligence sales and access", () => {
     it.each([
         ["el", "Συνέχεια για πληρωμή", "Διαχείριση συνδρομής"],
         ["en", "Continue to payment", "Manage subscription"],
-    ] as const)("shows monthly pricing and management only in the authenticated view in %s", (language, buy, manage) => {
+    ] as const)("shows purchase and management in the authenticated view in %s", (language, buy, manage) => {
         const html = renderToStaticMarkup(
-            <IntelligenceOffer language={language} locked billing={{ amount: 2650, portal: true }} />,
+            <IntelligenceOffer language={language} locked billing={{ amount: 4900, portal: true }} />,
         )
-        expect(html).toMatch(/26[.,]50/)
+        expect(html).toMatch(/49/)
         expect(html).toContain(buy)
         expect(html).toContain(manage)
         expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|interest=intelligence|contact|προσφορά/i)
+    })
+
+    it("keeps sign-in but refuses a mismatched or unavailable offer", () => {
+        const pages = [
+            renderToStaticMarkup(<IntelligenceOffer language="en" locked billing={{ amount: 2650 }} />),
+            renderToStaticMarkup(<IntelligenceOffer language="en" salesOpen={false} />),
+        ]
+        for (const html of pages) {
+            expect(html).toContain("New subscriptions are currently unavailable.")
+            expect(html).not.toMatch(/26.50|Continue to payment|source=intelligence/)
+        }
+        expect(pages[1]).toContain("Subscriber sign-in")
     })
 
     it("opens on the paid start date and closes at the exact end of a paid term", () => {

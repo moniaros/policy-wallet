@@ -86,6 +86,7 @@ New count keys (definitions in the registry):
   `portfolio.neverAnalysedCount` · `portfolio.failedCount` ·
   `portfolio.premiumUnknownDurationCount` · `portfolio.premiumNoAmountCount` ·
   `portfolio.premiumOtherCurrencyCount`
+- `intelligence.price` — final monthly price per agent on both the public offer and the protected subscription page.
 - `gap.severityCount` *(subject-scoped by severity; the four values sum to `gap.openCount`)*
 - `household.memberCount` · `household.dependantCount` · `household.assetCount` ·
   `household.obligationCount` — the same facts on the risk-profile household card and the risk

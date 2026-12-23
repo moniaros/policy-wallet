@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
 import { ArrowRight } from "lucide-react"
@@ -22,15 +22,23 @@ export function BillingButton({ label, busy, primary = false }: { label: string;
 
 // A return URL is only a hint to re-check. All entitlement decisions are made
 // by the server, including on visits which never passed through the return URL.
-export function RefreshPayment() {
+export function RefreshPayment({ label }: { label: string }) {
+    const [exhausted, setExhausted] = useState(false)
     const router = useRouter()
     const attempts = useRef(0)
     useEffect(() => {
         const timer = window.setInterval(() => {
-            if (++attempts.current >= 6) window.clearInterval(timer)
+            if (++attempts.current >= 6) {
+                window.clearInterval(timer)
+                setExhausted(true)
+            }
             router.refresh()
         }, 4000)
         return () => window.clearInterval(timer)
     }, [router])
-    return null
+    return exhausted ? (
+        <button className={s.textLink} type="button" onClick={() => router.replace("/market-desk")}>
+            {label}
+        </button>
+    ) : null
 }

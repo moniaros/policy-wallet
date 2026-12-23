@@ -218,7 +218,7 @@
 }
 .forest .offer {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 16px;
     color: white;
@@ -257,10 +257,31 @@
     border-radius: 12px;
     font-size: 0.96rem;
 }
-.plan strong {
+.rate {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 0 0 22px;
+}
+.rate strong {
+    font-variant-numeric: tabular-nums;
     color: var(--primary);
-    font-size: 1.55rem;
-    margin-inline-end: 6px;
+    font-size: clamp(2.4rem, 3.8vw, 3.3rem);
+    line-height: 1;
+    letter-spacing: -0.045em;
+}
+.rate span {
+    display: grid;
+    font-weight: 650;
+    line-height: 1.4;
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: 16px;
+}
+.rate small {
+    font-size: 0.9rem;
+    color: var(--muted-text);
+    font-weight: 400;
 }
 .intro .actions :is(a, button) {
     max-width: 100%;

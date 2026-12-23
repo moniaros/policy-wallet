@@ -816,7 +816,7 @@ Source: `app/(protected)/tasks/[id]/page.tsx` → `components/tasks/Questionnair
 
 ## Insurance Intelligence — `/market-desk`
 
-The Greek and English public pages at `/intelligence` and `/en/intelligence` link to agent registration and sign-in. There are no quotes, trials or custom orders. The price comes from Stripe after sign-in. The [billing runbook](../insurance-intelligence-stripe.md) covers the separate subscription, portal and signed webhook.
+The Greek and English public pages at `/intelligence` and `/en/intelligence` link to agent registration and sign-in. There are no quotes, trials or custom orders. Both screens display the approved final €49 monthly rate. Checkout only accepts the matching Stripe price and requires active tax configuration, a Greek registration and the dedicated portal. The [billing runbook](../insurance-intelligence-stripe.md) covers the separate subscription, portal and signed webhook.
 
 The server checks active role, agent membership and paid period before loading market JSON or an agency portfolio. A verified pre-existing seat remains valid to its original expiry. New purchases require a current subscription and a captured, non-refunded, undisputed payment. No CRM upgrade is granted. The report stays locked during an outage.
 

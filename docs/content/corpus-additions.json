@@ -445,6 +445,6 @@
   "inline:app/(protected)/activity/actions.ts::Προσθήκη πελάτη",
   "inline:app/(protected)/activity/actions.ts::Προσθέσατε στους πελάτες σας: ${label}.",
   "call:components/public/PublicHeader.tsx::Εγγραφή",
-  "call:app/auth/signup/SignupForm.tsx::Δημιουργήστε λογαριασμό ασφαλιστή για να δείτε τη μηνιαία τιμή και να προχωρήσετε στην πληρωμή.",
+  "call:app/auth/signup/SignupForm.tsx::Δημιουργήστε λογαριασμό ασφαλιστή για να διαχειρίζεστε τη συνδρομή σας και να βλέπετε τις αναλύσεις σας.",
   "call:app/auth/signup/SignupForm.tsx::Η εγγραφή δεν σας χρεώνει. Η ανάλυση ανοίγει μετά την πληρωμή της συνδρομής."
 ]

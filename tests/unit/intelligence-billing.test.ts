@@ -5,6 +5,7 @@ import type Stripe from "stripe-intelligence"
 const api = vi.hoisted(() => ({
     customers: { create: vi.fn(), retrieve: vi.fn(), del: vi.fn() },
     prices: { retrieve: vi.fn() },
+    tax: { settings: { retrieve: vi.fn() }, registrations: { list: vi.fn() } },
     subscriptions: { list: vi.fn() },
     checkout: { sessions: { list: vi.fn(), create: vi.fn() } },
     billingPortal: { configurations: { retrieve: vi.fn() }, sessions: { create: vi.fn() } },
@@ -24,6 +25,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ auth: { adm
 
 import {
     intelligenceBilling,
+    intelligenceSalesOpen,
     billingDestination,
     intelligenceStripe,
     processIntelligenceEvent,
@@ -42,10 +44,11 @@ const first = { ...user, app_metadata: {} }
 const customer = { id: binding.customer, livemode: false, metadata: { service: SERVICE, account, authId: user.id } }
 const price = {
     id: "price_month",
+    product: { id: "prod_test", active: true, metadata: { service: SERVICE }, tax_code: "txcd_10103001" },
     livemode: false,
     active: true,
     currency: "eur",
-    unit_amount: 2500,
+    unit_amount: 4900,
     metadata: { service: SERVICE },
     billing_scheme: "per_unit",
     tax_behavior: "inclusive",
@@ -65,11 +68,11 @@ const sub = {
         livemode: false,
         status: "paid",
         currency: "eur",
-        amount_paid: 2500,
+        amount_paid: 4900,
         amount_remaining: 0,
         customer: customer.id,
         parent: { subscription_details: { subscription: "sub_1" } },
-        lines: { data: [{ pricing: { price_details: { price: price.id } }, period, amount: 2500 }] },
+        lines: { data: [{ pricing: { price_details: { price: price.id } }, period, amount: 4900 }] },
     },
 }
 const receipt = { subscription: sub.id, invoice: "in_1", ...period }
@@ -78,7 +81,7 @@ const charge = {
     customer: customer.id,
     paid: true,
     captured: true,
-    amount_captured: 2500,
+    amount_captured: 4900,
     amount_refunded: 0,
     currency: "eur",
 }
@@ -88,7 +91,7 @@ const paid = (changes = {}) => ({
             livemode: false,
             invoice: "in_1",
             status: "paid",
-            amount_paid: 2500,
+            amount_paid: 4900,
             payment: {
                 type: "payment_intent",
                 payment_intent: { status: "succeeded", latest_charge: { ...charge, ...changes } },
@@ -97,6 +100,8 @@ const paid = (changes = {}) => ({
     ],
 })
 const portal = {
+    metadata: { service: SERVICE },
+    is_default: false,
     active: true,
     livemode: false,
     features: {
@@ -123,6 +128,8 @@ beforeEach(() => {
     vi.stubEnv("INTELLIGENCE_STRIPE_PORTAL_ID", "bpc_test")
     api.customers.create.mockResolvedValue(customer)
     api.customers.retrieve.mockResolvedValue(customer)
+    api.tax.settings.retrieve.mockResolvedValue({ status: "active", livemode: false })
+    api.tax.registrations.list.mockResolvedValue({ data: [{ country: "GR", status: "active", livemode: false }] })
     api.prices.retrieve.mockResolvedValue(price)
     api.subscriptions.list.mockResolvedValue({ data: [sub] })
     api.invoicePayments.list.mockResolvedValue(paid())
@@ -148,9 +155,46 @@ describe("Insurance Intelligence subscription", () => {
         expect(await intelligenceBilling(first, account)).toEqual({ unavailable: true })
         expect(api.prices.retrieve).not.toHaveBeenCalled()
     })
+    it("only opens public sales at the approved final EUR amount without reading customer data", async () => {
+        expect(await intelligenceSalesOpen()).toBe(true)
+        for (const amount of [4800, 5000]) {
+            api.prices.retrieve.mockResolvedValue({ ...price, unit_amount: amount })
+            expect(await intelligenceSalesOpen()).toBe(false)
+            await expect(billingDestination(first, account, "checkout")).rejects.toThrow()
+        }
+        expect(api.customers.create).not.toHaveBeenCalled()
+        expect(api.customers.retrieve).not.toHaveBeenCalled()
+        expect(api.subscriptions.list).not.toHaveBeenCalled()
+    })
+    it("requires a matching tax registration for sales while preserving access to paid terms and cancellation", async () => {
+        for (const entries of [
+            [],
+            [{ country: "GR", status: "expired", livemode: false }],
+            [{ country: "GR", status: "active", livemode: true }],
+            [{ country: "DE", status: "active", livemode: false }],
+        ]) {
+            api.tax.registrations.list.mockResolvedValue({ data: entries })
+            expect(await intelligenceSalesOpen()).toBe(false)
+            await expect(billingDestination(first, account, "checkout")).rejects.toThrow("CHECKOUT_UNAVAILABLE")
+        }
+        expect((await intelligenceBilling(user, account)).paid).toEqual(receipt)
+        expect(await billingDestination(user, account, "manage")).toContain("billing.stripe.com")
+    })
+    it("refuses a different product, tax category or a shared or publicly accessible portal", async () => {
+        for (const change of [{ is_default: true }, { metadata: {} }, { login_page: { enabled: true } }]) {
+            api.billingPortal.configurations.retrieve.mockResolvedValueOnce({ ...portal, ...change })
+            expect(await intelligenceSalesOpen()).toBe(false)
+        }
+        for (const change of [{ tax_code: null }, { tax_code: "other" }, { metadata: {} }, { active: false }]) {
+            api.prices.retrieve.mockResolvedValueOnce({ ...price, product: { ...price.product, ...change } })
+            expect(await intelligenceSalesOpen()).toBe(false)
+        }
+        api.tax.settings.retrieve.mockResolvedValue({ status: "pending", livemode: false })
+        expect(await intelligenceSalesOpen()).toBe(false)
+    })
     it("offers a server-priced monthly subscription and saves ownership before any hosted checkout", async () => {
         api.subscriptions.list.mockResolvedValue({ data: [] })
-        expect(await intelligenceBilling(first, account)).toEqual({ amount: 2500, portal: false })
+        expect(await intelligenceBilling(first, account)).toEqual({ amount: 4900, portal: false })
         const [a, b] = await Promise.all([1, 2].map(() => billingDestination(first, account, "checkout")))
         expect(a).toBe(b)
         expect(api.customers.create.mock.calls[0]).toEqual(api.customers.create.mock.calls[1])
@@ -162,7 +206,9 @@ describe("Insurance Intelligence subscription", () => {
         expect(args).toMatchObject({
             customer: customer.id,
             mode: "subscription",
-            ui_mode: "hosted",
+            adaptive_pricing: { enabled: false },
+            automatic_tax: { enabled: true },
+            ui_mode: "hosted_page",
             origin_context: "web",
             line_items: [{ price: price.id, quantity: 1 }],
             metadata: { account, service: SERVICE },
@@ -183,6 +229,9 @@ describe("Insurance Intelligence subscription", () => {
         api.subscriptions.list.mockResolvedValue({ data: [] })
         const previous = {
             id: "cs_previous",
+            automatic_tax: { enabled: true },
+            currency: "eur",
+            amount_total: 4900,
             url: "https://checkout.stripe.com/old",
             metadata: { service: SERVICE, account, price: price.id },
         }
@@ -209,6 +258,8 @@ describe("Insurance Intelligence subscription", () => {
         { active: false },
         { metadata: {} },
         { unit_amount: 0 },
+        { unit_amount: 5000 },
+        { unit_amount: 4800 },
         { currency: "usd" },
         { tax_behavior: "exclusive" },
         { recurring: { interval: "year" } },
@@ -235,7 +286,7 @@ describe("Insurance Intelligence subscription", () => {
         )
     })
     it.each([
-        { amount_refunded: 2500 },
+        { amount_refunded: 4900 },
         { refunded: true },
         { disputed: true },
         { paid: false },
@@ -252,6 +303,7 @@ describe("Insurance Intelligence subscription", () => {
         { metadata: { account: "other", service: SERVICE } },
         { pause_collection: {} },
         { latest_invoice: { ...sub.latest_invoice, amount_paid: 0 } },
+        { latest_invoice: { ...sub.latest_invoice, amount_paid: 4700 } },
         { latest_invoice: { ...sub.latest_invoice, status: "open" } },
         { latest_invoice: { ...sub.latest_invoice, lines: { data: [] } } },
     ])("requires a matching invoice, account and service %o", async (changes) => {
@@ -282,6 +334,16 @@ describe("Insurance Intelligence subscription", () => {
         await expect(eraseIntelligenceCustomer(user, account)).rejects.toThrow()
         expect(api.customers.del).not.toHaveBeenCalled()
         expect(api.billingPortal.sessions.create).not.toHaveBeenCalled()
+        expect(admin.updateUserById).not.toHaveBeenCalled()
+    })
+    it("ignores unpaid Checkout notifications instead of treating completion as settlement", async () => {
+        const unpaid = {
+            type: "checkout.session.completed",
+            livemode: false,
+            data: { object: { customer: customer.id, metadata: { service: SERVICE }, payment_status: "unpaid" } },
+        }
+        await processIntelligenceEvent(intelligenceStripe()!, unpaid as unknown as Stripe.Event)
+        expect(api.customers.retrieve).not.toHaveBeenCalled()
         expect(admin.updateUserById).not.toHaveBeenCalled()
     })
     it("removes the linked customer during account erasure", async () => {

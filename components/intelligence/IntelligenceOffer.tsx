@@ -2,6 +2,8 @@ import Link from "next/link"
 import { ArrowRight, CreditCard, CalendarCheck, UserRound } from "lucide-react"
 import type { Locale } from "@/lib/intelligence/market"
 import type { BillingView } from "@/lib/intelligence/billing"
+import { MONTHLY_EUR_CENTS, monthlyAmount } from "@/lib/intelligence/plan"
+import { CANCEL_CONSEQUENCE } from "@/lib/marketing/cancellation-statement"
 import { authHref } from "@/lib/seo/locale-links"
 import { beginSubscription, manageSubscription } from "@/app/(protected)/market-desk/actions"
 import { BillingButton, RefreshPayment } from "./BillingControls"
@@ -36,24 +38,23 @@ export function BillingNotice({ language, status }: { language: Locale; status?:
     ) : null
 }
 
-type Props = { language: Locale; locked?: boolean; billing?: BillingView; status?: string }
+type Props = { language: Locale; locked?: boolean; salesOpen?: boolean; billing?: BillingView; status?: string }
 
-export function IntelligenceOffer({ language, locked = false, billing, status }: Props) {
+export function IntelligenceOffer({ language, locked = false, salesOpen = false, billing, status }: Props) {
     const t = (el: string, en: string) => (language === "el" ? el : en)
-    const price = billing?.amount
-        ? new Intl.NumberFormat(t("el-GR", "en-IE"), {
-              style: "currency",
-              currency: "EUR",
-              minimumFractionDigits: 2,
-          }).format(billing.amount / 100)
-        : null
+    const price = monthlyAmount(language)
+    const subscribing = locked && billing?.amount === MONTHLY_EUR_CENTS && !billing.unavailable && status !== "disabled"
+    const checking = locked && (billing?.pending || (status === "return" && subscribing))
+    const paused = locked
+        ? !billing || billing.unavailable || status === "disabled" || (!!billing.amount && !subscribing)
+        : !salesOpen
     const details = [
         {
             icon: UserRound,
-            title: t("Ατομική συνδρομή", "Individual subscription"),
+            title: t("Ένας επαγγελματικός λογαριασμός", "One professional account"),
             copy: t(
-                "Για έναν ασφαλιστή ή μεσίτη με προσωπικό λογαριασμό.",
-                "For one agent or broker using their own account.",
+                "Ανάλυση αγοράς, συγκρίσεις εταιρειών και προβλέψεις ανά κλάδο.",
+                "Market analysis, insurer comparisons and forecasts by line.",
             ),
         },
         {
@@ -68,8 +69,8 @@ export function IntelligenceOffer({ language, locked = false, billing, status }:
             icon: CalendarCheck,
             title: t("Μηνιαία ανανέωση", "Monthly renewal"),
             copy: t(
-                "Αλλάξτε κάρτα, κατεβάστε παραστατικά ή ακυρώστε τη συνδρομή σας. Η πρόσβαση ισχύει μέχρι το τέλος της πληρωμένης περιόδου.",
-                "Update your card, download invoices or cancel online. Access lasts through the paid period.",
+                "Αλλάξτε κάρτα, κατεβάστε παραστατικά ή ακυρώστε την επόμενη ανανέωση από τον λογαριασμό σας.",
+                "Update your card, download invoices or cancel your next renewal from your account.",
             ),
         },
     ]
@@ -88,51 +89,57 @@ export function IntelligenceOffer({ language, locked = false, billing, status }:
                         "Where is your agency growing faster than the market? Compare written premiums by line, see where each insurer ranks and explore scenarios for the months ahead.",
                     )}
                 </p>
-                {locked && (
+                {(!locked || subscribing || paused) && (
+                    <div className={s.rate} data-fact="intelligence.price">
+                        <strong>{price}</strong>
+                        <span>
+                            {t("τον μήνα", "a month")}
+                            <small>{t("Τελική τιμή ανά ασφαλιστή", "Final price per agent")}</small>
+                        </span>
+                    </div>
+                )}
+                {(paused || (locked && !subscribing) || checking) && (
                     <div className={s.plan} role="status">
-                        {billing?.unavailable || !billing || status === "disabled" ? (
-                            t(
-                                "Οι νέες συνδρομές δεν είναι διαθέσιμες αυτή τη στιγμή.",
-                                "New subscriptions are currently unavailable.",
-                            )
-                        ) : billing.pending ? (
-                            t(
-                                "Η πληρωμή εκκρεμεί. Ελέγξτε την κατάσταση της συνδρομής σας πριν δοκιμάσετε ξανά.",
-                                "Payment is pending. Check your subscription before trying again.",
-                            )
-                        ) : price ? (
-                            <>
-                                <strong>{price}</strong>{" "}
-                                {t("τον μήνα με αυτόματη ανανέωση", "per month, automatically renewed")}
-                            </>
-                        ) : (
-                            t(
-                                "Η πρόσβαση δεν είναι ενεργή. Ελέγξτε την πληρωμή σας στη διαχείριση συνδρομής.",
-                                "Access is inactive. Check your payment under Manage subscription.",
-                            )
-                        )}
+                        {paused
+                            ? t(
+                                  "Οι νέες συνδρομές δεν είναι διαθέσιμες αυτή τη στιγμή.",
+                                  "New subscriptions are currently unavailable.",
+                              )
+                            : checking
+                              ? t(
+                                    "Ελέγχουμε την πληρωμή σας. Η σελίδα θα ενημερωθεί αυτόματα. Δεν χρειάζεται δεύτερη αγορά.",
+                                    "Checking your payment. This page will refresh automatically. No need to purchase again.",
+                                )
+                              : t(
+                                    "Η πρόσβαση δεν είναι ενεργή. Ελέγξτε την τελευταία πληρωμή και την κάρτα σας στη διαχείριση συνδρομής.",
+                                    "Access is inactive. Review your latest invoice and payment method under Manage subscription.",
+                                )}
                     </div>
                 )}
                 <div className={s.actions}>
                     {!locked && (
                         <>
-                            <Link
-                                className="pw-primary-button"
-                                href={authHref("/auth/signup?role=agent&source=intelligence", language)}
-                            >
-                                {t("Δημιουργία λογαριασμού ασφαλιστή", "Create an agent account")}{" "}
-                                <ArrowRight size={17} aria-hidden />
-                            </Link>
+                            {salesOpen && (
+                                <Link
+                                    className="pw-primary-button"
+                                    href={authHref("/auth/signup?role=agent&source=intelligence", language)}
+                                >
+                                    {t("Δημιουργία λογαριασμού ασφαλιστή", "Create an agent account")}{" "}
+                                    <ArrowRight size={17} aria-hidden />
+                                </Link>
+                            )}
                             <Link
                                 href={authHref("/auth/signin?callbackUrl=%2Fmarket-desk", language)}
                                 prefetch={false}
-                                className={s.textLink}
+                                className={salesOpen ? s.textLink : "pw-primary-button"}
                             >
-                                {t("Έχω ήδη λογαριασμό", "I already have an account")}
+                                {salesOpen
+                                    ? t("Έχω ήδη λογαριασμό", "I already have an account")
+                                    : t("Είσοδος συνδρομητών", "Subscriber sign-in")}
                             </Link>
                         </>
                     )}
-                    {locked && price && status !== "disabled" && (
+                    {subscribing && !checking && (
                         <form action={beginSubscription}>
                             <BillingButton
                                 primary
@@ -144,18 +151,18 @@ export function IntelligenceOffer({ language, locked = false, billing, status }:
                     {locked && billing?.portal && <ManageBilling language={language} />}
                 </div>
                 <BillingNotice language={language} status={status} />
-                {locked && (billing?.pending || status === "return") && <RefreshPayment />}
-                {!locked && (
+                {checking && <RefreshPayment label={t("Νέος έλεγχος πληρωμής", "Check payment again")} />}
+                {(!locked || subscribing) && (
                     <p className={s.access}>
                         {t(
-                            "Η ανάλυση απαιτεί ξεχωριστή συνδρομή. Συνδεθείτε για να δείτε τη μηνιαία τιμή.",
-                            "Analysis requires a separate subscription. Sign in to see the monthly price.",
-                        )}
+                            "Η συνδρομή ανανεώνεται αυτόματα κάθε μήνα. Αν ακυρώσετε,",
+                            "Your subscription renews automatically every month. If you cancel,",
+                        )}{" "}{CANCEL_CONSEQUENCE[language]}.
                     </p>
                 )}
             </div>
             <section className={s.forest}>
-                <p className={s.eyebrow}>Insurance Intelligence</p>
+                <p className={s.eyebrow}>{t("Ατομική συνδρομή", "Individual subscription")}</p>
                 <h2>{t("Πώς λειτουργεί η συνδρομή", "How the subscription works")}</h2>
                 {details.map(({ icon: Icon, title, copy }) => (
                     <div className={s.offer} key={title}>

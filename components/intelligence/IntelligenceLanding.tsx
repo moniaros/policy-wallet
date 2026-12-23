@@ -6,7 +6,7 @@ import { SKIP_LINK_TARGET_ID } from "@/lib/nav/public-nav"
 import { IntelligenceOffer } from "./IntelligenceOffer"
 import s from "./market.module.css"
 
-export function IntelligenceLanding({ language }: { language: Locale }) {
+export function IntelligenceLanding({ language, salesOpen = false }: { language: Locale; salesOpen?: boolean }) {
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const features = [
         {
@@ -39,7 +39,7 @@ export function IntelligenceLanding({ language }: { language: Locale }) {
             <PublicHeader locale={language} audience="agent" />
             <main id={SKIP_LINK_TARGET_ID} tabIndex={-1} className={s.public}>
                 <div className={s.wrap}>
-                    <IntelligenceOffer language={language} />
+                    <IntelligenceOffer language={language} salesOpen={salesOpen} />
                     <section
                         className={s.audiences}
                         aria-label={t("Τι περιλαμβάνει η συνδρομή", "Subscription features")}

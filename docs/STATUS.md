@@ -1,11 +1,12 @@
 # Status
 
 ## Current phase
-Insurance Intelligence requires a separate paid seat for active agents. The [self-service subscription](insurance-intelligence-stripe.md) is in development. Production still uses quotes until its separate Stripe configuration is approved and tested.
+Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. No live Stripe activation.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
 
 ## Done
+- Dec 23 — Verified €49 pricing and Stripe Tax in the chosen shared test account. The Athens test invoice showed €39.52 net and €9.48 tax. Tested cancellation, resumption and full refund. No recurring QA subscription remains. The Stripe API requires hosted_page for this SDK. The browser test uses simulated processor responses, separately from the Stripe test API exercise.
 - Dec 22 — Replaced the Insurance Intelligence quote funnel in the working branch with individual monthly checkout, signed event handling, payment verification and self-service billing. The local Chromium test covered initial purchase, payment recovery, a full refund and end-of-term cancellation with simulated Stripe responses. CRM plan sales remain paused.
 - Dec 22 — Prepared [named paid access](transformation/LEDGER.md#insurance-intelligence--market-desk) for production. The public page has three quote options. Only an authorized request receives the market edition. A temporary development agent saw only quotes before payment, after revocation and on expiry. A valid test seat opened the report. 9,296 tests and 89 migration checks passed. No live grants or billing changes.
 - Dec 22 — Replaced the header’s needs check with [Insurance Intelligence](https://www.policywallet.gr/intelligence). The needs form remains in the footer. The [agent workspace](transformation/LEDGER.md#insurance-intelligence--market-desk) checks database roles before rendering. Legacy market links lead there. Verified both menus, the sign-in flow, 9,280 tests and the build. [Market evidence](content/CLAIMS.md#insurance-intelligence).
@@ -81,7 +82,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- Insurance Intelligence needs the approved monthly price, Stripe account and deployment secrets before live activation.
+- Insurance Intelligence has verified test products. The host still needs dedicated restricted credentials and an authenticated webhook in the appropriate environment. Live tax and payments remain unconfigured for this service.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
@@ -103,6 +104,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Run the separate Intelligence checkout and portal in Stripe sandbox before enabling production. Leave ordinary checkout paused.
+1. Verify end-to-end Checkout, the receipt and signed delivery on the hosted test deployment before enabling live Intelligence billing. Keep ordinary checkout paused.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

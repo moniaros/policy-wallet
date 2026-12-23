@@ -215,7 +215,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock }: SignUpProps
               }
             : intelligence ? {
                   h1: "Insurance Intelligence",
-                  sub: t("Δημιουργήστε λογαριασμό ασφαλιστή για να δείτε τη μηνιαία τιμή και να προχωρήσετε στην πληρωμή.", "Create an agent account to review the monthly price and continue to payment."),
+                  sub: t("Δημιουργήστε λογαριασμό ασφαλιστή για να διαχειρίζεστε τη συνδρομή σας και να βλέπετε τις αναλύσεις σας.", "Create an agent account to manage your subscription and view your market analysis."),
                   underCta: t("Η εγγραφή δεν σας χρεώνει. Η ανάλυση ανοίγει μετά την πληρωμή της συνδρομής.", "Creating an account does not charge you. Access to the analysis starts after payment."),
               } : {
                   h1: t("Δείτε τι λείπει από τους πελάτες σας.", "See what your clients are missing."),

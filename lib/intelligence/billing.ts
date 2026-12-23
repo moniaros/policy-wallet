@@ -5,6 +5,7 @@ import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { CHECKOUT_UNAVAILABLE_CODE } from "@/lib/pricing/checkout-unavailable-copy"
 import { configuredStripeMode, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { MONTHLY_EUR_CENTS, BUSINESS_SOFTWARE_TAX_CODE } from "./plan"
 import { SERVICE, inspectSubscription, objectId, type Binding, type PaidPeriod } from "./stripe-subscription"
 
 const customerKey = "insurance_intelligence_customer"
@@ -102,6 +103,9 @@ async function checkPortal(config: Config) {
     const f = portal.features
     if (
         !portal.active ||
+        portal.metadata?.service !== SERVICE ||
+        portal.is_default ||
+        portal.login_page?.enabled ||
         portal.livemode !== config.live ||
         !f.invoice_history.enabled ||
         !f.payment_method_update.enabled ||
@@ -114,13 +118,30 @@ async function checkPortal(config: Config) {
 }
 
 async function salePrice(config: Config) {
-    const [price] = await Promise.all([config.stripe.prices.retrieve(config.price), checkPortal(config)])
+    const [price, settings, registrations] = await Promise.all([
+        config.stripe.prices.retrieve(config.price, { expand: ["product"] }),
+        config.stripe.tax.settings.retrieve(),
+        config.stripe.tax.registrations.list({ status: "active", limit: 100 }),
+        checkPortal(config),
+    ])
+    const product = price.product
+    if (
+        settings.livemode !== config.live ||
+        settings.status !== "active" ||
+        !registrations.data.some((r) => r.country === "GR" && r.status === "active" && r.livemode === config.live) ||
+        !product ||
+        typeof product === "string" ||
+        product.deleted ||
+        !product.active ||
+        product.metadata.service !== SERVICE ||
+        objectId(product.tax_code) !== BUSINESS_SOFTWARE_TAX_CODE
+    )
+        throw new Error(CHECKOUT_UNAVAILABLE_CODE)
     if (
         price.livemode !== config.live ||
         !price.active ||
         price.currency !== "eur" ||
-        !price.unit_amount ||
-        price.unit_amount < 1 ||
+        price.unit_amount !== MONTHLY_EUR_CENTS ||
         price.recurring?.interval !== "month" ||
         price.recurring.interval_count !== 1 ||
         price.recurring.usage_type !== "licensed" ||
@@ -131,6 +152,18 @@ async function salePrice(config: Config) {
     )
         throw new Error("Invalid subscription price")
     return price.unit_amount
+}
+
+// Only this boolean reaches the public page. No session or customer data
+// is read, and checkout revalidates the live configuration on every request.
+export async function intelligenceSalesOpen(): Promise<boolean> {
+    const config = intelligenceStripe()
+    if (!config) return false
+    try {
+        return (await salePrice(config)) === MONTHLY_EUR_CENTS
+    } catch {
+        return false
+    }
 }
 
 async function reconcile(config: Config, binding: Binding, identity: Identity) {
@@ -209,6 +242,9 @@ export async function billingDestination(identity: Identity, account: string, in
             last.metadata?.account !== account ||
             last.metadata?.service !== SERVICE ||
             last.metadata?.price !== config.price ||
+            !last.automatic_tax?.enabled ||
+            last.currency !== "eur" ||
+            last.amount_total !== MONTHLY_EUR_CENTS ||
             !last.url
         )
             throw new Error("Unexpected open session")
@@ -225,12 +261,14 @@ export async function billingDestination(identity: Identity, account: string, in
     const metadata = { service: SERVICE, account, price: config.price }
     const session = await config.stripe.checkout.sessions.create(
         {
-            ui_mode: "hosted",
+            ui_mode: "hosted_page",
             origin_context: "web",
             integration_identifier: "hosted_web_0001_" + tag,
             customer: binding.customer,
             mode: "subscription",
             line_items: [{ price: config.price, quantity: 1 }],
+            adaptive_pricing: { enabled: false },
+            automatic_tax: { enabled: true },
             billing_address_collection: "required",
             customer_update: { address: "auto", name: "auto" },
             tax_id_collection: { enabled: true },
@@ -247,6 +285,11 @@ export async function billingDestination(identity: Identity, account: string, in
 
 export async function processIntelligenceEvent(config: Config, event: Stripe.Event) {
     if (event.livemode !== config.live) throw new Error("Mode mismatch")
+    if (
+        (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") &&
+        (event.data.object.payment_status !== "paid" || event.data.object.metadata?.service !== SERVICE)
+    )
+        return
     const data = event.data.object as { customer?: string | { id: string }; charge?: string | { id: string } }
     let customerId = objectId(data.customer)
     if (event.type.startsWith("charge.dispute.") && data.charge) {

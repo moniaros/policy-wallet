@@ -1,6 +1,7 @@
 import type Stripe from "stripe-intelligence"
 
-export const SERVICE = "policywallet_insurance_intelligence"
+import { MONTHLY_EUR_CENTS, SERVICE } from "./plan"
+export { SERVICE } from "./plan"
 
 export type Binding = { customer: string; account: string; authId: string; live: boolean }
 export type PaidPeriod = { subscription: string; invoice: string; start: number; end: number }
@@ -37,7 +38,8 @@ export function subscriptionPeriod(
         item.quantity !== 1 ||
         item.price.id !== priceId ||
         item.price.currency !== "eur" ||
-        !(Number(item.price.unit_amount) > 0) ||
+        item.price.unit_amount !== MONTHLY_EUR_CENTS ||
+        item.price.tax_behavior !== "inclusive" ||
         item.price.recurring?.interval !== "month" ||
         item.price.recurring.interval_count !== 1 ||
         !bill ||
@@ -45,7 +47,7 @@ export function subscriptionPeriod(
         bill.status !== "paid" ||
         bill.livemode !== binding.live ||
         bill.currency !== "eur" ||
-        bill.amount_paid <= 0 ||
+        bill.amount_paid !== MONTHLY_EUR_CENTS ||
         bill.amount_remaining !== 0 ||
         objectId(bill.customer) !== binding.customer ||
         objectId(bill.parent?.subscription_details?.subscription) !== sub.id ||
@@ -94,7 +96,7 @@ export async function confirmedPayment(stripe: Stripe, binding: Binding, period:
             charge.captured &&
             charge.livemode === binding.live &&
             charge.currency === "eur" &&
-            charge.amount_captured > 0 &&
+            charge.amount_captured === MONTHLY_EUR_CENTS &&
             !charge.disputed &&
             !charge.refunded &&
             charge.amount_refunded < charge.amount_captured &&

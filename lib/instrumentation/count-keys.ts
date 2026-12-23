@@ -189,6 +189,7 @@ export const COUNT_KEYS: Record<string, string> = {
 
 /** Facts that are quantities but not cardinalities (money, days, indices). */
 export const FACT_KEYS: Record<string, string> = {
+    "intelligence.price": "Final monthly amount per agent, from the approved Insurance Intelligence plan in euro cents.",
     // policy.* — SUBJECT-SCOPED by policy id when rendered in a list.
     "policy.daysRemaining": "resolvePolicyLifecycle daysUntilExpiry — never re-derived client-side.",
     "policy.endDate": "resolvePolicyLifecycle endDate, Athens-formatted.",
