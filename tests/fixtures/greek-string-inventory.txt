@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4687
+# bundle entries: 4689
 # inline entries: 5630 across 261 files
 # ternary entries: 301 across 52 files
 # call entries: 1221 across 87 files
@@ -2503,6 +2503,8 @@ bundle	prevention.chooseDate	"Επιλέξτε πότε θα το ελέγξετ
 bundle	prevention.clarify	"Χρειάζεται διευκρίνιση"
 bundle	prevention.clear	"Καθαρισμός επιλογής"
 bundle	prevention.clearUse	"Διαγραφή δήλωσης χρήσης"
+bundle	prevention.completedCheckup	"Έκανα τον προληπτικό έλεγχο"
+bundle	prevention.completedStep	"Ολοκλήρωσα το βήμα"
 bundle	prevention.condition	"Καταγεγραμμένος όρος ασφαλιστηρίου"
 bundle	prevention.conditionsHeading	"Όροι προς έλεγχο"
 bundle	prevention.confirm	"Τι χρειάζεται επιβεβαίωση"

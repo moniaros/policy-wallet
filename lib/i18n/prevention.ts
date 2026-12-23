@@ -75,7 +75,7 @@ export const preventionEl = {
     contact: 'Στοιχεία παρόχου από το έγγραφο', external: 'Άνοιγμα υπηρεσίας', reference: 'Τεκμηρίωση ενέργειας',
     manageBenefit: 'Υπενθύμιση ή δήλωση ολοκλήρωσης', saveReminder: 'Αποθήκευση υπενθύμισης',
     reminderSaved: 'Η υπενθύμιση αποθηκεύτηκε για τις {date}.',
-    completedCheckup: 'Έκανα το check-up',
+    completedCheckup: 'Έκανα τον προληπτικό έλεγχο',
     completedStep: 'Ολοκλήρωσα το βήμα',
     choose: 'Επιλογή βήματος', planned: 'Θα το κάνω', done: 'Το ολοκλήρωσα', later: 'Αργότερα', dismissed: 'Δεν με αφορά', clear: 'Καθαρισμός επιλογής',
     recorded: 'Η επιλογή αποθηκεύτηκε', failed: 'Δεν αποθηκεύτηκε. Δοκιμάστε ξανά.', changed: 'Οι όροι άλλαξαν. Ελέγξτε ξανά το ασφαλιστήριο.',
