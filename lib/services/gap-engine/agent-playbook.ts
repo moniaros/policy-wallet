@@ -11,7 +11,7 @@
 import { db } from "@/lib/db"
 import { toLifeContext, totalDependents } from "./life-context"
 import type { ConversionLikelihood } from "./opportunity-scoring"
-import { agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility"
+import { ENDED_RELATIONSHIP_STATUSES, agentPolicyVisibilityWhere, getGrantedPolicyIds } from "@/lib/agent-visibility"
 import { agentMaySeeCustomerIdentity, CUSTOMER_IDENTITY_SIGNAL, isConsentedRelationship } from "@/lib/agent-consent"
 import { branchFamilyId } from "@/lib/insurance/taxonomy"
 
@@ -287,7 +287,7 @@ export async function generatePlaybook(
         where: {
             agentUserId,
             policyholderUserId: clientUserId,
-            status: { not: "terminated" },
+            status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] },
         },
         select: { id: true, activationStatus: true, agentUserId: true },
     })

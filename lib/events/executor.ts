@@ -13,6 +13,7 @@
  * accounted for, and the engine refuses it before it reaches here.
  */
 
+import { ENDED_RELATIONSHIP_STATUSES } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
 import type { ActionType } from "./catalog"
@@ -121,12 +122,12 @@ async function executeAdvisorNotification(
 ): Promise<ActionOutcome> {
     if (!ctx.subjectUserId) return skip(action.type, "no_subject")
 
-    // Only an ACTIVE relationship, and only the advisor who holds it. A task
+    // Only a LIVING relationship, and only the advisor who holds it. A task
     // assigned to nobody is a task nobody does.
     const relationship = await db.customerRelationship.findFirst({
         where: {
             policyholderUserId: ctx.subjectUserId,
-            status: { not: "terminated" },
+            status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] },
         },
         select: { agentUserId: true },
     })
