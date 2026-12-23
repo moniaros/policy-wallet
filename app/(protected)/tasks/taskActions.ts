@@ -58,6 +58,7 @@ export async function createUserTask(data: CreateTaskData) {
         })
 
         revalidatePath(`/tasks`)
+        revalidatePath(`/recommendations`)
         revalidatePath(`/customers/${data.userId}`)
 
         return { success: true, taskId: task.id }
@@ -89,6 +90,7 @@ export async function createSelfTask(data: Omit<CreateTaskData, "userId">) {
 export async function updateTaskStatus(taskId: string, status: string) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { success: false, error: "Unauthorized" }
+    if (status !== "pending" && status !== "completed") return { success: false, error: "Invalid status" }
 
     try {
         // Evaluate permissions? 
@@ -111,6 +113,8 @@ export async function updateTaskStatus(taskId: string, status: string) {
         })
 
         revalidatePath(`/tasks`)
+        revalidatePath(`/recommendations`)
+        revalidatePath(`/dashboard`)
         return { success: true }
     } catch (e) {
         console.error("Failed to update task", e)

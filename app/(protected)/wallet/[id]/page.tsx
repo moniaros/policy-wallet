@@ -10,6 +10,7 @@ import { db } from "@/lib/db"
 import { notFound } from "next/navigation"
 import { getStatusColor, getStatusColorOnDark, getStatusLabel, resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getPolicyShares } from "../actions"
+import { openShareInvites } from "@/lib/invites/share-invites"
 import { getTranslations } from "@/lib/i18n"
 import { getAIUsageStats } from "../actions"
 import { PolicyDetailsClient } from "./PolicyDetailsClient"
@@ -57,7 +58,7 @@ export default async function PolicyDetailPage({
     const language = resolveUserLanguage(dbUser.preferredLanguage)
     const t = getTranslations(language)
 
-    const [policy, sharesResult, aiUsageStats, entitlements, renewalRows] = await Promise.all([
+    const [policy, sharesResult, openInvites, aiUsageStats, entitlements, renewalRows] = await Promise.all([
         db.policy.findUnique({
             where: { id: policyId },
             include: {
@@ -108,6 +109,11 @@ export default async function PolicyDetailPage({
         getPolicyShares(policyId).catch(error => {
             console.error("Failed to load policy shares:", error)
             return []
+        }),
+        db.invite.findMany({
+            where: openShareInvites(dbUser.id, policyId),
+            orderBy: { createdAt: 'desc' },
+            select: { id: true, inviteeEmail: true, requestedPermissions: true, expiresAt: true },
         }),
         getAIUsageStats(),
         resolveUserEntitlements(dbUser.id),
@@ -393,6 +399,13 @@ export default async function PolicyDetailPage({
         grantedAt: s.grantedAt?.toISOString() ?? null
     })) : []
 
+    const pendingShares = openInvites.map(i => ({
+        id: i.id,
+        email: i.inviteeEmail,
+        permissions: i.requestedPermissions === "edit" ? "edit" as const : "view" as const,
+        expiresAt: i.expiresAt.toISOString(),
+    }))
+
     // Renewal-reminder trail written by the renewal-check cron.
     const serializedRenewals = renewalRows.map(r => ({
         id: r.id,
@@ -477,6 +490,7 @@ export default async function PolicyDetailPage({
             composition={composition}
             recordStatus={recordStatus}
             serializedShares={serializedShares}
+            pendingShares={pendingShares}
             aiUsageStats={aiUsageStats}
             statusLabel={statusLabel}
             resolvedEndDate={resolvedEndDate}

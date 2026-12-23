@@ -42,6 +42,7 @@ const userFindMany = vi.fn()
 const relFindUnique = vi.fn()
 const relFindMany = vi.fn()
 const relUpsert = vi.fn()
+const relCount = vi.fn()
 const inviteCreate = vi.fn()
 const txUserCreateManyAndReturn = vi.fn()
 const txRelCreateMany = vi.fn()
@@ -59,11 +60,20 @@ vi.mock('@/lib/db', () => ({
         },
         invite: { create: (...a: unknown[]) => inviteCreate(...a) },
         $transaction: (fn: any) => fn({
-            user: { createManyAndReturn: (...a: unknown[]) => txUserCreateManyAndReturn(...a) },
+            user: {
+                findUnique: (...a: unknown[]) => userFindUnique(...a),
+                create: (...a: unknown[]) => userCreate(...a),
+                createManyAndReturn: (...a: unknown[]) => txUserCreateManyAndReturn(...a),
+            },
             // The route now gives every created user the profile row
             // createCustomer gives a phantom, in the same transaction.
             policyholderProfile: { createMany: vi.fn(async () => ({ count: 0 })) },
-            customerRelationship: { createMany: (...a: unknown[]) => txRelCreateMany(...a) },
+            $queryRaw: vi.fn(async () => []),
+            customerRelationship: {
+                createMany: (...a: unknown[]) => txRelCreateMany(...a),
+                upsert: (...a: unknown[]) => relUpsert(...a),
+                count: (...a: unknown[]) => relCount(...a),
+            },
         }),
     },
 }))
@@ -71,6 +81,7 @@ vi.mock('@/lib/db', () => ({
 import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import { requireApiUser } from '@/lib/api-auth'
 import { CustomerService } from '@/lib/services/customer.service'
+import { canAgentAddCustomer } from '@/lib/subscription-entitlements'
 import { createAgentInvite } from '@/app/(protected)/agent/actions'
 import { POST as bulkImport } from '@/app/api/v1/customers/bulk-import/route'
 
@@ -120,6 +131,16 @@ describe('createAgentInvite', () => {
         expect(userFindUnique).toHaveBeenCalledWith({ where: { email: 'nikos@x.gr' }, select: { id: true } })
         expect(userCreate.mock.calls[0]![0].data.email).toBe('nikos@x.gr')
         expect(inviteCreate.mock.calls[0]![0].data.inviteeEmail).toBe('nikos@x.gr')
+    })
+
+    // Security scan 2026-12-22: parallel invitations had each passed the early read.
+    it('counts the customers again at the moment of writing, and creates nobody past the limit', async () => {
+        vi.mocked(canAgentAddCustomer).mockResolvedValueOnce({ allowed: true, limit: 5, current: 4 } as any)
+        relCount.mockResolvedValue(5)
+        expect(await createAgentInvite('nikos@x.gr', 'portfolio')).toEqual({ success: false, error: 'CUSTOMER_LIMIT_REACHED' })
+        expect(userCreate).not.toHaveBeenCalled()
+        expect(relUpsert).not.toHaveBeenCalled()
+        expect(inviteCreate).not.toHaveBeenCalled()
     })
 
     it('refuses an address that is not one', async () => {

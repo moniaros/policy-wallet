@@ -1,0 +1,5 @@
+// Starts a session and tells nobody: the guard in security-events.test.ts must flag this.
+export async function quickLogin(supabase: any, email: string, password: string) {
+    const { data } = await supabase.auth.signInWithPassword({ email, password })
+    return data.user
+}

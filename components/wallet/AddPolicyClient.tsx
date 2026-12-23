@@ -900,7 +900,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                             )}
 
                             <div hidden={planFull} className="mt-4 flex items-center gap-2 p-3 bg-primary-tint dark:bg-primary/10 rounded-xl border border-primary-soft dark:border-primary/20">
-                                <Shield className="w-4 h-4 text-primary dark:text-mint" />
+                                <Shield className="w-4 h-4 shrink-0 text-primary dark:text-mint" aria-hidden="true" />
                                 <p className="text-xs font-semibold text-primary dark:text-mint">
                                     {initialExtraction === "available" ? t.wallet.initialExtraction : t.wallet.aiExtraction}
                                 </p>

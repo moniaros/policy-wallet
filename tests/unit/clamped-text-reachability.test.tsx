@@ -344,7 +344,7 @@ const REGISTER: RegisterEntry[] = [
     },
     {
         file: "components/ui/EmptyState.tsx",
-        clamps: { truncate: 4 },
+        clamps: { truncate: 3 },
         kind: "no-information-loss",
         note: "Fictional example rows inside empty-state previews — demo set-dressing.",
     },

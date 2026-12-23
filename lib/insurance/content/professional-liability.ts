@@ -62,7 +62,7 @@ export const professionalLiabilityContent: BranchContent = {
     ],
     howToUseBetter: [
         {
-            el: 'Σημειώστε την αναδρομική ημερομηνία δίπλα στην ημερομηνία έναρξης και έλεγξέ την σε κάθε αλλαγή ασφαλιστή — είναι το στοιχείο που χάνεται πιο εύκολα στη μετάβαση.',
+            el: 'Σημειώστε την αναδρομική ημερομηνία δίπλα στην ημερομηνία έναρξης και ελέγξτε την σε κάθε αλλαγή ασφαλιστή — είναι το στοιχείο που χάνεται πιο εύκολα στη μετάβαση.',
             en: 'Note the retroactive date beside the inception date and check it at every change of insurer — it is the detail most easily lost in a transfer.',
         },
         {
@@ -74,7 +74,7 @@ export const professionalLiabilityContent: BranchContent = {
             en: 'Keep a record of instructions, deliverables and correspondence per engagement; in professional liability the defence rests on what was agreed and when.',
         },
         {
-            el: 'Πριν σταματήσεις τη δραστηριότητα, ρωτήστε γραπτώς για κάλυψη εκκαθάρισης και για τη διάρκειά της.',
+            el: 'Πριν σταματήσετε τη δραστηριότητα, ρωτήστε γραπτώς για κάλυψη εκκαθάρισης και για τη διάρκειά της.',
             en: 'Before ceasing practice, ask in writing about run-off cover and how long it lasts.',
         },
     ],
@@ -169,7 +169,7 @@ export const professionalLiabilityContent: BranchContent = {
             en: 'Notify the insurer as soon as a circumstance that might give rise to a claim is known, even without a formal demand.',
         },
         {
-            el: 'Μην απαντήσεις ουσιαστικά στον πελάτη και μην αναγνωρίσετε υπαιτιότητα πριν συνεννοηθείς με τον ασφαλιστή.',
+            el: 'Μην απαντήσετε ουσιαστικά στον πελάτη και μην αναγνωρίσετε υπαιτιότητα πριν συνεννοηθείτε με τον ασφαλιστή.',
             en: 'Do not respond substantively to the client or admit fault before speaking with the insurer.',
         },
         {

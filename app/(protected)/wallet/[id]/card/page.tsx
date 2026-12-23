@@ -8,10 +8,12 @@ import { getPolicyAccess } from "@/lib/policy-access"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getTranslations } from "@/lib/i18n"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
-import { displayInsurerName, policyLabel } from "@/lib/wallet/policy-identity"
+import { CopyNumber } from "@/components/incident/CopyNumber"
+import { claimDeadlineLine, claimDeadlines } from "@/lib/wallet/claim-deadlines"
+import { displayPolicyNumber } from "@/lib/wallet/policy-identity"
+import { policyTitle } from "@/lib/wallet/policy-title"
 import { offlineCardRows } from "@/lib/wallet/offline-card"
 import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
-import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { formatDate } from "@/lib/i18n/format"
 import { ShareCardButton } from "./ShareCardButton"
 
@@ -30,7 +32,7 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
 
     const policy = await db.policy.findUnique({
         where: { id },
-        select: { id: true, insurerName: true, policyNumber: true, lineOfBusiness: true, status: true, endDate: true, acordData: true, nickname: true },
+        select: { id: true, insurerName: true, policyNumber: true, lineOfBusiness: true, status: true, startDate: true, endDate: true, acordData: true, nickname: true },
     })
     if (!policy) notFound()
 
@@ -38,18 +40,40 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
     const t = getTranslations(language)
     const copy = t.wallet.policyCard
     const lifecycle = resolvePolicyLifecycle(policy)
-    const branch = normalizeBranch(policy.lineOfBusiness)
+    const named = policyTitle(policy, language)
+    const policyNumber = displayPolicyNumber(policy.policyNumber)
+    const deadlines = claimDeadlines(policy.acordData, language).map(claimDeadlineLine)
     const catalogue = await loadCatalogueInsurers()
     const phones = offlineCardRows([policy], (name) => matchVerifiedCallCentre(catalogue, name))[0]?.phones ?? []
     const endDate = lifecycle.endDate ? formatDate(lifecycle.endDate, language) : null
+    const over = lifecycle.status === "expired" || lifecycle.status === "cancelled"
+    const validity = lifecycle.status === "cancelled"
+        ? copy.cancelled
+        : !endDate
+          ? null
+          : lifecycle.status === "upcoming" && policy.startDate
+            ? copy.validFrom.replace("{start}", formatDate(policy.startDate, language)).replace("{date}", endDate)
+            : (over ? t.incident.endedOn : copy.validUntil).replace("{date}", endDate)
 
     return (
         <div className="mx-auto w-full max-w-md px-4 py-6 print:max-w-none">
             <div className="pw-card pw-pad" data-fact="policy.digitalCard">
                 <p className="pw-kicker">{copy.title}</p>
-                <h1 className="mt-1 text-title font-semibold text-foreground">{policy.nickname || policyLabel(policy, branch.label[language])}</h1>
-                <p className="text-sm text-muted-foreground">{displayInsurerName(policy.insurerName) ?? copy.unknownInsurer} · {branch.label[language]}</p>
-                {endDate && <p className="mt-2 text-sm text-foreground">{copy.validUntil.replace("{date}", endDate)}</p>}
+                <h1 className="mt-1 text-title font-semibold text-foreground">{[named.title, named.mark].filter(Boolean).join(" · ")}</h1>
+                <p className="text-sm text-muted-foreground">{named.detail ?? copy.unknownInsurer}</p>
+                {/* A card for cover that has ended must not say it is valid until a date gone by. */}
+                {validity && (
+                    <p className={over ? "mt-2 text-sm font-semibold text-status-danger" : "mt-2 text-sm text-foreground"}>{validity}</p>
+                )}
+                {policyNumber && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-3">
+                        <p className="min-w-0 [overflow-wrap:anywhere]">
+                            <span className="block text-caption text-muted-foreground">{t.incident.policyNumber}</span>
+                            <span className="block font-semibold tabular-nums text-foreground">{policyNumber}</span>
+                        </p>
+                        <span className="shrink-0 print:hidden"><CopyNumber value={policyNumber} copy={t.incident} /></span>
+                    </div>
+                )}
                 {phones.length > 0 ? (
                     <ul className="mt-4 space-y-2">
                         {phones.map((p) => (
@@ -65,6 +89,12 @@ export default async function DigitalCardPage({ params }: { params: Promise<{ id
                 <p className="mt-4 text-caption text-muted-foreground">
                     {phones.some((p) => p.kind === "insurer") ? copy.numbersNoteInsurer : copy.numbersNote}
                 </p>
+                {deadlines.length > 0 && (
+                    <div className="mt-4 border-t border-border pt-4 text-sm">
+                        <h2 className="font-semibold text-foreground">{t.incident.deadlineTitle}</h2>
+                        {deadlines.map((line) => <p key={line} className="mt-1 leading-relaxed text-foreground">{line}</p>)}
+                    </div>
+                )}
                 <div className="mt-4 flex flex-wrap gap-2 print:hidden">
                     <ShareCardButton title={copy.title} copy={{ share: copy.share, print: copy.print, copied: copy.copied }} />
                     <Link href={`/wallet/${policy.id}`} className="pw-soft-button">{copy.back}</Link>

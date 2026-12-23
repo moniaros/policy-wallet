@@ -11,7 +11,7 @@ import { CommandSearch, type CommandSearchItem, type CommandSearchLabels } from 
 import { ThemeToggle } from '../ThemeToggle'
 import { PolicyWalletLogo } from '@/components/branding/Logo'
 import { InstallPrompt } from "@/components/pwa/InstallPrompt"
-import { HeartPulse, Users, Lightbulb, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, Plus, X } from 'lucide-react'
+import { HeartPulse, Users, Lightbulb, ListTodo, LayoutDashboard, MoreHorizontal, Wallet, Shield, Settings, TrendingUp, Bell, Menu, Plus, X } from 'lucide-react'
 import { LocaleToggle } from "@/components/ui/LocaleToggle"
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useDialog } from '@/hooks/useDialog'
@@ -114,7 +114,7 @@ const getBottomNavItems = (role: UserRole['role'], t: any): BottomNavItem[] => {
             { href: '/dashboard', icon: LayoutDashboard, label: t.nav.home, id: 'home' },
             { href: '/wallet', icon: Wallet, label: t.policyholderExperience.navPolicies, id: 'wallet' },
             { href: '/protection', icon: Shield, label: t.nav.protectionShort, id: 'protection' },
-            { href: '/recommendations', icon: Lightbulb, label: t.policyholderExperience.navActions, id: 'recommendations' },
+            { href: '/recommendations', icon: ListTodo, label: t.policyholderExperience.navActions, id: 'recommendations' },
             { href: '/wellness', icon: HeartPulse, label: t.policyholderExperience.navPrevention, id: 'prevention' }
         ]
     } else if (role === 'agent') {

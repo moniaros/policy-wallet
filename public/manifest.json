@@ -40,5 +40,32 @@
         }
     ],
     "orientation": "portrait",
-    "lang": "el"
+    "lang": "el",
+    "shortcuts": [
+        {
+            "name": "Έγινε κάτι;",
+            "short_name": "Έγινε κάτι;",
+            "description": "Τηλέφωνα και πρώτα βήματα",
+            "url": "/incident",
+            "icons": [
+                {
+                    "src": "/icons/icon-192x192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Προσθήκη ασφαλιστηρίου",
+            "short_name": "Προσθήκη",
+            "url": "/wallet/add",
+            "icons": [
+                {
+                    "src": "/icons/icon-192x192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        }
+    ]
 }

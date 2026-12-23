@@ -76,7 +76,7 @@ export const fineArtContent: BranchContent = {
             en: 'Before lending a piece for exhibition or sending it for restoration, ask in writing whether cover follows the object and on what transport terms.',
         },
         {
-            el: 'Έλεγχε τον συναγερμό και τη σύνδεσή του με το κέντρο λήψης σημάτων στο ίδιο ρυθμό που ελέγχεις τα υπόλοιπα του σπιτιού — εδώ η συντήρησή του είναι όρος κάλυψης.',
+            el: 'Ελέγχετε τον συναγερμό και τη σύνδεσή του με το κέντρο λήψης σημάτων στον ίδιο ρυθμό που ελέγχετε τα υπόλοιπα του σπιτιού — εδώ η συντήρησή του είναι όρος κάλυψης.',
             en: 'Test the alarm and its link to the monitoring centre on the same rhythm as everything else in the house — here its upkeep is a condition of cover.',
         },
     ],
@@ -167,7 +167,7 @@ export const fineArtContent: BranchContent = {
     ],
     claimsSteps: [
         {
-            el: 'Μην καθαρίσεις και μην επιχειρήσεις αποκατάσταση πριν από την πραγματογνωμοσύνη — σε έργα τέχνης η πρόχειρη επέμβαση μειώνει την αξία περισσότερο από την ίδια τη ζημιά.',
+            el: 'Μην καθαρίσετε και μην επιχειρήσετε αποκατάσταση πριν από την πραγματογνωμοσύνη — σε έργα τέχνης η πρόχειρη επέμβαση μειώνει την αξία περισσότερο από την ίδια τη ζημιά.',
             en: 'Do not clean or attempt restoration before the survey — with artworks a hasty intervention lowers value more than the damage itself.',
         },
         {
@@ -175,7 +175,7 @@ export const fineArtContent: BranchContent = {
             en: 'In a theft, report to the police and ask for the piece to be listed on stolen-art databases.',
         },
         {
-            el: 'Παραδώστε τη φωτογραφική τεκμηρίωση και τις εκθέσεις εκτίμησης που είχες πριν από το συμβάν· η προγενέστερη τεκμηρίωση βαραίνει περισσότερο από κάθε μεταγενέστερη.',
+            el: 'Παραδώστε τη φωτογραφική τεκμηρίωση και τις εκθέσεις εκτίμησης που είχατε πριν από το συμβάν· η προγενέστερη τεκμηρίωση βαραίνει περισσότερο από κάθε μεταγενέστερη.',
             en: 'Hand over the photographic record and valuation reports you held before the incident; documentation that predates the loss carries more weight than anything produced after it.',
         },
         {

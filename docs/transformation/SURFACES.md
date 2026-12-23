@@ -20,6 +20,8 @@
 | `/protection` | `app/(protected)/protection/page.tsx` | Landing | Free+ | policyholder | Tab bar («Η προστασία μου», §4.2 — absorbed `/coverage-insights`, `/branches`, `/insights/risk-profile`) |
 | `/protection/[branch]` | `app/(protected)/protection/[branch]/page.tsx` | Subpage | Free+ | policyholder | Branch tiles on the ανά κλάδο lens |
 | `/protection/areas/[area]` | `app/(protected)/protection/areas/[area]/page.tsx` | Subpage | Free+ | policyholder | Area rows on the ανά κίνδυνο lens, «Τι χρειάζεται ακόμη να καταλάβουμε» rows (the personal risk profile, wave 2b) |
+| `/incident` | `app/(protected)/incident/page.tsx` | Landing | None | policyholder | «Έγινε κάτι;»: home row, sidebar/drawer, app shortcut; `/review?view=help` redirects here |
+| `/incident/[what]` | `app/(protected)/incident/[what]/page.tsx` | Subpage | None | policyholder | Tiles on `/incident`, the policy's claims section |
 | `/agent` | `app/(protected)/agent/page.tsx` | Landing | Free+ | policyholder | Tab bar (customer's adviser view) |
 | `/account` | `app/(protected)/account/page.tsx` | Landing | None | policyholder | Tab bar, bottom nav, settings rail |
 | `/account/profile` | `app/(protected)/account/profile/page.tsx` | Subpage | None | policyholder | Account nav rail |

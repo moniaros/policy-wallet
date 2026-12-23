@@ -20,7 +20,7 @@ export const travelContent: BranchContent = {
             en: 'Geographic limits matter: a "Europe" policy may not apply in the US or Asia.',
         },
         {
-            el: 'Σπορ και δραστηριότητες (σκι, καταδύσεις, ενοικίαση μηχανής) συχνά εξαιρούνται — αν τα σχεδιάζετε, έλεγξέ το από πριν.',
+            el: 'Σπορ και δραστηριότητες (σκι, καταδύσεις, ενοικίαση μηχανής) συχνά εξαιρούνται — αν τα σχεδιάζετε, ελέγξτε το από πριν.',
             en: 'Sports and activities (ski, diving, renting a scooter) are often excluded — if you plan them, check beforehand.',
         },
     ],
@@ -44,7 +44,7 @@ export const travelContent: BranchContent = {
             en: 'Save the emergency line on your phone before departure — in an emergency you will not be searching PDFs.',
         },
         {
-            el: 'Κρατήστε αποδείξεις για ό,τι αγοράζεις λόγω καθυστέρησης ή απώλειας αποσκευών — χωρίς αυτές δύσκολα αποζημιώνεσαι.',
+            el: 'Κρατήστε αποδείξεις για ό,τι αγοράζετε λόγω καθυστέρησης ή απώλειας αποσκευών — χωρίς αυτές δύσκολα αποζημιώνεστε.',
             en: 'Keep receipts for anything you buy due to delay or lost luggage — without them reimbursement is hard.',
         },
         {

@@ -68,7 +68,7 @@ vi.mock("@/lib/db", () => ({
         accessGrant: { findFirst: (...a: unknown[]) => grantFindFirst(...a) },
         activityLog: { create: (...a: unknown[]) => activityCreate(...a) },
         verificationToken: { deleteMany: (...a: unknown[]) => tokenDeleteMany(...a) },
-        $transaction: vi.fn(),
+        $transaction: vi.fn(async (fn: any) => fn((await import("@/lib/db")).db)),
     },
 }))
 

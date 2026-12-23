@@ -3,13 +3,24 @@
 import { AssistancePhone } from "@/components/wallet/AssistancePhone"
 import { useEffect, useState } from "react"
 import { formatDate, formatDateTime } from "@/lib/i18n/format"
+import { athensDate } from "@/lib/wellness/nudges"
 import { WifiOff } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
-import type { Translations } from "@/contexts/LanguageContext"
+import { displayPolicyNumber } from "@/lib/wallet/policy-identity"
 import type { OfflineCardRow } from "@/lib/wallet/offline-card"
+import type { OfflineCopy as SavedCopy } from "@/lib/wallet/offline-copy"
 
-type Card = { language?: "el" | "en"; generatedAt: string; rows: OfflineCardRow[] }
-type OfflineCopy = Translations["offline"] & { wallet: string }
+// A card saved before the row carried a title, a number and deadlines is still readable.
+type SavedRow = Omit<OfflineCardRow, "title" | "policyNumber" | "deadlines"> & Partial<Pick<OfflineCardRow, "title" | "policyNumber" | "deadlines">>
+type Card = { language?: "el" | "en"; generatedAt: string; rows: SavedRow[] }
+type OfflineCopy = SavedCopy & { wallet: string }
+
+/** Decided when the page opens: a policy can end while the card sits on the phone. */
+const ended = (row: SavedRow) => !!row.endDate && row.endDate < athensDate(new Date())
+
+function PolicyNumber({ label, value }: { label: string; value: string | null }) {
+    return value ? <p className="text-caption text-foreground">{label} <strong>{value}</strong></p> : null
+}
 
 /**
  * Reads the card the service worker cached. No fetch to the server: this page
@@ -73,16 +84,32 @@ export function OfflineClient({ copy: copies }: { copy: { el: OfflineCopy; en: O
                 <h1 className="mt-3 text-title font-semibold text-foreground">{copy.title}</h1>
                 <p className="mt-2 text-sm text-muted-foreground">{copy.intro}</p>
 
+                <section className="mt-4 rounded-2xl border border-status-danger-edge bg-status-danger-tint p-3">
+                    <h2 className="text-sm font-semibold text-status-danger">{copy.emergency.title}</h2>
+                    <ul className="mt-2 grid grid-cols-2 gap-2">
+                        {copy.emergency.numbers.map(({ number, label }) => (
+                            <li key={number}>
+                                <a href={`tel:${number}`} className="block min-h-12 rounded-xl border border-status-danger-edge bg-card px-3 py-2 text-foreground">
+                                    <span className="block font-semibold leading-tight tabular-nums">{number}</span>
+                                    <span className="block text-caption leading-tight text-muted-foreground">{label}</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
                 {card === undefined ? null : card === null || card.rows.length === 0 ? (
                     <p className="mt-4 text-sm text-muted-foreground">{copy.nothingCached}</p>
                 ) : (
                     <>
                         <p className="mt-4 text-caption text-muted-foreground">{copy.asOf.replace("{when}", formatDateTime(card.generatedAt, locale))}</p>
                         <ul className="mt-3 space-y-3">
-                            {card.rows.map((row) => (
+                            {[...card.rows].sort((a, b) => Number(ended(a)) - Number(ended(b))).map((row) => (
                                 <li key={row.id} className="pw-subcard p-3">
-                                    <p className="font-semibold text-foreground">{row.insurer ?? copy.unknownInsurer} · {row.branch[locale]}</p>
-                                    {row.endDate && <p className="text-caption text-muted-foreground">{copy.endsOn.replace("{date}", formatDate(row.endDate, locale))}</p>}
+                                    {row.title && <p className="font-semibold text-foreground">{row.title[locale]}</p>}
+                                    <p className={row.title ? "text-caption text-muted-foreground" : "font-semibold text-foreground"}>{row.insurer ?? copy.unknownInsurer} · {row.branch[locale]}</p>
+                                    <PolicyNumber label={copy.policyNumber} value={displayPolicyNumber(row.policyNumber)} />
+                                    {row.endDate && <p className={ended(row) ? "text-caption font-semibold text-status-danger" : "text-caption text-muted-foreground"}>{(ended(row) ? copy.endedOn : copy.endsOn).replace("{date}", formatDate(row.endDate, locale))}</p>}
                                     <ul className="mt-2 space-y-1">
                                         {row.phones.map((phone) => (
                                             <li key={phone.kind}>
@@ -90,6 +117,12 @@ export function OfflineClient({ copy: copies }: { copy: { el: OfflineCopy; en: O
                                             </li>
                                         ))}
                                     </ul>
+                                    {!!row.deadlines?.[locale].length && (
+                                        <div className="mt-2 text-caption text-foreground">
+                                            <p className="font-semibold">{copy.deadline}</p>
+                                            {row.deadlines[locale].map((text) => <p key={text}>{text}</p>)}
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ul>
@@ -101,6 +134,13 @@ export function OfflineClient({ copy: copies }: { copy: { el: OfflineCopy; en: O
                 {card && card.rows.length > 0 && (
                     <p className="mt-4 text-caption text-muted-foreground">{copy.retryHint}</p>
                 )}
+                <details className="mt-4 border-t border-border pt-2">
+                    <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold">{copy.steps.title}</summary>
+                    <p className="text-caption text-muted-foreground">{copy.steps.source}</p>
+                    <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
+                        {copy.steps.items.map((step) => <li key={step}>{step}</li>)}
+                    </ol>
+                </details>
                 {/* Offline recovery needs a document navigation. A client-side route fetch
                     cannot receive the worker's standalone HTML fallback. */}
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}

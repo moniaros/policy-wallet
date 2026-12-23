@@ -16,12 +16,12 @@ export const groupHealthContent: BranchContent = {
         en: 'The plan from work is usually the cover you use the most and know the least about.',
     },
     shortDescription: {
-        el: 'Πρόγραμμα που συνάπτει ο εργοδότης για το προσωπικό: όρια ανά παροχή, συμμετοχές, ένταξη εξαρτώμενων μελών και τι ισχύει την ημέρα που φεύγεις από την εταιρεία — από το δικό σας πιστοποιητικό ασφάλισης.',
+        el: 'Πρόγραμμα που συνάπτει ο εργοδότης για το προσωπικό: όρια ανά παροχή, συμμετοχές, ένταξη εξαρτώμενων μελών και τι ισχύει την ημέρα που φεύγετε από την εταιρεία — από το δικό σας πιστοποιητικό ασφάλισης.',
         en: 'A plan the employer arranges for staff: per-benefit limits, co-payments, enrolment of dependants, and what applies the day you leave the company — read from your own certificate of insurance.',
     },
     whyItMatters: [
         {
-            el: 'Τους όρους τους διαπραγματεύτηκε ο εργοδότης, όχι εσείς. Το πρόγραμμα ενδέχεται να αναδιαμορφωθεί ή να διακοπεί σε κάθε ανανέωση του εταιρικού ασφαλιστηρίου, χωρίς να ερωτηθείς.',
+            el: 'Τους όρους τους διαπραγματεύτηκε ο εργοδότης, όχι εσείς. Το πρόγραμμα ενδέχεται να αναδιαμορφωθεί ή να διακοπεί σε κάθε ανανέωση του εταιρικού ασφαλιστηρίου, χωρίς να ερωτηθείτε.',
             en: 'The terms were negotiated by the employer, not by you. The plan can be reshaped or discontinued at every renewal of the corporate contract, without your being asked.',
         },
         {

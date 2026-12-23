@@ -17,7 +17,8 @@ export interface QuickAction {
 }
 
 export function QuickActions({ title, actions }: { title: string; actions: QuickAction[] }) {
-    if (actions.length === 0) return null
+    // One shortcut left is a card around a single link the menu already has.
+    if (actions.length < 2) return null
     return (
         <section className="pw-card pw-pad @container" aria-labelledby="quick-actions-heading">
             <CardHead icon={Zap} title={title} id="quick-actions-heading" />

@@ -111,7 +111,7 @@ export function EmptyState({
 
             {trust && (
                 <p className="mt-4 inline-flex items-center gap-1.5 text-caption text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary dark:text-mint" aria-hidden="true" />
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary dark:text-mint" aria-hidden="true" />
                     {trust}
                 </p>
             )}
@@ -137,14 +137,14 @@ export function PolicyPreviewRow({
     icon?: LucideIcon
 }) {
     return (
-        <div className="pw-subcard flex items-center gap-3 p-3">
+        <div className="pw-subcard flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
             <div
                 className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-[10px] ${warn ? "bg-[#FEF3C7] dark:bg-amber-900/30" : "bg-primary-soft"}`}
             >
                 <Icon className={`h-4 w-4 ${warn ? "text-[#92400E] dark:text-amber-200" : "text-primary dark:text-mint"}`} />
             </div>
-            <div className="min-w-0 flex-1 text-left">
-                <p className="truncate text-body-sm font-semibold text-foreground">{name}</p>
+            <div className="min-w-32 flex-1 text-left">
+                <p className="text-body-sm font-semibold text-foreground">{name}</p>
                 <p className="text-caption text-muted-foreground">{meta}</p>
             </div>
             <span

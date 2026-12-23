@@ -468,7 +468,7 @@ export default async function ProtectionPage({
             improve={{
                 recommendationCount: engineResult ? engineResult.recommendations.length : null,
                 showUpgradeTrigger: Boolean(engine?.showUpgradeTrigger),
-                lastCheckedLabel,
+                lastCheckedLabel: policies.length === 0 ? null : lastCheckedLabel,
                 copy: { ...t.protection.improve, refresh: refreshLabels },
             }}
         />

@@ -4,8 +4,7 @@ import { loadPreventionHub } from "@/lib/prevention/service"
 import { preventionPlan } from "@/lib/prevention/plan"
 import { preventionHubEnabled } from "@/lib/prevention/flag"
 import { complianceObligations } from "@/lib/insurance/policy-conditions"
-import { extractPolicySections, deriveClaimDeadlines } from "@/lib/wallet/policy-detail"
-import { policyLabel } from "@/lib/wallet/policy-identity"
+import { policyTitle, policyTitleLines } from "@/lib/wallet/policy-title"
 import { termPremium } from "@/lib/wallet/policy-facts"
 import { premiumCurrencyOf, selectPremiumBearingPolicies } from "@/lib/wallet/premium-footprint"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
@@ -48,10 +47,10 @@ export async function rights(userId: string) {
     const permissions = access(await resolveUserEntitlements(userId))
     return { ...permissions, monitor: permissions.monitor && preventionHubEnabled() }
 }
-export async function overview(userId: string, now = new Date(), loadHistory = true) {
+export async function overview(userId: string, now = new Date(), loadHistory = true, language: "el" | "en" = "el") {
     const today = athensDate(now)
     const [hub, rows, records, permission] = await Promise.all([
-        preventionHubEnabled() ? loadPreventionHub(userId, now) : null,
+        preventionHubEnabled() ? loadPreventionHub(userId, now, language) : null,
         db.policy.findMany({
             where: { ownerUserId: userId, status: { notIn: ["deleted", "analyzing"] } },
             select: {
@@ -95,17 +94,15 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
         entries(userId),
         rights(userId),
     ])
+    const names = policyTitleLines(rows, language)
     const active = selectPremiumBearingPolicies(rows, now)
-        .policies.map((p) => {
-            const sections = extractPolicySections(p.acordData)
-            return {
-                ...p,
-                ...agendaFacts(p, now, !!hub),
-                deadlines: deriveClaimDeadlines(sections.notableConditions),
-                currency: premiumCurrencyOf(p),
-                premium: termPremium(p),
-            }
-        })
+        .policies.map((p) => ({
+            ...p,
+            ...agendaFacts(p, now, names.get(p.id) ?? "", !!hub),
+            detail: policyTitle(p, language).detail,
+            currency: premiumCurrencyOf(p),
+            premium: termPremium(p),
+        }))
         .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
     const { plan, benefits } = ownerPlan(hub, today)
     return { userId, today, active, permission, plan, benefits, records, uses: hub?.uses ?? [] }
@@ -130,9 +127,10 @@ export function allowance(row: Overview["benefits"][number], units: number) {
 }
 
 export function agendaFacts(
-    p: Parameters<typeof policyLabel>[0] &
-        Parameters<typeof resolvePolicyLifecycle>[0] & { nickname?: string | null; acordData: unknown },
+    p: Parameters<typeof resolvePolicyLifecycle>[0] & { acordData: unknown },
     now: Date,
+    /** From policyTitleLines over the whole wallet, so no two rows read the same. */
+    label: string,
     managedConditions = false,
 ) {
     const lifecycle = resolvePolicyLifecycle(p, now)
@@ -141,7 +139,7 @@ export function agendaFacts(
         !managedConditions && Array.isArray(conditions) ? conditions.filter((c) => c && typeof c.text === "string") : [],
     )
     return {
-        label: p.nickname || policyLabel(p),
+        label,
         days: lifecycle.daysUntilExpiry,
         end: lifecycle.endDate ? athensDate(lifecycle.endDate) : null,
         duties: duties.map((d) => ({ ...d, dueBy: undefined })),

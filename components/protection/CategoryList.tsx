@@ -26,6 +26,10 @@ export interface CategoryListCopy {
     otherTitle: string
     otherLead: string
     emptyFiltered: string
+    /** Before a policy or an answer: nothing is known, so nothing is ruled out either. */
+    nothingKnown: string
+    allTitle: string
+    allLead: string
     clearStatus: string
     onePolicy: string
     policyCountN: string
@@ -141,6 +145,7 @@ export function CategoryList({
         .filter(rendered)
         .filter(inFamily)
         .filter((r) => !status || r.status === status)
+    const known = relevantRows(rows).some(rendered)
     const others = rows
         .filter((r) => r.status === null && r.bucket !== "under_review_only")
         .filter(rendered)
@@ -154,13 +159,13 @@ export function CategoryList({
                 {/* The family strip scrolls rather than wraps: six Greek labels do
                     not fit 342px, and a wrapped segmented control reads as two
                     controls. */}
-                <nav aria-label={copy.filters.aria} className="pw-segmented pw-scroll-strip mt-4 max-w-full">
+                {known && <nav aria-label={copy.filters.aria} className="pw-segmented pw-scroll-strip mt-4 max-w-full">
                     {(["all", ...COVERAGE_FAMILY_IDS] as const).map((f) => (
                         <Link key={f} href={filterHref(f, status)} aria-current={f === family ? "page" : undefined} className="pw-segment min-h-11 px-4">
                             {copy.filters[f]}
                         </Link>
                     ))}
-                </nav>
+                </nav>}
                 {status && (
                     <p className="mt-3">
                         <Link href={filterHref(family, null)} className="pw-soft-button !min-h-9 !px-3 !text-caption" data-clear-status>
@@ -169,7 +174,7 @@ export function CategoryList({
                     </p>
                 )}
                 {main.length === 0 ? (
-                    <p className="mt-4 text-sm text-muted-foreground">{copy.emptyFiltered}</p>
+                    <p className="mt-4 text-sm text-muted-foreground">{known ? copy.emptyFiltered : copy.nothingKnown}</p>
                 ) : (
                     <ul className="mt-2 divide-y divide-border" data-list="main">
                         {main.map((row) => (
@@ -182,8 +187,8 @@ export function CategoryList({
                 <details className="pw-card mt-4 group/other">
                     <summary className="pw-pad flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
                         <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-foreground">{copy.otherTitle}</span>
-                            <span className="mt-0.5 block text-caption leading-relaxed text-muted-foreground">{copy.otherLead}</span>
+                            <span className="block text-sm font-semibold text-foreground">{known ? copy.otherTitle : copy.allTitle}</span>
+                            <span className="mt-0.5 block text-caption leading-relaxed text-muted-foreground">{known ? copy.otherLead : copy.allLead}</span>
                         </span>
                         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/other:rotate-180" aria-hidden="true" />
                     </summary>

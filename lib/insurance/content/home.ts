@@ -150,7 +150,7 @@ export const homeContent: BranchContent = {
             en: 'Limit the damage if safe to do so (e.g. shut the main water valve) — do not start repairs before the damage is recorded.',
         },
         {
-            el: 'Φωτογραφίστε ή βιντεοσκοπήστε τη ζημιά από κοντά και από απόσταση, πριν μετακινήσεις οτιδήποτε.',
+            el: 'Φωτογραφίστε ή βιντεοσκοπήστε τη ζημιά από κοντά και από απόσταση, πριν μετακινήσετε οτιδήποτε.',
             en: 'Photograph or film the damage close-up and from a distance, before moving anything.',
         },
         {

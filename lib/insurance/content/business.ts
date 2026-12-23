@@ -20,7 +20,7 @@ export const businessContent: BranchContent = {
             en: 'Liability to customers and third parties (e.g. an accident on your premises) can far exceed property damage.',
         },
         {
-            el: 'Αν απασχολείς προσωπικό, η ευθύνη εργοδότη είναι ξεχωριστή κάλυψη — δεν προκύπτει αυτόματα από τη γενική αστική ευθύνη.',
+            el: 'Αν απασχολείτε προσωπικό, η ευθύνη εργοδότη είναι ξεχωριστή κάλυψη — δεν προκύπτει αυτόματα από τη γενική αστική ευθύνη.',
             en: 'If you employ staff, employer liability is a separate cover — it does not follow automatically from general liability.',
         },
         {
