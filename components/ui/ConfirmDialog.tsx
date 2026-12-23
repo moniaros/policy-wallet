@@ -109,7 +109,7 @@ export function ConfirmDialog({
                         type="button"
                         onClick={() => onOpenChange(false)}
                         disabled={pending}
-                        className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                        className="min-h-11 rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                         {cancelLabel ?? t.common.cancel}
                     </button>
@@ -117,7 +117,7 @@ export function ConfirmDialog({
                         type="button"
                         onClick={handleConfirm}
                         disabled={pending || confirmDisabled}
-                        className={`rounded-full px-5 py-2.5 text-sm font-bold transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${destructive
+                        className={`min-h-11 rounded-full px-5 py-2.5 text-sm font-bold transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${destructive
                             ? "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600"
                             : "bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary dark:text-[#1A2420]"
                             }`}

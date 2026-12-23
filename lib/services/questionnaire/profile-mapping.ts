@@ -20,6 +20,7 @@
  */
 
 import type { QuestionnaireAnswers } from "@/types/questionnaire"
+import { matchedOption, type AnsweredQuestion } from "@/lib/questionnaires/answer-view"
 
 /**
  * The subset of PolicyholderProfile that a questionnaire may write.
@@ -151,6 +152,8 @@ export interface MappableQuestion {
     id: string
     /** Explicit mapping; wins over the canonical-id lookup. */
     profileField?: string | null
+    /** A select answer is stored as the label the client saw; its option holds the value. */
+    options?: AnsweredQuestion["options"]
 }
 
 /**
@@ -358,7 +361,9 @@ export function mapAnswersToProfile(
                 : entry
         if (raw === undefined || raw === null || raw === "") continue
 
-        const result = validate(field, raw)
+        // A Greek client who picks «Παντρεμένος/η» declared `married`. Validating
+        // the label against the field's values dropped the answer.
+        const result = validate(field, matchedOption(question, raw)?.value ?? raw)
         if (!result.ok) {
             rejected.push({ questionId: question.id, field, reason: result.reason })
             continue

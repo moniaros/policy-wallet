@@ -5,6 +5,8 @@ import { db } from "@/lib/db"
 import { taskLink } from "@/lib/tasks/task-link"
 import { revalidatePath } from "next/cache"
 
+const TASK_TYPES = ["reminder", "request", "recommendation", "general"]
+
 export type CreateTaskData = {
     userId: string
     title: string
@@ -19,6 +21,15 @@ export type CreateTaskData = {
 export async function createUserTask(data: CreateTaskData) {
     const authResult = await getAuthenticatedUserOrNull()
     if (!authResult) return { success: false, error: "Unauthorized" }
+
+    // `data` arrives from the browser and is read by another person.
+    const title = typeof data.title === "string" ? data.title.trim() : ""
+    if (!title || title.length > 200) return { success: false, error: "Invalid title" }
+    if (data.description !== undefined && (typeof data.description !== "string" || data.description.length > 5000)) return { success: false, error: "Invalid description" }
+    if (data.type !== undefined && !TASK_TYPES.includes(data.type)) return { success: false, error: "Invalid type" }
+    if (data.priority !== undefined && !["low", "medium", "high"].includes(data.priority)) return { success: false, error: "Invalid priority" }
+    const dueDate = data.dueDate ? new Date(data.dueDate) : null
+    if (dueDate && Number.isNaN(dueDate.getTime())) return { success: false, error: "Invalid date" }
 
     // A task may only be assigned to yourself or to a customer you have an active
     // relationship with — not to an arbitrary user id. Admins are exempt.
@@ -46,11 +57,11 @@ export async function createUserTask(data: CreateTaskData) {
             data: {
                 userId: data.userId,
                 creatorUserId: authResult.dbUser.id,
-                title: data.title,
+                title,
                 description: data.description,
                 type: data.type || 'general',
                 priority: data.priority || 'medium',
-                dueDate: data.dueDate ? new Date(data.dueDate) : null,
+                dueDate,
                 actionUrl,
                 actionLabel: data.actionLabel,
                 status: 'pending'

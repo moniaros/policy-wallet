@@ -1,9 +1,9 @@
 import React from "react"
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-const actions = vi.hoisted(() => ({ remove: vi.fn(), role: vi.fn(), create: vi.fn(), invite: vi.fn() }))
-vi.mock("@/app/(protected)/team/actions", () => ({ removeMemberAction: actions.remove, updateRoleAction: actions.role, createAgencyAction: actions.create, inviteMemberAction: actions.invite, transferCustomerAction: vi.fn() }))
-vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: { common: { actions: "Actions" }, agentPages: { opportunities: { status: {} } } } }) }))
+const actions = vi.hoisted(() => ({ remove: vi.fn(), role: vi.fn(), create: vi.fn(), invite: vi.fn(), accept: vi.fn(), decline: vi.fn(), leave: vi.fn() }))
+vi.mock("@/app/(protected)/team/actions", () => ({ removeMemberAction: actions.remove, updateRoleAction: actions.role, createAgencyAction: actions.create, inviteMemberAction: actions.invite, acceptInviteAction: actions.accept, declineInviteAction: actions.decline, leaveTeamAction: actions.leave }))
+vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en", t: { common: { actions: "Actions", cancel: "Cancel", confirm: "Confirm", loading: "Loading" }, agentPages: { opportunities: { status: {} } } } }) }))
 import { TeamClient } from "@/app/(protected)/team/TeamClient"
 import type { TeamOverview } from "@/lib/services/team.service"
 const team = (viewerRole: "owner" | "manager" | "member"): TeamOverview => ({
@@ -20,11 +20,27 @@ describe("agency outcomes and scope", () => {
   render(<TeamClient team={team("owner")} pipeline={[]} />)
   fireEvent.click(screen.getByRole("button", { name: "Actions: Colleague" }))
   fireEvent.click(screen.getByRole("button", { name: "Remove" }))
+  // One tap opens the question; it removes nobody.
+  expect(actions.remove).not.toHaveBeenCalled()
+  const confirm = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" })
+  fireEvent.click(confirm())
   expect(await screen.findByRole("alert")).toHaveTextContent("Please try again")
-  expect(screen.getByRole("button", { name: "Remove" })).toBeVisible()
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   actions.remove.mockResolvedValue({ success: true })
   fireEvent.click(screen.getByRole("button", { name: "Remove" }))
+  fireEvent.click(confirm())
   await waitFor(() => expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument())
+  expect(actions.remove).toHaveBeenCalledTimes(2)
+ })
+ it("lets an invited advisor answer, and says what joining opens before they do", async () => {
+  actions.accept.mockResolvedValue({ error: "EMAIL_NOT_VERIFIED" })
+  render(<TeamClient team={null} pipeline={[]} invite={{ tenantName: "Sample agency", role: "manager", invitedByName: null }} />)
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Sample agency")
+  expect(screen.getByText(/the owner and managers see your opportunities/)).toBeVisible()
+  fireEvent.click(screen.getByRole("button", { name: "Accept" }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("Confirm your email address first")
+  fireEvent.click(screen.getByRole("button", { name: "Decline" }))
+  expect(actions.decline).not.toHaveBeenCalled()
  })
  it("labels hidden financial facts and own-scope totals without offering forbidden controls", () => {
   render(<TeamClient team={team("member")} pipeline={[]} />)

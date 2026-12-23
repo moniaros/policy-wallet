@@ -81,6 +81,7 @@ export default async function OpportunitiesPage() {
             severity: opp.gapInstance?.severity || 'medium',
             nextActionAt: opp.nextActionAt,
             notes: opp.notes,
+            outcome: opp.outcome,
             policyId: opp.gapInstance?.policyId || null,
             conversionLikelihood: (scored?.likelihood as "high" | "medium" | "low") || null,
             conversionScore: scored?.score ?? null,

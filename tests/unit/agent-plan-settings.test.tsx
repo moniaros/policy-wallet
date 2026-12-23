@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/app/(protected)/account/actions", () => ({ createBillingPortalSession: vi.fn() }))
 
@@ -13,6 +13,10 @@ const plan: AgentPlanData = {
     customers: 5, maxCustomers: 500, analysesPerMonth: 150, hasBillingAccount: false, hasPersonalPlan: false,
 }
 const show = (data: AgentPlanData) => render(<LanguageProvider initialLanguage="el"><TranslationsProvider><AgentPlanSection data={data} /></TranslationsProvider></LanguageProvider>)
+
+// Pinned: the fixture renews in the future, and this file must not expire with it.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T12:00:00Z") }) })
+afterAll(() => { vi.useRealTimers() })
 
 describe("an agent's subscription page is about the agent plan", () => {
     it("names the plan, its limits and where to compare", () => {
@@ -28,6 +32,12 @@ describe("an agent's subscription page is about the agent plan", () => {
         const renews = show(plan).container.textContent
         const ends = show({ ...plan, renewal: { ...plan.renewal!, autoRenew: false } }).container.textContent
         expect(ends).not.toBe(renews)
+    })
+
+    it("does not promise a renewal on a day already gone", () => {
+        const { container } = show({ ...plan, renewal: { date: "2026-03-17T09:00:00Z", autoRenew: true } })
+        expect(container.textContent).toContain("Η τελευταία καταχωρισμένη ημερομηνία χρέωσης ήταν")
+        expect(container.textContent).not.toContain("Ανανεώνεται στις")
     })
 
     it("words a missing limit instead of showing a symbol", () => {

@@ -252,18 +252,6 @@ export interface CrossSellOpportunityItem {
     estimatedCommission: number
 }
 
-/** A real pending task assigned to the agent (due today or overdue). */
-export interface AgentTaskItem {
-    id: string
-    title: string
-    dueDate: string | null
-    /** True when the due date is before today (past-due). */
-    overdue: boolean
-    dueToday: boolean
-    href: string
-    priority: "low" | "medium" | "high"
-}
-
 export interface GapsSummary {
     criticalClientsCount: number
     highClientsCount: number
@@ -331,8 +319,6 @@ export interface AgentDashboardData {
         on_track: ClientCardData[]
         inactive: ClientCardData[]
     }
-    /** Real pending UserTasks assigned to the agent (due today + overdue). */
-    pendingTasks: AgentTaskItem[]
     /**
      * Top persisted cross-sell opportunities by estimated commission (Pro+).
      * Empty for below-Pro tiers — the data is withheld server-side.

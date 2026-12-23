@@ -7,7 +7,6 @@ import {
     CheckCircle2,
     AlertCircle,
     Activity,
-    Plus,
     UserPlus,
     FileText,
 } from "lucide-react"
@@ -20,7 +19,6 @@ import { RevenuePulse } from "./RevenuePulse"
 import { PortfolioHealth } from "./PortfolioHealth"
 import { ClientListGrouped } from "./ClientCard"
 import { AgentPlanGate } from "./AgentPlanGate"
-import { PendingTasksCard } from "./PendingTasksCard"
 import { CrossSellCard } from "./CrossSellCard"
 import type {
     ActionQueueItem,
@@ -33,10 +31,7 @@ const DASH_COPY = {
     revenuePulse: { el: "Παλμός εσόδων", en: "Revenue Pulse" },
     clients: { el: "Πελάτες", en: "Clients" },
     recentActivity: { el: "Πρόσφατη δραστηριότητα", en: "Recent Activity" },
-    quickAdd: { el: "Γρήγορη προσθήκη", en: "Quick Add" },
-    quickClient: { el: "Πελάτης", en: "Client" },
-    quickPolicy: { el: "Ασφαλιστήριο", en: "Policy" },
-    quickRequest: { el: "Αίτημα", en: "Request" },
+    newPolicy: { el: "Νέο ασφαλιστήριο", en: "New Policy" },
 } as const
 
 const pick = (pair: { el: string; en: string }, language: string) =>
@@ -54,6 +49,7 @@ interface DesktopDashboardProps {
     agentTier: AgentTier
     agentName?: string
     onActionQueueItem: (item: ActionQueueItem) => void
+    onCompleteTask?: (taskId: string) => Promise<void>
     onClientClick: (clientId: string) => void
     onInviteCustomer: () => void
     onQuickAdd?: (type: "client" | "policy" | "document_request") => void
@@ -90,6 +86,7 @@ export function DesktopDashboard({
     agentTier,
     agentName,
     onActionQueueItem,
+    onCompleteTask,
     onClientClick,
     onInviteCustomer,
     onQuickAdd,
@@ -116,27 +113,49 @@ export function DesktopDashboard({
                                   : t.agentDashboard.itemsNeedAttention.replace("{count}", String(data.actionQueue.length))}
                         </p>
                     </div>
-                    <button type="button" onClick={onInviteCustomer} className="pw-primary-button">
-                        <UserPlus className="h-4 w-4" aria-hidden="true" />
-                        {pick(DASH_COPY.newClient, language)}
-                    </button>
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                        {onQuickAdd && (
+                            <button type="button" onClick={() => onQuickAdd("policy")} className="pw-soft-button flex-1 whitespace-nowrap sm:flex-none">
+                                <FileText className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
+                                {pick(DASH_COPY.newPolicy, language)}
+                            </button>
+                        )}
+                        <button type="button" onClick={onInviteCustomer} className="pw-primary-button flex-1 whitespace-nowrap sm:flex-none">
+                            <UserPlus className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
+                            {pick(DASH_COPY.newClient, language)}
+                        </button>
+                    </div>
                 </div>
 
-                {/* ── Above the fold: Action Queue + Revenue Pulse ──────── */}
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="lg:col-span-7">
+                {/* Two columns that each run at their own height: the work on the
+                    left (what to do, then who it is about), the numbers on the
+                    right. Paired rows left a hole under whichever was shorter. */}
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+                    <div className="min-w-0 space-y-4 lg:col-span-7">
                         <ActionQueueCard
                             items={data.actionQueue}
                             revenueAtRisk={data.revenueAtRiskTotal}
                             onAction={onActionQueueItem}
+                            onCompleteTask={onCompleteTask}
                             isLoading={isLoading}
                             gapsSummary={data.gapsSummary}
                             onGapClientClick={onClientClick}
                             hasClients={data.portfolioHealth.totalClients > 0}
                             onInviteClient={onInviteCustomer}
                         />
+                        <div className="pw-card pw-pad">
+                            <CardHead icon={Users} title={pick(DASH_COPY.clients, language)} />
+                            <div className="mt-4">
+                                <ClientListGrouped
+                                    clients={data.clientsByUrgency}
+                                    onClientClick={onClientClick}
+                                    onInviteClient={onInviteCustomer}
+                                    isLoading={isLoading}
+                                />
+                            </div>
+                        </div>
                     </div>
-                    <div className="space-y-4 lg:col-span-5">
+                    <div className="min-w-0 space-y-4 lg:col-span-5">
                         <AgentPlanGate
                             currentTier={agentTier}
                             requiredTier="agent_starter"
@@ -152,29 +171,6 @@ export function DesktopDashboard({
                             health={data.portfolioHealth}
                             isLoading={isLoading}
                         />
-                    </div>
-                </div>
-
-                {data.portalStats && <AgentKpiStrip stats={data.portalStats} />}
-
-                {/* ── Below the fold: Clients + Activity Feed ─────────── */}
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="space-y-4 lg:col-span-8">
-                        <PendingTasksCard items={data.pendingTasks} />
-                        <div className="pw-card pw-pad">
-                            <CardHead icon={Users} title={pick(DASH_COPY.clients, language)} />
-                            <div className="mt-4">
-                                <ClientListGrouped
-                                    clients={data.clientsByUrgency}
-                                    onClientClick={onClientClick}
-                                    onInviteClient={onInviteCustomer}
-                                    isLoading={isLoading}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="space-y-4 lg:col-span-4">
                         {/* Cross-sell opportunities (Pro+). Data is withheld
                             server-side for below-Pro tiers; the gate blurs the
                             empty card and shows the upgrade prompt. */}
@@ -198,7 +194,7 @@ export function DesktopDashboard({
                                         {t.agentUi.noRecentActivity}
                                     </p>
                                 )}
-                                {recentActivity.slice(0, 6).map((activity) => {
+                                {recentActivity.slice(0, 5).map((activity) => {
                                     const Icon = ACTIVITY_ICONS[activity.type] || Activity
                                     const color = ACTIVITY_COLORS[activity.type] || "text-muted-foreground"
                                     return (
@@ -222,36 +218,10 @@ export function DesktopDashboard({
                                 })}
                             </div>
                         </div>
-
-                        {/* Quick Add */}
-                        {onQuickAdd && (
-                            <div className="pw-card pw-pad">
-                                <CardHead icon={Plus} title={pick(DASH_COPY.quickAdd, language)} as="h3" />
-                                {/* "Request" (document_request) was removed — there is
-                                    no dashboard-level document-request flow to wire it
-                                    to, so it did nothing on click. */}
-                                <div className="mt-4 grid grid-cols-2 gap-2">
-                                    {[
-                                        { type: "client" as const, icon: UserPlus, label: pick(DASH_COPY.quickClient, language) },
-                                        { type: "policy" as const, icon: FileText, label: pick(DASH_COPY.quickPolicy, language) },
-                                    ].map(({ type, icon: Icon, label }) => (
-                                        <button
-                                            key={type}
-                                            type="button"
-                                            onClick={() => onQuickAdd(type)}
-                                            className="pw-subcard flex min-h-11 cursor-pointer flex-col items-center gap-1.5 p-3 text-center transition-colors"
-                                        >
-                                            <Icon className="h-4 w-4 text-foreground" aria-hidden="true" />
-                                            <span className="text-caption font-medium text-foreground">
-                                                {label}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
+
+                {data.portalStats && <AgentKpiStrip stats={data.portalStats} />}
             </div>
         </div>
     )

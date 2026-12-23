@@ -1,7 +1,7 @@
 "use client"
 
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Target, Sparkles } from "lucide-react"
 import { OpportunityUpdateModal } from "@/components/agent/OpportunityUpdateModal"
 import { EmptyState, RecommendationPreviewCard } from "@/components/ui/EmptyState"
@@ -14,6 +14,13 @@ import { CardHead } from "@/components/dashboard/home/CardHead"
 
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
 import { resolveLocale } from "@/lib/i18n/format"
+import { ListSearch } from "@/components/ui/ListSearch"
+import { calendarDaysUntil } from "@/lib/policy-status"
+import { matchesQuery } from "@/lib/text/fold"
+
+/** The next step is behind schedule while the opportunity is still being worked. */
+const isLate = (o: Opportunity) => !!o.nextActionAt && !["won", "lost"].includes(o.status) && calendarDaysUntil(new Date(o.nextActionAt), new Date()) < 0
+
 interface Opportunity {
     id: string
     customerName: string
@@ -24,6 +31,7 @@ interface Opportunity {
     severity: string
     nextActionAt: Date | null
     notes: string | null
+    outcome: string | null
     policyId: string | null
     conversionLikelihood: "high" | "medium" | "low" | null
     conversionScore: number | null
@@ -41,6 +49,10 @@ type OppSortKey = "customer" | "status" | "likelihood" | "qualification" | "next
 
 export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClientProps) {
     const [opportunities, setOpportunities] = useState(initialOpportunities)
+    // The book scan and every save refresh the page's data; without this the
+    // opportunities a scan just found stayed off the list until a full reload.
+    useEffect(() => { setOpportunities(initialOpportunities) }, [initialOpportunities])
+    const [query, setQuery] = useState('')
     const [selectedOpp, setSelectedOpp] = useState<Opportunity | null>(null)
     const [filter, setFilter] = useState<string>('all')
     const router = useRouter()
@@ -78,7 +90,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
         // Only reflect the change locally once the server has accepted it.
         setOpportunities(opps =>
             opps.map(o => o.id === opportunityId
-                ? { ...o, status, notes, nextActionAt: nextActionDate ? new Date(nextActionDate) : null }
+                ? { ...o, status, notes, outcome: outcome ?? null, nextActionAt: nextActionDate ? new Date(nextActionDate) : null }
                 : o
             )
         )
@@ -123,10 +135,11 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
     }
 
     const { sort, toggle, setSort } = useTableSort<OppSortKey>()
-    const filteredOpportunities = opportunities.filter(opp => {
-        if (filter === 'all') return true
-        return opp.status === filter
-    })
+    const filteredOpportunities = opportunities.filter(opp =>
+        (filter === 'all' || opp.status === filter) &&
+        matchesQuery(query, opp.customerName, opp.customerEmail, opp.title)
+    )
+    const isUnfiltered = filter === 'all' && !query.trim()
     const sortedOpportunities = applySort<Opportunity, OppSortKey>(filteredOpportunities, sort, {
         customer: (o: Opportunity) => o.customerName,
         status: (o: Opportunity) => o.status,
@@ -142,6 +155,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
         quoted: opportunities.filter(o => o.status === 'quoted').length,
         won: opportunities.filter(o => o.status === 'won').length,
         lost: opportunities.filter(o => o.status === 'lost').length,
+        on_hold: opportunities.filter(o => o.status === 'on_hold').length,
     }
 
     return (
@@ -176,6 +190,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                 </header>
 
                 {/* The status filter is a view switch — the segmented recipe. */}
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="pw-segmented pw-scroll-strip" role="group" aria-label={opp_t.colStatus}>
                     {[
                         { key: 'all', count: statusCounts.all },
@@ -184,6 +199,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                         { key: 'quoted', count: statusCounts.quoted },
                         { key: 'won', count: statusCounts.won },
                         { key: 'lost', count: statusCounts.lost },
+                        ...(statusCounts.on_hold > 0 ? [{ key: 'on_hold', count: statusCounts.on_hold }] : []),
                     ].map(({ key, count }) => (
                         <button
                             key={key}
@@ -197,20 +213,22 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                         </button>
                     ))}
                 </div>
+                {opportunities.length > 0 && <ListSearch value={query} onChange={setQuery} label={opp_t.searchPlaceholder} className="w-full lg:w-72" />}
+                </div>
 
                 {/* Opportunities Table */}
                 {filteredOpportunities.length === 0 ? (
                     <EmptyState
                         icon={Target}
-                        headline={filter === 'all' ? t.emptyStates.opportunities.headline : t.emptyStates.opportunities.filteredHeadline}
-                        description={filter === 'all' ? opp_t.emptyAll : opp_t.emptyFiltered.replace('{status}', statusLabel(filter))}
-                        cta={filter === 'all'
+                        headline={isUnfiltered ? t.emptyStates.opportunities.headline : t.emptyStates.opportunities.filteredHeadline}
+                        description={query.trim() ? opp_t.noMatch : filter === 'all' ? opp_t.emptyAll : opp_t.emptyFiltered.replace('{status}', statusLabel(filter))}
+                        cta={isUnfiltered
                             ? { label: t.emptyStates.viewClients, href: '/customers' }
-                            : { label: t.emptyStates.clearFilters, onClick: () => setFilter('all') }}
+                            : { label: t.emptyStates.clearFilters, onClick: () => { setFilter('all'); setQuery('') } }}
                         // Soft: the page's one primary is the book scan in the header.
                         ctaVariant="soft"
-                        previewLabel={filter === 'all' ? t.emptyStates.example : undefined}
-                        preview={filter === 'all' ? (
+                        previewLabel={isUnfiltered ? t.emptyStates.example : undefined}
+                        preview={isUnfiltered ? (
                             <RecommendationPreviewCard
                                 title={t.emptyStates.opportunities.exampleTitle}
                                 meta={t.emptyStates.opportunities.exampleMeta}
@@ -312,7 +330,10 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                 )}
                                             </td>
                                             <td data-label={opp_t.colNextAction} className="px-4 py-4 text-sm text-muted-foreground">
-                                                {opp.nextActionAt ? new Date(opp.nextActionAt).toLocaleDateString(resolveLocale(language)) : '—'}
+                                                <div className="max-lg:text-right">
+                                                    {opp.nextActionAt ? new Date(opp.nextActionAt).toLocaleDateString(resolveLocale(language)) : '—'}
+                                                    {isLate(opp) && <span className="mt-1 block text-caption font-semibold text-status-danger">{opp_t.overdue}</span>}
+                                                </div>
                                             </td>
                                             <td data-label={opp_t.colActions} className="px-4 py-4 text-right">
                                                 {/* Soft pills: the page's one primary is the book scan. */}
@@ -359,6 +380,8 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                         title: selectedOpp.title,
                         status: selectedOpp.status,
                         notes: selectedOpp.notes || undefined,
+                        nextActionAt: selectedOpp.nextActionAt,
+                        outcome: selectedOpp.outcome,
                         // The scorecard's data — omitting this rendered the
                         // empty state for EVERY opportunity (caught by the
                         // MEDIC-ladder E2E, exactly as §K's verification intended).

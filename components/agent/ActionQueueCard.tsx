@@ -11,6 +11,7 @@ import {
     UserPlus,
     Eye,
     ChevronRight,
+    Check,
 } from "lucide-react"
 import { BrandCard } from "@/components/ui/brand/BrandCard"
 import { CardHead } from "@/components/dashboard/home/CardHead"
@@ -49,6 +50,8 @@ interface ActionQueueCardProps {
     /** Total agent commission at stake across the queue ("€X in renewals at risk"). */
     revenueAtRisk?: number
     onAction: (item: ActionQueueItem) => void
+    /** Ticks one of the advisor's own tasks off without leaving the queue. */
+    onCompleteTask?: (taskId: string) => Promise<void>
     onGapClientClick?: (clientId: string) => void
     isLoading?: boolean
     gapsSummary?: GapsSummary | null
@@ -83,9 +86,14 @@ function describeItem(
     return item.description
 }
 
-export function ActionQueueCard({ items, revenueAtRisk, onAction, onGapClientClick, isLoading, gapsSummary, hasClients = false, onInviteClient }: ActionQueueCardProps) {
+export function ActionQueueCard({ items, revenueAtRisk, onAction, onCompleteTask, onGapClientClick, isLoading, gapsSummary, hasClients = false, onInviteClient }: ActionQueueCardProps) {
     const { language, t } = useLanguage()
     const [showAll, setShowAll] = useState(false)
+    const [completing, setCompleting] = useState<string | null>(null)
+    const complete = async (taskId: string) => {
+        setCompleting(taskId)
+        try { await onCompleteTask?.(taskId) } finally { setCompleting(null) }
+    }
 
     if (isLoading) return <ActionQueueCardSkeleton />
 
@@ -156,13 +164,28 @@ export function ActionQueueCard({ items, revenueAtRisk, onAction, onGapClientCli
                                 <span className="col-span-2 text-caption text-muted-foreground sm:whitespace-nowrap">
                                     {item.dueDate ? formatRelativeDate(item.dueDate, language) : agentWorkspaceCopy[language].noDeadline}
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() => onAction(item)}
-                                    className="pw-soft-button min-h-11 shrink-0 justify-self-end !bg-card !px-3 text-caption"
-                                >
-                                    {language === "el" ? label.el : label.en}
-                                </button>
+                                <div className="flex shrink-0 items-center gap-1 justify-self-end">
+                                    {item.taskId && onCompleteTask && (
+                                        <button
+                                            type="button"
+                                            onClick={() => void complete(item.taskId!)}
+                                            disabled={completing !== null}
+                                            aria-busy={completing === item.taskId}
+                                            aria-label={`${agentWorkspaceCopy[language].taskTick}: ${description}`}
+                                            title={agentWorkspaceCopy[language].taskTick}
+                                            className="pw-soft-button h-11 w-11 !bg-card px-0"
+                                        >
+                                            <Check className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => onAction(item)}
+                                        className="pw-soft-button min-h-11 !bg-card !px-3 text-caption"
+                                    >
+                                        {language === "el" ? label.el : label.en}
+                                    </button>
+                                </div>
                             </div>
                         )
                     })}

@@ -535,5 +535,7 @@
   "inline:lib/services/risk-dna/advisory-impact.ts::Γνωρίζουμε λίγα για τον πελάτη και δεν μπορούμε να ιεραρχήσουμε τις περιοχές. Συμπληρώστε πρώτα τα στοιχεία του.",
   "inline:lib/services/risk-dna/advisory-impact.ts::Καμία ανοιχτή περιοχή στα στοιχεία που έχουμε.",
   "inline:lib/services/risk-dna/advisory-impact.ts::Καμία περιοχή δεν έχει σημανθεί για προσοχή στα στοιχεία που έχουμε.",
-  "ternary:lib/agent/format.ts::Χωρίς γνωστή εκκρεμότητα"
+  "ternary:lib/agent/format.ts::Χωρίς γνωστή εκκρεμότητα",
+  "ternary:lib/services/team.service.ts::Διαχειριστής",
+  "ternary:lib/services/team.service.ts::Μέλος"
 ]

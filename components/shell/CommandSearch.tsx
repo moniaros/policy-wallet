@@ -4,6 +4,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Search } from "lucide-react"
+import { matchesQuery } from "@/lib/text/fold"
 
 export interface CommandSearchItem {
     id: string
@@ -21,39 +22,36 @@ export interface CommandSearchLabels {
     ariaLabel: string
     noResults: string
     resultsLabel: string
-}
-
-/**
- * Accent-insensitive, case-insensitive matching. «Εθνικη» must find «Εθνική
- * Ασφαλιστική»: Greek is typed without accents on most phone keyboards and
- * every insurer name carries at least one.
- */
-function fold(value: string): string {
-    return value
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .replace(/ς/g, "σ")
-        .toLowerCase()
+    /** Shown while a `load`ed list is on its way, and when it did not arrive. */
+    loading?: string
+    failed?: string
 }
 
 const MAX_RESULTS = 8
+/** A `load`ed list is read again on focus once it is this old, so a client added a minute ago is found. */
+const STALE_MS = 60_000
 
 /**
  * The top bar's one control: search across the policies already loaded for
  * this account. Client-side only — the list arrives from the protected
  * layout, the same rows the wallet renders — so there is no new endpoint and
- * nothing to rate-limit. ⌘K / Ctrl+K focuses it from anywhere in the app.
+ * nothing to rate-limit. A book of clients is too large to send with every
+ * page, so an advisor's list is `load`ed when the field is first focused. ⌘K / Ctrl+K focuses it from anywhere in the app.
  *
  * A combobox in the WAI-ARIA sense: the input owns a listbox, arrow keys move
  * the active option, Enter opens it, Escape clears. Options are real links so
  * a mouse (and middle-click) works without the keyboard path.
  */
-export function CommandSearch({ items, labels, className = "" }: { items: CommandSearchItem[]; labels: CommandSearchLabels; className?: string }) {
+export function CommandSearch({ items: given, load, labels, className = "" }: { items?: CommandSearchItem[]; load?: () => Promise<CommandSearchItem[]>; labels: CommandSearchLabels; className?: string }) {
     const router = useRouter()
     const inputRef = useRef<HTMLInputElement>(null)
     const listId = useId()
     const [query, setQuery] = useState("")
     const [open, setOpen] = useState(false)
+    const [loaded, setLoaded] = useState<CommandSearchItem[] | null>(null)
+    const [failed, setFailed] = useState(false)
+    const loadedAt = useRef(0)
+    const items = given ?? loaded
     const [active, setActive] = useState(0)
     // The shortcut hint is platform-specific; render it only after mount so
     // the server and the client agree on the first paint.
@@ -73,11 +71,20 @@ export function CommandSearch({ items, labels, className = "" }: { items: Comman
         return () => window.removeEventListener("keydown", onKey)
     }, [])
 
+    const refresh = () => {
+        if (!load || Date.now() - loadedAt.current < STALE_MS) return
+        loadedAt.current = Date.now()
+        setFailed(false)
+        load().then(setLoaded).catch(() => {
+            loadedAt.current = 0
+            setFailed(true)
+        })
+    }
+
     const results = useMemo(() => {
-        const needle = fold(query.trim())
-        if (!needle) return []
+        if (!items || !query.trim()) return []
         return items
-            .filter((item) => fold(`${item.title} ${item.subtitle ?? ""} ${item.keywords ?? ""}`).includes(needle))
+            .filter((item) => matchesQuery(query, item.title, item.subtitle, item.keywords))
             .slice(0, MAX_RESULTS)
     }, [items, query])
 
@@ -112,7 +119,7 @@ export function CommandSearch({ items, labels, className = "" }: { items: Comman
                     setActive(0)
                     setOpen(true)
                 }}
-                onFocus={() => setOpen(true)}
+                onFocus={() => { setOpen(true); refresh() }}
                 onBlur={() => setOpen(false)}
                 onKeyDown={(event) => {
                     if (event.key === "ArrowDown") {
@@ -155,7 +162,7 @@ export function CommandSearch({ items, labels, className = "" }: { items: Comman
             >
                 {expanded && results.length === 0 && (
                     <li role="option" aria-selected={false} aria-disabled="true" className="px-3 py-2.5 text-sm text-muted-foreground">
-                        {labels.noResults}
+                        {items ? labels.noResults : failed ? labels.failed : labels.loading}
                     </li>
                 )}
                 {results.map((item, index) => (

@@ -6,11 +6,18 @@ import { useId, useMemo, useState } from "react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import {
-    ClipboardList, Plus, Trash2, GripVertical, Eye, Send,
-    Sparkles, CheckCircle2, Clock, FileQuestion,
+    ClipboardList, Plus, Trash2, Pencil, Eye, Send,
+    CheckCircle2, Clock, FileQuestion,
     AlertCircle, X
 } from "lucide-react"
-import type { TemplateData, InstanceData, TemplateQuestion } from "./actions"
+import type { TemplateData, InstanceData } from "./actions"
+import { cleanTemplateInput, newQuestionId, parseOptions, type TemplateQuestion, type QuestionType } from "@/lib/questionnaires/template-input"
+import type { ConnectedClient } from "@/lib/agent/connected-clients"
+import { QuestionnaireSender } from "@/components/agent/QuestionnaireSender"
+import { ListSearch } from "@/components/ui/ListSearch"
+import { matchesQuery } from "@/lib/text/fold"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { createTemplate, updateTemplate, deleteTemplate, analyzeQuestionnaireResponse } from "./actions"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
@@ -23,16 +30,15 @@ import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/co
 import { resolveLocale } from "@/lib/i18n/format"
 const copy = {
     en: {
-        kicker: "QUESTIONNAIRES",
         title: "Questionnaire Manager",
-        subtitle: "Create templates, track sent questionnaires, and analyze customer responses.",
+        subtitle: "Pick a questionnaire, send it to a client and read the answers here.",
         templates: "Templates",
         sent: "Sent Questionnaires",
         createNew: "Create Template",
-        system: "System",
-        custom: "Custom",
+        system: "Ready-made",
+        custom: "Your own",
         questions: "questions",
-        sentCount: "sent",
+        sentCount: "sent by you",
         editTemplate: "Edit",
         moreQuestions: "+{n} more",
         namePlaceholder: "e.g. Annual coverage check",
@@ -54,7 +60,7 @@ const copy = {
         markRequired: "Required question",
         required: "Required",
         optional: "Optional",
-        options: "Options (comma-separated)",
+        options: "Options EN (comma-separated)",
         optionsEl: "Options EL (comma-separated)",
         save: "Save Template",
         cancel: "Cancel",
@@ -66,34 +72,50 @@ const copy = {
         sentAt: "Sent",
         pending: "Pending",
         completed: "Completed",
-        analyze: "AI Analysis",
+        viewAnswers: "View answers",
+        openFailed: "The answers could not be opened. Please try again.",
+        send: "Send",
+        search: "Search client or questionnaire…",
+        noMatch: "No questionnaire matches your search.",
+        noMatchHint: "Search by the client's name or the questionnaire's title.",
+        clearSearch: "Clear search",
+        close: "Close",
+        planNone: "Your own templates need the Starter plan or higher. The ready-made ones can be sent now.",
+        planLimit: "Your plan includes {n} templates of your own and you have used them all.",
+        seePlans: "See plans",
+        errorOptions: "A list question needs at least two options",
+        savedTemplate: "Template saved",
+        discardTitle: "Discard your changes?",
+        discardBody: "What you have written in this template has not been saved.",
+        discard: "Discard",
+        keepEditing: "Keep editing",
+        oneLanguage: "One language is enough: the other falls back to it.",
+        notAnswered: "Not answered",
         noTemplates: "No templates yet",
         noTemplatesDesc: "Build a reusable questionnaire to capture client needs and detect coverage gaps faster.",
         noInstances: "No sent questionnaires yet",
-        noInstancesDesc: "Send a questionnaire from a client's profile to start collecting responses here.",
-        viewClients: "View clients",
-        analysisTitle: "Response Analysis",
-        needs: "Needs Identified",
-        recommendations: "Recommendations",
-        missingCoverage: "Missing Coverage",
+        noInstancesDesc: "Choose a questionnaire and send it to a client. The answers appear here.",
+        chooseQuestionnaire: "Choose a questionnaire",
+        flagsTitle: "Answered «Yes» on",
+        flags: { claims: "Previous claims", preexisting: "Pre-existing conditions", earthquake: "Earthquake", flood: "Flood" },
+        linesTitle: "Lines with no policy you can see",
+        linesNote: "The client may hold policies they have not shared with you.",
         answers: "Answers",
-        essential: "Essential",
         text: "Text",
         number: "Number",
         boolean: "Yes/No",
         select: "Dropdown",
     },
     el: {
-        kicker: "ΕΡΩΤΗΜΑΤΟΛΟΓΙΑ",
         title: "Διαχείριση ερωτηματολογίων",
-        subtitle: "Δημιουργήστε πρότυπα, παρακολουθήστε και αναλύστε απαντήσεις πελατών.",
+        subtitle: "Διαλέξτε ερωτηματολόγιο, στείλτε το σε πελάτη και διαβάστε εδώ τις απαντήσεις.",
         templates: "Πρότυπα",
         sent: "Απεσταλμένα",
         createNew: "Νέο πρότυπο",
-        system: "Σύστημα",
-        custom: "Προσαρμοσμένο",
+        system: "Έτοιμο",
+        custom: "Δικό σας",
         questions: "ερωτήσεις",
-        sentCount: "αποστολές",
+        sentCount: "αποστολές σας",
         editTemplate: "Επεξεργασία",
         moreQuestions: "+{n} ακόμη",
         namePlaceholder: "π.χ. Ετήσιος έλεγχος κάλυψης",
@@ -115,7 +137,7 @@ const copy = {
         markRequired: "Υποχρεωτική ερώτηση",
         required: "Υποχρεωτικό",
         optional: "Προαιρετικό",
-        options: "Επιλογές (χωρισμένες με κόμμα)",
+        options: "Επιλογές EN (χωρισμένες με κόμμα)",
         optionsEl: "Επιλογές EL (χωρισμένες με κόμμα)",
         save: "Αποθήκευση",
         cancel: "Ακύρωση",
@@ -127,18 +149,35 @@ const copy = {
         sentAt: "Αποστολή",
         pending: "Αναμονή",
         completed: "Ολοκληρωμένο",
-        analyze: "Ανάλυση AI",
+        viewAnswers: "Προβολή απαντήσεων",
+        openFailed: "Οι απαντήσεις δεν άνοιξαν. Δοκιμάστε ξανά.",
+        send: "Αποστολή",
+        search: "Αναζήτηση πελάτη ή ερωτηματολογίου…",
+        noMatch: "Κανένα ερωτηματολόγιο δεν ταιριάζει με την αναζήτησή σας.",
+        noMatchHint: "Αναζητήστε με το όνομα του πελάτη ή τον τίτλο του ερωτηματολογίου.",
+        clearSearch: "Καθαρισμός αναζήτησης",
+        close: "Κλείσιμο",
+        planNone: "Τα δικά σας πρότυπα χρειάζονται το πρόγραμμα Starter ή ανώτερο. Τα έτοιμα στέλνονται από τώρα.",
+        planLimit: "Το πρόγραμμά σας περιλαμβάνει {n} δικά σας πρότυπα και τα έχετε χρησιμοποιήσει όλα.",
+        seePlans: "Δείτε τα προγράμματα",
+        errorOptions: "Η ερώτηση με λίστα χρειάζεται τουλάχιστον δύο επιλογές",
+        savedTemplate: "Το πρότυπο αποθηκεύτηκε",
+        discardTitle: "Απόρριψη αλλαγών;",
+        discardBody: "Όσα γράψατε σε αυτό το πρότυπο δεν έχουν αποθηκευτεί.",
+        discard: "Απόρριψη",
+        keepEditing: "Συνέχεια επεξεργασίας",
+        oneLanguage: "Αρκεί η μία γλώσσα: η άλλη δείχνει το ίδιο κείμενο.",
+        notAnswered: "Δεν απαντήθηκε",
         noTemplates: "Δεν υπάρχουν πρότυπα",
         noTemplatesDesc: "Δημιουργήστε ένα επαναχρησιμοποιήσιμο ερωτηματολόγιο για να καταγράφετε ανάγκες πελατών και να εντοπίζετε κενά κάλυψης πιο γρήγορα.",
         noInstances: "Δεν υπάρχουν απεσταλμένα ερωτηματολόγια",
-        noInstancesDesc: "Στείλτε ένα ερωτηματολόγιο από το προφίλ ενός πελάτη για να αρχίσετε να συλλέγετε απαντήσεις εδώ.",
-        viewClients: "Προβολή πελατών",
-        analysisTitle: "Ανάλυση απαντήσεων",
-        needs: "Αναγνωρισμένες ανάγκες",
-        recommendations: "Συστάσεις",
-        missingCoverage: "Ελλείψεις κάλυψης",
+        noInstancesDesc: "Διαλέξτε ένα ερωτηματολόγιο και στείλτε το σε πελάτη. Οι απαντήσεις εμφανίζονται εδώ.",
+        chooseQuestionnaire: "Επιλογή ερωτηματολογίου",
+        flagsTitle: "Θετική απάντηση για",
+        flags: { claims: "Προηγούμενες ζημιές", preexisting: "Προϋπάρχουσες παθήσεις", earthquake: "Σεισμό", flood: "Πλημμύρα" },
+        linesTitle: "Κλάδοι χωρίς ασφαλιστήριο που να βλέπετε",
+        linesNote: "Ο πελάτης μπορεί να έχει ασφαλιστήρια που δεν έχει κοινοποιήσει σε εσάς.",
         answers: "Απαντήσεις",
-        essential: "Απαραίτητο",
         text: "Κείμενο",
         number: "Αριθμός",
         boolean: "Ναι/Όχι",
@@ -160,6 +199,10 @@ const LOB_OPTIONS = [
 interface Props {
     templates: TemplateData[]
     instances: InstanceData[]
+    /** Clients who can receive one. */
+    clients: ConnectedClient[]
+    /** How many templates of their own this plan allows; null is no limit. */
+    ownTemplateLimit: number | null
 }
 
 type QSortKey = "customer" | "template" | "status" | "sentAt"
@@ -168,12 +211,16 @@ type QSortKey = "customer" | "template" | "status" | "sentAt"
 // no CSS uppercase (Greek capitals drop the tonos).
 const pill = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold"
 
-export function QuestionnairesClient({ templates, instances }: Props) {
+export function QuestionnairesClient({ templates, instances, clients, ownTemplateLimit }: Props) {
     const { language } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
     const [tab, setTab] = useState<"templates" | "sent">("templates")
     const [showBuilder, setShowBuilder] = useState(false)
     const [editingId, setEditingId] = useState<string | null>(null)
+    const [sending, setSending] = useState<string | null>(null)
+    const router = useRouter()
+    const ownCount = templates.filter((tp) => !tp.isSystem).length
+    const canCreate = ownTemplateLimit === null || ownCount < ownTemplateLimit
 
 
     return (
@@ -190,12 +237,20 @@ export function QuestionnairesClient({ templates, instances }: Props) {
                     <button
                         type="button"
                         onClick={() => { setShowBuilder(true); setEditingId(null) }}
-                        className="pw-primary-button"
+                        disabled={!canCreate}
+                        className="pw-soft-button w-full sm:w-auto"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {t.createNew}
                     </button>
                 </div>
+                {/* Said before the form is filled in, not after it is refused. */}
+                {!canCreate && (
+                    <p className="text-caption text-muted-foreground">
+                        {ownTemplateLimit === 0 ? t.planNone : t.planLimit.replace("{n}", String(ownTemplateLimit))}{" "}
+                        <Link href="/agent/pricing" className="inline-flex min-h-6 items-center font-semibold text-primary underline underline-offset-4 dark:text-mint">{t.seePlans}</Link>
+                    </p>
+                )}
 
                 {/* View switch on the segmented recipe — aria-pressed drives the
                     active look, so the visual cannot disagree with what assistive
@@ -241,14 +296,23 @@ export function QuestionnairesClient({ templates, instances }: Props) {
                         t={t}
                         language={language}
                         onEdit={(id) => { setEditingId(id); setShowBuilder(true) }}
-                        onCreate={() => { setShowBuilder(true); setEditingId(null) }}
+                        onSend={setSending}
                     />
                 )}
 
                 {/* Sent tab */}
                 {tab === "sent" && (
-                    <SentList instances={instances} t={t} language={language} />
+                    <SentList instances={instances} t={t} language={language} onChoose={() => setTab("templates")} />
                 )}
+                <QuestionnaireSender
+                    key={sending ?? "closed"}
+                    clients={clients}
+                    initialTemplateId={sending ?? undefined}
+                    open={sending !== null}
+                    onOpenChange={(open) => { if (!open) setSending(null) }}
+                    onSent={() => router.refresh()}
+                    hideTrigger
+                />
             </div>
         </div>
     )
@@ -256,12 +320,12 @@ export function QuestionnairesClient({ templates, instances }: Props) {
 
 // ── Templates Grid ──
 
-function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
+function TemplatesGrid({ templates, t, language, onEdit, onSend }: {
     templates: TemplateData[]
     t: typeof copy.en
     language: string
     onEdit: (id: string) => void
-    onCreate: () => void
+    onSend: (id: string) => void
 }) {
     // Deleting a template used to be a single unconfirmed click with no pending
     // state and no error surface — irreversible and silent on failure. Routed
@@ -292,7 +356,6 @@ function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
                 icon={FileQuestion}
                 headline={t.noTemplates}
                 description={t.noTemplatesDesc}
-                cta={{ label: t.createNew, onClick: onCreate }}
             />
         )
     }
@@ -310,14 +373,9 @@ function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
                     <CardHead
                         icon={ClipboardList}
                         title={questionnaireTitle(tpl, language)}
-                        meta={
-                            <span className={`${pill} bg-muted text-foreground`}>
-                                {tpl.isSystem ? t.system : t.custom}
-                            </span>
-                        }
                     />
                     <p className="mt-2 text-caption text-muted-foreground">
-                        {normalizeBranch(tpl.lineOfBusiness).label[language === 'el' ? 'el' : 'en']} · {tpl.questions.length} {t.questions} · {tpl.instanceCount} {t.sentCount}
+                        {tpl.isSystem ? t.system : t.custom} · {normalizeBranch(tpl.lineOfBusiness).label[language === 'el' ? 'el' : 'en']} · {tpl.questions.length} {t.questions}{tpl.instanceCount > 0 && ` · ${t.sentCount}: ${tpl.instanceCount}`}
                     </p>
 
                     {/* Question preview */}
@@ -337,26 +395,37 @@ function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
                         )}
                     </div>
 
-                    {!tpl.isSystem && (
-                        <div className="mt-4 flex gap-2 border-t border-border pt-3">
-                            <button
-                                type="button"
-                                onClick={() => onEdit(tpl.id)}
-                                className="pw-soft-button flex-1"
-                            >
-                                <Eye className="h-4 w-4" aria-hidden="true" />
-                                {t.editTemplate}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setPendingDeleteId(tpl.id)}
-                                aria-label={`${t.deleteTemplate}: ${questionnaireTitle(tpl, language)}`}
-                                className="pw-soft-button h-11 w-11 px-0 text-status-danger"
-                            >
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        </div>
-                    )}
+                    <div className="mt-4 flex gap-2 border-t border-border pt-3">
+                        <button
+                            type="button"
+                            onClick={() => onSend(tpl.id)}
+                            aria-label={`${t.send}: ${questionnaireTitle(tpl, language)}`}
+                            className="pw-primary-button flex-1"
+                        >
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                            {t.send}
+                        </button>
+                        {!tpl.isSystem && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => onEdit(tpl.id)}
+                                    aria-label={`${t.editTemplate}: ${questionnaireTitle(tpl, language)}`}
+                                    className="pw-soft-button h-11 w-11 px-0"
+                                >
+                                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setPendingDeleteId(tpl.id)}
+                                    aria-label={`${t.deleteTemplate}: ${questionnaireTitle(tpl, language)}`}
+                                    className="pw-soft-button h-11 w-11 px-0 text-status-danger"
+                                >
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            </>
+                        )}
+                    </div>
                 </div>
             ))}
             <ConfirmDialog
@@ -374,66 +443,83 @@ function TemplatesGrid({ templates, t, language, onEdit, onCreate }: {
 
 // ── Template Builder ──
 
+/** A question as it is being typed: the option lists stay raw text until saved. */
+type DraftQuestion = TemplateQuestion & { optionsEn: string; optionsEl: string }
+const toDraft = (q: TemplateQuestion): DraftQuestion => ({
+    ...q,
+    optionsEn: q.options?.map((o) => o.label).join(", ") ?? "",
+    optionsEl: q.options?.map((o) => o.labelEl || o.label).join(", ") ?? "",
+})
+
 function TemplateBuilder({ t, language, editingTemplate, onClose }: {
     t: typeof copy.en
     language: string
     editingTemplate?: TemplateData
     onClose: () => void
 }) {
+    const { t: gt } = useLanguage()
     const [name, setName] = useState(editingTemplate?.name || "")
     // Mounted only while open, so the trap is unconditional here.
-    const builderDialogRef = useDialog<HTMLDivElement>(onClose)
+    const [dirty, setDirty] = useState(false)
+    const [confirmDiscard, setConfirmDiscard] = useState(false)
+    // A stray tap outside the form used to throw away a half-written template.
+    const requestClose = () => (dirty ? setConfirmDiscard(true) : onClose())
+    const builderDialogRef = useDialog<HTMLDivElement>(requestClose, !confirmDiscard)
     const builderTitleId = useId()
     const [lob, setLob] = useState(editingTemplate?.lineOfBusiness || "motor")
-    const [questions, setQuestions] = useState<TemplateQuestion[]>(
-        editingTemplate?.questions || []
+    const [questions, setQuestions] = useState<DraftQuestion[]>(() =>
+        editingTemplate ? editingTemplate.questions.map(toDraft) : [toDraft({ id: newQuestionId(), type: "text", label: "", labelEl: "", required: false })]
     )
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
 
     const addQuestion = () => {
-        setQuestions([
-            ...questions,
-            {
-                id: `q${questions.length + 1}`,
-                type: "text",
-                label: "",
-                labelEl: "",
-                required: false,
-            },
-        ])
+        setDirty(true)
+        setQuestions([...questions, toDraft({ id: newQuestionId(), type: "text", label: "", labelEl: "", required: false })])
     }
 
-    const updateQuestion = (index: number, field: string, value: any) => {
-        const updated = [...questions]
-        ;(updated[index] as any)[field] = value
-        setQuestions(updated)
+    const updateQuestion = (index: number, change: Partial<DraftQuestion>) => {
+        setDirty(true)
+        setQuestions(questions.map((q, i) => (i === index ? { ...q, ...change } : q)))
     }
 
     const removeQuestion = (index: number) => {
+        setDirty(true)
         setQuestions(questions.filter((_, i) => i !== index))
     }
 
+    const reasons: Record<string, string> = {
+        NAME: t.errorNameRequired,
+        QUESTIONS: t.errorAddQuestion,
+        QUESTION_TEXT: t.errorQuestionText,
+        OPTIONS: t.errorOptions,
+        PLAN_NONE: t.planNone,
+    }
+
     const handleSave = async () => {
-        if (!name.trim()) return setError(t.errorNameRequired)
-        if (questions.length === 0) return setError(t.errorAddQuestion)
-        if (questions.some((q) => !q.label.trim())) return setError(t.errorQuestionText)
+        const parsed = cleanTemplateInput({
+            name,
+            lineOfBusiness: lob,
+            questions: questions.map(({ optionsEn, optionsEl, ...q }) => ({
+                ...q,
+                options: q.type === "select" ? parseOptions(optionsEn, optionsEl, q.options) : undefined,
+            })),
+        })
+        if (!parsed.ok) return setError(reasons[parsed.error] ?? t.saveTemplateFailed)
 
         setSaving(true)
         setError("")
 
-        // Normalize IDs
-        const normalized = questions.map((q, i) => ({ ...q, id: `q${i + 1}` }))
-
         try {
             const result = editingTemplate
-                ? await updateTemplate(editingTemplate.id, { name, lineOfBusiness: lob, questions: normalized })
-                : await createTemplate({ name, lineOfBusiness: lob, questions: normalized })
+                ? await updateTemplate(editingTemplate.id, parsed.data)
+                : await createTemplate(parsed.data)
 
             if (result.error) {
-                setError(t.saveTemplateFailed)
+                setError("limit" in result ? t.planLimit.replace("{n}", String(result.limit)) : reasons[result.error] ?? t.saveTemplateFailed)
                 return
             }
+            toast.success(t.savedTemplate)
             onClose()
         } catch {
             // setSaving(false) used to sit after a bare await, so a transport
@@ -447,7 +533,7 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-16">
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={requestClose} />
             <div
                 ref={builderDialogRef}
                 role="dialog"
@@ -461,7 +547,7 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                         <h2 id={builderTitleId} className="text-title font-semibold text-foreground">
                             {editingTemplate ? t.editTemplate : t.createNew}
                         </h2>
-                        <button type="button" onClick={onClose} aria-label={t.cancel} className="pw-soft-button h-11 w-11 shrink-0 px-0">
+                        <button type="button" onClick={requestClose} aria-label={t.close} className="pw-soft-button h-11 w-11 shrink-0 px-0">
                             <X className="h-4 w-4" aria-hidden="true" />
                         </button>
                     </div>
@@ -474,7 +560,8 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                                 id="qtpl-name"
                                 type="text"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                maxLength={120}
+                                onChange={(e) => { setName(e.target.value); setDirty(true) }}
                                 className="pw-input"
                                 placeholder={t.namePlaceholder}
                             />
@@ -484,7 +571,7 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                             <select
                                 id="qtpl-lob"
                                 value={lob}
-                                onChange={(e) => setLob(e.target.value)}
+                                onChange={(e) => { setLob(e.target.value); setDirty(true) }}
                                 className="pw-input"
                             >
                                 {LOB_OPTIONS.map((o) => (
@@ -497,19 +584,19 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                     </div>
 
                     {/* Questions — each one a sub-card inside the dialog card. */}
-                    <div className="mt-6 space-y-3">
+                    <p className="mt-6 text-caption text-muted-foreground">{t.oneLanguage}</p>
+                    <div className="mt-3 space-y-3">
                         {questions.map((q, i) => (
-                            <div key={i} className="pw-subcard p-3 sm:p-4">
+                            <div key={q.id} className="pw-subcard p-3 sm:p-4">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <GripVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                     <span className="text-caption font-semibold text-muted-foreground">
-                                        Q{i + 1}
+                                        {i + 1}.
                                     </span>
                                     <div className="flex-1" />
                                     <select
-                                        aria-label={`${t.questionType} — Q${i + 1}`}
+                                        aria-label={`${t.questionType} ${i + 1}`}
                                         value={q.type}
-                                        onChange={(e) => updateQuestion(i, "type", e.target.value)}
+                                        onChange={(e) => updateQuestion(i, { type: e.target.value as QuestionType })}
                                         className="pw-input pw-input-sm w-auto"
                                     >
                                         <option value="text">{t.text}</option>
@@ -523,15 +610,15 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                                     <button
                                         type="button"
                                         aria-pressed={q.required}
-                                        aria-label={`${t.markRequired} — Q${i + 1}`}
-                                        onClick={() => updateQuestion(i, "required", !q.required)}
+                                        aria-label={`${t.markRequired} ${i + 1}`}
+                                        onClick={() => updateQuestion(i, { required: !q.required })}
                                         className={`pw-soft-button ${q.required ? "bg-foreground text-background" : ""}`}
                                     >
                                         {q.required ? t.required : t.optional}
                                     </button>
                                     <button
                                         type="button"
-                                        aria-label={`${t.removeQuestion} — Q${i + 1}`}
+                                        aria-label={`${t.removeQuestion} ${i + 1}`}
                                         onClick={() => removeQuestion(i)}
                                         className="pw-soft-button h-11 w-11 px-0 text-status-danger"
                                     >
@@ -540,55 +627,39 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                                 </div>
 
                                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <input
-                                        type="text"
-                                        value={q.label}
-                                        aria-label={`${t.questionLabel} — Q${i + 1}`}
-                                        onChange={(e) => updateQuestion(i, "label", e.target.value)}
-                                        placeholder={t.questionLabel}
-                                        className="pw-input pw-input-sm"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={q.labelEl || ""}
-                                        aria-label={`${t.questionLabelEl} — Q${i + 1}`}
-                                        onChange={(e) => updateQuestion(i, "labelEl", e.target.value)}
-                                        placeholder={t.questionLabelEl}
-                                        className="pw-input pw-input-sm"
-                                    />
+                                    {(language === "el" ? (["labelEl", "label"] as const) : (["label", "labelEl"] as const)).map((field) => {
+                                        const label = field === "label" ? t.questionLabel : t.questionLabelEl
+                                        return (
+                                            <input
+                                                key={field}
+                                                type="text"
+                                                value={q[field] || ""}
+                                                maxLength={500}
+                                                aria-label={`${label} ${i + 1}`}
+                                                onChange={(e) => updateQuestion(i, { [field]: e.target.value })}
+                                                placeholder={label}
+                                                className="pw-input pw-input-sm"
+                                            />
+                                        )
+                                    })}
                                 </div>
 
                                 {q.type === "select" && (
                                     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <input
-                                            type="text"
-                                            value={q.options?.map((o) => o.label).join(", ") || ""}
-                                            aria-label={`${t.options} — Q${i + 1}`}
-                                            onChange={(e) => {
-                                                const labels = e.target.value.split(",").map((s) => s.trim())
-                                                updateQuestion(i, "options", labels.map((l, idx) => ({
-                                                    label: l,
-                                                    labelEl: q.options?.[idx]?.labelEl || "",
-                                                    value: l.toLowerCase().replace(/\s+/g, "_"),
-                                                })))
-                                            }}
-                                            placeholder={t.options}
-                                            className="pw-input pw-input-sm"
-                                        />
-                                        <input
-                                            type="text"
-                                            value={q.options?.map((o) => o.labelEl || "").join(", ") || ""}
-                                            aria-label={`${t.optionsEl} — Q${i + 1}`}
-                                            onChange={(e) => {
-                                                const labelsEl = e.target.value.split(",").map((s) => s.trim())
-                                                updateQuestion(i, "options", (q.options || []).map((o, idx) => ({
-                                                    ...o,
-                                                    labelEl: labelsEl[idx] || "",
-                                                })))
-                                            }}
-                                            placeholder={t.optionsEl}
-                                            className="pw-input pw-input-sm"
-                                        />
+                                        {(language === "el" ? (["optionsEl", "optionsEn"] as const) : (["optionsEn", "optionsEl"] as const)).map((field) => {
+                                            const label = field === "optionsEn" ? t.options : t.optionsEl
+                                            return (
+                                                <input
+                                                    key={field}
+                                                    type="text"
+                                                    value={q[field]}
+                                                    aria-label={`${label} ${i + 1}`}
+                                                    onChange={(e) => updateQuestion(i, { [field]: e.target.value })}
+                                                    placeholder={label}
+                                                    className="pw-input pw-input-sm"
+                                                />
+                                            )
+                                        })}
                                     </div>
                                 )}
                             </div>
@@ -612,7 +683,7 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                 </div>
 
                 <div className="flex gap-3 border-t border-border px-4 py-4 sm:px-6">
-                    <button type="button" onClick={onClose} className="pw-soft-button flex-1">
+                    <button type="button" onClick={requestClose} className="pw-soft-button flex-1">
                         {t.cancel}
                     </button>
                     <button
@@ -622,44 +693,61 @@ function TemplateBuilder({ t, language, editingTemplate, onClose }: {
                         aria-busy={saving}
                         className="pw-primary-button flex-[2]"
                     >
-                        {saving ? "..." : t.save}
+                        {saving ? gt.common.loading : t.save}
                     </button>
                 </div>
             </div>
+            <ConfirmDialog
+                open={confirmDiscard}
+                onOpenChange={setConfirmDiscard}
+                title={t.discardTitle}
+                description={t.discardBody}
+                confirmLabel={t.discard}
+                cancelLabel={t.keepEditing}
+                destructive
+                onConfirm={onClose}
+            />
         </div>
     )
 }
 
 // ── Sent Questionnaires List ──
 
-function SentList({ instances, t, language }: {
+function SentList({ instances, t, language, onChoose }: {
     instances: InstanceData[]
     t: typeof copy.en
     language: string
+    onChoose: () => void
 }) {
     const { t: gt } = useLanguage()
+    const lang = language === "el" ? "el" : "en"
+    const [query, setQuery] = useState("")
     const { sort, toggle, setSort } = useTableSort<QSortKey>()
     const sortedInstances = useMemo(
-        () => applySort<InstanceData, QSortKey>(instances, sort, {
+        () => applySort<InstanceData, QSortKey>(instances.filter((r) => matchesQuery(query, r.customerName, r.templateName)), sort, {
         customer: (r) => r.customerName,
             template: (r) => r.templateName,
             status: (r) => r.status,
             sentAt: (r) => (r.sentAt ? new Date(r.sentAt) : null),
         }),
-        [instances, sort]
+        [instances, sort, query]
     )
-    const [analysisData, setAnalysisData] = useState<any>(null)
+    const [analysisData, setAnalysisData] = useState<Exclude<Awaited<ReturnType<typeof analyzeQuestionnaireResponse>>, { error: string }> | null>(null)
     const analysisDialogRef = useDialog<HTMLDivElement>(() => setAnalysisData(null), Boolean(analysisData))
     const analysisTitleId = useId()
     const [analyzingId, setAnalyzingId] = useState<string | null>(null)
 
     const handleAnalyze = async (instanceId: string) => {
         setAnalyzingId(instanceId)
-        const result = await analyzeQuestionnaireResponse(instanceId)
-        if (!("error" in result)) {
-            setAnalysisData(result)
+        try {
+            const result = await analyzeQuestionnaireResponse(instanceId)
+            if ("error" in result) toast.error(t.openFailed)
+            else setAnalysisData(result)
+        } catch {
+            toast.error(t.openFailed)
+        } finally {
+            setAnalyzingId(null)
         }
-        setAnalyzingId(null)
     }
 
     if (instances.length === 0) {
@@ -668,19 +756,23 @@ function SentList({ instances, t, language }: {
                 icon={Send}
                 headline={t.noInstances}
                 description={t.noInstancesDesc}
-                cta={{ label: t.viewClients, href: "/customers" }}
+                cta={{ label: t.chooseQuestionnaire, onClick: onChoose }}
             />
         )
     }
 
     return (
         <>
+            <ListSearch value={query} onChange={setQuery} label={t.search} className="w-full sm:max-w-md" />
+            {sortedInstances.length === 0 ? (
+                <EmptyState icon={Send} headline={t.noMatch} description={t.noMatchHint} cta={{ label: t.clearSearch, onClick: () => setQuery("") }} ctaVariant="soft" />
+            ) : (
             <div className="pw-card overflow-hidden">
                 <div className="pw-pad pb-0">
                     <CardHead
                         icon={Send}
                         title={t.sent}
-                        meta={<span className="tabular-nums">{instances.length}</span>}
+                        meta={<span className="tabular-nums">{sortedInstances.length}</span>}
                     />
                     {/* thead is sr-only below lg, so the column headers cannot be used
                         on a phone — this drives the same sort state. */}
@@ -710,7 +802,7 @@ function SentList({ instances, t, language }: {
                     <tbody>
                         {sortedInstances.map((inst) => (
                             <tr key={inst.id} className="border-b border-border/60 transition-colors hover:bg-muted/40">
-                                <td data-label={t.customer} className="px-4 py-3 font-semibold text-foreground">{inst.customerName}</td>
+                                <td data-label={t.customer} className="px-4 py-3 font-semibold text-foreground"><Link href={`/customers/${inst.customerId}`} className="inline-flex min-h-6 items-center hover:underline [overflow-wrap:anywhere]">{inst.customerName}</Link></td>
                                 <td data-label={t.template} className="px-4 py-3 text-muted-foreground">{inst.templateName}</td>
                                 <td data-label={t.status} className="px-4 py-3">
                                     {inst.status === "completed" ? (
@@ -735,8 +827,8 @@ function SentList({ instances, t, language }: {
                                             aria-busy={analyzingId === inst.id}
                                             className="pw-soft-button disabled:pointer-events-none disabled:opacity-60"
                                         >
-                                            <Sparkles className="h-4 w-4" aria-hidden="true" />
-                                            {analyzingId === inst.id ? "..." : t.analyze}
+                                            <Eye className="h-4 w-4" aria-hidden="true" />
+                                            {analyzingId === inst.id ? gt.common.loading : t.viewAnswers}
                                         </button>
                                     )}
                                 </td>
@@ -746,11 +838,12 @@ function SentList({ instances, t, language }: {
                 </table>
                 </TableShell>
             </div>
+            )}
 
             {/* Analysis modal */}
             {analysisData && (
                 <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-16">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAnalysisData(null)} />
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAnalysisData(null)} />
                     <div
                         ref={analysisDialogRef}
                         role="dialog"
@@ -762,68 +855,47 @@ function SentList({ instances, t, language }: {
                         <div className="pw-pad">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <CardHead icon={Sparkles} title={t.analysisTitle} id={analysisTitleId} />
+                                    <CardHead icon={ClipboardList} title={t.answers} id={analysisTitleId} />
                                     <p className="mt-1 pl-12 text-caption text-muted-foreground">{analysisData.customerName} · {analysisData.templateName}</p>
                                 </div>
-                                <button type="button" aria-label={t.cancel} onClick={() => setAnalysisData(null)} className="pw-soft-button h-11 w-11 shrink-0 px-0">
+                                <button type="button" aria-label={t.close} onClick={() => setAnalysisData(null)} className="pw-soft-button h-11 w-11 shrink-0 px-0">
                                     <X className="h-4 w-4" aria-hidden="true" />
                                 </button>
                             </div>
 
-                            {/* Answer summary — each answer a sub-card row. */}
-                            <section className="mt-6">
-                                <h3 className="text-caption font-semibold text-muted-foreground">{t.answers}</h3>
-                                <dl className="mt-3 space-y-2">
-                                    {analysisData.answerSummary.map((a: any, i: number) => (
-                                        <div key={i} className="pw-subcard flex items-start justify-between gap-4 p-3">
-                                            <dt className="text-caption text-muted-foreground">{a.question}</dt>
-                                            <dd className="flex-shrink-0 text-right text-caption font-semibold text-foreground">{String(a.answer)}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            </section>
-
-                            {/* Needs */}
-                            <section className="mt-6">
-                                <h3 className="text-caption font-semibold text-muted-foreground">{t.needs}</h3>
-                                <ul className="mt-3 space-y-2">
-                                    {analysisData.needsIdentified.map((n: string, i: number) => (
-                                        <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                                            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-status-warning" aria-hidden="true" />
-                                            {n}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-
-                            {/* Recommendations */}
-                            <section className="mt-6">
-                                <h3 className="text-caption font-semibold text-muted-foreground">{t.recommendations}</h3>
-                                <ul className="mt-3 space-y-2">
-                                    {analysisData.recommendations.map((r: string, i: number) => (
-                                        <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                                            <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary dark:text-mint" aria-hidden="true" />
-                                            {r}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-
-                            {/* Missing coverage */}
-                            {analysisData.missingCoverage.length > 0 && (
+                            {analysisData.flags.length > 0 && (
                                 <section className="mt-6">
-                                    <h3 className="text-caption font-semibold text-muted-foreground">{t.missingCoverage}</h3>
-                                    <div className="mt-3 flex flex-wrap gap-2">
-                                        {analysisData.missingCoverage.map((mc: any, i: number) => (
-                                            <span key={i} className={`${pill} ${mc.essential
-                                                ? "bg-status-danger-tint text-status-danger"
-                                                : "bg-muted text-foreground"
-                                                }`}>
-                                                {mc.label}
-                                                {mc.essential && <span className="ml-1">({t.essential})</span>}
-                                            </span>
+                                    <h3 className="text-caption font-semibold text-muted-foreground">{t.flagsTitle}</h3>
+                                    <ul className="mt-3 flex flex-wrap gap-2">
+                                        {analysisData.flags.map((flag) => (
+                                            <li key={flag} className={`${pill} bg-status-warning-tint text-status-warning`}>
+                                                <AlertCircle className="h-3 w-3" aria-hidden="true" /> {t.flags[flag]}
+                                            </li>
                                         ))}
+                                    </ul>
+                                </section>
+                            )}
+
+                            <dl className="mt-6 space-y-2">
+                                {analysisData.answers.map((a, i) => (
+                                    <div key={i} className="pw-subcard p-3 sm:flex sm:items-start sm:justify-between sm:gap-4">
+                                        <dt className="text-caption text-muted-foreground">{a.question[lang]}</dt>
+                                        <dd className={`mt-1 text-sm sm:mt-0 sm:max-w-[50%] sm:text-right [overflow-wrap:anywhere] ${a.answer ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                                            {a.answer ? a.answer[lang] : t.notAnswered}
+                                        </dd>
                                     </div>
+                                ))}
+                            </dl>
+
+                            {analysisData.linesWithoutPolicy.length > 0 && (
+                                <section className="mt-6">
+                                    <h3 className="text-caption font-semibold text-muted-foreground">{t.linesTitle}</h3>
+                                    <ul className="mt-3 flex flex-wrap gap-2">
+                                        {analysisData.linesWithoutPolicy.map((line) => (
+                                            <li key={line.en} className={`${pill} bg-muted text-foreground`}>{line[lang]}</li>
+                                        ))}
+                                    </ul>
+                                    <p className="mt-2 text-caption text-muted-foreground">{t.linesNote}</p>
                                 </section>
                             )}
                         </div>

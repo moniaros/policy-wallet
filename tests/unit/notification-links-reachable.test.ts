@@ -129,6 +129,9 @@ const RECIPIENTS: Record<string, Role[]> = {
     "customer::@app/api/v1/collaboration/proposals/[id]/route.ts": ["agent"], // → agentUserId
     "opportunity::opportunity_created": ["agent"], // → advisor.agentUserId
 
+    "team::team_invite": ["agent"], // team.service.ts → the invited advisor
+    "team::team_invite_accepted": ["agent"], // team.service.ts → membership.invitedBy
+
     "thread::document_requested": ["policyholder"],
     "thread::proposal_received": ["policyholder"],
     "thread::document_uploaded": ["agent"],

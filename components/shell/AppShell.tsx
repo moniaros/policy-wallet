@@ -60,6 +60,8 @@ export interface AppShellProps {
      * the field.
      */
     searchItems?: CommandSearchItem[]
+    /** An advisor's book, read when the field is first used. */
+    loadSearchItems?: () => Promise<CommandSearchItem[]>
     searchLabels?: CommandSearchLabels
     onNavigate?: (href: string) => void
     onRoleSwitch?: (role: UserRole) => void
@@ -188,6 +190,7 @@ export function AppShell({
     user,
     notificationCount = 0,
     searchItems,
+    loadSearchItems,
     searchLabels,
     onNavigate,
     onRoleSwitch,
@@ -381,8 +384,8 @@ export function AppShell({
                     measured against that header, not this one. */}
                 <header className="hidden lg:block sticky top-0 z-30 lg:pl-64 xl:pl-72" inert={sidebarOpen || undefined}>
                     <div className="flex h-16 items-center gap-4 border-b border-border bg-card/95 px-6 backdrop-blur-xl xl:px-8">
-                        {searchItems && searchLabels ? (
-                            <CommandSearch items={searchItems} labels={searchLabels} className="w-full max-w-xl" />
+                        {(searchItems || loadSearchItems) && searchLabels ? (
+                            <CommandSearch items={searchItems} load={loadSearchItems} labels={searchLabels} className="w-full max-w-xl" />
                         ) : (
                             <span className="flex-1" />
                         )}

@@ -197,7 +197,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                         subscription row with a period end. */}
                     {!trial && data.subscription && data.isPaid && (
                         <p className="mt-3 text-caption text-muted-foreground">
-                            {willRenew ? (
+                            {willRenew && periodEnded ? (
+                                // A renewal promised for a day already gone is
+                                // false; say what is recorded and stop there.
+                                t.billing.renewalDatePassed.replace("{date}", formatDate(data.subscription.currentPeriodEnd))
+                            ) : willRenew ? (
                                 <>
                                     {t.billing.renewsOn} {formatDate(data.subscription.currentPeriodEnd)}
                                 </>

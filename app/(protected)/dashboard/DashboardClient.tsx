@@ -9,6 +9,8 @@ import type { AccessScope } from "@/components/agent/types"
 import type { ActionQueueItem, AgentDashboardData } from "@/components/agent/types"
 import type { AgentTier } from "@/types/subscription-entitlements"
 import { createAgentInvite } from "../agent/actions"
+import { updateTaskStatus } from "../tasks/taskActions"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { resendVerificationEmail } from "@/app/auth/actions"
@@ -79,6 +81,16 @@ export function DashboardClient({
         if (item.clientId) {
             router.push(`/customers/${item.clientId}`)
         }
+    }
+
+    const setTask = async (taskId: string, status: "completed" | "pending") => {
+        const copy = agentWorkspaceCopy[language]
+        const result = await updateTaskStatus(taskId, status).catch(() => null)
+        if (!result?.success) { toast.error(copy.taskFailed); return }
+        if (status === "completed") {
+            toast.success(copy.taskDone, { action: { label: copy.undo, onClick: () => void setTask(taskId, "pending") } })
+        }
+        router.refresh()
     }
 
     const handleClientClick = (clientId: string) => {
@@ -183,6 +195,7 @@ export function DashboardClient({
                 agentTier={agentTier}
                 agentName={agentName}
                 onActionQueueItem={handleActionQueueItem}
+                onCompleteTask={(taskId) => setTask(taskId, "completed")}
                 onClientClick={handleClientClick}
                 onInviteCustomer={() => setIsInviteModalOpen(true)}
                 onQuickAdd={handleQuickAdd}

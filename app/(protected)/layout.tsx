@@ -26,6 +26,7 @@ import { Wallet, Shield, PieChart, Bell, LayoutDashboard, Users, Lightbulb, Hear
 import { displayInsurerName, displayPersonName, displayPolicyNumber, scrubRenderableText } from "@/lib/wallet/policy-identity"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import type { CommandSearchItem } from "@/components/shell/CommandSearch"
+import { getAgentSearchItems } from "./agent/search-actions"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 export default async function ProtectedLayout({
@@ -81,8 +82,8 @@ export default async function ProtectedLayout({
 
     // The desktop top bar's search — the policyholder's own policies, the same
     // held-policy predicate the wallet and the dashboard apply. A few columns,
-    // one indexed query; agents and admins get no field (their books are not
-    // "my policies").
+    // one indexed query. An advisor searches their clients instead, read on
+    // first use (getAgentSearchItems); admins get no field.
     let searchItems: CommandSearchItem[] | undefined
     if (currentRole === "policyholder") {
         const lang: 'el' | 'en' = language
@@ -228,7 +229,15 @@ export default async function ProtectedLayout({
             navigation={navigation}
             notificationCount={unreadNotificationCount}
             searchItems={searchItems}
-            searchLabels={searchItems ? {
+            loadSearchItems={currentRole === "agent" ? getAgentSearchItems : undefined}
+            searchLabels={currentRole === "agent" ? {
+                placeholder: t.nav.searchBookPlaceholder,
+                ariaLabel: t.nav.searchBook,
+                noResults: t.nav.searchBookNoResults,
+                resultsLabel: t.nav.searchBookResults,
+                loading: t.common.loading,
+                failed: t.apiErrors.generic,
+            } : searchItems ? {
                 placeholder: t.nav.searchPlaceholder,
                 ariaLabel: t.nav.searchPolicies,
                 noResults: t.nav.searchNoResults,

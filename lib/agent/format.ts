@@ -71,19 +71,24 @@ export function formatRelativeDate(dateStr: string, locale: "en" | "el" = "el"):
     if (Number.isNaN(target)) return "—"
     const diffMs = target - Date.now()
     const abs = Math.abs(diffMs)
+    // Days are counted on the Athens calendar, as every other countdown does:
+    // 60 hours ahead is three dates away in the evening and two in the morning,
+    // and the same renewal read «3 ημ.» on one page and «μεθαύριο» on another.
+    const days = calendarDaysUntil(new Date(target), new Date())
 
     // Beyond a week either way a calendar date is more use than a count.
     if (abs >= 7 * DAY_MS) return formatDateShort(dateStr, locale)
 
     const rtf = new Intl.RelativeTimeFormat(resolveLocale(locale), { numeric: "auto" })
+    if (days > 0) return rtf.format(days, "day")
     if (abs < HOUR_MS) {
         const minutes = Math.round(diffMs / MINUTE_MS)
         // Rounding to zero inside the smallest unit is genuinely "now".
         if (minutes === 0) return locale === "el" ? "Μόλις τώρα" : "Just now"
         return rtf.format(minutes, "minute")
     }
-    if (abs < DAY_MS) return rtf.format(Math.round(diffMs / HOUR_MS), "hour")
-    return rtf.format(Math.round(diffMs / DAY_MS), "day")
+    if (abs < DAY_MS || days === 0) return rtf.format(Math.round(diffMs / HOUR_MS), "hour")
+    return rtf.format(days, "day")
 }
 
 /**

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
  * times, markup for a name.
  */
 const m = vi.hoisted(() => ({
-    policyFind: vi.fn(), runFind: vi.fn(), renewalFind: vi.fn(), userUpdate: vi.fn(), threadFind: vi.fn(), opportunity: vi.fn(),
+    policyFind: vi.fn(), runFind: vi.fn(), renewalFind: vi.fn(), renewalUpdate: vi.fn(), userUpdate: vi.fn(), threadFind: vi.fn(), opportunity: vi.fn(),
     message: vi.fn(), notify: vi.fn(),
 }))
 const me = { id: "u1", email: "me@example.gr", roles: "policyholder,agent" }
@@ -19,7 +19,7 @@ vi.mock("@/lib/subscription-entitlements", async (original) => ({ ...(await orig
 vi.mock("@/lib/agent/renewal-access", () => ({ visibleRenewalPolicies: vi.fn(async () => ({})) }))
 vi.mock("@/lib/db", () => ({
     db: {
-        policy: { findFirst: m.policyFind }, policyAnalysisRun: { findFirst: m.runFind }, policyRenewal: { findMany: m.renewalFind },
+        policy: { findFirst: m.policyFind }, policyAnalysisRun: { findFirst: m.runFind }, policyRenewal: { findMany: m.renewalFind, update: m.renewalUpdate },
         user: { update: m.userUpdate }, opportunity: { findUnique: m.opportunity },
         collaborationThread: { findFirst: m.threadFind, create: vi.fn(async () => ({ id: "own-thread" })) },
         collaborationMessage: { create: m.message },
@@ -52,7 +52,9 @@ describe("renewal reminders", () => {
         expect(m.notify.mock.calls[0][0].dedupeKey).toMatch(/^renewal-reminder:r1:\d{4}-\d{2}-\d{2}$/)
 
         m.notify.mockResolvedValue({ deduped: true })
-        expect(await sendBatchRenewalReminder(["r1"])).toMatchObject({ sent: 0 })
+        expect(await sendBatchRenewalReminder(["r1"])).toMatchObject({ sent: 0, skipped: 1 })
+        // Only a reminder that went out is recorded on the renewal.
+        expect(m.renewalUpdate).toHaveBeenCalledOnce()
     })
 })
 
