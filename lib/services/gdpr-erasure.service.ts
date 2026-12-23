@@ -41,6 +41,7 @@
  * neither an erasure nor a documented exemption.
  */
 
+import { carryClaimsThroughErasure } from "@/lib/billing/once-per-person"
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing"
 import { db } from "@/lib/db"
 import { Prisma } from "@prisma/client"
@@ -626,6 +627,8 @@ export async function eraseUserData(userId: string): Promise<ErasureSummary> {
         throw new Error("Cannot erase an admin account — remove the admin role first")
     }
 
+    // "Once per person" outlives the account, as a hash of the address and nothing else.
+    if (!isAnonymizedEmail(user.email)) await carryClaimsThroughErasure(userId, user.email)
     const stripeSubscriptionsCancelled = await cancelStripeSubscriptions(userId)
     const stripeCustomerDeleted = await deleteStripeCustomer(user.stripeCustomerId)
     // Brevo is keyed by email — must run before anonymization renames it.

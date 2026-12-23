@@ -8,6 +8,10 @@ import { configuredStripeMode, publicCheckoutAvailability } from "@/lib/pricing/
 import { MONTHLY_EUR_CENTS, BUSINESS_SOFTWARE_TAX_CODE } from "./plan"
 import { SERVICE, inspectSubscription, objectId, type Binding, type PaidPeriod } from "./stripe-subscription"
 
+// CHECKOUT_OPEN opens the wallet and agent plans. This product sells through its own live
+// credentials and is switched on by having them, so the pending opening never closes it.
+const OWN_SWITCH = "true"
+
 const customerKey = "insurance_intelligence_customer"
 const receiptKey = "insurance_intelligence_stripe"
 const receiptSchema = z.object({
@@ -50,7 +54,7 @@ export function intelligenceStripe(requestHost?: string | null): Config | null {
     )
         return null
     const mode = configuredStripeMode(key)
-    if (!publicCheckoutAvailability(mode).available || (mode === "live") !== live) return null
+    if (!publicCheckoutAvailability(mode, process.env.VERCEL_ENV, OWN_SWITCH).available || (mode === "live") !== live) return null
     // Auth cookies are host-specific. Never copy a caller-provided origin into a Stripe redirect.
     const host = requestHost?.toLowerCase()
     const liveBase = host === "www.policywallet.gr" ? "https://www.policywallet.gr"
@@ -233,7 +237,7 @@ async function portalUrl(config: Config, binding: Binding) {
 
 export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage", requestHost?: string | null) {
     const config = intelligenceStripe(requestHost)
-    if (!config || !publicCheckoutAvailability(config.live ? "live" : "test").available) {
+    if (!config || !publicCheckoutAvailability(config.live ? "live" : "test", process.env.VERCEL_ENV, OWN_SWITCH).available) {
         throw new Error(CHECKOUT_UNAVAILABLE_CODE)
     }
     let binding = bindingOf(identity, account, config.live)

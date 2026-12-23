@@ -5,6 +5,7 @@ import { ArrowRight, ShieldCheck, FileText, CheckCircle2 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useSupabaseUser } from "@/hooks/useSupabaseUser"
 import { uploadAgentAsset } from "@/app/onboarding/agent/actions"
+import { formatFileSize } from "@/lib/i18n/format"
 import { acceptAttribute } from "@/lib/security/file-upload"
 
 interface StepProps {
@@ -70,8 +71,8 @@ export function LicenseVerificationStep({ onNext, onBack }: StepProps) {
 
     return (
         <div className="space-y-6">
-            <div className="w-16 h-16 bg-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20 mb-6">
-                <ShieldCheck className="w-8 h-8 text-white" />
+            <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/25 mb-6">
+                <ShieldCheck className="w-8 h-8 text-white dark:text-[#1A2420]" />
             </div>
 
             <div>
@@ -99,7 +100,7 @@ export function LicenseVerificationStep({ onNext, onBack }: StepProps) {
                             <CheckCircle2 className="w-6 h-6 text-primary dark:text-mint" />
                         </div>
                         <p className="font-bold text-slate-900 dark:text-white">{file.name}</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{formatFileSize(file.size, language)}</p>
                         <button
                             type="button"
                             onClick={(e) => { e.preventDefault(); setFile(null) }}
@@ -142,7 +143,7 @@ export function LicenseVerificationStep({ onNext, onBack }: StepProps) {
                 <button
                     type="button"
                     onClick={onBack}
-                    className="px-6 py-4 rounded-xl font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-all"
+                    className="pw-soft-button"
                 >
                     {t("Πίσω", "Back")}
                 </button>
@@ -150,7 +151,7 @@ export function LicenseVerificationStep({ onNext, onBack }: StepProps) {
                     type="button"
                     onClick={handleContinue}
                     disabled={isLoading}
-                    className="flex-1 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="pw-primary-button flex-1"
                 >
                     {isLoading ? t("Ανέβασμα...", "Uploading...") : <>{t("Συνέχεια", "Continue")} <ArrowRight className="w-5 h-5" /></>}
                 </button>
@@ -158,7 +159,7 @@ export function LicenseVerificationStep({ onNext, onBack }: StepProps) {
             <button
                 type="button"
                 onClick={onNext}
-                className="w-full text-center text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                className="min-h-11 w-full text-center text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
             >
                 {t("Παράλειψη προς το παρόν", "Skip for now")}
             </button>

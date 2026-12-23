@@ -173,7 +173,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                 )}
                 <div className="pw-subcard p-4">
                     <p className="flex flex-wrap items-center gap-2 text-h3 font-semibold tracking-tight text-foreground">
-                        {data.plan?.displayName ?? copy.free}
+                        {/* The Free row is named in English; every other surface translates it. */}
+                        {data.plan && data.plan.id !== "ph-free" ? data.plan.displayName : copy.free}
                         {periodEnded && !willRenew && (
                             <span className="rounded-full bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground">
                                 {copy.endedBadge}
@@ -296,6 +297,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                     ? data.usage.policiesStored >= data.usage.policiesLimit ? copy.storedPoliciesFull : undefined
                                     : data.usage.policiesStored > data.usage.policiesLimit
                                         ? copy.storedPoliciesOver
+                                        : data.usage.policiesStored === data.usage.policiesLimit
+                                        ? copy.storedPoliciesFullUpgrade
                                         : copy.storedPoliciesHint
                         }
                     />
@@ -390,6 +393,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                 description={trial ? trialCopy[language].cancel : t.billing.cancelConfirmBody}
                 consequences={[trial ? trialCopy[language].avoid : copy.cancelDesc]}
                 confirmLabel={t.billing.cancelConfirmCta}
+                // «Cancel» beside «Cancel renewal» could mean either choice.
+                cancelLabel={t.billing.cancelKeepCta}
                 onConfirm={handleCancel}
             />
         </>

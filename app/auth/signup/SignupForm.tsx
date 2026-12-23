@@ -26,7 +26,7 @@ import type { InvitationSummary } from "@/lib/invites/describe-invite"
 import { liveProvidersFor } from "@/lib/auth/social-providers"
 import type { CheckoutBlockReason } from "@/lib/pricing/stripe-mode"
 import { checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
-import { DELETION_ON_REQUEST, FREE_PLAN_LIMIT } from "@/lib/marketing/limit-statement"
+import { DELETION_ON_REQUEST, FREE_AGENT_LIMIT, FREE_PLAN_LIMIT } from "@/lib/marketing/limit-statement"
 
 /**
  * The two signup screens (brief §2.4/§2.5), on the split AuthShell:
@@ -36,8 +36,8 @@ import { DELETION_ON_REQUEST, FREE_PLAN_LIMIT } from "@/lib/marketing/limit-stat
  *
  * The phone field is GONE (docs/auth-audit.md §7): it was the synthetic login
  * identifier, which skipped verification and had no recovery. Email is the
- * identity for both roles now. Validation is inline, on blur, never on
- * keystroke; one message per field, phrased as what to do; server errors land
+ * identity for both roles now. Validation is inline: a message
+ * first appears on blur and clears while the field is corrected; one message per field, phrased as what to do; server errors land
  * in the same slots — never a toast. Copy differs per role: the agent is
  * not storing their own policies.
  */
@@ -162,9 +162,12 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
     } = useForm<SignupFormValues>({
         resolver: zodResolver(schema),
         defaultValues: { fullName: "", email: searchParams.get("email")?.trim().slice(0, 254) || "", password: "", termsAccepted: false },
-        // Inline, on blur, never on keystroke (brief §2.4).
-        mode: "onBlur",
-        reValidateMode: "onBlur",
+        // A message first appears on blur, never while typing (brief §2.4). Once
+        // shown it clears on change: clearing it on the blur caused by pressing
+        // the next control moved that control away between press and release,
+        // so the click on the terms box or the button was lost.
+        mode: "onTouched",
+        reValidateMode: "onChange",
     })
     const passwordValue = useWatch({ control, name: "password" }) || ""
 
@@ -227,7 +230,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
                       "Ο πελάτης σας μοιράζεται όσα θέλει. Εσείς βλέπετε κενά, λήξεις και τι αξίζει να ρωτήσετε.",
                       "Your client shares what they choose. You see gaps, expiries, and what is worth asking.",
                   ),
-                  underCta: t("Δωρεάν δοκιμή με έναν πελάτη. Χωρίς κάρτα.", "Free trial with one client. No card."),
+                  underCta: t(`${FREE_AGENT_LIMIT.el}. Χωρίς κάρτα.`, `${FREE_AGENT_LIMIT.en}. No card.`),
               }
 
     const policyholderPlan = role === "policyholder" && !token
@@ -321,8 +324,8 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
             </h1>
             {invitation ? <p className="mt-g-3 text-g-body text-fg-secondary">{invited[invitation.kind]}</p> : policyholderPlan ? (
                 <p className="mt-g-3 text-g-body text-fg-secondary">
-                    {t(`Επιλέξατε το ${policyholderPlan}. Με την εγγραφή ξεκινάτε στο Free χωρίς χρέωση.`,
-                        `You selected ${policyholderPlan}. Signing up starts you on Free with no charge.`)}
+                    {t(`Επιλέξατε το ${policyholderPlan}. Με την εγγραφή ξεκινάτε με το δωρεάν πλάνο, χωρίς χρέωση.`,
+                        `You selected ${policyholderPlan}. Signing up starts you on the free plan, with no charge.`)}
                     {checkoutBlock && <> {checkoutUnavailableSentence(checkoutBlock, language)}</>}
                 </p>
             ) : <p className="mt-g-3 text-g-body text-fg-secondary">{copy.sub}</p>}

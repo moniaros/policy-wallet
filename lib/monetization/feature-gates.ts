@@ -49,8 +49,8 @@ export interface FeatureGate {
 }
 
 // Paid-aha-loop model: every DEEP-AI feature unlocks at "pro" (displayed
-// "Plus", €7.99). Only the organizer-level gates (more policies, in-app PDF
-// preview, token top-ups) unlock at "plus" (displayed "Starter", €2.99).
+// "Family", €8.99). Only the organizer-level gates (more policies, in-app PDF
+// preview, token top-ups) unlock at "plus" (displayed "Plus", €4.99).
 /**
  * spec v2 Phase 5 (2026-09-23): family sharing now EXISTS (/account/family,
  * WalletMembership); its gate is the plan TIER checked in inviteFamilyMember,
@@ -197,7 +197,7 @@ export interface PlanPricing {
     trialDays?: number
 }
 
-// Code key `plus` = displayed "Plus" (€2.99); code key `pro` = displayed "Family" (€7.99, the
+// Code key `plus` = displayed "Plus" (€4.99); code key `pro` = displayed "Family" (€8.99, the
 // recommended tier). See PlanBadge / public pricing for the display labels.
 export const PLAN_PRICING: Record<Exclude<PlanTier, "free">, PlanPricing> = {
     // Pricing v2: annual-first. The saving is never stored here: it is derived from these two

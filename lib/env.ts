@@ -60,6 +60,8 @@ const envSchema = z.object({
     STRIPE_POLICYHOLDER_TAX_CODE: z.string().optional(),
     STRIPE_PORTAL_CONFIGURATION_ID: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
+    CHECKOUT_OPEN: z.string().optional(),
+    CHECKOUT_TEST_EMAILS: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().optional(),
 

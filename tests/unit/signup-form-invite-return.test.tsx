@@ -93,7 +93,7 @@ describe("selected plan before registration", () => {
     it("identifies a paused plan and the Free starting tier before either signup method", () => {
         query = "plan=ph-pro&billing=annual"
         render(<SignUpFormPage fixedRole="policyholder" registrationsOpen checkoutBlock="sandbox_in_production" />)
-        expect(screen.getByText(/Επιλέξατε το Family/)).toHaveTextContent(/Free.*online αγορές/)
+        expect(screen.getByText(/Επιλέξατε το Family/)).toHaveTextContent(/δωρεάν πλάνο.*online αγορές/)
     })
     it("does not display arbitrary plan names or an unavailable message on ordinary signup", () => {
         query = "plan=CustomTest"
@@ -123,5 +123,20 @@ describe("an invited person is told who invited them, and Google does not lose i
         query = ""
         render(<SignUpFormPage fixedRole="policyholder" registrationsOpen />)
         expect(screen.getByTestId("social").dataset.next).toBe("/onboarding")
+    })
+})
+
+describe("a corrected field does not move the controls below it on blur", () => {
+    it("clears the message while typing, and the message takes the rule's place", async () => {
+        const user = userEvent.setup()
+        render(<SignUpFormPage fixedRole="policyholder" registrationsOpen />)
+        await user.click(screen.getByRole("button", { name: /Δημιουργία λογαριασμού/ }))
+        await screen.findByText("Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες.")
+        expect(screen.queryByText("Τουλάχιστον 8 χαρακτήρες.")).toBeNull()
+
+        await user.type(screen.getByLabelText(/Κωδικός πρόσβασης/), "correct-horse-1")
+        // Focus is still in the field: the message must already be gone.
+        expect(screen.queryByText("Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες.")).toBeNull()
+        expect(screen.getByText("Τουλάχιστον 8 χαρακτήρες.")).toBeInTheDocument()
     })
 })

@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 
-import { publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { mayTestCheckout, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
 import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import { buildSyntheticCatalog } from "@/lib/pricing/plan-catalog"
 import { PricingCard } from "@/components/pricing/PricingCard"
@@ -43,9 +43,33 @@ import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
 const ROOT = process.cwd()
 
 describe("(a) can this deployment take money", () => {
-    it("live mode sells, everywhere", () => {
-        expect(publicCheckoutAvailability("live", "production")).toEqual({ available: true, reason: null })
+    it("live mode sells in production once the owner has opened it, and anywhere else", () => {
+        expect(publicCheckoutAvailability("live", "production", "true")).toEqual({ available: true, reason: null })
         expect(publicCheckoutAvailability("live", "preview")).toEqual({ available: true, reason: null })
+    })
+
+    it("a live key alone does not open production: only the exact word does", () => {
+        for (const opened of [undefined, "", "false", "1", "yes", "TRUE"]) {
+            expect(publicCheckoutAvailability("live", "production", opened), String(opened)).toEqual({
+                available: false,
+                reason: "awaiting_opening",
+            })
+        }
+    })
+
+    it("until then an admin or a named address may buy, and nobody else", () => {
+        const pending = publicCheckoutAvailability("live", "production", undefined)
+        const sandbox = publicCheckoutAvailability("test", "production", undefined)
+        vi.stubEnv("CHECKOUT_TEST_EMAILS", "first@example.com, Tester@Example.com")
+        expect(mayTestCheckout({ email: "a@example.com", roles: "policyholder,admin" }, pending)).toBe(true)
+        expect(mayTestCheckout({ email: "tester@example.com", roles: "policyholder" }, pending)).toBe(true)
+        expect(mayTestCheckout({ email: "a@example.com", roles: "policyholder" }, pending)).toBe(false)
+        expect(mayTestCheckout({ email: null, roles: "administrator" }, pending)).toBe(false)
+        vi.stubEnv("CHECKOUT_TEST_EMAILS", "")
+        expect(mayTestCheckout({ email: "", roles: "" }, pending)).toBe(false)
+        // Nobody buys through a sandbox on production, tester or not.
+        expect(mayTestCheckout({ email: "a@example.com", roles: "admin" }, sandbox)).toBe(false)
+        vi.unstubAllEnvs()
     })
 
     it("sandbox on PRODUCTION does not sell — the defect this exists for", () => {
@@ -91,7 +115,7 @@ describe("(b) the card keeps the price and drops the offer", () => {
 
     it("still states the price — the price is true, the offer is not", () => {
         const plus = blocked().find((p) => p.key === "plus")
-        expect(plus!.pricing.monthly.value).toBe(2.99)
+        expect(plus!.pricing.monthly.value).toBe(4.99)
     })
 
     it("when the deployment CAN charge, nothing is marked", () => {
@@ -118,7 +142,7 @@ describe("(b) the card keeps the price and drops the offer", () => {
         const { container } = cardFor(plus)
         expect(container.querySelector("button")).toBeNull()
         expect(container.querySelector('[data-checkout-unavailable="sandbox_in_production"]')).not.toBeNull()
-        expect(screen.getByText("2,99 €")).toBeTruthy()
+        expect(screen.getByText("4,99 €")).toBeTruthy()
         const contact = new URL(screen.getByRole("link").getAttribute("href")!)
         expect(contact.protocol).toBe("mailto:")
         expect(contact.searchParams.get("subject")).toBe(`PolicyWallet ${plus.name.el} · Μηνιαία`)

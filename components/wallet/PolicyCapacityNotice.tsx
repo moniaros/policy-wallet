@@ -14,19 +14,19 @@ import { Layers } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { capacityState, type PolicyCapacity } from "@/lib/wallet/policy-capacity"
 
+/** /upgrade names the cheapest plan with room for this wallet; paying returns to the upload. */
+const SEE_PLANS = "/upgrade?reason=policy_limit&return=%2Fwallet%2Fadd"
+
 function fill(template: string, vars: Record<string, string | number>): string {
     return template.replace(/\{(\w+)\}/g, (_m, key: string) => String(vars[key] ?? ""))
 }
 
 export function PolicyCapacityNotice({
     capacity,
-    onSeePlans,
     className = "",
     compact = false,
 }: {
     capacity: PolicyCapacity | null | undefined
-    /** Opens the in-place plan chooser; without it the button links to /upgrade. */
-    onSeePlans?: () => void
     className?: string
     compact?: boolean
 }) {
@@ -49,7 +49,7 @@ export function PolicyCapacityNotice({
     if (compact) return (
         <p data-policy-capacity="full" className={`text-sm leading-relaxed text-muted-foreground ${className}`}>
             {fill(title, { used: state.used, limit: state.limit })}{" "}
-            <Link href="/upgrade?reason=policy_limit" className="font-semibold text-primary underline underline-offset-4 dark:text-mint">
+            <Link href={SEE_PLANS} className="font-semibold text-primary underline underline-offset-4 dark:text-mint">
                 {copy.seePlans}
             </Link>
         </p>
@@ -62,15 +62,9 @@ export function PolicyCapacityNotice({
             </p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{overLimit ? copy.overBody : copy.fullBody}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-                {onSeePlans ? (
-                    <button type="button" onClick={onSeePlans} className="pw-primary-button">
-                        {copy.seePlans}
-                    </button>
-                ) : (
-                    <Link href="/upgrade?reason=policy_limit" className="pw-primary-button">
-                        {copy.seePlans}
-                    </Link>
-                )}
+                <Link href={SEE_PLANS} className="pw-primary-button">
+                    {copy.seePlans}
+                </Link>
                 <Link href="/wallet" className="pw-soft-button">
                     {copy.openWallet}
                 </Link>

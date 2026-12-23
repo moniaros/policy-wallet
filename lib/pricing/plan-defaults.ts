@@ -102,7 +102,7 @@ export const DEFAULT_ENTITLEMENT_LIMITS: Record<PlanTier, EntitlementLimits> = {
         priorityQueue: false,
         savingsReportExport: false,
     },
-    // "Plus" (displayed) = €39/yr (€2.99/mo). Ten policies, no full analysis (that is Family).
+    // "Plus" (displayed) = €39/yr (€4.99/mo). Ten policies, no full analysis (that is Family).
     // (Code key stays `plus`; the display name moved from "Starter" to "Plus".)
     plus: {
         policies: 10,
@@ -119,7 +119,7 @@ export const DEFAULT_ENTITLEMENT_LIMITS: Record<PlanTier, EntitlementLimits> = {
         priorityQueue: false,
         savingsReportExport: false,
     },
-    // "Family" (displayed) = €79/yr (€7.99/mo). Twenty-five policies — a
+    // "Family" (displayed) = €79/yr (€8.99/mo). Twenty-five policies — a
     // household's worth, which is the whole reason the tier exists.
     // (Code key stays `pro`; the display name moved from "Plus" to "Family".)
     pro: {
@@ -271,8 +271,8 @@ export const DEFAULT_AGENT_ENTITLEMENT_LIMITS: Record<AgentTier, AgentEntitlemen
  * Fallback for Plan.annualPrice; a plan absent here falls back to 12× monthly.
  */
 export const DEFAULT_ANNUAL_PRICE_BY_PLAN: Record<string, number> = {
-    "ph-plus": 39, // Plus   — UI: €39/yr (monthly €2.99 × 12 = €35.88)
-    "ph-pro": 79, // Family  — UI: €79/yr (monthly €7.99 × 12 = €95.88)
+    "ph-plus": 39, // Plus   — UI: €39/yr (monthly €4.99 × 12 = €59.88)
+    "ph-pro": 79, // Family  — UI: €79/yr (monthly €8.99 × 12 = €107.88)
     // Fallback annual amounts when no explicit price is set in the agent catalog.
     "agent-starter": 290,
     "agent-pro": 790,
@@ -313,8 +313,8 @@ export interface DefaultPlanFacts {
  */
 export const DEFAULT_PLAN_FACTS: readonly DefaultPlanFacts[] = [
     { id: "ph-free", planType: "policyholder", name: "Free", displayName: "Free", tierKey: "free", monthlyEur: 0, annualEur: null, trialDays: 0, sortOrder: 0 },
-    { id: "ph-plus", planType: "policyholder", name: "Plus", displayName: "Plus", tierKey: "plus", monthlyEur: 2.99, annualEur: 39, trialDays: 0, sortOrder: 1 },
-    { id: "ph-pro", planType: "policyholder", name: "Pro", displayName: "Family", tierKey: "pro", monthlyEur: 7.99, annualEur: 79, trialDays: 14, sortOrder: 2 },
+    { id: "ph-plus", planType: "policyholder", name: "Plus", displayName: "Plus", tierKey: "plus", monthlyEur: 4.99, annualEur: 39, trialDays: 0, sortOrder: 1 },
+    { id: "ph-pro", planType: "policyholder", name: "Pro", displayName: "Family", tierKey: "pro", monthlyEur: 8.99, annualEur: 79, trialDays: 14, sortOrder: 2 },
     { id: "agent-free", planType: "agent", name: "agent_free", displayName: "Agent Free", tierKey: "agent_free", monthlyEur: 0, annualEur: null, trialDays: 0, sortOrder: 0 },
     { id: "agent-starter", planType: "agent", name: "agent_starter", displayName: "Agent Starter", tierKey: "agent_starter", monthlyEur: 29, annualEur: 290, trialDays: 0, sortOrder: 1 },
     { id: "agent-pro", planType: "agent", name: "agent_pro", displayName: "Agent Pro", tierKey: "agent_pro", monthlyEur: 79, annualEur: 790, trialDays: 0, sortOrder: 2 },

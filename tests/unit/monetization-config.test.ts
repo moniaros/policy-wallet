@@ -174,8 +174,8 @@ describe('monetization config parity (client snapshot vs server truth)', () => {
         for (const key of aiGates) {
             expect(FEATURE_GATES[key].requiredPlan, `${key} should require pro`).toBe('pro')
         }
-        expect(PLAN_PRICING.plus.monthlyEur).toBe(2.99)
-        expect(PLAN_PRICING.pro.monthlyEur).toBe(7.99)
+        expect(PLAN_PRICING.plus.monthlyEur).toBe(4.99)
+        expect(PLAN_PRICING.pro.monthlyEur).toBe(8.99)
         // The existing Plus annual price now exceeds twelve monthly payments.
         for (const tier of ['plus', 'pro'] as const) {
             const { monthlyEur, annualEur } = PLAN_PRICING[tier]

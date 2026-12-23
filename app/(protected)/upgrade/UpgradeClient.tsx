@@ -1,12 +1,15 @@
 "use client"
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { PricingComparison } from '@/components/account/PricingComparison'
 import { getSubscriptionCopy } from '@/lib/subscription-copy'
 import { upgradeSubscription } from '../account/actions'
+import { sanitizeReturnPath } from '@/lib/navigation/return-to'
 import { trackJourneyEvent } from '@/lib/journey/funnel'
 import { isCheckoutUnavailable } from '@/lib/pricing/checkout-unavailable-copy'
 
@@ -20,7 +23,7 @@ const pick = (pair: { el: string; en: string }, language: string) =>
 
 export function UpgradeClient({ currentPlanId, atCapacity }: { currentPlanId: string; atCapacity?: number }) {
     const searchParams = useSearchParams()
-    const { language } = useLanguage()
+    const { t, language } = useLanguage()
     const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null)
     // The door said this deployment takes no payments: the cards then show the
     // pricing card's sentence instead of their buttons (journeys audit A2). The
@@ -86,6 +89,13 @@ export function UpgradeClient({ currentPlanId, atCapacity }: { currentPlanId: st
     const headingSubtitle = getSubscriptionCopy('headings.pricing.subtitle', language)
     return (
         <div className="pw-page-shell py-6 lg:py-8">
+            {/* Back to the screen that raised the question, or to the plan page. */}
+            <div className="mx-auto max-w-7xl px-4">
+                <Link href={sanitizeReturnPath(returnTo) ?? '/account/plan'} className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    {t.common.back}
+                </Link>
+            </div>
             <header className="mx-auto mb-6 max-w-2xl px-4 text-center">
                 <h1 className="pw-holder-title">{headingTitle}</h1>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{headingSubtitle}</p>

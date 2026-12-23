@@ -15,7 +15,7 @@
  * lib/product/lob-faqs.ts, app/auth/signup/SignupForm.tsx.
  * Guard: tests/unit/cta-reassurance-single-source.test.ts (no hand-typed copy).
  */
-import { DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
+import { DEFAULT_AGENT_ENTITLEMENT_LIMITS, DEFAULT_ENTITLEMENT_LIMITS } from "@/lib/pricing/plan-defaults"
 
 type Bilingual = { el: string; en: string }
 
@@ -25,6 +25,12 @@ const FREE_POLICIES = DEFAULT_ENTITLEMENT_LIMITS.free.policies
 export const FREE_PLAN_LIMIT: Bilingual = {
     el: `Δωρεάν για ${FREE_POLICIES} ασφαλιστήριο`,
     en: `Free for ${FREE_POLICIES} policy`,
+}
+
+/** The free agent plan's enforced client cap. The sign-up form called it a «trial with one client»; it is neither. */
+export const FREE_AGENT_LIMIT: Bilingual = {
+    el: `Δωρεάν για έως ${DEFAULT_AGENT_ENTITLEMENT_LIMITS.agent_free.maxCustomers} πελάτες`,
+    en: `Free for up to ${DEFAULT_AGENT_ENTITLEMENT_LIMITS.agent_free.maxCustomers} clients`,
 }
 
 /** «έως 1 ασφαλιστήριο» — the same cap mid-sentence, for FAQ answers and meta descriptions. */

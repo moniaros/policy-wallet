@@ -143,6 +143,34 @@ function SignupConfirmationContent() {
         }
     }, [email, isVerified, language, loadingState, needsEmailVerification, role])
 
+    // The link opens in the mail app or another tab. Coming back here should
+    // find the page up to date, not still asking for a step already done.
+    useEffect(() => {
+        if (loadingState || !needsEmailVerification || isVerified) return
+        let checking = false
+        const recheck = async () => {
+            if (checking || document.visibilityState !== "visible") return
+            checking = true
+            try {
+                const checkpoint = await getSignupCheckpointState()
+                if (!checkpoint.verified) return
+                setNotice(null)
+                setIsVerified(true)
+                setNeedsEmailVerification(checkpoint.needsEmailVerification)
+            } catch {
+                // Best effort; the button still checks and reports a failure.
+            } finally {
+                checking = false
+            }
+        }
+        document.addEventListener("visibilitychange", recheck)
+        window.addEventListener("focus", recheck)
+        return () => {
+            document.removeEventListener("visibilitychange", recheck)
+            window.removeEventListener("focus", recheck)
+        }
+    }, [isVerified, loadingState, needsEmailVerification])
+
     const copy = useMemo(() => ({
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
         subtitle: t("Προσθέστε ένα ασφαλιστήριο ή ξεκινήστε με μερικές προαιρετικές ερωτήσεις.", "Add a policy or start with a few optional questions."),
@@ -306,35 +334,6 @@ function SignupConfirmationContent() {
 
                     {!loadingState && isAuthenticated ? (
                         <div className="flex flex-col gap-g-4">
-                            {/* Selected plan */}
-                            {planDisplayName ? (
-                                <div className="rounded-g-lg bg-state-covered-fill p-g-4">
-                                    <div className="flex items-center gap-g-2 break-all text-g-body-sm font-semibold text-state-covered">
-                                        <CreditCard aria-hidden className="size-4" />
-                                        {copy.selectedPlanTitle}
-                                    </div>
-                                    <p className="mt-g-1 text-g-body-sm font-semibold text-fg-primary">
-                                        {planDisplayName}
-                                        {chosenPrice && ` · ${formatPlanPrice(selectedBilling === "annual" ? chosenPrice.annualEur : chosenPrice.monthlyEur, language)}`}
-                                        {selectedPlanIsPaid && (selectedBilling || chosenPrice) ? ` — ${selectedBilling === "annual" ? copy.selectedPlanBillingAnnual : copy.selectedPlanBillingMonthly}` : ""}
-                                    </p>
-                                    {chosenPrice && selectedBilling === "annual" && (
-                                        <AnnualCostNotice monthly={chosenPrice.monthlyEur} annual={chosenPrice.annualEur} language={language} />
-                                    )}
-                                    {!selectedPlanBlocked && selectedTrial ? (
-                                        <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
-                                    ) : null}
-                                    {selectedPlanBlocked ? (
-                                        <p data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
-                                            {checkoutUnavailableSentence(checkout.reason, language)}
-                                            <PlanContact language={language} plan={planDisplayName} billing={selectedBilling || "monthly"} />
-                                        </p>
-                                    ) : (
-                                        selectedPlanIsPaid && <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
-                                    )}
-                                </div>
-                            ) : null}
-
                             {/* Email verification card */}
                             {showVerificationCard ? (
                                 <div className="rounded-g-lg bg-state-covered-fill p-g-4">
@@ -422,6 +421,35 @@ function SignupConfirmationContent() {
                                     </Button>
                                 )}
                             </div>
+
+                            {/* Selected plan: after the step in hand, which is the email. */}
+                            {planDisplayName ? (
+                                <div className="rounded-g-lg bg-state-covered-fill p-g-4">
+                                    <div className="flex items-center gap-g-2 break-all text-g-body-sm font-semibold text-state-covered">
+                                        <CreditCard aria-hidden className="size-4" />
+                                        {copy.selectedPlanTitle}
+                                    </div>
+                                    <p className="mt-g-1 text-g-body-sm font-semibold text-fg-primary">
+                                        {planDisplayName}
+                                        {chosenPrice && ` · ${formatPlanPrice(selectedBilling === "annual" ? chosenPrice.annualEur : chosenPrice.monthlyEur, language)}`}
+                                        {selectedPlanIsPaid && (selectedBilling || chosenPrice) ? ` — ${selectedBilling === "annual" ? copy.selectedPlanBillingAnnual : copy.selectedPlanBillingMonthly}` : ""}
+                                    </p>
+                                    {chosenPrice && selectedBilling === "annual" && (
+                                        <AnnualCostNotice monthly={chosenPrice.monthlyEur} annual={chosenPrice.annualEur} language={language} />
+                                    )}
+                                    {!selectedPlanBlocked && selectedTrial ? (
+                                        <p className="mt-g-1 text-g-caption font-semibold text-fg-primary">{selectedTrial[language]}</p>
+                                    ) : null}
+                                    {selectedPlanBlocked ? (
+                                        <p data-checkout-unavailable={checkout.reason ?? "unconfigured"} className="mt-g-1 text-g-caption text-fg-secondary">
+                                            {checkoutUnavailableSentence(checkout.reason, language)}
+                                            <PlanContact language={language} plan={planDisplayName} billing={selectedBilling || "monthly"} />
+                                        </p>
+                                    ) : (
+                                        selectedPlanIsPaid && <p className="mt-g-1 text-g-caption text-fg-secondary">{copy.selectedPlanNote}</p>
+                                    )}
+                                </div>
+                            ) : null}
                         </div>
                     ) : null}
             </div>

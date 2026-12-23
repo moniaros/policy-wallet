@@ -369,6 +369,9 @@ The one answer to «can this deployment take money» is `publicCheckoutAvailabil
 a non-live Stripe key a paid plan keeps its PRICE and loses its BUTTON; free and contact plans
 are untouched, and `createCheckoutSession` is guarded the same way. Why it is keyed on MODE
 and not `stripe_price_id` (a field that charges nothing): `docs/audits/pricing-checkout-mode-2026-09.md`.
+A live key alone does not open
+sales either: production also needs `CHECKOUT_OPEN=true`, and until then only admins and
+`CHECKOUT_TEST_EMAILS` can buy ([docs/planning/CHECKOUT_OPENING.md](docs/planning/CHECKOUT_OPENING.md)).
 Guard: `tests/unit/pricing-refuses-unchargeable-plans.test.tsx` with a probe.
 
 ## Guards must enumerate, not assume

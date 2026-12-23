@@ -161,6 +161,7 @@ export async function sendClientInvite(clientEmail: string) {
             to: normalizedEmail,
             token: invite.token,
             inviterName: displayPersonName(dbUser.name) || dbUser.email || "PolicyWallet advisor",
+            connectsClient: true,
             language: resolveUserLanguage(dbUser.preferredLanguage),
         })
 

@@ -50,6 +50,10 @@ export function PasswordField({
     const [revealed, setRevealed] = useState(false)
     const strength = assess(value)
     const errorId = `${id}-error`
+    const ruleId = `${id}-rule`
+    // One line under the input: a message takes the rule's place, so nothing
+    // below moves while the person is pressing it, and it is not said twice.
+    const ruleShown = showRule && !error
 
     // NOT composed through FormField: its cloneElement would decorate the
     // relative WRAPPER div, leaving the label's htmlFor and the aria wiring
@@ -65,7 +69,7 @@ export function PasswordField({
                     type={revealed ? "text" : "password"}
                     autoComplete={inputProps.autoComplete ?? "new-password"}
                     aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? errorId : undefined}
+                    aria-describedby={error ? errorId : ruleShown ? ruleId : undefined}
                     className={`${AUTH_INPUT_CLASS} pr-14`}
                     {...inputProps}
                 />
@@ -81,8 +85,8 @@ export function PasswordField({
             </div>
             <FormError id={errorId}>{error ?? null}</FormError>
             {/* The rule, in words — the meter never blocks submission. */}
-            {showRule && (
-                <p className="mt-g-2 text-g-caption text-fg-secondary">{t("Τουλάχιστον 8 χαρακτήρες.", "At least 8 characters.")}</p>
+            {ruleShown && (
+                <p id={ruleId} className="mt-g-2 text-g-caption text-fg-secondary">{t("Τουλάχιστον 8 χαρακτήρες.", "At least 8 characters.")}</p>
             )}
             {showMeter && strength.level > 0 && (
                 <div className="mt-g-2">

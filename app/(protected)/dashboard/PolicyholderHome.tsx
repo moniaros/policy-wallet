@@ -47,7 +47,7 @@ import { declarableLifeEvents } from "@/lib/services/life-events/registry"
 import { Bell, ChevronRight, HeartPulse, Lightbulb, ListTodo, ShieldAlert, Upload } from "lucide-react"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
-import { displayPersonName, displayPolicyNumber, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
+import { displayPersonName, displayPolicyNumber, firstNameLabel, policyAssetIdentifier } from "@/lib/wallet/policy-identity"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { selectPremiumBearingPolicies, calculatePremiumFootprintDetailed, premiumCurrencyOf, hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { premiumExclusionParts } from "@/lib/wallet/premium-exclusion-note"
@@ -972,7 +972,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
 
     // Greeting: first name only, in the vocative when Greek («Γιάννη», never
     // «Γιάννης»). No usable name → no greeting; the subtitle stands alone.
-    const firstName = (displayPersonName(dbUser.name) || "").trim().split(/\s+/)[0] || null
+    const firstName = firstNameLabel(dbUser.name, dbUser.email) || null
     const pageLead = firstName
         ? `${home.greeting.replace('{name}', lang === 'el' ? greekVocative(firstName) : firstName)} ${home.subtitle}`
         : home.subtitle

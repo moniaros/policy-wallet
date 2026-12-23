@@ -869,6 +869,7 @@ export async function createAgentInvite(email: string, scope: AccessScope) {
             to: inviteeEmail,
             token: invite.token,
             inviterName: authResult.dbUser.name || authResult.dbUser.email,
+            connectsClient: true,
             language: resolveUserLanguage(authResult.dbUser.preferredLanguage),
         })
         emailDelivered = emailResult.success

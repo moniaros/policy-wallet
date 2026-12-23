@@ -11,6 +11,7 @@
 
 import { getTranslations } from "@/lib/i18n"
 import { generatePasswordResetToken } from "@/lib/tokens"
+import { authLinkEmail } from "@/lib/email/auth-link-email"
 import { sendEmail } from "@/lib/email/email-service"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { rateLimit } from "@/lib/rate-limit"
@@ -21,18 +22,13 @@ function appUrl(): string {
 
 export function getClaimVerificationTemplate(language: "el" | "en", confirmLink: string) {
     const copy = getTranslations(language).auth.claim
-    return {
+    return authLinkEmail(language, confirmLink, {
         subject: copy.emailSubject,
-        text: `${copy.emailBody}\n\n${confirmLink}\n\n${copy.emailIgnore}`,
-        html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2>${copy.emailHeading}</h2>
-                <p>${copy.emailBody}</p>
-                <a href="${confirmLink}" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">${copy.emailCta}</a>
-                <p style="color: #64748b; font-size: 12px;">${copy.emailIgnore}</p>
-            </div>
-        `,
-    }
+        title: copy.emailHeading,
+        body: copy.emailBody,
+        action: copy.emailCta,
+        ignore: copy.emailIgnore,
+    })
 }
 
 /**

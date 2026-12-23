@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Check, Loader2, Users, Zap, Crown, Building2, ChevronLeft } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { formatEur } from "@/lib/pricing/pricing-view-model"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { upgradeSubscription } from "../../account/actions"
 import { usePlanFacts } from "@/components/monetization/PlanFactsProvider"
 import { checkoutUnavailableSentence, isCheckoutUnavailable } from "@/lib/pricing/checkout-unavailable-copy"
@@ -124,15 +124,16 @@ const AGENT_PLANS = [
 
 const copy = {
     en: {
-        title: "Agent Plans",
+        title: "Agent plans",
         subtitle: "Choose the plan that fits your brokerage. Upgrade anytime.",
         free: "Free",
         month: "/month",
-        currentPlan: "Current Plan",
+        currentPlan: "Current plan",
         upgrade: "Upgrade",
+        switchPlan: "Switch to this plan",
         getStarted: "Get Started",
         contact: "Contact Sales",
-        popular: "Most Popular",
+        popular: "Recommended",
         backToDashboard: "Back to Dashboard",
         vatNote: "Prices include 24% Greek VAT — the amount shown is exactly what you're charged.",
         vatIncluded: "incl. VAT",
@@ -145,9 +146,10 @@ const copy = {
         month: "/μήνα",
         currentPlan: "Τρέχον πλάνο",
         upgrade: "Αναβάθμιση",
+        switchPlan: "Αλλαγή σε αυτό το πλάνο",
         getStarted: "Ξεκινήστε",
         contact: "Επικοινωνία",
-        popular: "Δημοφιλέστερο",
+        popular: "Προτείνεται",
         backToDashboard: "Πίσω στην αρχική",
         vatNote: "Οι τιμές περιλαμβάνουν 24% ΦΠΑ — το ποσό που βλέπετε είναι ακριβώς αυτό που χρεώνεστε.",
         vatIncluded: "με ΦΠΑ",
@@ -229,20 +231,20 @@ export function AgentPricingClient({
                 </div>
 
                 {plans && <PlanFinder workspace audience="agent" plans={plans} language={language} period="monthly" />}
-                <IntelligenceLink language={language} source="agent_pricing" />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
                     {AGENT_PLANS.map((plan) => {
                         const Icon = plan.icon
                         const features = plan.features[language === "el" ? "el" : "en"]
                         const isCurrent = plan.tier === currentTier
+                        const isDowngrade = AGENT_PLANS.indexOf(plan) < AGENT_PLANS.findIndex((p) => p.tier === currentTier)
 
                         return (
                             <div
                                 key={plan.id}
                                 id={"plan-" + plan.id}
                                 tabIndex={-1}
-                                className={`relative scroll-mt-24 rounded-2xl border p-6 flex flex-col target:ring-2 target:ring-primary target:ring-offset-4 ${
+                                className={`relative scroll-mt-24 rounded-2xl border p-6 flex flex-col ${plan.id === "agent-free" ? "max-md:order-last" : ""} target:ring-2 target:ring-primary target:ring-offset-4 ${
                                     isCurrent
                                         ? "border-primary/60 bg-card ring-2 ring-primary/30"
                                         : plan.popular
@@ -279,7 +281,7 @@ export function AgentPricingClient({
 
                                 <div className="mb-6">
                                     <span className="text-h1 font-semibold tabular-nums text-foreground">
-                                        {priceFor(plan) === 0 ? t.free : formatEur(priceFor(plan))}
+                                        {priceFor(plan) === 0 ? t.free : formatPlanPrice(priceFor(plan), language)}
                                     </span>
                                     {priceFor(plan) > 0 && (
                                         <span className="text-muted-foreground text-sm">
@@ -326,6 +328,8 @@ export function AgentPricingClient({
                                         t.getStarted
                                     ) : plan.tier === "agency" ? (
                                         t.contact
+                                    ) : isDowngrade ? (
+                                        t.switchPlan
                                     ) : (
                                         t.upgrade
                                     )}
@@ -342,6 +346,11 @@ export function AgentPricingClient({
                 <p className="text-center text-xs text-muted-foreground mt-1.5">
                     {t.recurringNote}
                 </p>
+
+                {/* A separate purchase, so it follows the plans instead of splitting them from the finder. */}
+                <div className="mt-10">
+                    <IntelligenceLink language={language} source="agent_pricing" />
+                </div>
             </div>
         </div>
     )

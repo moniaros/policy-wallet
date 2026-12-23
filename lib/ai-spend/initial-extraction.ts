@@ -1,5 +1,6 @@
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
+import { personHasClaimed } from "@/lib/billing/once-per-person"
 
 export type InitialExtraction = "used" | "available" | "unavailable"
 
@@ -14,6 +15,9 @@ export type InitialExtraction = "used" | "available" | "unavailable"
 export async function initialExtractionState(userId: string, claimedAt?: Date | null): Promise<InitialExtraction> {
     if (claimedAt) return "used"
     try {
+        // The same inbox on an earlier, deleted account already had its free reading.
+        const person = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+        if (await personHasClaimed(person?.email, "first_reading")) return "used"
         const firstRead = await db.tokenUsage.findFirst({
             where: {
                 userId,

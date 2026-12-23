@@ -168,15 +168,18 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                     // base plan instead.
                     const isFreeNonCurrent = tier.id === 'ph-free' && !isCurrent
                     const isNeutral = isCurrent || isFreeNonCurrent
+                    const isDowngrade = tier.id === 'ph-plus' && currentPlanId === 'ph-pro'
+                    // A trial is an offer to someone who does not have the plan yet.
+                    const offersTrial = canBuy && !isCurrent && tier.id === 'ph-pro' && proTrialDays > 0
 
                     return (
                         <article key={tier.id} id={`plan-${tier.id}`}
-                            className={`relative scroll-mt-24 rounded-2xl p-5 border group flex flex-col ${isPopular
+                            className={`relative scroll-mt-24 rounded-2xl p-5 border group flex flex-col ${isFreeNonCurrent || (isCurrent && tier.id === 'ph-free') ? 'max-md:order-last' : isPopular ? 'max-md:order-first' : ''} ${isPopular
                                 ? 'bg-card border-primary ring-1 ring-primary'
                                 : 'bg-muted/40 border-border hover:border-primary/40'
                                 }`}
                         >
-                            {checkout.available && !checkoutRefused && tier.id === 'ph-pro' && proTrialDays > 0 && (
+                            {offersTrial && (
                                 <div className="mb-3 text-sm font-semibold text-primary dark:text-mint">
                                     {copy.trial.badge[language].replace('{days}', String(proTrialDays))}
                                 </div>
@@ -246,7 +249,12 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                                 ))}
                             </div>
 
-                            {checkout.available && !checkoutRefused && tier.id === 'ph-pro' && (() => {
+                            {canBuy && isDowngrade && (
+                                <p className="mb-3 text-center text-xs text-muted-foreground">
+                                    {copy.cta.switchNote[language].replace('{plan}', copy.tiers.pro.name[language])}
+                                </p>
+                            )}
+                            {offersTrial && (() => {
                                 const trial = trialDisclosure(proTrialDays, billingPeriod === 'annual' ? plusFacts.annualEur : plusFacts.monthlyEur, billingPeriod)
                                 return trial ? <p className="mb-3 text-center text-xs text-muted-foreground">{trial[language]}</p> : null
                             })()}
@@ -283,7 +291,9 @@ export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefus
                                             ? copy.cta.processing[language]
                                             : (tier.id === 'ph-pro' && proTrialDays > 0
                                                 ? copy.trial.cta[language].replace('{days}', String(proTrialDays))
-                                                : copy.cta.upgrade[language])}
+                                                : isDowngrade
+                                                    ? copy.cta.switchTo[language].replace('{plan}', tier.name[language])
+                                                    : copy.cta.upgrade[language])}
                             </button>
                             )}
                         </article>

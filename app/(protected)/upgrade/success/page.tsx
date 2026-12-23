@@ -44,6 +44,7 @@ const COPY = {
     checkAccount: { el: "Έλεγχος λογαριασμού", en: "Check account" },
     help: { el: "Βοήθεια και υποστήριξη", en: "Help and support" },
     cta: { el: "Συνέχεια", en: "Continue" },
+    ctaAddPolicy: { el: "Προσθήκη ασφαλιστηρίου", en: "Add a policy" },
     ctaHome: { el: "Μετάβαση στο πορτοφόλι", en: "Go to wallet" },
     trust: {
         el: `Ασφαλής πληρωμή με Stripe · ${CANCEL_ANYTIME.el}`,
@@ -99,7 +100,7 @@ export default async function UpgradeSuccessPage({
                 <div className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${activated ? "bg-primary-soft" : "bg-amber-100 dark:bg-amber-900/30"}`}>
                     <StatusIcon aria-hidden="true" className={`h-8 w-8 ${activated ? "text-primary dark:text-mint" : "text-amber-700 dark:text-amber-400"}`} />
                 </div>
-                <h1 className="mt-5 text-2xl font-black text-foreground">
+                <h1 className="mt-5 text-2xl font-semibold text-foreground">
                     {reportUnlock
                         ? pick(COPY.reportTitle, language)
                         : tokenPurchase
@@ -125,11 +126,12 @@ export default async function UpgradeSuccessPage({
                 )}
                 <Link
                     href={activated ? returnPath : "/account"}
-                    className="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-primary py-3.5 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-xl shadow-primary/25 transition-all hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                    className="pw-primary-button mt-6 w-full"
                 >
                     {!activated ? pick(COPY.checkAccount, language) : featureCopy
                         ? featureCopy.successCta
-                        : returnPath === "/wallet" ? pick(COPY.ctaHome, language) : pick(COPY.cta, language)}
+                        : returnPath === "/wallet" ? pick(COPY.ctaHome, language)
+                        : returnPath === "/wallet/add" ? pick(COPY.ctaAddPolicy, language) : pick(COPY.cta, language)}
                 </Link>
                 {!activated && (
                     <Link href="/help" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary underline dark:text-mint">

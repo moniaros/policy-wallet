@@ -8,25 +8,32 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { useState } from "react"
 
 interface StepProps {
+    /** Held by the flow, so «Πίσω» finds what was typed. */
+    agencyName: string
+    onAgencyName: (value: string) => void
     onNext: () => void
 }
 
-export function AgentWelcomeStep({ onNext }: StepProps) {
+export function AgentWelcomeStep({ agencyName, onAgencyName, onNext }: StepProps) {
     const { user } = useSupabaseUser()
     const { language } = useLanguage()
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const [isLoading, setIsLoading] = useState(false)
-    const [agencyName, setAgencyName] = useState("")
+    const [failed, setFailed] = useState(false)
 
     const handleNext = async () => {
         if (!user?.id) return
 
         setIsLoading(true)
-        const result = await updateAgentProfile({ agencyName })
-
-        setIsLoading(false)
-        if (result.success) {
-            onNext()
+        setFailed(false)
+        try {
+            const result = await updateAgentProfile({ agencyName: agencyName.trim() })
+            if (result.success) onNext()
+            else setFailed(true)
+        } catch {
+            setFailed(true)
+        } finally {
+            setIsLoading(false)
         }
     }
 
@@ -42,8 +49,8 @@ export function AgentWelcomeStep({ onNext }: StepProps) {
                 </h1>
                 <p className="text-slate-600 dark:text-slate-400 text-lg">
                     {t(
-                        "Ορίστε το επαγγελματικό σας προφίλ για να χτίσετε εμπιστοσύνη με τους πελάτες σας και να ενεργοποιήσετε επώνυμες αναφορές.",
-                        "Define your professional profile to build trust with clients and enable branded reports."
+                        "Τέσσερα σύντομα βήματα. Ξεκινήστε με το όνομα που θα βλέπουν οι πελάτες σας. Όλα αλλάζουν αργότερα από τις ρυθμίσεις.",
+                        "Four short steps. Start with the name your clients will see. You can change everything later in settings."
                     )}
                 </p>
             </div>
@@ -56,28 +63,35 @@ export function AgentWelcomeStep({ onNext }: StepProps) {
                             unnamed edit field on the agent's very first screen. */}
                         <label
                             htmlFor="agent-onboarding-agency-name"
-                            className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1"
+                            className="mb-1 block text-sm font-semibold text-foreground"
                         >
-                            {t("Επωνυμία Γραφείου", "Agency Name")}
+                            {t("Επωνυμία γραφείου", "Agency name")}
                         </label>
                         <input
                             id="agent-onboarding-agency-name"
                             type="text"
                             placeholder={t("π.χ. Ασφαλιστικό Γραφείο Παπαδόπουλος", "e.g. Papadopoulos Insurance Agency")}
                             value={agencyName}
-                            onChange={(e) => setAgencyName(e.target.value)}
+                            onChange={(e) => onAgencyName(e.target.value)}
                             className="pw-input"
                         />
                     </div>
                 </div>
             </div>
 
+            {failed && (
+                <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+                    {t("Η αποθήκευση απέτυχε. Δοκιμάστε ξανά.", "Could not save. Please try again.")}
+                </p>
+            )}
+
             <button
+                type="button"
                 onClick={handleNext}
                 disabled={isLoading}
-                className="w-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="pw-primary-button w-full"
             >
-                {isLoading ? t("Αποθήκευση...", "Saving...") : <><span className="mr-1">{t("Έναρξη Ρύθμισης", "Start Setup")}</span> <ArrowRight className="w-5 h-5" /></>}
+                {isLoading ? t("Αποθήκευση...", "Saving...") : <><span className="mr-1">{t("Έναρξη ρύθμισης", "Start setup")}</span> <ArrowRight className="w-5 h-5" /></>}
             </button>
         </div>
     )

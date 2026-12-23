@@ -4,21 +4,25 @@ import { useState } from "react"
 import { ArrowRight, Upload, Palette, Building, Phone, Globe } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useSupabaseUser } from "@/hooks/useSupabaseUser"
+import { acceptAttribute } from "@/lib/security/file-upload"
 import { updateAgentProfile, uploadAgentAsset } from "@/app/onboarding/agent/actions"
 
 interface StepProps {
+    /** Held by the flow, so «Πίσω» finds what was typed. */
+    phone: string
+    website: string
+    onContact: (value: { phone?: string; website?: string }) => void
     onNext: () => void
     onBack: () => void
 }
 
-export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
+export function AgencyBrandingStep({ phone, website, onContact, onNext, onBack }: StepProps) {
     const { user } = useSupabaseUser()
     const { language } = useLanguage()
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const [logoPreview, setLogoPreview] = useState<string | null>(null)
     const [logoFile, setLogoFile] = useState<File | null>(null)
-    const [phone, setPhone] = useState("")
-    const [website, setWebsite] = useState("")
+    const [error, setError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
 
     const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,6 +40,9 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
     const handleContinue = async () => {
         if (!user?.id) return
         setIsLoading(true)
+        setError(null)
+        // A rejected logo or a failed save used to advance as if it had worked.
+        const notSaved = t("Η αποθήκευση απέτυχε. Δοκιμάστε ξανά ή επιλέξτε «Παράλειψη προς το παρόν».", "Could not save. Try again, or choose “Skip for now”.")
 
         try {
             // Upload logo if selected
@@ -43,21 +50,29 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                 const formData = new FormData()
                 formData.append("file", logoFile)
                 formData.append("type", "logo")
-                await uploadAgentAsset(formData)
+                const uploaded = await uploadAgentAsset(formData)
+                if (!uploaded.success) {
+                    setError(t("Το λογότυπο δεν αποθηκεύτηκε. Επιλέξτε εικόνα JPG ή PNG ή συνεχίστε χωρίς λογότυπο.", "The logo was not saved. Choose a JPG, PNG or WebP image, or continue without a logo."))
+                    return
+                }
+                setLogoFile(null)
             }
 
             // Save phone and website
             if (phone || website) {
-                await updateAgentProfile({
+                const saved = await updateAgentProfile({
                     phone: phone || undefined,
                     website: website || undefined,
                 })
+                if (!saved.success) {
+                    setError(notSaved)
+                    return
+                }
             }
 
             onNext()
         } catch {
-            // Still proceed — branding is optional
-            onNext()
+            setError(notSaved)
         } finally {
             setIsLoading(false)
         }
@@ -84,19 +99,19 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
             <div className="space-y-6">
                 {/* Logo Upload */}
                 <div className="space-y-2">
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
-                        {t("Λογότυπο Γραφείου", "Agency Logo")}
+                    <label className="mb-1 block text-sm font-semibold text-foreground">
+                        {t("Λογότυπο γραφείου", "Agency logo")}
                     </label>
                     <div className="flex items-center gap-4">
                         <label className={`w-20 h-20 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center bg-slate-50 dark:bg-slate-800/50 overflow-hidden relative cursor-pointer`}>
                             {logoPreview ? (
-                                <img src={logoPreview} alt={t("Προεπισκόπηση Λογοτύπου", "Logo Preview")} className="w-full h-full object-cover" />
+                                <img src={logoPreview} alt={t("Προεπισκόπηση λογοτύπου", "Logo Preview")} className="w-full h-full object-cover" />
                             ) : (
                                 <Building className="w-8 h-8 text-slate-500 dark:text-slate-400" />
                             )}
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept={acceptAttribute("image")}
                                 aria-label={t("Ανεβάστε λογότυπο", "Upload logo")}
                                 onChange={handleLogoUpload}
                                 className="absolute inset-0 opacity-0 cursor-pointer"
@@ -105,10 +120,10 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                         </label>
                         <div className="flex-1">
                             <label className="text-sm font-semibold text-primary dark:text-mint hover:text-primary-hover cursor-pointer">
-                                {t("Ανεβάστε Λογότυπο", "Upload Logo")}
+                                {t("Ανεβάστε λογότυπο", "Upload logo")}
                                 <input
                                     type="file"
-                                    accept="image/*"
+                                    accept={acceptAttribute("image")}
                                     aria-label={t("Ανεβάστε λογότυπο", "Upload logo")}
                                     onChange={handleLogoUpload}
                                     className="hidden"
@@ -124,8 +139,8 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                 {/* Contact Info */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <label htmlFor="agencybrandingstep-f1" className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
-                            {t("Τηλέφωνο Επιχείρησης", "Business Phone")}
+                        <label htmlFor="agencybrandingstep-f1" className="mb-1 block text-sm font-semibold text-foreground">
+                            {t("Τηλέφωνο επιχείρησης", "Business phone")}
                         </label>
                         <div className="relative">
                             <Phone className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-3.5" />
@@ -133,14 +148,14 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                                 type="tel"
                                 placeholder="+30 690 000 0000"
                                 value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
+                                onChange={(e) => onContact({ phone: e.target.value })}
                                 className="pw-input pl-10 pr-4"
                             />
                         </div>
                     </div>
                     <div className="space-y-1">
-                        <label htmlFor="agencybrandingstep-f2" className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
-                            {t("Ιστοσελίδα (Προαιρετικό)", "Website (Optional)")}
+                        <label htmlFor="agencybrandingstep-f2" className="mb-1 block text-sm font-semibold text-foreground">
+                            {t("Ιστοσελίδα (προαιρετικά)", "Website (optional)")}
                         </label>
                         <div className="relative">
                             <Globe className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-3.5" />
@@ -148,7 +163,7 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                                 type="url"
                                 placeholder="https://myagency.com"
                                 value={website}
-                                onChange={(e) => setWebsite(e.target.value)}
+                                onChange={(e) => onContact({ website: e.target.value })}
                                 className="pw-input pl-10 pr-4"
                             />
                         </div>
@@ -156,11 +171,13 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                 </div>
             </div>
 
+            {error && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>}
+
             <div className="flex gap-3 pt-4">
                 <button
                     type="button"
                     onClick={onBack}
-                    className="px-6 py-4 rounded-xl font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-all"
+                    className="pw-soft-button"
                 >
                     {t("Πίσω", "Back")}
                 </button>
@@ -168,7 +185,7 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
                     type="button"
                     onClick={handleContinue}
                     disabled={isLoading}
-                    className="flex-1 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="pw-primary-button flex-1"
                 >
                     {isLoading ? t("Αποθήκευση...", "Saving...") : <>{t("Συνέχεια", "Continue")} <ArrowRight className="w-5 h-5" /></>}
                 </button>
@@ -177,7 +194,7 @@ export function AgencyBrandingStep({ onNext, onBack }: StepProps) {
             <button
                 type="button"
                 onClick={onNext}
-                className="w-full text-center text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                className="min-h-11 w-full text-center text-sm text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
             >
                 {t("Παράλειψη προς το παρόν", "Skip for now")}
             </button>

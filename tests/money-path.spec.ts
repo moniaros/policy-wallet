@@ -164,7 +164,7 @@ test.describe('Checkout return (revenue integrity)', () => {
         await expect(page.getByText(/Family/).first()).toBeVisible()
         await expect(page.getByText(/Starter/)).toHaveCount(0)
         // Prices come from the live catalog, not a hardcoded pair.
-        await expect(page.getByText(/€\s?2[.,]99|2,99\s?€/).first()).toBeVisible()
+        await expect(page.getByText(/€\s?4[.,]99|4,99\s?€/).first()).toBeVisible()
     })
 })
 
@@ -596,14 +596,14 @@ test.describe('Billing management (cancel honesty)', () => {
         // Two different strings by design: the row's control states what it
         // does ("Διακοπή αυτόματης ανανέωσης"), and the dialog that follows
         // discloses the consequences — access until period end and the
-        // separate withdrawal option — before its confirm ("Ακύρωση ανανέωσης") commits it.
+        // separate withdrawal option — before its confirm ("Διακοπή ανανέωσης") commits it.
         await page
             .getByRole('button', { name: /Διακοπή αυτόματης ανανέωσης|Stop auto-renewal/i })
             .first()
             .click()
         await page
             .getByRole('dialog')
-            .getByRole('button', { name: /Ακύρωση ανανέωσης|Cancel renewal/i })
+            .getByRole('button', { name: /^(Διακοπή ανανέωσης|Stop renewal)$/i })
             .click()
 
         // The observable contract is the DB flip, not UI copy.

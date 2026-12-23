@@ -7,7 +7,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createPolicy, getPolicyAnalysisStatus, getPolicyReviewData, retryPolicyAnalysis, runPolicyAnalysis } from "@/app/(protected)/wallet/actions"
 import { getBranchIcon } from "@/lib/insurance/branch-icons"
-import { formatCurrency, formatDate } from "@/lib/i18n/format"
+import { formatCurrency, formatDate, formatFileSize } from "@/lib/i18n/format"
 import { displayInsurerName, displayPolicyNumber } from "@/lib/wallet/policy-identity"
 import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
@@ -132,6 +132,9 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
     // learned from createPolicy's refusal (a race with another upload).
     const [capacity, setCapacity] = useState<PolicyCapacity | null>(policyCapacity)
     const planFull = capacityState(capacity)?.kind === "full"
+    // Once a file is chosen the page is about sending it: the dropzone shrinks
+    // so the submit button is on the screen, not two swipes below it.
+    const fileChosen = selectedFiles.length > 0
 
     // Review phase state
     const [phase, setPhase] = useState<Phase>('form')
@@ -640,15 +643,6 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                         </div>
                                     ))}
                                 </dl>
-                                <button
-                                    type="button"
-                                    onClick={() => router.push(`/wallet/${createdPolicyId}/edit?returnTo=/wallet/${createdPolicyId}`)}
-                                    className="pw-soft-button w-full"
-                                >
-                                    <Pencil className="w-4 h-4" />
-                                    {reviewCopy.edit}
-                                </button>
-
                                 {deepAnalysisAvailable ? (
                                     <>
                                         <div className="flex flex-col gap-3 pt-2">
@@ -700,6 +694,14 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                         {advisorAction}
                                     </div>
                                 )}
+                                <button
+                                    type="button"
+                                    onClick={() => router.push(`/wallet/${createdPolicyId}/edit?returnTo=/wallet/${createdPolicyId}`)}
+                                    className="pw-soft-button w-full"
+                                >
+                                    <Pencil className="w-4 h-4" />
+                                    {reviewCopy.edit}
+                                </button>
                             </div>
                         )}
                     </div>
@@ -727,7 +729,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
-                    <span className="text-sm font-semibold text-foreground">{t.wallet.addPolicy}</span>
+                    <span className="text-sm font-semibold text-foreground">{t.nav.wallet}</span>
                 </div>
             </div>
 
@@ -756,11 +758,11 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                     returnTo="/wallet/add"
                 />
 
-                <form onSubmit={handleSubmit} className="space-y-8">
+                <form onSubmit={handleSubmit} className={fileChosen ? "space-y-4" : "space-y-8"}>
 
                     {manual ? (
                         <>
-                            <h1 className="text-xl font-semibold">{t.wallet.manualEntry}</h1>
+                            <h1 className="text-xl font-semibold">{planFull ? t.wallet.addPolicy : t.wallet.manualEntry}</h1>
                             {!planFull && initialExtraction === "unavailable" && (
                                 <p role="status" className="text-sm leading-relaxed">{t.wallet.initialExtractionUnavailable}{" "}
                                     <button type="button" className="font-semibold text-primary underline" onClick={() => router.refresh()}>{t.wallet.retryAllowance}</button>
@@ -771,15 +773,15 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                     <Link className="font-semibold text-primary underline" href="/upgrade">{t.wallet.comparePlansLink}</Link>
                                 </p>
                             )}
-                            <PolicyCapacityNotice capacity={capacity} onSeePlans={() => setLimitModalOpen(true)} />
+                            <PolicyCapacityNotice capacity={capacity} />
                         </>
                     ) : (
                     <div className="pw-card pw-pad">
 
 
                         <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-10 h-10 bg-primary-soft rounded-xl flex items-center justify-center text-primary dark:text-mint">
+                            <div className={`flex items-center gap-3 ${fileChosen ? "mb-3" : "mb-6"}`}>
+                                <div className="w-10 h-10 shrink-0 bg-primary-soft rounded-xl flex items-center justify-center text-primary dark:text-mint">
                                     <UploadCloud className="w-5 h-5" />
                                 </div>
                                 {/* This is the page's primary heading in the state
@@ -792,12 +794,11 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                 </h1>
                             </div>
 
-                            <p hidden={planFull} className="mb-5 text-sm leading-relaxed text-muted-foreground">{t.policyholderExperience.uploadLead}</p>
+                            <p hidden={planFull || fileChosen} className="mb-5 text-sm leading-relaxed text-muted-foreground">{t.policyholderExperience.uploadLead}</p>
                             {/* The plan's room, before any file is chosen (B4). */}
                             <PolicyCapacityNotice
                                 capacity={capacity}
-                                onSeePlans={() => setLimitModalOpen(true)}
-                                className={planFull ? "mb-2" : "-mt-3 mb-4"}
+                                className={planFull ? "mb-2" : fileChosen ? "hidden" : "-mt-3 mb-4"}
                             />
                             {!planFull && (
                             <>
@@ -817,13 +818,14 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                 accept={acceptAttribute("policy")}
                                 inputId="file-upload"
                                 inputName="files"
-                                title={t.wallet.tapToUpload}
+                                compact={fileChosen}
+                                title={fileChosen ? formCopy.addAnotherFile : t.wallet.tapToUpload}
                                 hint={t.wallet.dragDrop}
                             />
 
                             {/* Spec v2 §18.1 / §23.1: a photo of the paper policy through the
                                 standard file input's `capture` — the same gate reads scans. */}
-                            <label className="pw-soft-button mt-3 w-full cursor-pointer sm:w-auto">
+                            <label className={fileChosen ? "hidden" : "pw-soft-button mt-3 w-full cursor-pointer sm:w-auto"}>
                                 <Camera className="h-4 w-4" aria-hidden="true" />
                                 {formCopy.takePhoto}
                                 <input
@@ -888,10 +890,10 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                                                 </div>
                                                 <div className="truncate">
                                                     <p className="text-sm font-bold text-foreground truncate">{file.name}</p>
-                                                    <p className="text-xs text-muted-foreground">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                                                    <p className="text-xs text-muted-foreground">{formatFileSize(file.size, language)}</p>
                                                 </div>
                                             </div>
-                                            <button type="button" onClick={() => removeFile(idx)} aria-label={t.common.delete} className="p-2 text-muted-foreground hover:text-red-500 transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40">
+                                            <button type="button" onClick={() => removeFile(idx)} aria-label={t.common.delete} className="grid min-h-11 min-w-11 shrink-0 place-items-center text-muted-foreground hover:text-red-500 transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40">
                                                 <X className="w-4 h-4" />
                                             </button>
                                         </div>
@@ -910,7 +912,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
 
                     )}
                     {!planFull && <>
-                    {!uploadBlocked && <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
+                    {!uploadBlocked && !fileChosen && <Link className="pw-soft-button" href={manual ? "/wallet/add" : "/wallet/add?method=manual"}>
                         {manual ? t.wallet.uploadDocument : t.wallet.manualEntry}
                     </Link>}
                     <div className="space-y-2">
@@ -920,7 +922,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                             <option value="">{manual ? t.wallet.selectTypePlaceholder : t.policyholderExperience.automaticType}</option>
                             {types.map((item) => <option key={item.id} value={item.slug}>{t.policyTypes[item.slug as keyof typeof t.policyTypes] || item.name}</option>)}
                         </select>
-                        <p hidden={manual} id="category-hint" className="text-sm text-muted-foreground">{t.policyholderExperience.typeHint}</p>
+                        <p hidden={manual || fileChosen} id="category-hint" className="text-sm text-muted-foreground">{t.policyholderExperience.typeHint}</p>
                     </div>
 
                     <details open={manual || undefined} className="pw-card pw-pad">

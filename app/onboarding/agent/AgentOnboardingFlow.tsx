@@ -3,16 +3,21 @@
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useLanguage } from "@/contexts/LanguageContext"
-// Placeholder imports for steps
 import { AgentWelcomeStep } from "@/components/onboarding/agent/AgentWelcomeStep"
 import { AgencyBrandingStep } from "@/components/onboarding/agent/AgencyBrandingStep"
 import { LicenseVerificationStep } from "@/components/onboarding/agent/LicenseVerificationStep"
 import { FirstClientInviteStep } from "@/components/onboarding/agent/FirstClientInviteStep"
 
-export default function AgentOnboardingFlow() {
+/**
+ * `finishPath` is decided on the server: the dashboard, or the plan the agent
+ * picked on /pricing before registering (it used to be dropped at this step).
+ */
+export default function AgentOnboardingFlow({ finishPath = "/dashboard/agent" }: { finishPath?: string }) {
     const { language } = useLanguage()
     const t = (el: string, en: string) => (language === "el" ? el : en)
     const [step, setStep] = useState(1)
+    const [agencyName, setAgencyName] = useState("")
+    const [contact, setContact] = useState({ phone: "", website: "" })
 
     // Animation variants
     const variants = {
@@ -36,7 +41,7 @@ export default function AgentOnboardingFlow() {
                         />
                     ))}
                 </div>
-                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 ">
                     {t(`Βήμα ${step} από 4`, `Step ${step} of 4`)}
                 </span>
             </div>
@@ -50,11 +55,10 @@ export default function AgentOnboardingFlow() {
                     exit="exit"
                     transition={{ duration: 0.3, ease: "easeInOut" }}
                 >
-                    {/* Step components will go here */}
-                    {step === 1 && <AgentWelcomeStep onNext={nextStep} />}
-                    {step === 2 && <AgencyBrandingStep onNext={nextStep} onBack={prevStep} />}
+                    {step === 1 && <AgentWelcomeStep agencyName={agencyName} onAgencyName={setAgencyName} onNext={nextStep} />}
+                    {step === 2 && <AgencyBrandingStep {...contact} onContact={(value) => setContact((c) => ({ ...c, ...value }))} onNext={nextStep} onBack={prevStep} />}
                     {step === 3 && <LicenseVerificationStep onNext={nextStep} onBack={prevStep} />}
-                    {step === 4 && <FirstClientInviteStep onNext={() => window.location.href = '/dashboard/agent'} onBack={prevStep} />}
+                    {step === 4 && <FirstClientInviteStep onNext={() => window.location.href = finishPath} onBack={prevStep} />}
                 </motion.div>
             </AnimatePresence>
         </div>

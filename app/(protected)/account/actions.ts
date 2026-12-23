@@ -19,7 +19,7 @@ import { openCustomerPortal } from "@/lib/billing/customer-portal"
 import { NOTIFICATION_PREFERENCE_GROUPS } from "@/lib/notifications/preference-registry"
 import { preferenceRowsForStream } from "@/lib/notifications/preference-channels"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
-import { publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { checkoutAvailabilityFor, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
 import { CHECKOUT_UNAVAILABLE_CODE, checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 
 /**
@@ -47,7 +47,7 @@ export async function upgradeSubscription(
     // FIRST — before the plan lookup — because no plan changes the answer, and
     // the generic «Αποτυχία έναρξης της πληρωμής» it used to fall through to
     // invited a retry that cannot succeed (journeys audit 2026-11-25, A2).
-    const checkout = publicCheckoutAvailability()
+    const checkout = checkoutAvailabilityFor(authResult.dbUser)
     if (!checkout.available) {
         return {
             code: CHECKOUT_UNAVAILABLE_CODE,
@@ -56,18 +56,18 @@ export async function upgradeSubscription(
     }
 
     const plan = await db.plan.findUnique({ where: { id: planId } })
-    if (!plan) return { error: acctErr(language, "Το πρόγραμμα δεν βρέθηκε", "Plan not found") }
-    if (Number(plan.price) <= 0) return { error: acctErr(language, "Το πρόγραμμα δεν είναι διαθέσιμο για αγορά", "Plan is not purchasable") }
+    if (!plan) return { error: acctErr(language, "Το πλάνο δεν βρέθηκε", "Plan not found") }
+    if (Number(plan.price) <= 0) return { error: acctErr(language, "Το πλάνο δεν είναι διαθέσιμο για αγορά", "Plan is not purchasable") }
     // Admin-deactivated plans take no new checkouts (createCheckoutSession
     // enforces this too — this is the friendlier server-action error path).
-    if (plan.isActive === false) return { error: acctErr(language, "Το πρόγραμμα δεν είναι διαθέσιμο για αγορά", "Plan is not purchasable") }
+    if (plan.isActive === false) return { error: acctErr(language, "Το πλάνο δεν είναι διαθέσιμο για αγορά", "Plan is not purchasable") }
 
     // Don't start a redundant checkout for the plan the user is already on
     // (the pricing UI disables that button; this is the server-side backstop).
     const existing = await db.subscription.findFirst({
         where: { userId: authResult.dbUser.id, planId, status: "active" },
     })
-    if (existing) return { error: acctErr(language, "Είστε ήδη σε αυτό το πρόγραμμα.", "You are already on this plan.") }
+    if (existing) return { error: acctErr(language, "Είστε ήδη σε αυτό το πλάνο.", "You are already on this plan.") }
 
     try {
         const checkout = await createCheckoutSession(

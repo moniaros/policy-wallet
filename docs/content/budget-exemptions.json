@@ -533,5 +533,10 @@
     "locator": "inline:lib/services/team.service.ts",
     "text": "Σας προσκάλεσαν να",
     "reason": "The invitation now names the role in Greek and says where to answer it. Both were missing."
+  },
+  {
+    "locator": "inline:lib/subscription-copy.ts",
+    "text": "{days} ημέρες δωρεάν",
+    "reason": "The capital-letter abbreviation became the whole word in sentence case (16 → 20)."
   }
 ]

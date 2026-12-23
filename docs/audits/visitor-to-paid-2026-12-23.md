@@ -1,0 +1,51 @@
+# Visitor to paid customer, ten passes (2026-12-23)
+
+The whole path was walked ten times on a production build with a local database: public pricing → sign-up → email verification → first questions → first policy → plan choice → checkout → plan settings, and the agent's path from pricing to setup, plan page and a client accepting the invitation. Phone (390 px) was the main width; pricing, sign-in, sign-up, dashboard, plan and upload were also seen at 1366 px, and four signed-in pages in the dark theme. Greek and English accounts, Free, Plus, Family and Agent Starter.
+
+Built on the policyholder redesign (PR 435). No database, plan-row or price change. Consumer checkout stays paused.
+
+## Broken, now fixed
+
+| Where | What a person met | Now |
+| --- | --- | --- |
+| Agent setup, client invite | «Sent» was shown even when the invite was refused | The failure is stated. If only the email failed, the link is shown to copy |
+| Agent setup, logo and profile | Failed saves were silently skipped; going back emptied the fields | The step stays open with a message; entries are kept |
+| Agent setup, end | A plan chosen at pricing was forgotten | Setup ends on the agent plan page at that plan |
+| Client invite email | Said the advisor was sharing «a policy» when none was shared | Says the advisor invites them to connect; the Article 14 notice is unchanged |
+| Sign-up form | After a failed submit, fixing the password moved the page while the terms box was being pressed, so the click could be lost | The message clears while typing and takes the place of the rule line |
+| Sign-up confirmation | A verification done in another tab was not noticed | Rechecked when the person returns to the tab |
+| Agent sign-up | Promised a «free trial with one client»; Free allows ten | States the real limit |
+| Agent pricing | «Popular» badge with no figures behind it | «Recommended» |
+| Plan comparison | A Family holder saw Plus as an «upgrade» and a trial of their own plan | «Switch to Plus», with what happens to Family; no trial text on the current plan |
+| Feature tables | «Advisor collaboration: Family only», though connecting to an advisor works on every plan | «Κοινοποίηση σε σύμβουλο» / «Sharing policies with an advisor» |
+| Stripe checkout | Page language did not follow the person's language | Locale, description and trial message do |
+| Upload | A small file showed «0.00 MB» | KB or MB as fits |
+
+## Order and clarity
+
+- Confirmation: the email step first, the chosen plan last.
+- Upload with a file chosen: the drop area shrinks and the submit button is on the first phone screen (663 px, was below the fold).
+- Full wallet: every «see plans» link opens the plan page with the reason and the way back.
+- Plan page on phones: the recommended plan first, Free last; the feature table is readable without sideways scrolling.
+- Verification, reset and claim emails share one branded layout: one button, expiry, plain link.
+- «Πλάνο» is the one word for a plan; cancelling a renewal reads «Διακοπή ανανέωσης» / «Διατήρηση ανανέωσης».
+- Sharing with an advisor needs Family; the advisor page now says so before the person tries.
+
+## Reviewed, no defect found
+
+Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscription.ts`, `plan.ts`, the webhook and the Market Desk page) was read through. No Stripe call was made.
+
+## Owner decisions of 23 December, and what was done
+
+1. **When checkout opens.** Proposal and steps: [Opening the checkout](../planning/CHECKOUT_OPENING.md). A live Stripe key no longer opens sales by itself. Until `CHECKOUT_OPEN=true`, only admins and named test addresses can buy.
+2. **Yearly Plus against twelve monthly payments: this page was wrong.** It said €39 a year costs more than twelve payments of €2.99 (€35.88). The live site charges €4.99 a month, so twelve payments cost €59.88 and yearly saves about €21. The €2.99 and €7.99 were prices requested on 17 December (`POLICYHOLDER_QA_REPORT.md`, launch decision 1) and written into the code's fallback prices, but never put on the live plans. The fallback is shown when the database cannot be read, so it could have advertised a price nobody is charged. It is now €4.99 and €8.99, and a test compares it with the recorded production rows without exceptions.
+3. **Every free trial and free first reading is once per person**, for policyholders and agents (`lib/billing/once-per-person.ts`). It holds across periods, two open payment pages, a deleted and re-created account and "+tag" spellings of one address. The screens stop offering a trial to someone who had one. A second, unrelated email address is not detected. What is kept after deletion is a one-way code of the address; the privacy policy says so (text to be read by counsel).
+
+**Still open:** whether the monthly prices should become €2.99 and €7.99. If so, yearly Plus must drop below €35.88.
+
+## Checks
+
+- Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
+- Playwright: payment path 15 of 15 with checkout open, and 15 of 15 with a live-type key in place but not opened, public pages 81 of 81, agent journey 11 of 11, sign-in passes. Two consent-banner tests time out waiting for a quiet network: against a production build the service worker's offline-card request is never reported finished (the endpoint answers in 0.09 s).
+- `verify:migrations` does not pass on this container's database, which was not built from migrations. This work changes no schema.
+- **Not checked:** the live site (blocked from this container), a real Stripe payment, real email delivery.
