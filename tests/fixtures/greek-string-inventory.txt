@@ -10477,10 +10477,10 @@ ternary	app/api/v1/feedback/route.ts	` και το σχόλιό σας: ${commen
 ternary	app/api/v1/policies/[id]/documents/[docId]/route.ts	"Επιστροφή στο ασφαλιστήριο"
 ternary	app/api/v1/policies/[id]/documents/[docId]/route.ts	"Το έγγραφο δεν είναι πλέον διαθέσιμο."
 ternary	app/api/v1/policies/[id]/documents/[docId]/route.ts	"Το έγγραφο δεν είναι προσωρινά διαθέσιμο. Δοκιμάστε ξανά."
-ternary	lib/agent/format.ts	"Ανενεργοί"
 ternary	lib/agent/format.ts	"Μόλις τώρα"
 ternary	lib/agent/format.ts	"Χρειάζεται προσοχή"
 ternary	lib/agent/format.ts	"Χωρίς γνωστή εκκρεμότητα"
+ternary	lib/agent/format.ts	"Χωρίς σύνδεση"
 ternary	lib/agent/review-workspace.ts	'Έλεγχος ασφαλιστηρίου'
 ternary	lib/assets/derive-assets.ts	`${base}|${size}τμ`
 ternary	lib/compliance/ropa-report.ts	`Processed only on explicit consent — Art. 9(2)(a). The guard refuses any tag that names Art. 9 columns under another basis. ${table( art9.map((t) => [code(t.model), t.art9.map(code).join(", "), BASIS_LABEL[t.basis] ?? t.basis]), ["Store", "Columns", "Lawful basis"] )} **This table is not the whole Art. 9 surface.** It covers the structured columns a person answers directly. The wider exposure is whatever a health policy PDF contains — medical annexes, exclusions naming conditions, ΑΜΚΑ — which is unbounded by design, because the document is not parsed into columns. See DATA_PROTECTION_REVIEW_PACK.md §3.2b and §7.`

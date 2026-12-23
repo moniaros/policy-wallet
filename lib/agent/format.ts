@@ -102,18 +102,11 @@ export function classifyUrgencyTier(customer: {
     /** `expiresAt` is the RESOLVED coverage end the customer service exposes — never the raw column (C-01b). */
     policies?: Array<{ expiresAt: string | null; status: string }>
 }): UrgencyTier {
-    // Inactive: not activated or no interaction in 90+ days
     if (customer.activationStatus === "inactive") return "inactive"
-    if (customer.activationStatus === "invited") {
-        const daysSinceInteraction = customer.lastInteractionDate
-            ? Math.floor((Date.now() - new Date(customer.lastInteractionDate).getTime()) / 86_400_000)
-            : 999
-        if (daysSinceInteraction > 90) return "inactive"
-    }
 
-    // Needs Attention: has gaps, expiring policies, or no policies
+    // What needs doing is decided BEFORE whether the client has connected. The
+    // other order filed a client with a lapsed policy at the bottom of the page.
     if (customer.openGapsCount > 0) return "needs_attention"
-    if (customer.policyCount === 0) return "needs_attention"
 
     // Days to expiry per policy; null where the end date is unknown.
     const days = (customer.policies ?? []).map((p) =>
@@ -123,6 +116,16 @@ export function classifyUrgencyTier(customer: {
     // whose every policy had already expired was the calmest row on the page.
     if (days.length > 0 && days.every((d) => d !== null && d < 0)) return "needs_attention"
     if (days.some((d) => d !== null && d <= 30 && d >= -30)) return "needs_attention"
+
+    // Never accepted the advisor, and nothing exchanged for 90+ days.
+    if (customer.activationStatus === "invited") {
+        const daysSinceInteraction = customer.lastInteractionDate
+            ? Math.floor((Date.now() - new Date(customer.lastInteractionDate).getTime()) / 86_400_000)
+            : 999
+        if (daysSinceInteraction > 90) return "inactive"
+    }
+
+    if (customer.policyCount === 0) return "needs_attention"
 
     return "on_track"
 }
@@ -147,7 +150,9 @@ export function getUrgencyTierDisplay(tier: UrgencyTier, locale: "en" | "el" = "
             dotColor: "bg-status-success",
         },
         inactive: {
-            label: locale === "el" ? "Ανενεργοί" : "Inactive",
+            // Not «Ανενεργοί»: the client directory uses that word for relationships
+            // that ended, and counted zero of them beside three here.
+            label: locale === "el" ? "Χωρίς σύνδεση" : "Not connected",
             color: "text-muted-foreground",
             bgColor: "bg-muted",
             borderColor: "border-border",

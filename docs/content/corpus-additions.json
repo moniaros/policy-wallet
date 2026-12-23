@@ -537,5 +537,6 @@
   "inline:lib/services/risk-dna/advisory-impact.ts::Καμία περιοχή δεν έχει σημανθεί για προσοχή στα στοιχεία που έχουμε.",
   "ternary:lib/agent/format.ts::Χωρίς γνωστή εκκρεμότητα",
   "ternary:lib/services/team.service.ts::Διαχειριστής",
-  "ternary:lib/services/team.service.ts::Μέλος"
+  "ternary:lib/services/team.service.ts::Μέλος",
+  "ternary:lib/agent/format.ts::Χωρίς σύνδεση"
 ]
