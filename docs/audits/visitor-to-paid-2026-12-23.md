@@ -43,7 +43,7 @@ Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscrip
 
 ## Checks
 
-- Unit tests: 9,628 of 9,629 passed on the last full run; the remaining one, the copy guard, passes after the new strings were reviewed and registered. The Greek text snapshot was updated on purpose. Types, lint, i18n, UTF-8, encoding and API inventory pass.
+- Unit tests: all 9,634 pass after merging NEW-UI. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
 - Playwright: payment path 15 of 15 with checkout open and with it paused, public pages 81 of 81, agent journey 11 of 11, sign-in passes. Two consent-banner tests time out waiting for a quiet network: against a production build the service worker's offline-card request is never reported finished (the endpoint answers in 0.09 s).
 - `verify:migrations` does not pass on this container's database, which was not built from migrations. This work changes no schema.
 - **Not checked:** the live site (blocked from this container), a real Stripe payment, real email delivery.
