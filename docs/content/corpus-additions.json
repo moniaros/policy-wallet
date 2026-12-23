@@ -539,5 +539,6 @@
   "ternary:lib/services/team.service.ts::Μέλος",
   "bundle:coverageDetails.expired::Ληγμένο",
   "bundle:policyStatus.analyzing::Σε ανάλυση",
-  "ternary:lib/agent/format.ts::Χωρίς σύνδεση"
+  "ternary:lib/agent/format.ts::Χωρίς σύνδεση",
+  "inline:lib/services/team.service.ts::Αναλάβατε: ${customerName}. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί."
 ]

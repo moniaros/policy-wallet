@@ -958,6 +958,38 @@ pre {
       @apply flex-shrink-0 text-caption font-medium;
       color: var(--pw-text-muted);
     }
+
+    .pw-stacked-table tbody td:empty {
+      display: none;
+    }
+
+    /* Two facts per line, label above value, for lists worked through one by
+       one: a renewal took 290px of a phone, so two filled the screen. Mark the
+       name `data-cell="title"`, the buttons "action", the checkbox "select". */
+    .pw-stacked-compact tbody tr {
+      @apply relative grid grid-cols-2 gap-x-4 gap-y-2.5;
+    }
+
+    .pw-stacked-compact tbody td {
+      @apply min-w-0 flex-col items-start justify-start gap-0.5 py-0;
+    }
+
+    .pw-stacked-compact tbody td[data-cell="title"] {
+      @apply col-span-2 pr-10;
+    }
+
+    .pw-stacked-compact tbody td[data-cell="action"] {
+      @apply items-end justify-end;
+    }
+
+    .pw-stacked-compact tbody td[data-cell="title"]::before,
+    .pw-stacked-compact tbody td[data-cell="action"]::before {
+      content: none;
+    }
+
+    .pw-stacked-compact tbody td[data-cell="select"] {
+      @apply absolute right-4 top-4;
+    }
   }
 
   /* ── Density ────────────────────────────────────────────────────────────────

@@ -376,7 +376,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
 
     return (
         <div className="pw-page-shell">
-            <div className="mx-auto max-w-page-wide space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+            <div className="mx-auto flex max-w-page-wide flex-col gap-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
                 {/* Header — what the screen is. The «PIPELINE» eyebrow is gone:
                     the heading carries its own weight. */}
                 <div className="min-w-0">
@@ -392,7 +392,8 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
 
                 {/* Six fact tiles on the shared StatTile — the accent tints the
                     glyph only; the number stays in the text colour. */}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+                {/* Last on a phone: six tiles pushed the first renewal off the screen. */}
+                <div className="grid grid-cols-2 gap-3 max-md:order-last md:grid-cols-3 2xl:grid-cols-6">
                     <StatTile icon={CalendarClock} label={t.expiringThisWeek} value={stats.expiringThisWeek} accent="warning" />
                     <StatTile icon={Clock} label={t.expiringThisMonth} value={stats.expiringThisMonth} accent="brand" />
                     <StatTile icon={ShieldAlert} label={t.overdue} value={stats.overdue} accent="critical" />
@@ -510,7 +511,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                             />
                         </div>
                         <TableShell label={t.title}>
-                            <table className="pw-stacked-table w-full text-sm">
+                            <table className="pw-stacked-table pw-stacked-compact w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-border">
                                         <th className="px-4 py-3 text-left">
@@ -534,7 +535,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                         const isActionable = isOpen(r)
                                         return (
                                             <tr key={r.id} className="border-b border-border/60 transition-colors hover:bg-muted/40">
-                                                <td className="px-4 py-3">
+                                                <td data-cell="select" className="px-4 py-3">
                                                     {canRemind && canBeReminded(r) && (
                                                         <RowCheckbox
                                                             label={t.select.replace("{name}", r.customerName)}
@@ -543,8 +544,8 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                         />
                                                     )}
                                                 </td>
-                                                <td data-label={t.customer} className="px-4 py-3">
-                                                    <div className="max-lg:text-right">
+                                                <td data-label={t.customer} data-cell="title" className="px-4 py-3">
+                                                    <div>
                                                         <Link href={`/customers/${r.customerId}`} className="inline-flex min-h-6 items-center font-semibold text-foreground hover:underline">{r.customerName}</Link>
                                                         <div className="text-caption text-muted-foreground">{displayPolicyNumber(r.policyNumber)}</div>
                                                     </div>
@@ -583,7 +584,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td data-label={t.actions} className="px-4 py-3 text-right">
+                                                <td data-label={t.actions} data-cell="action" className="px-4 py-3 text-right">
                                                     {isActionable && (
                                                         <button
                                                             onClick={() => {

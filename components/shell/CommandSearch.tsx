@@ -42,7 +42,7 @@ const STALE_MS = 60_000
  * the active option, Enter opens it, Escape clears. Options are real links so
  * a mouse (and middle-click) works without the keyboard path.
  */
-export function CommandSearch({ items: given, load, labels, className = "" }: { items?: CommandSearchItem[]; load?: () => Promise<CommandSearchItem[]>; labels: CommandSearchLabels; className?: string }) {
+export function CommandSearch({ items: given, load, labels, className = "", autoFocus = false, onLeave }: { items?: CommandSearchItem[]; load?: () => Promise<CommandSearchItem[]>; labels: CommandSearchLabels; className?: string; autoFocus?: boolean; /** A result was opened, or Escape was pressed on an empty field. */ onLeave?: () => void }) {
     const router = useRouter()
     const inputRef = useRef<HTMLInputElement>(null)
     const listId = useId()
@@ -96,6 +96,7 @@ export function CommandSearch({ items: given, load, labels, className = "" }: { 
         setOpen(false)
         setQuery("")
         router.push(item.href)
+        onLeave?.()
     }
 
     return (
@@ -110,6 +111,7 @@ export function CommandSearch({ items: given, load, labels, className = "" }: { 
                 aria-controls={listId}
                 aria-autocomplete="list"
                 aria-activedescendant={activeId}
+                autoFocus={autoFocus}
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={labels.placeholder}
@@ -136,6 +138,8 @@ export function CommandSearch({ items: given, load, labels, className = "" }: { 
                         if (query) {
                             event.preventDefault()
                             setQuery("")
+                        } else {
+                            onLeave?.()
                         }
                         setOpen(false)
                     }
@@ -182,6 +186,7 @@ export function CommandSearch({ items: given, load, labels, className = "" }: { 
                             onClick={() => {
                                 setOpen(false)
                                 setQuery("")
+                                onLeave?.()
                             }}
                             className={`flex min-h-11 flex-col justify-center rounded-lg px-3 py-2 ${index === active ? "bg-muted" : ""}`}
                         >

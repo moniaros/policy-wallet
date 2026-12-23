@@ -74,3 +74,15 @@ price or checkout change.
 
 - **Broken, fixed:** the dashboard filed an unconnected client with a lapsed policy or an open gap under "Inactive", below everyone else. Pending work now decides first (`classifyUrgencyTier`, `tests/unit/agent-urgency-tier.test.ts`).
 - **Wording, fixed:** that group is now "Not connected". The client directory uses "Inactive" for relationships that ended, so the two pages disagreed on the count.
+
+## Third pass: phone use and moving clients
+
+Broken, fixed:
+- The client was told that a new advisor "can see the policies that were shared". Access ends with the move and none passes on, so the message was false.
+- `transferCustomer` accepted ended relationships, the same advisor, an advisor who already had the client (a database error) and an advisor over their plan's client limit. Each is refused before any write (`tests/unit/team-transfer.test.ts`).
+
+Experience:
+- Team: owners and managers can move a client, with every effect listed first. The action existed without a screen.
+- Phone: client and policy search in the header; tasks replace insights in the bottom bar (insights stay in the menu).
+- Phone: the first renewal and the first client come before the figures; list rows hold two facts per line (`pw-stacked-compact`).
+- A notification that repeated its title as its text shows it once.

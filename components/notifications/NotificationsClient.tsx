@@ -371,12 +371,13 @@ export function NotificationsClient({ initialData, initialDeliveries = false, us
                                                             <p className="shrink-0 text-caption tabular-nums text-muted-foreground">{timeText}</p>
                                                         </div>
                                                         {event.delivery_channel && <p className="mt-1 text-caption text-muted-foreground">{event.delivery_channel === "in_app" ? t.policyholderExperience.inbox : event.delivery_channel}</p>}
-                                                        <ClampedMessage
+                                                        {/* A message that only repeats its title is one line, not two. */}
+                                                        {(event.message || "").trim() !== (event.subject || "").trim() && <ClampedMessage
                                                             text={fixMojibakeText(event.message || "")}
                                                             moreLabel={t.notifications.showFullMessage}
                                                             lessLabel={t.notifications.showLessMessage}
                                                             onFirstExpand={() => void handleMarkRead(event.event_id)}
-                                                        />
+                                                        />}
                                                         {/* No channel chip. One row is one EVENT; which
                                                             pipe delivered it is not customer-facing. */}
                                                         {event.action_href && (

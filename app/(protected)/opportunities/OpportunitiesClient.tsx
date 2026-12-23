@@ -255,7 +255,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                         <MobileSortControl sort={sort} onSort={toggle} onClear={() => setSort(null)} columns={[{ key: "customer", label: opp_t.colCustomer }, { key: "status", label: opp_t.colStatus }, { key: "likelihood", label: opp_t.colLikelihood }, { key: "qualification", label: opp_t.colQualification }, { key: "nextAction", label: opp_t.colNextAction }]} label={opp_t.sortLabel} defaultLabel={opp_t.defaultOrder} className="mt-3" />
                     </div>
                     <TableShell label={opp_t.title}>
-                        <table className="pw-stacked-table w-full text-left border-collapse">
+                        <table className="pw-stacked-table pw-stacked-compact w-full text-left border-collapse">
                             <thead>
                                 <tr className="border-b border-border">
                                     <SortableColumn columnKey="customer" sort={sort} onSort={toggle} label={opp_t.colCustomer} align="left" className="px-4 py-3" />
@@ -270,8 +270,8 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                             <tbody className="divide-y divide-border/60">
                                 {sortedOpportunities.map((opp) => (
                                         <tr key={opp.id} className="transition-colors hover:bg-muted/40">
-                                            <td data-label={opp_t.colCustomer} className="px-4 py-4">
-                                                <div className="max-lg:text-right">
+                                            <td data-label={opp_t.colCustomer} data-cell="title" className="px-4 py-4">
+                                                <div>
                                                 <Link href={`/customers/${opp.customerId}`} className="inline-flex min-h-6 items-center font-semibold text-foreground hover:underline [overflow-wrap:anywhere]">{opp.customerName}</Link>
                                                 {opp.customerEmail && opp.customerEmail !== opp.customerName && (
                                                     <div className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">{opp.customerEmail}</div>
@@ -330,12 +330,12 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                 )}
                                             </td>
                                             <td data-label={opp_t.colNextAction} className="px-4 py-4 text-sm text-muted-foreground">
-                                                <div className="max-lg:text-right">
+                                                <div>
                                                     {opp.nextActionAt ? new Date(opp.nextActionAt).toLocaleDateString(resolveLocale(language)) : '—'}
                                                     {isLate(opp) && <span className="mt-1 block text-caption font-semibold text-status-danger">{opp_t.overdue}</span>}
                                                 </div>
                                             </td>
-                                            <td data-label={opp_t.colActions} className="px-4 py-4 text-right">
+                                            <td data-label={opp_t.colActions} data-cell="action" className="px-4 py-4 text-right">
                                                 {/* Soft pills: the page's one primary is the book scan. */}
                                                 <div className="flex items-center justify-end gap-2">
                                                     <button
