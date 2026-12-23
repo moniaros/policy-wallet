@@ -1,10 +1,10 @@
 export const runtime = 'nodejs'
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getCustomerProfile } from "../../agent/actions"
 import { CustomerProfileClient } from "./CustomerProfileClient"
 import { SharedHealthPanel } from "./SharedHealthPanel"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
-import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { notFound } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { canAgentUseFeature, resolveAgentEntitlements } from "@/lib/subscription-entitlements"
@@ -18,6 +18,8 @@ interface Props {
     // per-customer uploads attached to the wrong person.
     params: Promise<{ id: string }>
 }
+
+export const generateMetadata = pageTitle((t) => t.nav.customers)
 
 export default async function CustomerProfilePage({ params }: Props) {
     const { id } = await params
@@ -60,10 +62,6 @@ export default async function CustomerProfilePage({ params }: Props) {
                 customerAiConsent={customerAiConsent}
             />
             <SharedHealthPanel customerId={customer.id} agentUserId={dbUser.id} language={resolveUserLanguage(dbUser.preferredLanguage)} />
-            {/* The health score, gaps and cross-sell shown here are AI-generated. */}
-            <div className="mx-auto max-w-6xl px-4 pb-10">
-                <AiDisclaimer audience="agent" />
-            </div>
         </>
     )
 }

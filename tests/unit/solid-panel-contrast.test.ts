@@ -111,8 +111,6 @@ function scan(): { pairs: Pair[]; files: string[]; unknown: string[] } {
  */
 const OUT_OF_SCOPE_B2B = new Set([
     "app/(protected)/admin/dsr/DsrQueueClient.tsx",
-    "components/agent/InviteModal.tsx",
-    "components/agent/QuestionnaireSender.tsx",
     "components/collaboration/AgentInbox.tsx",
 ])
 
@@ -128,7 +126,8 @@ describe("a panel that names its own foreground and background is readable", () 
 
     it("the scan is not vacuous", () => {
         expect(files.length).toBeGreaterThan(200)
-        expect(pairs.length).toBeGreaterThan(20)
+        // Shrinks as panels move from palette literals to tokens (18 on 2026-12-23).
+        expect(pairs.length).toBeGreaterThan(10)
         // A known-good pair must be present, or the matcher has stopped matching.
         expect(pairs.some((p) => p.bg === "bg-neutral-900" && p.fg === "text-white")).toBe(true)
     })

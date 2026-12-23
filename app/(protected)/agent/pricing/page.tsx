@@ -1,3 +1,4 @@
+import { pageTitle } from "@/lib/i18n/page-title"
 import { redirect } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getPrimaryRole } from "@/lib/auth/role-routing"
@@ -5,6 +6,8 @@ import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { getPlanCatalog } from "@/lib/pricing/plan-catalog"
 import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import { AgentPricingClient } from "./AgentPricingClient"
+
+export const generateMetadata = pageTitle((t) => t.settings.nav.plan.label)
 
 export default async function AgentPricingPage() {
     const { dbUser } = await getAuthenticatedUser()

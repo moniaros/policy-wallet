@@ -1,13 +1,13 @@
 export const runtime = "nodejs"
 
-import type { Metadata } from "next"
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { FamilySection } from "@/components/settings/sections/FamilySection"
 
-export const metadata: Metadata = { title: "Family wallet · Settings" }
+export const generateMetadata = pageTitle((t) => t.settings.nav.family.label)
 
 export default async function FamilySettingsPage() {
     const { dbUser } = await getAuthenticatedUser()

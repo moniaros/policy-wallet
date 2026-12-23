@@ -209,18 +209,18 @@ export function AgentPricingClient({
     }
 
     return (
-        <div className="min-h-screen bg-white dark:bg-neutral-950 pb-20">
-            <div className="max-w-7xl mx-auto px-4 py-12">
+        <div className="pb-20">
+            <div className="mx-auto max-w-7xl px-4 py-6">
                 <button
                     onClick={() => router.push("/dashboard/agent")}
-                    className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200 mb-8 transition-colors"
+                    className="inline-flex items-center gap-1 text-sm mb-6 min-h-11 text-muted-foreground hover:text-foreground transition-colors"
                 >
                     <ChevronLeft className="w-4 h-4" />
                     {t.backToDashboard}
                 </button>
 
-                <div className="text-center mb-12">
-                    <h1 className="text-3xl font-black text-foreground tracking-tight">
+                <div className="mb-8 text-center">
+                    <h1 className="text-h1 font-semibold tracking-tight text-foreground">
                         {t.title}
                     </h1>
                     <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
@@ -244,19 +244,19 @@ export function AgentPricingClient({
                                 tabIndex={-1}
                                 className={`relative scroll-mt-24 rounded-2xl border p-6 flex flex-col target:ring-2 target:ring-primary target:ring-offset-4 ${
                                     isCurrent
-                                        ? "border-primary/60 bg-white dark:bg-neutral-900 ring-2 ring-primary/30"
+                                        ? "border-primary/60 bg-card ring-2 ring-primary/30"
                                         : plan.popular
                                             ? "border-primary bg-primary-tint ring-2 ring-primary/20"
-                                            : "border-border bg-white dark:bg-neutral-900"
+                                            : "border-border bg-card"
                                 }`}
                             >
                                 {plan.popular && !isCurrent && (
-                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-kicker font-black uppercase tracking-widest px-4 py-1 rounded-full">
+                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground whitespace-nowrap px-3 py-1 text-caption font-semibold rounded-full">
                                         {t.popular}
                                     </div>
                                 )}
                                 {isCurrent && (
-                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-kicker font-black uppercase tracking-widest px-4 py-1 rounded-full">
+                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-foreground text-background whitespace-nowrap px-3 py-1 text-caption font-semibold rounded-full">
                                         {t.currentPlan}
                                     </div>
                                 )}
@@ -265,11 +265,11 @@ export function AgentPricingClient({
                                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                                         plan.popular
                                             ? "bg-primary text-primary-foreground"
-                                            : "bg-muted text-neutral-600 dark:text-neutral-300"
+                                            : "bg-muted text-foreground"
                                     }`}>
                                         <Icon className="w-5 h-5" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-foreground">
+                                    <h3 className="text-title font-semibold text-foreground">
                                         {plan.tier === "agent_free" && pick(PRICING_COPY.freeBadge, language)}
                                         {plan.tier === "agent_starter" && "Starter"}
                                         {plan.tier === "agent_pro" && "Pro"}
@@ -278,19 +278,19 @@ export function AgentPricingClient({
                                 </div>
 
                                 <div className="mb-6">
-                                    <span className="text-3xl font-black text-foreground">
+                                    <span className="text-h1 font-semibold tabular-nums text-foreground">
                                         {priceFor(plan) === 0 ? t.free : formatEur(priceFor(plan))}
                                     </span>
                                     {priceFor(plan) > 0 && (
                                         <span className="text-muted-foreground text-sm">
-                                            {t.month} <span className="text-neutral-500 dark:text-neutral-400">{t.vatIncluded}</span>
+                                            {t.month} <span className="text-muted-foreground">{t.vatIncluded}</span>
                                         </span>
                                     )}
                                 </div>
 
                                 <ul className="space-y-2.5 mb-8 flex-1">
                                     {features.map((feature, i) => (
-                                        <li key={i} className="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                                        <li key={i} className="flex items-start gap-2 text-sm text-foreground">
                                             <Check className="w-4 h-4 text-primary dark:text-mint mt-0.5 flex-shrink-0" />
                                             {feature}
                                         </li>
@@ -304,18 +304,18 @@ export function AgentPricingClient({
                                     >
                                         {checkoutUnavailableSentence(checkout.reason, language)}
                                     </p>
-                                ) : (
+                                ) : priceFor(plan) === 0 && !isCurrent ? null : (
                                 <button
                                     onClick={() => handleUpgrade(plan.id)}
                                     disabled={loadingPlanId !== null || isCurrent}
-                                    className={`w-full py-3 rounded-xl font-bold text-sm transition-all disabled:opacity-50 ${
+                                    className={`w-full min-h-11 rounded-full py-3 text-sm font-semibold transition-all disabled:opacity-50 ${
                                         isCurrent
                                             ? "bg-muted text-muted-foreground cursor-default"
                                             : plan.popular
-                                                ? "bg-primary text-primary-foreground hover:bg-primary-hover shadow-lg shadow-primary/20"
+                                                ? "bg-primary text-primary-foreground hover:bg-primary-hover"
                                                 : priceFor(plan) === 0
-                                                    ? "bg-muted text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
-                                                    : "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-100"
+                                                    ? "bg-muted text-foreground hover:bg-accent"
+                                                    : "bg-foreground text-background hover:opacity-90"
                                     }`}
                                 >
                                     {isCurrent ? (
@@ -336,10 +336,10 @@ export function AgentPricingClient({
                     })}
                 </div>
 
-                <p className="text-center text-xs text-neutral-500 dark:text-neutral-400 mt-8">
+                <p className="text-center text-xs text-muted-foreground mt-8">
                     {t.vatNote}
                 </p>
-                <p className="text-center text-xs text-neutral-500 dark:text-neutral-400 mt-1.5">
+                <p className="text-center text-xs text-muted-foreground mt-1.5">
                     {t.recurringNote}
                 </p>
             </div>

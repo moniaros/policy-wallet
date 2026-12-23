@@ -1,5 +1,6 @@
 export const runtime = "nodejs"
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { threadLabel } from "@/lib/insurance/content/thread-label"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -14,6 +15,8 @@ import { getTranslations } from "@/lib/i18n"
 import { displayPersonName } from "@/lib/wallet/policy-identity"
 import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+export const generateMetadata = pageTitle((t) => t.nav.customers)
+
 export default async function CollaborationThreadPage({
     params,
 }: {

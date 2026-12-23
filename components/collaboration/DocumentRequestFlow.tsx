@@ -57,14 +57,14 @@ export function DocumentRequestCreate({ clientName, onSend, onCancel, isSending 
             <h3 className="text-base font-bold text-foreground mb-1">
                 {t.collaboration.documentRequests.requestDocument}
             </h3>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
                 {t.collaboration.documentRequests.sendRequestTo.replace("{name}", clientName)}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Document type */}
                 <div>
-                    <label htmlFor="documentrequestflow-f1" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    <label htmlFor="documentrequestflow-f1" className="block text-xs font-medium text-foreground mb-1.5">
                         {t.collaboration.documentRequests.documentType}
                     </label>
                     <select id="documentrequestflow-f1"
@@ -82,7 +82,7 @@ export function DocumentRequestCreate({ clientName, onSend, onCancel, isSending 
 
                 {/* Instruction */}
                 <div>
-                    <label htmlFor="documentrequestflow-f2" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    <label htmlFor="documentrequestflow-f2" className="block text-xs font-medium text-foreground mb-1.5">
                         {t.collaboration.documentRequests.instructions}
                     </label>
                     <textarea id="documentrequestflow-f2"
@@ -97,7 +97,7 @@ export function DocumentRequestCreate({ clientName, onSend, onCancel, isSending 
                 {/* Urgency + Due date */}
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label htmlFor="documentrequestflow-f3" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="documentrequestflow-f3" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.documentRequests.urgency}
                         </label>
                         <select id="documentrequestflow-f3"
@@ -111,7 +111,7 @@ export function DocumentRequestCreate({ clientName, onSend, onCancel, isSending 
                         </select>
                     </div>
                     <div>
-                        <label htmlFor="documentrequestflow-f4" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="documentrequestflow-f4" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.documentRequests.dueDate}
                         </label>
                         <input id="documentrequestflow-f4"
@@ -129,7 +129,7 @@ export function DocumentRequestCreate({ clientName, onSend, onCancel, isSending 
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition cursor-pointer"
+                            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition cursor-pointer"
                         >
                             {t.collaboration.documentRequests.cancel}
                         </button>
@@ -187,20 +187,20 @@ export function DocumentRequestRespond({ request, agentName, onUpload, isUploadi
     }
 
     const urgencyStyles: Record<DocumentUrgency, string> = {
-        low: "border-blue-200 bg-blue-50/50 dark:border-blue-800/50 dark:bg-blue-950/20",
-        normal: "border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800",
-        urgent: "border-red-200 bg-red-50/50 dark:border-red-800/50 dark:bg-red-950/20",
+        low: "border-blue-200 bg-blue-50/50 dark:border-blue-800/50 ",
+        normal: "border-border bg-card",
+        urgent: "border-red-200 bg-red-50/50 dark:border-red-800/50 ",
     }
 
     if (uploaded) {
         return (
             <BrandCard className="p-5">
                 <div className="flex flex-col items-center text-center py-4">
-                    <CheckCircle2 className="h-10 w-10 text-[#22C55E] mb-3" />
+                    <CheckCircle2 className="h-10 w-10 text-status-success mb-3" />
                     <p className="text-sm font-medium text-foreground">
                         {t.collaboration.documentRequests.documentUploaded}
                     </p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                         {language === "el"
                             ? `${agentName} θα λάβει ειδοποίηση`
                             : `${agentName} will be notified`}
@@ -215,8 +215,8 @@ export function DocumentRequestRespond({ request, agentName, onUpload, isUploadi
             {/* Urgency badge */}
             {request.urgency === "urgent" && (
                 <div className="flex items-center gap-1.5 mb-3">
-                    <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-300" />
-                    <span className="text-xs font-bold text-red-700 dark:text-red-400 uppercase">
+                    <AlertTriangle className="h-4 w-4 text-status-danger" />
+                    <span className="text-xs font-bold text-status-danger ">
                         {t.collaboration.documentRequests.urgent}
                     </span>
                 </div>
@@ -236,7 +236,7 @@ export function DocumentRequestRespond({ request, agentName, onUpload, isUploadi
             )}
 
             {request.dueDate && (
-                <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 flex items-center gap-1">
+                <p className="text-xs text-status-warning mt-2 flex items-center gap-1">
                     <Clock className="h-3 w-3" />
                     {t.collaboration.documentRequests.due}: {formatDateShort(request.dueDate, language)}
                 </p>
@@ -244,13 +244,13 @@ export function DocumentRequestRespond({ request, agentName, onUpload, isUploadi
 
             {/* Error feedback */}
             {error && (
-                <div className="flex items-center gap-2 mt-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 px-3 py-2">
-                    <AlertTriangle className="h-4 w-4 text-red-700 dark:text-red-400 shrink-0" />
-                    <p className="text-xs text-red-700 dark:text-red-400">{error}</p>
+                <div className="flex items-center gap-2 mt-3 rounded-lg bg-status-danger-tint border border-transparent px-3 py-2">
+                    <AlertTriangle className="h-4 w-4 text-status-danger shrink-0" />
+                    <p className="text-xs text-status-danger">{error}</p>
                     <button
                         type="button"
                         onClick={() => setError(null)}
-                        className="ml-auto text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                        className="ml-auto text-status-danger"
                     >
                         <X className="h-3 w-3" />
                     </button>
@@ -316,9 +316,9 @@ export function DocumentRequestCard({ request, viewerRole, agentName, onRespond 
         expired: AlertTriangle,
     }
     const statusColors: Record<string, string> = {
-        pending: "text-amber-700 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-400",
-        uploaded: "text-[#166534] bg-primary-soft dark:text-mint",
-        expired: "text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-400",
+        pending: "text-status-warning bg-status-warning-tint",
+        uploaded: "text-status-success bg-status-success-tint",
+        expired: "text-status-danger bg-status-danger-tint dark:text-red-400",
     }
 
     const StatusIcon = statusIcons[request.status] || Clock
@@ -332,7 +332,7 @@ export function DocumentRequestCard({ request, viewerRole, agentName, onRespond 
                 <p className="text-sm font-medium text-foreground truncate">
                     {docName}
                 </p>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="text-xs text-muted-foreground">
                     {request.status === "pending"
                         ? t.collaboration.documentRequests.pending
                         : request.status === "uploaded"
@@ -346,7 +346,7 @@ export function DocumentRequestCard({ request, viewerRole, agentName, onRespond 
                   is waiting on whom, or since when. `agentName` was already
                   passed in and ignored.
                 */}
-                <p className="text-xs text-neutral-500 dark:text-neutral-400" data-fact="documentRequest.origin">
+                <p className="text-xs text-muted-foreground" data-fact="documentRequest.origin">
                     <span>
                         {viewerRole === "policyholder" && agentName
                             ? t.collaboration.documentRequests.requestedBy.replace("{name}", agentName)
@@ -362,7 +362,7 @@ export function DocumentRequestCard({ request, viewerRole, agentName, onRespond 
                     {request.dueDate && (
                         <>
                             {" · "}
-                            <span className="text-amber-700 dark:text-amber-400">
+                            <span className="text-status-warning">
                                 {t.collaboration.documentRequests.due}:{" "}
                                 {formatDateShort(request.dueDate, language)}
                             </span>

@@ -1,6 +1,7 @@
 "use client"
 
-import { formatTotals } from "@/lib/agent/premium-totals"
+import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
+import { formatTotals, formatTotalsCompact } from "@/lib/agent/premium-totals"
 import { formatCurrency } from "@/lib/i18n/format"
 
 import { useMemo } from "react"
@@ -26,6 +27,7 @@ import { CardHead } from "@/components/dashboard/home/CardHead"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { StatGrid, StatTile } from "@/components/ui/StatTile"
 import { reviewCopy } from "@/lib/i18n/renewal-review"
+import { branchLabel } from "@/lib/insurance/taxonomy"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { provenanceCitation, provenanceOf } from "@/lib/gaps/provenance"
 import { provenanceLabel, provenanceLabelWithCitation } from "@/components/gaps/provenance-label"
@@ -47,22 +49,7 @@ const fmtNum = (n: number, lang: string) =>
         maximumFractionDigits: 1,
     }).format(n)
 
-// Labels only. The per-line hex colours that used to sit beside these are
-// gone: a bar's row label already says which line it is, so the fill carries
-// no meaning and paints in the one brand colour like every other bar in the
-// app.
-const lobLabels: Record<string, { en: string; el: string }> = {
-    motor: { en: "Motor", el: "Αυτοκίνητο" },
-    health: { en: "Health", el: "Υγεία" },
-    home: { en: "Home", el: "Κατοικία" },
-    life: { en: "Life", el: "Ζωή" },
-    travel: { en: "Travel", el: "Ταξίδι" },
-    pet: { en: "Pet", el: "Κατοικίδιο" },
-    other: { en: "Other", el: "Άλλο" },
-}
-
-const getLobLabel = (lob: string, lang: string) =>
-    lobLabels[lob]?.[lang === "el" ? "el" : "en"] ?? lob
+const getLobLabel = (lob: string, lang: string) => branchLabel(lob, lang === "el" ? "el" : "en")
 
 // A TIMING pill on the status tokens — the state as a word beside it, never
 // colour alone. The coloured side bar and tinted row that used to carry this
@@ -141,7 +128,7 @@ function DonutChart({
                         fill="none" stroke="currentColor" className={seg.className} strokeWidth={strokeWidth}
                         strokeDasharray={`${dashLength} ${dashGap}`}
                         strokeDashoffset={-offset}
-                        strokeLinecap="round"
+                        strokeLinecap="butt"
                         style={{ transition: "stroke-dasharray 0.8s ease, stroke-dashoffset 0.8s ease" }}
                     />
                 )
@@ -163,13 +150,13 @@ export function InsightsClient({ data }: InsightsClientProps) {
     const kpis = useMemo(() => [
         {
             label: p.totalPremium,
-            value: formatTotals(data.premiumSummary.totalPremium, lang),
+            value: formatTotalsCompact(data.premiumSummary.totalPremium, lang),
             icon: DollarSign,
             accent: "brand" as const,
         },
         {
             label: p.avgPremiumPerCustomer,
-            value: formatTotals(data.premiumSummary.avgPremiumPerCustomer, lang),
+            value: formatTotalsCompact(data.premiumSummary.avgPremiumPerCustomer, lang),
             icon: TrendingUp,
             accent: "neutral" as const,
         },
@@ -191,19 +178,21 @@ export function InsightsClient({ data }: InsightsClientProps) {
     const donutSegments = useMemo(() => [
         { value: data.portfolioHealth.activeCustomers, className: "text-primary", dot: "bg-primary", label: p.active },
         { value: data.portfolioHealth.invitedCustomers, className: "text-status-warning", dot: "bg-status-warning", label: p.invited },
+        { value: data.portfolioHealth.notInvitedCustomers, className: "text-status-info", dot: "bg-status-info", label: p.notInvited },
         { value: data.portfolioHealth.inactiveCustomers, className: "text-muted-foreground", dot: "bg-muted-foreground", label: p.inactive },
     ], [data.portfolioHealth, p])
 
-    /* Compare policy counts across lines. Monetary units can differ. */
+    /* Each bar is the line's share of the policies in force. Monetary units can differ. */
     const maxCount = useMemo(() =>
-        Math.max(...data.policyBreakdown.map(p => p.count), 1),
+        Math.max(data.policyBreakdown.reduce((n, p) => n + p.count, 0), 1),
         [data.policyBreakdown]
     )
 
     /* Funnel stages */
     const funnel = useMemo(() => {
         const m = data.opportunityMetrics
-        const maxStage = Math.max(m.open, m.contacted, m.quoted, m.won, m.lost, 1)
+        // Each bar is a share of every opportunity, so one of ten looks like one of ten.
+        const maxStage = Math.max(m.total, 1)
         return [
             { key: "open", label: p.stageOpen, value: m.open, pct: (m.open / maxStage) * 100 },
             { key: "contacted", label: p.stageContacted, value: m.contacted, pct: (m.contacted / maxStage) * 100 },
@@ -224,8 +213,8 @@ export function InsightsClient({ data }: InsightsClientProps) {
             { label: p.overdue, value: data.renewalMetrics.overdueRenewals },
             { label: p.renewed, value: data.renewalMetrics.renewedThisMonth },
             { label: p.lapsed, value: data.renewalMetrics.lapsedThisMonth },
-            { label: p.renewalRate, value: `${data.renewalMetrics.renewalRate}%` },
-            { label: p.premiumAtRisk, value: formatTotals(data.renewalMetrics.premiumAtRisk, lang) },
+            { label: p.renewalRate, value: data.renewalMetrics.renewedThisMonth + data.renewalMetrics.lapsedThisMonth > 0 ? `${data.renewalMetrics.renewalRate}%` : "—" },
+            { label: p.premiumAtRisk, value: formatTotalsCompact(data.renewalMetrics.premiumAtRisk, lang) },
         ]
         : []
 
@@ -340,7 +329,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                         <CardHead icon={Target} title={p.opportunityFunnel} id="insights-opportunity-funnel" />
                         <p className="mt-2 text-caption text-muted-foreground">
                             {p.conversionRate}:{" "}
-                            <span className="font-semibold tabular-nums text-foreground">{data.opportunityMetrics.conversionRate}%</span>
+                            <span className="font-semibold tabular-nums text-foreground">{data.opportunityMetrics.won + data.opportunityMetrics.lost > 0 ? `${data.opportunityMetrics.conversionRate}%` : "—"}</span>
                             {" · "}
                             {p.total}:{" "}
                             <span className="font-semibold tabular-nums text-foreground">{data.opportunityMetrics.total}</span>
@@ -403,7 +392,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                             <motion.div
                                                 className="h-full rounded-full bg-primary"
                                                 initial={{ width: 0 }}
-                                                animate={{ width: `${Math.max(stage.pct, 3)}%` }}
+                                                animate={{ width: stage.value === 0 ? 0 : `${Math.max(stage.pct, 3)}%` }}
                                                 transition={{ duration: 0.7, ease: "easeOut", delay: 0.2 + i * 0.1 }}
                                             />
                                         </div>
@@ -437,9 +426,9 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                 {data.renewalTimeline.slice(0, 15).map((item) => (
                                     <li key={item.policyId} className="pw-subcard flex items-start justify-between gap-3 p-3">
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-semibold text-foreground">
+                                            <Link href={`/customers/${item.customerId}`} className="block min-h-6 truncate text-sm font-semibold leading-6 text-foreground hover:underline">
                                                 {item.customerName}
-                                            </p>
+                                            </Link>
                                             <p className="mt-0.5 text-caption text-muted-foreground">
                                                 {displayInsurerName(item.insurerName)} · {getLobLabel(item.lineOfBusiness, lang)}
                                                 {displayPolicyNumber(item.policyNumber) ? ` · ${displayPolicyNumber(item.policyNumber)}` : ""}
@@ -482,7 +471,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                 </Link>
                             }
                         />
-                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                             {renewalMetricCells.map((metric) => (
                                 <div key={metric.label} className="pw-subcard p-3">
                                     <p className="text-caption leading-snug text-muted-foreground">{metric.label}</p>
@@ -493,7 +482,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                         {data.renewalMetrics.overdueRenewals > 0 && (
                             <p className="pw-subcard mt-3 flex items-center gap-2 px-3 py-2.5 text-caption font-semibold text-status-warning">
                                 <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                                {p.expiredWithoutAction.replace("{n}", String(data.renewalMetrics.overdueRenewals))}
+                                {data.renewalMetrics.overdueRenewals === 1 ? p.expiredWithoutActionOne : p.expiredWithoutAction.replace("{n}", String(data.renewalMetrics.overdueRenewals))}
                             </p>
                         )}
                     </FadeIn>
@@ -552,6 +541,7 @@ export function InsightsClient({ data }: InsightsClientProps) {
                         </p>
                     )}
                 </FadeIn>
+                <AiDisclaimer audience="agent" />
             </div>
         </div>
     )

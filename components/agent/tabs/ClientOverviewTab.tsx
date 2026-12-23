@@ -13,6 +13,7 @@ import { displayInsurerName } from '@/lib/wallet/policy-identity'
 interface ClientOverviewTabProps {
     customer: Customer
     policies: Policy[]
+    onShowPolicies?: () => void
     opportunities: Opportunity[]
     onCreateProposal?: (gapId: string) => void
 }
@@ -20,6 +21,7 @@ interface ClientOverviewTabProps {
 export function ClientOverviewTab({
     customer,
     policies,
+    onShowPolicies,
     opportunities,
     onCreateProposal,
 }: ClientOverviewTabProps) {
@@ -27,6 +29,9 @@ export function ClientOverviewTab({
 
     const activePolicies = policies.filter((p) => p.status === "active" || p.status === "expiring_soon")
     const activeLines = [...new Set(activePolicies.map(p => p.lineOfBusiness))]
+    // Cover that ended is not absent cover: with policies on file, "none you can
+    // see" was untrue and hid the one thing to act on.
+    const expiredCount = policies.filter((p) => p.status === "expired").length
     const openOpportunities = opportunities.filter((o) => o.status === "open" || o.status === "contacted")
 
     return (
@@ -39,7 +44,7 @@ export function ClientOverviewTab({
                 and counting basis; this one had neither. */}
 
             {/* Active Policies Summary */}
-            <section className="pw-card pw-pad lg:col-span-2">
+            <section className={`pw-card pw-pad ${customer.crossSell ? "lg:col-span-2" : "lg:col-span-3"}`}>
                 <CardHead
                     as="h3"
                     icon={Shield}
@@ -50,8 +55,18 @@ export function ClientOverviewTab({
                     <EmptyState
                         className="!border-0 !bg-transparent px-0 py-6 !shadow-none dark:!bg-transparent"
                         icon={Shield}
-                        headline={t.emptyStates.overviewPolicies.headline}
-                        description={t.emptyStates.overviewPolicies.description}
+                        headline={policies.length > 0 ? t.clientOverview.noneActive : t.emptyStates.overviewPolicies.headline}
+                        description={
+                            policies.length === 0
+                                ? t.emptyStates.overviewPolicies.description
+                                : expiredCount === 0
+                                  ? t.clientOverview.noneActiveOther
+                                  : expiredCount === 1
+                                    ? t.clientOverview.expiredOne
+                                    : t.clientOverview.expiredMany.replace("{count}", String(expiredCount))
+                        }
+                        cta={policies.length > 0 && onShowPolicies ? { label: t.clientOverview.showPolicies, onClick: onShowPolicies } : undefined}
+                        ctaVariant="soft"
                     />
                 ) : (
                     <ul className="mt-4 space-y-2">
@@ -80,7 +95,7 @@ export function ClientOverviewTab({
                                 <div className="text-right">
                                     <p className="flex items-center justify-end gap-1 text-caption text-muted-foreground">
                                         <Calendar className="h-3 w-3" aria-hidden="true" />
-                                        {formatDateShort(policy.endDate, language)}
+                                        {policy.endDate ? formatDateShort(policy.endDate, language) : t.clientOverview.endUnknown}
                                     </p>
                                     {policy.status === "expiring_soon" && (
                                         <span className="mt-1 inline-flex rounded-full bg-status-warning-tint px-2 py-0.5 text-caption font-semibold text-status-warning">
@@ -93,6 +108,32 @@ export function ClientOverviewTab({
                     </ul>
                 )}
             </section>
+
+            {/* The lines this client holds, beside the policies that make them up. */}
+            {customer.crossSell && (
+                <section className="pw-card pw-pad">
+                    <CardHead
+                        as="h3"
+                        icon={Users}
+                        title={t.clientOverview.linesHeld}
+                        meta={<span className="tabular-nums" data-count="client.linesHeldCount">{activeLines.length}</span>}
+                    />
+                    {activeLines.length === 0 ? (
+                        <p className="mt-4 text-sm text-muted-foreground">{t.clientOverview.noLines}</p>
+                    ) : (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                            {activeLines.map((line) => (
+                                <span
+                                    key={line}
+                                    className="rounded-full bg-status-success-tint px-2.5 py-1 text-caption font-semibold text-status-success"
+                                >
+                                    {branchLabel(line, language === 'el' ? 'el' : 'en')}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            )}
 
             {/* Identified Gaps — tiles on the sunken surface. The severity used
                 to paint a coloured side bar per tile; severity is not a verdict
@@ -144,38 +185,6 @@ export function ClientOverviewTab({
                                 )}
                             </div>
                         ))}
-                    </div>
-                </section>
-            )}
-
-            {/* Family Unit Visualization */}
-            {customer.crossSell && (
-                <section className="pw-card pw-pad lg:col-span-3">
-                    <CardHead as="h3" icon={Users} title={t.clientOverview.coverageNeeds} />
-                    <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <div className="flex min-w-0 flex-col gap-1 sm:border-r sm:border-border sm:pr-4">
-                            {/* B1.7: the coverage percentage was a breadth grade over a
-                                fixed line list. The count it derived from is what a
-                                reader can check — the lines themselves are listed
-                                beside it. */}
-                            <p className="text-caption leading-snug text-muted-foreground">
-                                {t.clientOverview.linesHeld}
-                            </p>
-                            <p className="text-title font-semibold leading-none tracking-tight tabular-nums text-foreground" data-count="client.linesHeldCount">
-                                {activeLines.length}
-                            </p>
-                        </div>
-                        <div className="flex flex-1 flex-wrap gap-1.5">
-                            {activeLines.map((line) => (
-                                <span
-                                    key={line}
-                                    className="rounded-full bg-status-success-tint px-2.5 py-1 text-caption font-semibold text-status-success"
-                                >
-                                    {branchLabel(line, language === 'el' ? 'el' : 'en')}
-                                </span>
-                            ))}
-
-                        </div>
                     </div>
                 </section>
             )}

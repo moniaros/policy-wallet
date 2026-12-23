@@ -56,7 +56,7 @@ export function PortfolioHealth({ health, isLoading }: PortfolioHealthProps) {
             <CardHead icon={Activity} title={copy.portfolioFacts} />
             <p className="mt-2 text-caption text-muted-foreground">{copy.visibleScope}</p>
 
-            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 2xl:grid-cols-3">
                 {metrics.map((metric) => {
                     const Icon = metric.icon
                     return (

@@ -87,7 +87,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                     <button
                         type="button"
                         onClick={() => setShowPreview(false)}
-                        className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-600 transition cursor-pointer"
+                        className="text-muted-foreground hover:text-muted-foreground transition cursor-pointer"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -116,7 +116,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                     <button
                         type="button"
                         onClick={() => setShowPreview(false)}
-                        className="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 transition cursor-pointer"
+                        className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition cursor-pointer"
                     >
                         {t.collaboration.proposals.edit}
                     </button>
@@ -136,14 +136,14 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
             <h3 className="text-base font-bold text-foreground mb-1">
                 {t.collaboration.proposals.createProposal}
             </h3>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
                 {t.collaboration.proposals.forClient.replace("{name}", clientName)}
             </p>
 
             <form onSubmit={(e) => { e.preventDefault(); setShowPreview(true) }} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
                     <div>
-                        <label htmlFor="proposalcard-f1" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="proposalcard-f1" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.proposals.proposalType}
                         </label>
                         <select id="proposalcard-f1"
@@ -159,7 +159,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                         </select>
                     </div>
                     <div>
-                        <label htmlFor="proposalcard-f2" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="proposalcard-f2" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.proposals.lineOfBusiness}
                         </label>
                         <select id="proposalcard-f2"
@@ -178,7 +178,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label htmlFor="proposalcard-f3" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="proposalcard-f3" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.proposals.insurer}
                         </label>
                         <input id="proposalcard-f3"
@@ -191,7 +191,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                         />
                     </div>
                     <div>
-                        <label htmlFor="proposalcard-f4" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="proposalcard-f4" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.proposals.annualPremium}
                         </label>
                         <input id="proposalcard-f4"
@@ -207,7 +207,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                 </div>
 
                 <div>
-                    <label htmlFor="proposalcard-f5" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    <label htmlFor="proposalcard-f5" className="block text-xs font-medium text-foreground mb-1.5">
                         {t.collaboration.proposals.coverageSummary}
                     </label>
                     <textarea id="proposalcard-f5"
@@ -220,7 +220,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                 </div>
 
                 <div>
-                    <label htmlFor="proposalcard-f6" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    <label htmlFor="proposalcard-f6" className="block text-xs font-medium text-foreground mb-1.5">
                         {t.collaboration.proposals.plainLanguageSummary}
                     </label>
                     <textarea id="proposalcard-f6"
@@ -237,7 +237,7 @@ export function ProposalCreate({ clientName, onSubmit, onCancel, isSubmitting }:
                         <button
                             type="button"
                             onClick={onCancel}
-                            className="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 transition cursor-pointer"
+                            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition cursor-pointer"
                         >
                             {t.collaboration.proposals.cancel}
                         </button>
@@ -312,19 +312,19 @@ export function ProposalView({
     const statusBadges: Record<string, { label: { en: string; el: string }; style: string }> = {
         pending: {
             label: { en: "Pending", el: "Εκκρεμεί" },
-            style: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+            style: "bg-status-warning-tint text-status-warning",
         },
         accepted: {
             label: { en: "Accepted", el: "Αποδεκτή" },
-            style: "bg-primary-soft text-[#166534] dark:text-mint",
+            style: "bg-primary-soft text-status-success",
         },
         declined: {
             label: { en: "Declined", el: "Απορρίφθηκε" },
-            style: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+            style: "bg-red-100 text-status-danger dark:text-red-400",
         },
         expired: {
             label: { en: "Expired", el: "Έληξε" },
-            style: "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+            style: "bg-muted text-muted-foreground dark:text-muted-foreground",
         },
     }
 
@@ -337,21 +337,21 @@ export function ProposalView({
                 <div>
                     <div className="flex items-center gap-2 mb-1">
                         <VerifiedInsurerBadge insurerName={proposal.insurerName} />
-                        <span className={`rounded-full px-2 py-0.5 text-kicker font-medium ${statusBadge.style}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${statusBadge.style}`}>
                             {language === "el" ? statusBadge.label.el : statusBadge.label.en}
                         </span>
                     </div>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    <p className="text-xs text-muted-foreground">
                         {PROPOSAL_TYPE_LABELS[proposal.proposalType]?.[language] || proposal.proposalType}
                         {" · "}
                         {LOB_OPTIONS.find((l) => l.value === proposal.lineOfBusiness)?.[language] || normalizeBranch(proposal.lineOfBusiness).label[language]}
                     </p>
                 </div>
                 <div className="text-right">
-                    <p className="text-2xl font-black text-foreground">
+                    <p className="text-2xl font-semibold text-foreground">
                         {formatCurrencyFull(proposal.premiumAmount, language)}
                     </p>
-                    <p className="text-kicker text-neutral-500 dark:text-neutral-400">
+                    <p className="text-caption text-muted-foreground">
                         {t.collaboration.proposals.perYear}
                     </p>
                 </div>
@@ -360,7 +360,7 @@ export function ProposalView({
             {/* Plain language summary */}
             {proposal.plainLanguageSummary && (
                 <div className="rounded-xl bg-primary-tint border border-primary/20 dark:border-primary/30 p-4 mb-4">
-                    <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                    <p className="text-sm text-foreground leading-relaxed">
                         {proposal.plainLanguageSummary}
                     </p>
                 </div>
@@ -368,24 +368,24 @@ export function ProposalView({
 
             {/* Coverage summary */}
             <div className="mb-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
+                <h4 className="text-xs font-semibold text-muted-foreground mb-2">
                     {t.collaboration.proposals.coverage}
                 </h4>
-                <p className="text-sm text-neutral-700 dark:text-neutral-300">
+                <p className="text-sm text-foreground">
                     {proposal.coverageSummary}
                 </p>
             </div>
 
             {/* Comparison data */}
             {proposal.comparisonData && (
-                <div className="rounded-xl border border-neutral-200/60 dark:border-neutral-700/60 p-4 mb-4">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
+                <div className="rounded-xl border border-border p-4 mb-4">
+                    <h4 className="text-xs font-semibold text-muted-foreground mb-2">
                         {t.collaboration.proposals.comparison}
                     </h4>
                     <div className="space-y-2">
                         {Object.entries(proposal.comparisonData).map(([key, value]) => (
                             <div key={key} className="flex items-center justify-between text-sm">
-                                <span className="text-neutral-600 dark:text-neutral-400">{key}</span>
+                                <span className="text-muted-foreground">{key}</span>
                                 <span className="font-medium text-foreground">{String(value)}</span>
                             </div>
                         ))}
@@ -401,9 +401,9 @@ export function ProposalView({
                 and in the agent's preview (which renders as policyholder), above the
                 CTAs, for every status. */}
             {viewerRole === "policyholder" && (
-                <div className="rounded-xl bg-muted/60 dark:bg-neutral-800/40 border border-neutral-200/70 dark:border-neutral-700/60 p-3 mb-4 flex items-start gap-2">
-                    <Shield className="h-4 w-4 mt-0.5 shrink-0 text-neutral-500 dark:text-neutral-400" />
-                    <p className="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                <div className="rounded-xl bg-muted/60 border border-border p-3 mb-4 flex items-start gap-2">
+                    <Shield className="h-4 w-4 mt-0.5 shrink-0 text-muted-foreground" />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                         {t.collaboration.proposals.proposalDisclaimer}
                     </p>
                 </div>
@@ -446,8 +446,8 @@ export function ProposalView({
 
             {/* Decline / counter-offer form */}
             {viewerRole === "policyholder" && proposal.status === "pending" && !isPreview && isDeclining && onDecline && (
-                <div className="mt-4 rounded-xl border border-neutral-200/70 dark:border-neutral-700/70 p-4 space-y-4">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                <div className="mt-4 rounded-xl border border-border p-4 space-y-4">
+                    <h4 className="text-xs font-semibold text-muted-foreground">
                         {t.collaboration.proposals.declineHeading}
                     </h4>
                     <div className="flex flex-wrap gap-2">
@@ -459,8 +459,8 @@ export function ProposalView({
                                 onClick={() => setDeclineReason(r.value)}
                                 className={`rounded-full px-3 py-1.5 text-xs font-medium border transition ${
                                     declineReason === r.value
-                                        ? "bg-primary text-white dark:text-[#1A2420] border-primary"
-                                        : "bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-neutral-300"
+                                        ? "bg-primary text-primary-foreground border-primary"
+                                        : "bg-card text-muted-foreground border-border hover:border-border"
                                 }`}
                             >
                                 {t.collaboration.proposals[r.key]}
@@ -475,7 +475,7 @@ export function ProposalView({
                         className="pw-input pw-input-sm resize-none"
                     />
                     <div>
-                        <label htmlFor="proposalcard-f7" className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        <label htmlFor="proposalcard-f7" className="block text-xs font-medium text-foreground mb-1.5">
                             {t.collaboration.proposals.counterOfferLabel}
                         </label>
                         <textarea id="proposalcard-f7"
@@ -490,7 +490,7 @@ export function ProposalView({
                         <button
                             type="button"
                             onClick={() => setIsDeclining(false)}
-                            className="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 transition cursor-pointer"
+                            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition cursor-pointer"
                         >
                             {t.collaboration.proposals.back}
                         </button>

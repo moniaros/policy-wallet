@@ -17,7 +17,7 @@ import { StatTile, StatGrid } from "@/components/ui/StatTile"
 import { resolveLocale } from "@/lib/i18n/format"
 
 /**
- * The B2B portal KPI strip — eight book-of-business metrics rendered as
+ * The B2B portal KPI strip — seven book-of-business metrics rendered as
  * compact stat cards. Used on the agent dashboard and the client directory.
  */
 
@@ -43,17 +43,18 @@ export function AgentKpiStrip({ stats, className = "" }: AgentKpiStripProps) {
             <h2 id="agent-kpi-heading" className="sr-only">
                 {copy.heading}
             </h2>
-            <StatGrid>
+            <StatGrid className="[&>*:last-child:nth-child(odd)]:min-[360px]:max-xl:col-span-2 xl:grid-cols-12 [&>*]:xl:col-span-3 [&>*:nth-child(-n+3)]:xl:col-span-4">
             <StatTile href="/customers" countKey="agent.totalClients" icon={Users} accent="neutral" label={copy.totalClients} value={String(stats.totalClients)} />
             <StatTile href="/customers?filter=expiring" countKey="agent.expiringClients" icon={CalendarClock} accent="warning" label={copy.expiringClients} value={String(stats.clientsWithExpiring)} />
             <StatTile href="/customers?filter=gaps" countKey="agent.gapClients" icon={AlertTriangle} accent="critical" label={copy.gapClients} value={String(stats.clientsWithGaps)} />
             <StatTile href="/customers?filter=invited" countKey="agent.pendingInvites" icon={Mail} accent="neutral" label={copy.pendingInvites} value={String(stats.pendingInvites)} />
-            <StatTile href="/customers" countKey="agent.policiesThisMonth" icon={FileUp} accent="positive" label={copy.policiesThisMonth} value={String(stats.policiesThisMonth)} />
-            <StatTile href="/tasks" countKey="agent.followUps" icon={ListChecks} accent="warning" label={copy.followUps} value={String(stats.recommendedFollowUps)} />
+            <StatTile href="/customers?filter=uploaded" countKey="agent.policiesThisMonth" icon={FileUp} accent="positive" label={copy.policiesThisMonth} value={String(stats.policiesThisMonth)} />
+            <StatTile href="/customers?filter=followups" countKey="agent.followUps" icon={ListChecks} accent="warning" label={copy.followUps} value={String(stats.recommendedFollowUps)} />
             <StatTile href="/opportunities" countKey="agent.pipelineEur" icon={TrendingUp} accent="positive" label={copy.pipeline} value={money.format(stats.pipelineEstimateEur)} />
             {/* F2 (PW-TRANSPARENCY-02): the «Μέσος δείκτης προστασίας» tile — the
                 average of the customers' protection scores, threshold-coloured —
                 is gone. A score is not a verdict until an underwriter says so. */}
             </StatGrid>
-        </section>    )
+        </section>
+    )
 }

@@ -1,15 +1,25 @@
 export const runtime = 'nodejs'
 
-import type { Metadata } from "next"
+import { pageTitle } from "@/lib/i18n/page-title"
 import { PlanSection } from "@/components/settings/sections/PlanSection"
-import { getPlanData } from "../data"
+import { AgentPlanSection } from "@/components/settings/sections/AgentPlanSection"
+import { getAgentPlanData, getPlanData } from "../data"
 
-export const metadata: Metadata = { title: "Plan & billing · Settings" }
+export const generateMetadata = pageTitle((t) => t.settings.nav.plan.label)
 
 export default async function PlanSettingsPage({ searchParams }: {
     searchParams: Promise<{ withdrawal?: string }>
 }) {
     // The sign-in return path preserves query parameters, but loses fragments.
-    const [data, params] = await Promise.all([getPlanData(), searchParams])
-    return <PlanSection data={data} showWithdrawal={params.withdrawal === "1"} />
+    const [agentPlan, params] = await Promise.all([getAgentPlanData(), searchParams])
+    const showWithdrawal = params.withdrawal === "1"
+    if (agentPlan && !agentPlan.hasPersonalPlan && !showWithdrawal) return <AgentPlanSection data={agentPlan} />
+
+    const data = await getPlanData()
+    return (
+        <>
+            {agentPlan && <AgentPlanSection data={agentPlan} />}
+            <PlanSection data={data} showWithdrawal={showWithdrawal} />
+        </>
+    )
 }

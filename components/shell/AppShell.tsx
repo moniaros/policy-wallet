@@ -474,6 +474,7 @@ export function AppShell({
                         {/* Navigation */}
                         <div className="flex-1 overflow-y-auto py-4">
                             <MainNav
+                                forAgent={currentRole.role === "agent"}
                                 navigation={navigation.map(group => ({
                                     ...group,
                                     items: group.items.map(item => ({

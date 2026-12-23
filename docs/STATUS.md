@@ -6,6 +6,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 23 — [Agent experience review](audits/agent-experience-2026-12-23.md). A role remembered from another account no longer redirects an agent or shows them the wrong shell, dashboard, help or notifications. Every agent page and form was walked in both languages, on phones and in the dark theme. Tasks, counts, titles, renewal outcomes, plan settings and invitation wording corrected. No database, price or checkout change.
 - Dec 23 — Activated Greek VAT for Insurance Intelligence. The Athens preview returned €39.52 net plus €9.48 VAT. Aligned Market Desk with the agent dashboard role check and restricted Stripe returns to trusted PolicyWallet hosts.
 - Dec 23 — Admin-only login for `admin.policywallet.gr`: email, password, reset and passkey, no sign-up, social buttons or public pages. Non-admin sessions are closed there. Checked locally on admin.localhost at 1280 and 390 px.
 - Dec 23 — `agent.policywallet.gr` is the way in for agents and brokers: it forwards to the agent version of the sign-in page (`?as=agent`), with agent sign-up and Google role, on the host where sessions live.

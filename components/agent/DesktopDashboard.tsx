@@ -122,9 +122,6 @@ export function DesktopDashboard({
                     </button>
                 </div>
 
-                {/* ── Book-of-business KPI strip ─────────────────────────── */}
-
-
                 {/* ── Above the fold: Action Queue + Revenue Pulse ──────── */}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                     <div className="lg:col-span-7">
@@ -139,7 +136,7 @@ export function DesktopDashboard({
                             onInviteClient={onInviteCustomer}
                         />
                     </div>
-                    <div className="lg:col-span-5">
+                    <div className="space-y-4 lg:col-span-5">
                         <AgentPlanGate
                             currentTier={agentTier}
                             requiredTier="agent_starter"
@@ -151,27 +148,19 @@ export function DesktopDashboard({
                                 isPipelineGated={agentTier === "agent_free" || agentTier === "agent_starter"}
                             />
                         </AgentPlanGate>
-                    </div>
-                </div>
-
-                {data.portalStats && <AgentKpiStrip stats={data.portalStats} />}
-
-                {/* ── Mid fold: Portfolio Health + Today's Follow-ups ──── */}
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="lg:col-span-5">
                         <PortfolioHealth
                             health={data.portfolioHealth}
                             isLoading={isLoading}
                         />
                     </div>
-                    <div className="lg:col-span-7">
-                        <PendingTasksCard items={data.pendingTasks} />
-                    </div>
                 </div>
+
+                {data.portalStats && <AgentKpiStrip stats={data.portalStats} />}
 
                 {/* ── Below the fold: Clients + Activity Feed ─────────── */}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    <div className="lg:col-span-8">
+                    <div className="space-y-4 lg:col-span-8">
+                        <PendingTasksCard items={data.pendingTasks} />
                         <div className="pw-card pw-pad">
                             <CardHead icon={Users} title={pick(DASH_COPY.clients, language)} />
                             <div className="mt-4">

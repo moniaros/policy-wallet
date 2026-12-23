@@ -2,18 +2,12 @@
 
 import Link from "next/link"
 import { Crown } from "lucide-react"
+import { agentTierLabel } from "@/lib/agent/plan-label"
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { AgentTier } from "@/types/subscription-entitlements"
 // plan-defaults, NOT subscription-entitlements: the latter imports the Prisma
 // client, which a "use client" module drags into the browser bundle.
 import { isAgentTierSufficient } from "@/lib/pricing/plan-defaults"
-
-const TIER_LABELS: Record<AgentTier, { en: string; el: string }> = {
-    agent_free: { en: "Free", el: "Δωρεάν" },
-    agent_starter: { en: "Starter", el: "Starter" },
-    agent_pro: { en: "Pro", el: "Pro" },
-    agency: { en: "Agency", el: "Agency" },
-}
 
 interface AgentPlanGateProps {
     currentTier: AgentTier
@@ -29,9 +23,7 @@ export function AgentPlanGate({ currentTier, requiredTier, featureLabel, childre
         return <>{children}</>
     }
 
-    const tierLabel = language === "el"
-        ? TIER_LABELS[requiredTier].el
-        : TIER_LABELS[requiredTier].en
+    const tierLabel = agentTierLabel(requiredTier, language)
 
     return (
         <div className="relative">

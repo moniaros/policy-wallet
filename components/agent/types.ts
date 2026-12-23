@@ -157,6 +157,8 @@ export interface DashboardProps {
 
 export interface CustomerListProps {
     customers: Customer[]
+    /** A KPI tile's set: expiring | gaps | uploaded | followups, or a status. */
+    initialFilter?: string
     isLoading?: boolean
     onSearch?: (query: string) => void
     onCustomerClick: (customerId: string) => void
@@ -235,6 +237,8 @@ export interface ActionQueueItem {
     metadata?: Record<string, unknown>
     findingCount?: number
     taskId?: string
+    /** Where an own task leads when it is about one policy. */
+    href?: string
 }
 
 /** A persisted cross-sell opportunity surfaced on the dashboard (Pro+). */
@@ -253,8 +257,10 @@ export interface AgentTaskItem {
     id: string
     title: string
     dueDate: string | null
-    /** True when the due date is before today (past-due), false when due today. */
+    /** True when the due date is before today (past-due). */
     overdue: boolean
+    dueToday: boolean
+    href: string
     priority: "low" | "medium" | "high"
 }
 
@@ -275,7 +281,6 @@ export interface RevenueMetrics {
     renewalsDueThisMonth: number
     renewalsDueAmount: number
     commissionPipeline: number
-    monthlyGrowthPercent: number
 }
 
 export interface PortfolioHealth {

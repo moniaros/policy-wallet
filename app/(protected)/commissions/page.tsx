@@ -1,10 +1,13 @@
 export const runtime = "nodejs"
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { canAgentUseFeature } from "@/lib/subscription-entitlements"
 import { getCommissionDashboard } from "./actions"
 import { CommissionsClient } from "./CommissionsClient"
 import { CommissionsLocked } from "./CommissionsLocked"
+
+export const generateMetadata = pageTitle((t) => t.nav.commissions)
 
 export default async function CommissionsPage() {
     const { dbUser } = await getAuthenticatedUser()

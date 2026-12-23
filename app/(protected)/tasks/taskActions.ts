@@ -115,6 +115,7 @@ export async function updateTaskStatus(taskId: string, status: string) {
         revalidatePath(`/tasks`)
         revalidatePath(`/recommendations`)
         revalidatePath(`/dashboard`)
+        revalidatePath(`/dashboard/agent`)
         return { success: true }
     } catch (e) {
         console.error("Failed to update task", e)

@@ -4,7 +4,7 @@ import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import { opportunityStatusLabel } from '@/lib/opportunity/status-labels'
 import { db as prisma } from '@/lib/db'
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from '@/lib/agent-consent'
-import { getVisiblePolicyCountsByOwner } from '@/lib/agent-visibility'
+import { getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere } from '@/lib/agent-visibility'
 import { presentStoredNotification } from '@/lib/notifications/stored-content'
 
 export type ActivityCategory = 'policy' | 'customer' | 'opportunity' | 'system'
@@ -52,7 +52,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             take: limit,
         }),
         prisma.customerRelationship.findMany({
-            where: { agentUserId: agentId },
+            where: liveAgentRelationshipsWhere(agentId),
             select: {
                 id: true,
                 agentUserId: true,
@@ -67,7 +67,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             take: limit,
         }),
         prisma.opportunity.findMany({
-            where: { ownerAgentUserId: agentId },
+            where: { ownerAgentUserId: agentId, relationship: liveAgentRelationshipsWhere(agentId) },
             select: {
                 id: true,
                 status: true,
@@ -86,7 +86,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             take: limit,
         }),
         prisma.questionnaireInstance.findMany({
-            where: { sentByUserId: agentId },
+            where: { sentByUserId: agentId, relationship: liveAgentRelationshipsWhere(agentId) },
             select: {
                 id: true,
                 sentAt: true,
@@ -176,10 +176,10 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 id: `rel_${rel.id}_interaction`,
                 type: 'customer_interaction',
                 category: 'customer',
-                title: { en: 'Customer Interaction', el: 'Αλληλεπίδραση Πελάτη' },
+                title: { en: 'Contact with a client', el: 'Επικοινωνία με πελάτη' },
                 description: {
-                    en: `Interaction recorded with ${label}.`,
-                    el: `Καταγράφηκε αλληλεπίδραση με τον/την ${label}.`
+                    en: `Latest contact with ${label}.`,
+                    el: `Τελευταία επικοινωνία: ${label}.`
                 },
                 timestamp: rel.lastInteractionAt,
                 customerId: rel.customer.id,
@@ -200,7 +200,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             id: `opp_${opp.id}_created`,
             type: 'opportunity_created',
             category: 'opportunity',
-            title: { en: 'New Opportunity Identified', el: 'Νέα Ευκαιρία' },
+            title: { en: 'New opportunity', el: 'Νέα ευκαιρία' },
             description: {
                 en: `A new opportunity was identified for ${label}.`,
                 el: `Αναγνωρίστηκε νέα ευκαιρία για τον/την ${label}.`
@@ -218,8 +218,8 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 type: opp.status === 'won' ? 'opportunity_won' : opp.status === 'lost' ? 'opportunity_lost' : 'opportunity_updated',
                 category: 'opportunity',
                 title: {
-                    en: opp.status === 'won' ? 'Opportunity Won!' : `Opportunity Update: ${opportunityStatusLabel(opp.status).en}`,
-                    el: opp.status === 'won' ? 'Επιτυχής Ευκαιρία!' : `Ενημέρωση Ευκαιρίας: ${opportunityStatusLabel(opp.status).el}`
+                    en: opp.status === 'won' ? 'Opportunity won' : `Opportunity update: ${opportunityStatusLabel(opp.status).en}`,
+                    el: opp.status === 'won' ? 'Η ευκαιρία κερδήθηκε' : `Ενημέρωση ευκαιρίας: ${opportunityStatusLabel(opp.status).el}`
                 },
                 description: {
                     en: `Opportunity status changed to ${opportunityStatusLabel(opp.status).en} for ${label}.`,
@@ -245,7 +245,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             id: `q_${q.id}_sent`,
             type: 'questionnaire_sent',
             category: 'customer',
-            title: { en: 'Questionnaire Sent', el: 'Αποστολή Ερωτηματολογίου' },
+            title: { en: 'Questionnaire sent', el: 'Αποστολή ερωτηματολογίου' },
             description: {
                 en: `Sent "${q.template.name}" to ${label}.`,
                 el: `Στάλθηκε το ερωτηματολόγιο "${q.template.name}" στον/στην ${label}.`
@@ -261,7 +261,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 id: `q_${q.id}_completed`,
                 type: 'questionnaire_completed',
                 category: 'customer',
-                title: { en: 'Questionnaire Completed', el: 'Ολοκλήρωση Ερωτηματολογίου' },
+                title: { en: 'Questionnaire completed', el: 'Ολοκλήρωση ερωτηματολογίου' },
                 description: {
                     en: `${label} completed "${q.template.name}".`,
                     el: `Ο/Η ${label} ολοκλήρωσε το ερωτηματολόγιο "${q.template.name}".`

@@ -67,7 +67,9 @@ export async function runChurnPreventionJob(): Promise<ChurnPreventionSummary> {
             },
             // Accounts still inside the drip's window are the drip's to write to.
             createdAt: { lte: dripWindowEnd },
-            roles: { not: "admin" },
+            // Win-back copy is written to a policyholder about their own cover.
+            // `roles` is comma-separated, so equality missed every advisor.
+            NOT: [{ roles: { contains: "admin" } }, { roles: { contains: "agent" } }],
         },
         select: {
             id: true,

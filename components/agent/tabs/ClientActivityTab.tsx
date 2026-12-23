@@ -38,6 +38,13 @@ interface ClientActivityTabProps {
 export function ClientActivityTab({ interactions, customer }: ClientActivityTabProps) {
     const { language, t } = useLanguage()
 
+    // Events with no words of their own; a message or a note brings its body.
+    const eventText: Partial<Record<Interaction["type"], string>> = {
+        invite_opened: t.clientOverview.eventAccepted,
+        invite_sent: t.clientOverview.eventInvited,
+        relationship_created: t.clientOverview.eventAdded,
+    }
+
     if (interactions.length === 0) {
         return (
             <EmptyState
@@ -68,7 +75,7 @@ export function ClientActivityTab({ interactions, customer }: ClientActivityTabP
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm text-foreground">
-                                    {interaction.message}
+                                    {interaction.message || eventText[interaction.type] || t.agentUi.activityHistory}
                                 </p>
                                 <p className="mt-0.5 text-caption text-muted-foreground">
                                     {formatRelativeDate(interaction.timestamp, language)}

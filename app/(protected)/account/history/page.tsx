@@ -1,12 +1,12 @@
 export const runtime = "nodejs"
 
-import type { Metadata } from "next"
+import { pageTitle } from "@/lib/i18n/page-title"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getTimeline } from "@/lib/services/timeline/service"
 import { HistorySection } from "@/components/settings/sections/HistorySection"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
-export const metadata: Metadata = { title: "Activity history · Settings" }
+export const generateMetadata = pageTitle((t) => t.settings.nav.history.label)
 
 export default async function HistorySettingsPage() {
     const { dbUser } = await getAuthenticatedUser()

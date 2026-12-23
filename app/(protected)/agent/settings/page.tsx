@@ -1,4 +1,5 @@
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 export const runtime = 'nodejs'
 
@@ -6,6 +7,8 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { AgentSettingsClient } from "./AgentSettingsClient"
+
+export const generateMetadata = pageTitle((t) => t.settings.nav.agency.label)
 
 export default async function AgentSettingsPage() {
     const { dbUser } = await getAuthenticatedUser()

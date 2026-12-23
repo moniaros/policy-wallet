@@ -551,7 +551,7 @@ export function UploadPolicyModal({ isOpen, onClose, onSuccess, presetCustomerId
                 {view === 'upload' && (
                     <div className="space-y-5">
                         <header>
-                            <CardHead icon={FileUp} id="upload-policy-title" title={`${up.title} ${up.titleAccent}`} meta={up.kicker} />
+                            <CardHead icon={FileUp} id="upload-policy-title" title={`${up.title} ${up.titleAccent}`} />
                             <p className="mt-2 text-sm text-muted-foreground">{up.desc}</p>
                             {stepTrack(1)}
                         </header>

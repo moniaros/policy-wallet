@@ -1,5 +1,6 @@
 "use server"
 
+import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from '@/lib/agent-consent'
 import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
 import { currencyOf, premiumTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
 import { startOfAthensMonth } from "@/lib/policy-status"
@@ -26,6 +27,7 @@ export interface InsightsData {
         totalCustomers: number
         activeCustomers: number
         invitedCustomers: number
+        notInvitedCustomers: number
         inactiveCustomers: number
         activationRate: number
     }
@@ -97,13 +99,15 @@ export async function getInsightsData(): Promise<InsightsData | null> {
         where: liveAgentRelationshipsWhere(agentId),
         include: {
             customer: {
-                select: { id: true, name: true, email: true }
+                select: { id: true, name: true, email: true, ...CUSTOMER_IDENTITY_SIGNAL }
             }
         }
     })
 
     const activeCustomers = relationships.filter(r => r.status === 'active').length
-    const invitedCustomers = relationships.filter(r => r.status === 'pending_activation').length
+    // Added is not invited: the row starts pending before any invitation goes out.
+    const invitedCustomers = relationships.filter(r => r.status === 'pending_activation' && r.activationStatus === 'invited').length
+    const notInvitedCustomers = relationships.filter(r => r.status === 'pending_activation' && r.activationStatus !== 'invited').length
     const inactiveCustomers = relationships.filter(r => r.status !== 'active' && r.status !== 'pending_activation').length
     const totalCustomers = relationships.length
     const activationRate = totalCustomers > 0 ? Math.round((activeCustomers / totalCustomers) * 100) : 0
@@ -156,7 +160,14 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     // 3. Renewal timeline (next 90 days)
     const now = new Date()
 
-    const customerMap = new Map(relationships.map(r => [r.policyholderUserId, r.customer?.name || 'Unknown']))
+    // The one identity rule: this read the name column raw, so a client who had
+    // not accepted was named here and nowhere else, and one without a name was «Unknown».
+    const policyCounts = new Map<string, number>()
+    for (const p of allPolicies) policyCounts.set(p.ownerUserId, (policyCounts.get(p.ownerUserId) ?? 0) + 1)
+    const customerMap = new Map(relationships.map(r => [
+        r.policyholderUserId,
+        presentCustomerIdentity(r, r.customer, policyCounts.get(r.policyholderUserId) ?? 0).name,
+    ]))
 
     // Athens calendar days, like every other expiry count in the product.
     //
@@ -174,7 +185,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             policyId: p.id,
             policyNumber: p.policyNumber || 'N/A',
             insurerName: p.insurerName || 'Unknown',
-            customerName: customerMap.get(p.ownerUserId) || 'Unknown',
+            customerName: customerMap.get(p.ownerUserId) ?? '',
             customerId: p.ownerUserId,
             lineOfBusiness: p.lineOfBusiness || 'other',
             endDate: endDate.toISOString(),
@@ -189,7 +200,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     // instead of loading every opportunity row and running five filter passes.
     const oppGroups = await db.opportunity.groupBy({
         by: ['status'],
-        where: { relationship: { agentUserId: agentId } },
+        where: { relationship: liveAgentRelationshipsWhere(agentId) },
         _count: { _all: true },
         _sum: { estimatedPremium: true },
     })
@@ -212,7 +223,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     // Won value needs a per-row (wonPremium ?? estimatedPremium) coalesce that
     // groupBy can't express — fetch just the won rows (a small subset).
     const wonOpps = await db.opportunity.findMany({
-        where: { relationship: { agentUserId: agentId }, status: 'won' },
+        where: { relationship: liveAgentRelationshipsWhere(agentId), status: 'won' },
         select: { wonPremium: true, estimatedPremium: true },
     })
     const totalWonValue = wonOpps
@@ -223,7 +234,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
     const { computeQualificationHealth } = await import('@/lib/medic/portfolio')
     const openPipelineRows = await db.opportunity.findMany({
         where: {
-            relationship: { agentUserId: agentId },
+            relationship: liveAgentRelationshipsWhere(agentId),
             status: { in: ['open', 'contacted', 'quoted'] },
         },
         select: { status: true, estimatedPremium: true, medicScore: true, medic: true },
@@ -301,6 +312,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             totalCustomers,
             activeCustomers,
             invitedCustomers,
+            notInvitedCustomers,
             inactiveCustomers,
             activationRate,
         },
@@ -328,7 +340,7 @@ export async function getInsightsData(): Promise<InsightsData | null> {
             id: g.id,
             title: gapTitle(g),
             severity: g.severity,
-            customerName: g.policy ? customerMap.get(g.policy.ownerUserId) || 'Unknown' : 'Unknown',
+            customerName: g.policy ? customerMap.get(g.policy.ownerUserId) ?? '' : '',
             policyNumber: g.policy?.policyNumber || 'N/A',
             detectedAt: g.detectedAt.toISOString(),
         })),

@@ -1,5 +1,6 @@
 "use client"
 
+import { branchLabel } from "@/lib/insurance/taxonomy"
 import { useMemo } from "react"
 import { Euro, TrendingUp, Briefcase, BarChart3 } from "lucide-react"
 import { CardHead } from "@/components/dashboard/home/CardHead"
@@ -166,7 +167,7 @@ export function CommissionsClient({ data }: Props) {
                                     <tbody>
                                         {sortedByLob.map((row) => (
                                             <tr key={row.lob} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/40">
-                                                <td data-label={t.lob} className="px-4 py-3 font-semibold capitalize text-foreground">{row.lob.replace(/_/g, " ")}</td>
+                                                <td data-label={t.lob} className="px-4 py-3 font-semibold text-foreground">{branchLabel(row.lob, language)}</td>
                                                 <td data-label={t.premium} className="px-4 py-3 text-right tabular-nums text-foreground">
                                                     <div>{fmt(row.wonPremium)}</div>
                                                     {row.estimatedPremium > 0 && (

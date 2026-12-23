@@ -180,7 +180,7 @@ export function AddCustomerModal({ isOpen, onClose, onSuccess, onUploadInstead }
                 {view === 'choice' && (
                     <div className="space-y-5">
                         <header>
-                            <CardHead icon={UserPlus} id="add-customer-title" title={`${ac.title} ${ac.titleAccent}`} meta={ac.kicker} />
+                            <CardHead icon={UserPlus} id="add-customer-title" title={`${ac.title} ${ac.titleAccent}`} />
                             <p className="mt-2 text-sm text-muted-foreground">{ac.desc}</p>
                             {stepTrack(1)}
                         </header>

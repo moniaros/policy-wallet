@@ -1,4 +1,5 @@
 "use server"
+import { opportunityTitle } from "@/lib/opportunity/title"
 import { customerPlacesAvailable } from "@/lib/agent/customer-quota"
 import { sealScan, openScan } from "@/lib/services/analysis/scan-handoff"
 import { hashDocumentBuffer, getExtractionCacheVersion, setCachedExtraction } from "@/lib/services/analysis/extraction-cache"
@@ -163,7 +164,9 @@ export async function getCustomers(query?: string): Promise<Customer[]> {
     const result = await customerService.getCustomers(agentId, {
         search: query,
         status: undefined,
-        limit: 100
+        // The client list filters and counts in the browser, so it needs the
+        // whole book: at 100 a Pro agent (500 clients) silently lost the rest.
+        limit: 5000
     })
 
     return result.data.map((c: any) => {
@@ -237,9 +240,11 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
         for (const inv of invites) {
             interactions.push({
                 id: inv.id,
-                type: 'invite_sent',
-                message: inv.consumedAt ? 'Invitation accepted.' : 'Digital wallet invitation dispatched.',
-                timestamp: inv.createdAt.toISOString(),
+                type: inv.consumedAt ? 'invite_opened' : 'invite_sent',
+                // The reader's language is the client's to resolve: an event
+                // carries its TYPE, and ClientActivityTab words it.
+                message: '',
+                timestamp: (inv.consumedAt ?? inv.createdAt).toISOString(),
             })
         }
 
@@ -260,10 +265,12 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
             interactions.push({
                 id: profile.relationship.id,
                 type: 'relationship_created',
-                message: 'Customer relationship established.',
+                message: '',
                 timestamp: profile.relationship.joinedAt.toISOString(),
             })
         }
+
+        const language = resolveUserLanguage(authResult.dbUser.preferredLanguage)
 
         // Cross-sell analysis
         const { analyzePortfolioGaps, calculateCoverageScore } = await import("@/lib/services/cross-sell.service")
@@ -298,8 +305,10 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
                 policyNumber: p.number,
                 insurerName: p.insurer,
                 lineOfBusiness: p.type as any,
-                startDate: p.startDate ? new Date(p.startDate).toISOString() : new Date().toISOString(),
-                endDate: new Date(p.expiresAt).toISOString(),
+                // An unrecorded date stays unrecorded: a missing start used to
+                // become today and a missing end 1 January 1970.
+                startDate: p.startDate ? new Date(p.startDate).toISOString() : '',
+                endDate: p.expiresAt ? new Date(p.expiresAt).toISOString() : '',
                 // The service already returns the lifecycle status; this used
                 // to hardcode 'active', so an expired policy showed as active
                 // in the agent's client view.
@@ -334,7 +343,7 @@ export async function getCustomerProfile(customerId: string): Promise<Customer |
                         opportunityId: o.id,
                         policyId: o.policyId || '',
                         gapId: o.gapInstanceId || '',
-                        gapTitle: o.relatedGap || 'Coverage Gap',
+                        gapTitle: opportunityTitle(o.gapSlug, o.lineOfBusiness, language),
                         severity: (o.severity || 'medium') as any,
                         status: o.status as OpportunityStatus,
                         nextActionDate: '',

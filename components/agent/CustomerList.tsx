@@ -1,7 +1,9 @@
 "use client"
 
 import React, { useMemo, useState } from "react"
-import { Search, Phone, Mail, LayoutList, LayoutGrid, Download, UserPlus, Sparkles, FileText, ChevronRight, ArrowDownUp, Users, Send } from "lucide-react"
+import Link from "next/link"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import { Search, Phone, Mail, LayoutList, LayoutGrid, Download, UserPlus, Sparkles, FileText, ChevronRight, X, ArrowDownUp, Users, Send } from "lucide-react"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 
 import { Customer, CustomerListProps } from "./types"
@@ -53,8 +55,36 @@ export function customerActivationPill(
 const STATUS_FILTERS = ["all", "activated", "invited", "not_invited", "inactive"] as const
 type StatusFilter = (typeof STATUS_FILTERS)[number]
 
+/**
+ * The sets behind the KPI tiles. Each reads the same flag the tile's number is
+ * computed from (agent-portal.service), so a tile that says 2 opens a list of 2.
+ */
+const BOOK_FILTERS = {
+    expiring: (c: Customer) => renewalSoon(c.intelligence?.nextRenewalDate),
+    gaps: (c: Customer) => (c.intelligence?.gapCount ?? 0) > 0,
+    uploaded: (c: Customer) => (c.intelligence?.policiesThisMonth ?? 0) > 0,
+    followups: (c: Customer) => c.intelligence?.needsFollowUp === true,
+} as const
+type BookFilter = keyof typeof BOOK_FILTERS
+
+/** One person's state, in words for one person — the filter tabs keep the plural. */
+export function customerStatusLabel(status: CustomerActivationPill, language: "el" | "en"): string {
+    const copy = agentWorkspaceCopy[language]
+    return {
+        activated: copy.statusActivated,
+        invited: copy.statusInvited,
+        not_invited: copy.statusNotInvited,
+        inactive: copy.statusInactive,
+    }[status]
+}
+
+function renewalSoon(iso: string | null | undefined): boolean {
+    return Boolean(iso) && new Date(iso!).getTime() - Date.now() <= 30 * 24 * 60 * 60 * 1000
+}
+
 export function CustomerList({
     customers,
+    initialFilter,
     onCustomerClick,
     onAddCustomer,
     onCall,
@@ -67,7 +97,12 @@ export function CustomerList({
     const roleCopy = getRoleCopy(language)
     const custCopy = t.agentPages.customers
     const [searchQuery, setSearchQuery] = useState("")
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+        (STATUS_FILTERS as readonly string[]).includes(initialFilter ?? "") ? (initialFilter as StatusFilter) : "all"
+    )
+    const [bookFilter, setBookFilter] = useState<BookFilter | null>(
+        initialFilter && initialFilter in BOOK_FILTERS ? (initialFilter as BookFilter) : null
+    )
     const [sortBy, setSortBy] = useState<"name" | "policyCount" | "lastInteractionDate">("name")
     const [viewMode, setViewMode] = useState<"table" | "grid">("table")
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -84,6 +119,7 @@ export function CustomerList({
                     c.phone?.toLowerCase().includes(query),
             )
         }
+        if (bookFilter) filtered = filtered.filter(BOOK_FILTERS[bookFilter])
         if (statusFilter !== "all") {
             filtered = filtered.filter((c) => customerActivationPill(c) === statusFilter)
         }
@@ -98,13 +134,22 @@ export function CustomerList({
             return new Date(b.lastInteractionDate).getTime() - new Date(a.lastInteractionDate).getTime()
         })
         return filtered
-    }, [customers, searchQuery, statusFilter, sortBy])
+    }, [customers, searchQuery, statusFilter, bookFilter, sortBy])
 
     const statusCounts = useMemo(() => {
         const counts: Record<StatusFilter, number> = { all: customers.length, activated: 0, invited: 0, not_invited: 0, inactive: 0 }
         for (const c of customers) counts[customerActivationPill(c)] += 1
         return counts
     }, [customers])
+
+    const workspace = agentWorkspaceCopy[language]
+    const bookFilterLabel = bookFilter && {
+        expiring: workspace.filterExpiring,
+        gaps: workspace.filterGaps,
+        uploaded: workspace.filterUploaded,
+        followups: workspace.filterFollowups,
+    }[bookFilter]
+    const nameOf = (c: Customer) => `${c.name} ${c.surname}`.trim()
 
     const statusLabel = (status: CustomerActivationPill) =>
         status === "not_invited" ? custCopy.statusNotInvited : roleCopy.customerList[status]
@@ -133,6 +178,7 @@ export function CustomerList({
     }
 
     const ACTION_LABELS: Record<string, string> = {
+        send_invite: workspace.sendInvite,
         resend_invite: roleCopy.customerList.actionResendInvite,
         add_first_policy: roleCopy.customerList.actionAddFirstPolicy,
         request_consent: roleCopy.customerList.actionRequestConsent,
@@ -146,6 +192,7 @@ export function CustomerList({
     // warning = something waiting, danger = a gap to discuss, success = all
     // good, muted = a routine check-in.
     const ACTION_TONES: Record<string, string> = {
+        send_invite: "bg-status-info-tint text-status-info",
         resend_invite: "bg-status-info-tint text-status-info",
         add_first_policy: "bg-status-info-tint text-status-info",
         request_consent: "bg-status-warning-tint text-status-warning",
@@ -170,9 +217,24 @@ export function CustomerList({
         return new Date(iso).toLocaleDateString(resolveLocale(language))
     }
 
-    const renewalSoon = (iso: string | null | undefined) => {
-        if (!iso) return false
-        return new Date(iso).getTime() - Date.now() <= 30 * 24 * 60 * 60 * 1000
+    /** The step a never-invited client needs. Without an email no invitation can leave, so it asks for one. */
+    const inviteButton = (customer: Customer, className = "pw-soft-button") => {
+        if (customerActivationPill(customer) !== "not_invited") return null
+        const noEmail = customerHasNoEmail(customer)
+        const run = noEmail ? onAddEmail : onInvite
+        if (!run) return null
+        const Icon = noEmail ? Mail : Send
+        return (
+            <button
+                type="button"
+                data-testid={noEmail ? "customer-add-email" : "customer-send-invite"}
+                onClick={(e) => { e.stopPropagation(); run(customer.id) }}
+                className={className}
+            >
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {noEmail ? custCopy.addEmailToInvite : custCopy.sendInvite}
+            </button>
+        )
     }
 
     return (
@@ -237,6 +299,14 @@ export function CustomerList({
                 </div>
             </div>
 
+            {bookFilterLabel && (
+                <button type="button" onClick={() => setBookFilter(null)} aria-label={`${workspace.clearFilter}: ${bookFilterLabel}`} className="pw-soft-button">
+                    {bookFilterLabel}
+                    <span className="tabular-nums">{filteredCustomers.length}</span>
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+            )}
+
             {selectedIds.size > 0 && (
                 <div className="pw-subcard flex items-center justify-between gap-3 p-3">
                     <div className="flex items-center gap-3">
@@ -280,7 +350,7 @@ export function CustomerList({
                     }
                     trust={roleCopy.customerList.zeroTrust}
                 />
-            ) : filteredCustomers.length === 0 && statusFilter === "invited" && !searchQuery.trim() ? (
+            ) : filteredCustomers.length === 0 && statusFilter === "invited" && !bookFilter && !searchQuery.trim() ? (
                 <EmptyState
                     icon={Mail}
                     headline={roleCopy.customerList.invitedEmptyTitle}
@@ -291,12 +361,13 @@ export function CustomerList({
                 <EmptyState
                     icon={Search}
                     headline={roleCopy.customerList.emptyTitle}
-                    description={roleCopy.customerList.emptySubtitle}
+                    description={bookFilter ? workspace.emptyFilter : roleCopy.customerList.emptySubtitle}
                     cta={{
                         label: t.emptyStates.clearFilters,
                         onClick: () => {
                             setSearchQuery("")
                             setStatusFilter("all")
+                            setBookFilter(null)
                         },
                     }}
                 />
@@ -337,7 +408,7 @@ export function CustomerList({
                                     <th className="px-4 py-3">{roleCopy.customerList.tableNextRenewal}</th>
                                     <th className="px-4 py-3 text-center">{roleCopy.customerList.tableGaps}</th>
                                     <th className="px-4 py-3">{roleCopy.customerList.tableConsent}</th>
-                                    <th aria-sort={sortBy === "lastInteractionDate" ? "descending" : "none"} className="px-4 py-3 text-right">
+                                    <th aria-sort={sortBy === "lastInteractionDate" ? "descending" : "none"} className="hidden px-4 py-3 text-right min-[1536px]:table-cell">
                                         <button type="button" onClick={() => setSortBy("lastInteractionDate")} className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                                             {roleCopy.customerList.tableLastActivity}
                                             {sortBy === "lastInteractionDate" && <ArrowDownUp className="h-3 w-3 shrink-0" aria-hidden="true" />}
@@ -353,13 +424,13 @@ export function CustomerList({
                                     return (
                                     <tr key={customer.id} onClick={() => onCustomerClick(customer.id)} className="group cursor-pointer transition-colors hover:bg-muted/40">
                                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                                            <RowCheckbox label={`${customer.name} ${customer.surname}`} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} />
+                                            <RowCheckbox label={nameOf(customer)} checked={selectedIds.has(customer.id)} onChange={() => toggleSelection(customer.id)} />
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap items-center gap-2">
-                                                <span className="text-sm font-semibold text-foreground">{customer.name} {customer.surname}</span>
+                                                <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex min-h-6 items-center text-sm font-semibold text-foreground hover:underline">{nameOf(customer)}</Link>
                                                 <span data-testid="customer-activation-pill" data-activation={customerActivationPill(customer)} className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-foreground">
-                                                    {statusLabel(customerActivationPill(customer))}
+                                                    {customerStatusLabel(customerActivationPill(customer), language)}
                                                 </span>
                                                 {/* A customer with no email wears a neutral pill; the
                                                     synthetic placeholder is never rendered as an address. */}
@@ -367,34 +438,6 @@ export function CustomerList({
                                                     <span data-testid="customer-no-email-pill" className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
                                                         {custCopy.noEmail}
                                                     </span>
-                                                )}
-                                                {/* The one action a never-invited customer needs, on the
-                                                    row that says so — a soft pill, 44px tall. Without an
-                                                    email the invite cannot leave, so the action is to add one. */}
-                                                {customerActivationPill(customer) === "not_invited" && (
-                                                    customerHasNoEmail(customer)
-                                                        ? onAddEmail && (
-                                                            <button
-                                                                type="button"
-                                                                data-testid="customer-add-email"
-                                                                onClick={(e) => { e.stopPropagation(); onAddEmail(customer.id) }}
-                                                                className="pw-soft-button"
-                                                            >
-                                                                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                {custCopy.addEmailToInvite}
-                                                            </button>
-                                                        )
-                                                        : onInvite && (
-                                                            <button
-                                                                type="button"
-                                                                data-testid="customer-send-invite"
-                                                                onClick={(e) => { e.stopPropagation(); onInvite(customer.id) }}
-                                                                className="pw-soft-button"
-                                                            >
-                                                                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                {custCopy.sendInvite}
-                                                            </button>
-                                                        )
                                                 )}
                                             </div>
                                             {!customerHasNoEmail(customer) && (
@@ -430,9 +473,11 @@ export function CustomerList({
                                                 label={CONSENT_LABELS[consentStatusOf(intel?.consentStatus)]}
                                             /> : "—"}
                                         </td>
-                                        <td className="whitespace-nowrap px-4 py-3 text-right text-caption text-muted-foreground">{formatLastContact(customer.lastInteractionDate)}</td>
+                                        <td className="hidden whitespace-nowrap px-4 py-3 text-right text-caption text-muted-foreground min-[1536px]:table-cell">{formatLastContact(customer.lastInteractionDate)}</td>
                                         <td className="px-4 py-3">
-                                            {intel && (customerActivationPill(customer) !== "invited" || intel.recommendedAction === "resend_invite") && (
+                                            {/* A never-invited client's next step is a button, not a label of one. */}
+                                            {inviteButton(customer)}
+                                            {intel && customerActivationPill(customer) !== "not_invited" && (customerActivationPill(customer) !== "invited" || intel.recommendedAction === "resend_invite") && (
                                                 <span className={`${pill} ${ACTION_TONES[intel.recommendedAction]}`}>
                                                     {ACTION_LABELS[intel.recommendedAction]}
                                                 </span>
@@ -465,9 +510,11 @@ export function CustomerList({
                         <div key={customer.id} onClick={() => onCustomerClick(customer.id)} className="pw-card pw-pad group relative cursor-pointer">
                             <div className="mb-3 flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h3 className="text-sm font-semibold text-foreground">{customer.name} {customer.surname}</h3>
+                                    <h3 className="text-sm font-semibold text-foreground">
+                                        <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex min-h-6 items-center hover:underline">{nameOf(customer)}</Link>
+                                    </h3>
                                     <span data-testid="customer-activation-pill" data-activation={customerActivationPill(customer)} className="mt-1 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-foreground">
-                                        {statusLabel(customerActivationPill(customer))}
+                                        {customerStatusLabel(customerActivationPill(customer), language)}
                                     </span>
                                     {customerHasNoEmail(customer) && (
                                         <span data-testid="customer-no-email-pill" className="ml-1.5 mt-1 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
@@ -475,13 +522,13 @@ export function CustomerList({
                                         </span>
                                     )}
                                 </div>
-                                <RowCheckbox label={`${customer.name} ${customer.surname}`} checked={selectedIds.has(customer.id)} onChange={(e) => { e.stopPropagation(); toggleSelection(customer.id) }} />
+                                <RowCheckbox label={nameOf(customer)} checked={selectedIds.has(customer.id)} onChange={(e) => { e.stopPropagation(); toggleSelection(customer.id) }} />
                             </div>
                             <div className="mb-3 flex items-center justify-between text-caption text-muted-foreground">
                                 <span className="flex items-center gap-1" data-count="client.policyCount" data-count-subject={customer.id}><FileText className="h-3 w-3" aria-hidden="true" />{customer.policyCount} {roleCopy.customerList.policies}</span>
                                 <span>{formatLastContact(customer.lastInteractionDate)}</span>
                             </div>
-                            {customer.intelligence && (
+                            {customer.intelligence && customerActivationPill(customer) !== "not_invited" && (
                                 <div className="mb-3 flex flex-wrap items-center gap-1.5">
                                     <span className={`${pill} ${ACTION_TONES[customer.intelligence.recommendedAction]}`}>
                                         {ACTION_LABELS[customer.intelligence.recommendedAction]}
@@ -495,35 +542,11 @@ export function CustomerList({
                                 </div>
                             )}
                             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                                <button type="button" className="pw-soft-button flex-1">
+                                <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} aria-label={workspace.openClient.replace("{name}", nameOf(customer))} className="pw-soft-button flex-auto">
                                     {roleCopy.customerList.profile}
                                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
-                                {customerActivationPill(customer) === "not_invited" && (
-                                    customerHasNoEmail(customer)
-                                        ? onAddEmail && (
-                                            <button
-                                                type="button"
-                                                data-testid="customer-add-email"
-                                                onClick={(e) => { e.stopPropagation(); onAddEmail(customer.id) }}
-                                                className="pw-soft-button flex-1"
-                                            >
-                                                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                                                {custCopy.addEmailToInvite}
-                                            </button>
-                                        )
-                                        : onInvite && (
-                                            <button
-                                                type="button"
-                                                data-testid="customer-send-invite"
-                                                onClick={(e) => { e.stopPropagation(); onInvite(customer.id) }}
-                                                className="pw-soft-button flex-1"
-                                            >
-                                                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                                                {custCopy.sendInvite}
-                                            </button>
-                                        )
-                                )}
+                                </Link>
+                                {inviteButton(customer, "pw-soft-button flex-auto")}
                                 {customer.phone && <button type="button" aria-label={t.a11yLabels.callClient} onClick={(e) => { e.stopPropagation(); onCall?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Phone className="h-4 w-4" aria-hidden="true" /></button>}
                                 {!customerHasNoEmail(customer) && (
                                     <button type="button" aria-label={t.a11yLabels.emailClient} onClick={(e) => { e.stopPropagation(); onEmail?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Mail className="h-4 w-4" aria-hidden="true" /></button>

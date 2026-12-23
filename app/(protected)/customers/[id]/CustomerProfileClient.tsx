@@ -1,5 +1,6 @@
 "use client"
 
+import { AiDisclaimer } from "@/components/ui/AiDisclaimer"
 import { useState, useEffect, useCallback } from "react"
 import { QuestionnaireSender } from "@/components/agent"
 import { Customer, OpportunityStatus } from "@/components/agent/types"
@@ -446,14 +447,16 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                 </div>
 
                 {/* Inbox / Messages */}
-                <section className="pw-card pw-pad">
+                {connected ? <section className="pw-card pw-pad">
                     <AgentInbox
                         relationshipId={initialCustomer.relationshipId}
                         onSelectThread={(threadId) => {
                             router.push(`/collaboration/threads/${threadId}`)
                         }}
                     />
-                </section>
+                </section> : (
+                    <p className="pw-card pw-pad text-sm text-muted-foreground">{t.clientOverview.notConnected}</p>
+                )}
 
                 {/* Relationship danger zone — a card like any other; the danger
                     lives in the copy and the action's colour, not in a dashed
@@ -475,6 +478,7 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                     </button>
                     </div>
                 </details>
+                <AiDisclaimer audience="agent" />
             </ClientDetailView>
 
             <ConfirmDialog

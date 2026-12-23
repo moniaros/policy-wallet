@@ -1,85 +1,102 @@
 "use client"
 
-import React, { useState } from 'react'
+import React, { useState, useTransition } from 'react'
 import { SeverityCaveat } from "@/components/gaps/SeverityCaveat"
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import {
     CheckCircle2,
+    Check,
     Clock,
     Lightbulb,
     FileText,
     Bell,
+    RefreshCw,
     ChevronRight,
     ListChecks,
+    Loader2,
+    Plus,
     Target
 } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { CardHead } from '@/components/dashboard/home/CardHead'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { agentWorkspaceCopy } from '@/lib/i18n/agent-workspace'
+import { formatDate } from '@/lib/i18n/format'
+import { athensDate } from '@/lib/wellness/nudges'
+import { createSelfTask, updateTaskStatus } from '@/app/(protected)/tasks/taskActions'
+
+type TaskType = 'questionnaire' | 'renewal' | 'renewal_review' | 'reminder' | 'request' | 'recommendation' | 'general'
 
 interface ActionItem {
     id: string
-    type: 'questionnaire' | 'reminder' | 'request' | 'recommendation' | 'general'
+    source: 'questionnaire' | 'task'
+    type: TaskType
     title: string
     description?: string
     priority: 'low' | 'medium' | 'high'
-    status: 'pending' | 'completed' | 'dismissed'
     createdAt: string
     dueDate?: string
     actionUrl?: string
-    actionLabel?: string
-    metadata?: {
-        lineOfBusiness?: string
-        senderName?: string
-        senderImage?: string
-        creatorName?: string
-        creatorImage?: string
-    }
 }
 
-interface TasksClientProps {
-    actionItems: ActionItem[]
-    userLanguage?: string
-}
-
-type FilterType = 'all' | 'questionnaire' | 'reminder' | 'request' | 'recommendation'
+type FilterType = 'all' | 'renewal' | 'questionnaire' | 'reminder' | 'request' | 'recommendation'
 type PriorityFilter = 'all' | 'high' | 'medium' | 'low'
 type SortType = 'recent' | 'priority' | 'dueDate'
 
-export function TasksClient({ actionItems }: TasksClientProps) {
-    const { t } = useLanguage()
+const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
+const TYPE_ICONS: Partial<Record<TaskType, React.ElementType>> = {
+    renewal: RefreshCw,
+    renewal_review: RefreshCw,
+    reminder: Bell,
+    request: Clock,
+    recommendation: Lightbulb,
+}
+
+/** A second reader's renewal check belongs under the same tab as the renewal itself. */
+const filterOf = (type: TaskType) => (type === 'renewal_review' ? 'renewal' : type)
+
+const byDue = (a: ActionItem, b: ActionItem) =>
+    (a.dueDate ? Date.parse(a.dueDate) : Infinity) - (b.dueDate ? Date.parse(b.dueDate) : Infinity) || 0
+
+/**
+ * The advisor's task list (the route is agent-only, proxy.ts).
+ *
+ * Every row can be ticked off: a list whose only control was a link — and for
+ * a task with no link, a link to «#» — could never get shorter.
+ */
+export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
+    const { language, t } = useLanguage()
+    const copy = agentWorkspaceCopy[language]
+    const router = useRouter()
     const [filter, setFilter] = useState<FilterType>('all')
     const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
     const [sort, setSort] = useState<SortType>('priority')
+    const [busyId, setBusyId] = useState<string | null>(null)
+    const [, startTransition] = useTransition()
 
-    const filteredTasks = actionItems.filter(task => {
-        if (filter !== 'all' && task.type !== filter) return false
-        if (priorityFilter !== 'all' && task.priority !== priorityFilter) return false
-        return true
-    })
+    const sortedTasks = actionItems
+        .filter((task) => filter === 'all' || filterOf(task.type) === filter)
+        .filter((task) => priorityFilter === 'all' || task.priority === priorityFilter)
+        .sort((a, b) => {
+            if (sort === 'dueDate') return byDue(a, b)
+            if (sort === 'recent') return Date.parse(b.createdAt) - Date.parse(a.createdAt)
+            return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || byDue(a, b)
+        })
 
-    const sortedTasks = [...filteredTasks].sort((a, b) => {
-        switch (sort) {
-            case 'priority': {
-                const priorityOrder = { high: 0, medium: 1, low: 2 }
-                return priorityOrder[a.priority] - priorityOrder[b.priority]
-            }
-            case 'dueDate':
-                if (!a.dueDate) return 1
-                if (!b.dueDate) return -1
-                return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
-            case 'recent':
-            default:
-                return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    const setStatus = async (id: string, status: 'completed' | 'pending') => {
+        setBusyId(id)
+        const result = await updateTaskStatus(id, status).catch(() => null)
+        setBusyId(null)
+        if (!result?.success) {
+            toast.error(copy.taskFailed)
+            return
         }
-    })
-
-    const counts = {
-        all: actionItems.length,
-        questionnaire: actionItems.filter(t => t.type === 'questionnaire').length,
-        reminder: actionItems.filter(t => t.type === 'reminder').length,
-        request: actionItems.filter(t => t.type === 'request').length,
-        recommendation: actionItems.filter(t => t.type === 'recommendation').length
+        if (status === 'completed') {
+            toast.success(copy.taskDone, { action: { label: copy.undo, onClick: () => void setStatus(id, 'pending') } })
+        }
+        startTransition(() => router.refresh())
     }
 
     const priorityCounts = {
@@ -88,23 +105,24 @@ export function TasksClient({ actionItems }: TasksClientProps) {
         low: actionItems.filter(t => t.priority === 'low').length
     }
 
-    const getTaskIcon = (type: string) => {
-        switch (type) {
-            case 'questionnaire': return FileText
-            case 'reminder': return Bell
-            case 'request': return Clock
-            case 'recommendation': return Lightbulb
-            default: return FileText
-        }
-    }
-
-    const typeLabel = (type: ActionItem['type']): string => {
-        const key = type as keyof typeof t.tasks.taskTypes
-        return t.tasks.taskTypes[key] || t.tasks.actionRequired
+    const typeLabel = (type: TaskType): string | null => {
+        const key = filterOf(type)
+        if (key === 'renewal') return copy.renewalType
+        return t.tasks.taskTypes[key as keyof typeof t.tasks.taskTypes] ?? null
     }
 
     const priorityLabel = (p: ActionItem['priority']): string =>
         t.tasks.priorities[p] || p
+
+    // An Athens calendar date, compared with today's: a renewal that ends today is due, not overdue.
+    const today = athensDate(new Date())
+    const dueLine = (due: string) => {
+        const late = athensDate(new Date(due)) < today
+        return {
+            late,
+            text: (late ? copy.overdueSince : copy.due).replace('{date}', formatDate(due, language)),
+        }
+    }
 
     // Priority colours follow the app's urgency ramp (critical=danger,
     // high=warning, medium=info, low=grey), now on the status TOKENS rather
@@ -124,12 +142,19 @@ export function TasksClient({ actionItems }: TasksClientProps) {
         }
     }
 
-    const typeFilters: { key: FilterType; label: string; icon: React.ElementType; count: number }[] = [
-        { key: 'all', label: t.common.all, icon: Target, count: counts.all },
-        { key: 'questionnaire', label: t.tasks.taskTypes.questionnaire, icon: FileText, count: counts.questionnaire },
-        { key: 'reminder', label: t.tasks.taskTypes.reminder, icon: Bell, count: counts.reminder },
-        { key: 'request', label: t.tasks.taskTypes.request, icon: Clock, count: counts.request },
-        { key: 'recommendation', label: t.tasks.taskTypes.recommendation, icon: Lightbulb, count: counts.recommendation },
+    const types: { key: Exclude<FilterType, 'all'>; label: string; icon: React.ElementType }[] = [
+        { key: 'renewal', label: copy.renewalType, icon: RefreshCw },
+        { key: 'questionnaire', label: t.tasks.taskTypes.questionnaire, icon: FileText },
+        { key: 'reminder', label: t.tasks.taskTypes.reminder, icon: Bell },
+        { key: 'request', label: t.tasks.taskTypes.request, icon: Clock },
+        { key: 'recommendation', label: t.tasks.taskTypes.recommendation, icon: Lightbulb },
+    ]
+    // Only the kinds there are: four empty tabs were four dead ends.
+    const typeFilters = [
+        { key: 'all' as FilterType, label: t.common.all, icon: Target as React.ElementType, count: actionItems.length },
+        ...types
+            .map((type) => ({ ...type, count: actionItems.filter((task) => filterOf(task.type) === type.key).length }))
+            .filter((type) => type.count > 0),
     ]
 
     const priorityFilters: PriorityFilter[] = ['all', 'high', 'medium', 'low']
@@ -147,6 +172,7 @@ export function TasksClient({ actionItems }: TasksClientProps) {
 
     return (
         <div className="space-y-4">
+            <NewReminder />
             {/* Priority summary — a row of fact cells in ONE card, not three
                 floating tiles. The high count keeps the urgency colour: amber
                 means «look here», and the brand green would read as
@@ -168,7 +194,7 @@ export function TasksClient({ actionItems }: TasksClientProps) {
 
             {/* Filters — view switches on the segmented recipe, never green
                 pills; the type strip scrolls rather than wraps on a phone. */}
-            <div className="space-y-3">
+            {actionItems.length > 0 && <div className="space-y-3">
                 <div className="pw-segmented pw-scroll-strip">
                     {typeFilters.map(({ key, label, icon: Icon, count }) => (
                         <button
@@ -220,7 +246,7 @@ export function TasksClient({ actionItems }: TasksClientProps) {
                         </div>
                     </div>
                 </div>
-            </div>
+            </div>}
 
             {/* The list — one card of sub-card rows: chip · title/description ·
                 priority pill · chevron. */}
@@ -234,35 +260,60 @@ export function TasksClient({ actionItems }: TasksClientProps) {
                 {sortedTasks.length === 0 ? (
                     <EmptyState
                         icon={CheckCircle2}
-                        headline={t.tasks.everythingPerfect}
-                        description={t.tasks.completedAllTasks}
+                        headline={actionItems.length === 0 ? copy.tasksEmptyTitle : copy.noTaskMatch}
+                        description={actionItems.length === 0 ? copy.tasksEmpty : copy.noTaskMatchHint}
+                        cta={actionItems.length === 0 ? undefined : { label: t.emptyStates.clearFilters, onClick: () => { setFilter('all'); setPriorityFilter('all') } }}
+                        ctaVariant="soft"
                         className="!border-0 !bg-transparent px-0 py-6 !shadow-none"
                     />
                 ) : (
                     <>
                         <ul className="mt-4 space-y-2">
                             {sortedTasks.map((task) => {
-                                const Icon = getTaskIcon(task.type)
+                                const Icon = TYPE_ICONS[task.type] ?? FileText
+                                const due = task.dueDate ? dueLine(task.dueDate) : null
+                                const detail = task.description || typeLabel(task.type)
+                                const body = (
+                                    <>
+                                        <span className="pw-card-chip" aria-hidden="true">
+                                            <Icon className="h-4 w-4" strokeWidth={1.75} />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{task.title}</span>
+                                            {detail && <span className="block text-caption text-muted-foreground [overflow-wrap:anywhere]">{detail}</span>}
+                                            {due && task.type !== 'renewal' && (
+                                                <span className={`block text-caption ${due.late ? 'font-semibold text-status-danger' : 'text-muted-foreground'}`}>{due.text}</span>
+                                            )}
+                                        </span>
+                                        <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-caption font-semibold sm:inline-block ${priorityPill(task.priority)}`}>
+                                            {priorityLabel(task.priority)}
+                                        </span>
+                                    </>
+                                )
                                 return (
-                                    <li key={task.id}>
-                                        <Link
-                                            href={task.actionUrl || '#'}
-                                            className="pw-subcard flex min-h-11 items-center gap-3 p-3 transition-colors"
-                                        >
-                                            <span className="pw-card-chip" aria-hidden="true">
-                                                <Icon className="h-4 w-4" strokeWidth={1.75} />
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-semibold text-foreground">{task.title}</p>
-                                                <p className="truncate text-caption text-muted-foreground">
-                                                    {task.description || typeLabel(task.type)}
-                                                </p>
-                                            </div>
-                                            <span className={`hidden shrink-0 rounded-full px-2.5 py-1 text-caption font-semibold sm:inline-block ${priorityPill(task.priority)}`}>
-                                                {priorityLabel(task.priority)}
-                                            </span>
-                                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                        </Link>
+                                    <li key={task.id} className="pw-subcard flex items-center gap-2 p-3">
+                                        {task.actionUrl ? (
+                                            <Link href={task.actionUrl} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                                                {body}
+                                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                            </Link>
+                                        ) : (
+                                            <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3">{body}</div>
+                                        )}
+                                        {task.source === 'task' && (
+                                            <button
+                                                type="button"
+                                                disabled={busyId === task.id}
+                                                onClick={() => void setStatus(task.id, 'completed')}
+                                                aria-label={copy.markDone.replace('{title}', task.title)}
+                                                title={t.tasks.markAsDone}
+                                                className="pw-soft-button h-11 w-11 shrink-0 !bg-card px-0"
+                                            >
+                                                {busyId === task.id
+                                                    ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                                    : <Check className="h-4 w-4" aria-hidden="true" />}
+                                            </button>
+                                        )}
                                     </li>
                                 )
                             })}
@@ -270,10 +321,64 @@ export function TasksClient({ actionItems }: TasksClientProps) {
                         {/* Task rows carry a priority pill, and some titles were written
                             into the database as the English string "Critical coverage
                             gap". Either way a person reads a severity verdict here. */}
-                        <SeverityCaveat />
+                        {sortedTasks.some((task) => task.type === 'recommendation') && <SeverityCaveat />}
                     </>
                 )}
             </section>
         </div>
+    )
+}
+
+/** The advisor's own reminder: a title and, if it matters, a day. */
+function NewReminder() {
+    const { language, t } = useLanguage()
+    const copy = agentWorkspaceCopy[language]
+    const router = useRouter()
+    const [open, setOpen] = useState(false)
+    const [title, setTitle] = useState('')
+    const [dueDate, setDueDate] = useState('')
+    const [saving, setSaving] = useState(false)
+
+    const save = async (event: React.FormEvent) => {
+        event.preventDefault()
+        if (!title.trim() || saving) return
+        setSaving(true)
+        const result = await createSelfTask({ title: title.trim(), type: 'reminder', dueDate: dueDate || undefined }).catch(() => null)
+        setSaving(false)
+        if (!result?.success) {
+            toast.error(copy.taskFailed)
+            return
+        }
+        setTitle('')
+        setDueDate('')
+        setOpen(false)
+        router.refresh()
+    }
+
+    if (!open) {
+        return (
+            <button type="button" onClick={() => setOpen(true)} className="pw-primary-button">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {copy.newReminder}
+            </button>
+        )
+    }
+    return (
+        <form onSubmit={save} className="pw-card pw-pad space-y-3">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                <label className="block text-sm font-medium text-foreground">
+                    {copy.reminderTitle}
+                    <input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className="pw-input mt-1.5" />
+                </label>
+                <label className="block text-sm font-medium text-foreground">
+                    {copy.reminderDate}
+                    <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="pw-input mt-1.5" />
+                </label>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" onClick={() => setOpen(false)} className="pw-soft-button">{t.common.cancel}</button>
+                <button type="submit" disabled={saving || !title.trim()} className="pw-primary-button">{t.common.save}</button>
+            </div>
+        </form>
     )
 }

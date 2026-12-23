@@ -1,11 +1,14 @@
 export const runtime = "nodejs"
 
+import { pageTitle } from "@/lib/i18n/page-title"
 import { redirect } from "next/navigation"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { parseRoles } from "@/lib/api-auth"
 import { getAdvisorBook } from "@/lib/services/risk-dna/book"
 import { AdvisorBookView } from "@/components/risk-dna/AdvisorBookView"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+
+export const generateMetadata = pageTitle((t) => t.nav.advisorBook)
 
 export default async function AdvisorBookPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
     const { dbUser } = await getAuthenticatedUser()

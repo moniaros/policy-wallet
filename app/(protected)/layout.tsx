@@ -5,7 +5,7 @@ import { getAuthenticatedUser, getIsPayingUser, emailVerificationRequired } from
 import { redirect } from "next/navigation"
 import { cookies } from "next/headers"
 import { parseRoles } from "@/lib/api-auth"
-import { getPrimaryRole } from "@/lib/auth/role-routing"
+import { resolveActiveRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { AppShell } from "@/components/shell"
 import { NotificationWatcher } from "@/components/notifications/NotificationWatcher"
@@ -64,15 +64,13 @@ export default async function ProtectedLayout({
     // "policyholder, agent" yielded " agent"), unvalidated, and order-dependent:
     // a dual-role user got whichever role happened to be first in the string and
     // had NO way to reach the other role's tools from the shell. parseRoles and
-    // getPrimaryRole already existed for exactly this (getPrimaryRole is what
+    // resolveActiveRole already existed for exactly this (it is what
     // /dashboard uses to route); the active-role cookie lets the RoleSwitcher
     // actually switch. Nav only — every page and API guards itself server-side.
     const roles = parseRoles(dbUser.roles)
     const availableRoles: UserRole[] = roles.length > 0 ? roles : ["policyholder"]
-    const requestedRole = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value as UserRole | undefined
-    const currentRole: UserRole = requestedRole && availableRoles.includes(requestedRole)
-        ? requestedRole
-        : getPrimaryRole(dbUser.roles)
+    const requestedRole = (await cookies()).get(ACTIVE_ROLE_COOKIE)?.value
+    const currentRole: UserRole = resolveActiveRole(dbUser.roles, requestedRole)
 
     const navigation: NavigationSection[] = []
     // ONE resolved locale for the whole request: the shell's server half and

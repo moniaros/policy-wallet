@@ -9,7 +9,7 @@ vi.mock("@/lib/db", () => ({
         opportunity: { findMany: async () => [] },
     },
 }))
-vi.mock("@/lib/agent-visibility", () => ({ agentPolicyVisibilityWhere: () => ({}), getGrantedPolicyIds: async () => [] }))
+vi.mock("@/lib/agent-visibility", () => ({ liveAgentRelationshipsWhere: (agentUserId: string) => ({ agentUserId }), agentPolicyVisibilityWhere: () => ({}), getGrantedPolicyIds: async () => [] }))
 vi.mock("@/lib/gaps/gap-rows", () => ({ readLiveGapRows: async () => [] }))
 
 it("counts pending customers once and keeps a healthy shared policy beyond 30 days in the book", async () => {

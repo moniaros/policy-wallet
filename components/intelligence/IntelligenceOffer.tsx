@@ -6,6 +6,7 @@ import { MONTHLY_EUR_CENTS, monthlyAmount } from "@/lib/intelligence/plan"
 import { CANCEL_CONSEQUENCE } from "@/lib/marketing/cancellation-statement"
 import { authHref } from "@/lib/seo/locale-links"
 import { beginSubscription, manageSubscription } from "@/app/(protected)/market-desk/actions"
+import { IntelligenceFeatures } from "./IntelligenceFeatures"
 import { SubscriptionValue } from "./SubscriptionValue"
 import { BillingButton, RefreshPayment } from "./BillingControls"
 import s from "./market.module.css"
@@ -185,6 +186,19 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
             </section>
         </div>
         {(!locked || (subscribing && !checking)) && <SubscriptionValue language={language} />}
+        {/* Without a seat this page said a price and nothing about what it buys. */}
+        {locked && <IntelligenceFeatures language={language} />}
+        {locked && paused && (
+            <p className={s.access} style={{ marginTop: 24 }}>
+                {t(
+                    "Τα στοιχεία του δικού σας χαρτοφυλακίου παραμένουν διαθέσιμα στις ενότητες",
+                    "Figures from your own book stay available under",
+                )}{" "}
+                <Link className={s.textLink} href="/renewals" prefetch={false}>{t("Ανανεώσεις", "Renewals")}</Link>{" "}
+                {t("και", "and")}{" "}
+                <Link className={s.textLink} href="/insights" prefetch={false}>{t("Αναλυτικά στοιχεία", "Insights")}</Link>.
+            </p>
+        )}
         </>
     )
 }

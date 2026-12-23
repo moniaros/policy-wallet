@@ -154,15 +154,15 @@ export function InlineMessagesTab({
     }
 
     return (
-        <div className="flex flex-col rounded-2xl border border-black/8 bg-white dark:border-white/10 dark:bg-[#111]">
+        <div className="flex flex-col rounded-2xl border border-border bg-white dark:bg-[#111]">
             {/* Header */}
-            <div className="flex items-center gap-2.5 border-b border-black/8 px-4 py-3 dark:border-white/10">
-                <MessageSquare className="h-4 w-4 text-black/60 dark:text-white/50" />
+            <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+                <MessageSquare className="h-4 w-4 text-muted-foreground" />
                 <span className="text-xs font-bold text-black dark:text-white">
                     {t("Μηνύματα", "Messages")}
                 </span>
                 {messages.length > 0 && (
-                    <span className="rounded-full bg-black/8 px-2 py-0.5 text-kicker font-bold text-black/60 dark:bg-white/10 dark:text-white/60">
+                    <span className="rounded-full bg-black/8 px-2 py-0.5 text-caption font-bold text-muted-foreground dark:bg-white/10">
                         {messages.filter((m) => m.messageType === "comment").length}
                     </span>
                 )}
@@ -182,7 +182,7 @@ export function InlineMessagesTab({
 
                 {!loading && messages.length === 0 && (
                     <div className="flex flex-col items-center gap-2 py-8 text-center">
-                        <MessageSquare className="h-6 w-6 text-black/20 dark:text-white/20" />
+                        <MessageSquare className="h-6 w-6 text-muted-foreground" />
                         <p className="text-xs text-muted-foreground">
                             {t("Δεν υπάρχουν μηνύματα ακόμα.", "No messages yet.")}
                         </p>
@@ -205,7 +205,7 @@ export function InlineMessagesTab({
                                     animate={{ opacity: 1 }}
                                     className="flex justify-center px-4 py-1"
                                 >
-                                    <span className="rounded-full bg-black/5 px-3 py-1 text-kicker text-black/60 dark:bg-white/5 dark:text-white/50">
+                                    <span className="rounded-full bg-black/5 px-3 py-1 text-caption text-muted-foreground">
                                         {msg.body}
                                     </span>
                                 </motion.div>
@@ -227,7 +227,7 @@ export function InlineMessagesTab({
                                     }`}
                                 >
                                     {!isMine && (
-                                        <p className="mb-0.5 text-kicker font-bold opacity-60">
+                                        <p className="mb-0.5 text-caption font-bold opacity-60">
                                             {msg.senderName}
                                         </p>
                                     )}
@@ -235,7 +235,7 @@ export function InlineMessagesTab({
                                         {msg.body}
                                     </p>
                                     <div className={`mt-1 flex items-center gap-1 ${isMine ? "justify-end" : "justify-start"}`}>
-                                        <span className="text-kicker opacity-50">
+                                        <span className="text-caption opacity-50">
                                             {formatTime(msg.createdAt)}
                                         </span>
                                         {isMine && <CheckCheck className="h-2.5 w-2.5 opacity-50" />}
@@ -248,7 +248,7 @@ export function InlineMessagesTab({
             </div>
 
             {/* Input */}
-            <div className="border-t border-black/8 p-3 dark:border-white/10">
+            <div className="border-t border-border p-3">
                 <div className="flex items-end gap-2">
                     <textarea
                         ref={inputRef}
@@ -257,14 +257,14 @@ export function InlineMessagesTab({
                         onKeyDown={handleKeyDown}
                         placeholder={t("Γράψτε μήνυμα...", "Write a message...")}
                         rows={1}
-                        className="pw-input pw-input-sm flex-1 resize-none border-black/10 bg-black/[0.02] text-black dark:text-white dark:focus:border-white/20"
+                        className="pw-input pw-input-sm flex-1 resize-none border-border bg-muted text-black dark:text-white dark:focus:border-white/20"
                         style={{ maxHeight: 80 }}
                     />
                     <button
                         type="button"
                         onClick={handleSend}
                         disabled={!newMessage.trim() || sending}
-                        className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-black text-white transition hover:bg-black/80 disabled:opacity-30 dark:bg-white dark:text-black dark:hover:bg-white/90"
+                        className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-black text-white transition hover:bg-black/80 disabled:opacity-30 dark:bg-white dark:text-black dark:hover:bg-muted/90"
                     >
                         {sending ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
