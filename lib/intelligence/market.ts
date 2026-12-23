@@ -37,7 +37,28 @@ export const names: Record<Series, Pair> = {
 }
 export const sectors: Series[] = ["total", "life", "nonlife"]
 export const classes = (Object.keys(names) as Series[]).filter((key) => !sectors.includes(key))
-export const rankLines: Record<Ranking, Series> = { T1: "total", T2: "life", T3: "I", T4: "III", T5: "VII" }
+export const rankLines: Record<Ranking, Series> = {
+    T1: "total",
+    T2: "life",
+    T3: "I",
+    T4: "III",
+    T5: "VII",
+    "25N1": "nonlife",
+    "25N2": "1",
+    "25N3": "2",
+    "25N4": "3",
+    "25N5": "6",
+    "25N6": "7",
+    "25N7": "8",
+    "25N8": "9",
+    "25N9": "10",
+    "25N10": "12",
+    "25N11": "13",
+    "25N12": "15",
+    "25N13": "16",
+    "25N14": "17",
+    "25N15": "18",
+}
 export const deals = "https://www.piraeusgroup.gr/en/press-office/news-announcements/press-release-27-11-2025"
 export const sum = (items: number[]) => items.reduce((a, b) => a + b, 0)
 export function growth(value: number, prior: number | null) {
@@ -112,9 +133,22 @@ export function createMarket(edition: MarketEdition) {
                   : eur(n)
         const title = (key: Series) => names[key][language === "el" ? 0 : 1]
         const month = (m: number) =>
-            new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(Date.UTC(edition.year, m - 1, 1))
+            new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
+                Date.UTC(edition.year, m - 1, 1),
+            )
         const period = (m: number, y = edition.year) => (m > 1 ? month(1) + " – " : "") + month(m) + " " + y
         return { t, number, pct, share, eur, amount, title, month, period }
+    }
+
+    function insurerLines(identity: string) {
+        return (Object.keys(rankLines) as Ranking[])
+            .flatMap((id) => {
+                if (["total", "life", "nonlife"].includes(rankLines[id])) return []
+                const r = edition.ranks[id].rows.find((item) => item.identity === identity)
+                if (!r) return []
+                return [{ id, r, delta: r.prior === null ? null : r.value - r.prior }]
+            })
+            .sort((a, b) => Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0))
     }
 
     function exportRows(
@@ -189,6 +223,12 @@ export function createMarket(edition: MarketEdition) {
                 "FY 2025 (€)",
                 t("Μεταβολή (%)", "Growth (%)"),
                 t("Μερίδιο (%)", "Share (%)"),
+                t("Διαφορά μεριδίου (μ.β.)", "Share change (bp)"),
+                t("Εκτίμηση 2026 (€)", "2026 estimate (€)"),
+                t("Μέθοδος", "Method"),
+                t("Έλεγχοι", "Checks"),
+                "WAPE (%)",
+                t("Ιστορικές πηγές", "Historical sources"),
                 t("Πηγή", "Source"),
             ],
             ...edition.ranks[table].rows
@@ -200,11 +240,51 @@ export function createMarket(edition: MarketEdition) {
                     r.value.toFixed(2),
                     growth(r.value, r.prior)?.toFixed(3) ?? "",
                     (r.share * 100).toFixed(3),
+                    r.bp?.toFixed(3) ?? "",
+                    r.outlook?.toFixed(2) ?? "",
+                    r.outlook === null ? "" : r.trend ? t("Μισή μεταβολή", "Half change") : t("Σταθερό", "Flat"),
+                    String(r.checks),
+                    r.wape === null ? "" : (100 * r.wape).toFixed(3),
+                    r.sources.join(" | "),
                     edition.ranks[table].url,
                 ]),
+            [],
+            [
+                title(key),
+                t("Έλεγχοι ενός μήνα", "One-month checks"),
+                "MAE (€)",
+                t("Μέσο σφάλμα (€)", "Mean signed error (€)"),
+                "WAPE (%)",
+                t("Πηγή", "Source"),
+            ],
+            [
+                "EAEE",
+                String(edition.lines[key].checks.months),
+                edition.lines[key].checks.mae.model.toFixed(2),
+                edition.lines[key].checks.bias.toFixed(2),
+                edition.lines[key].checks.wape === null
+                    ? ""
+                    : (Number(edition.lines[key].checks.wape) * 100).toFixed(3),
+                edition.csv,
+            ],
+            [
+                title(key),
+                t("Εκτίμηση (€)", "Estimate (€)"),
+                t("Πραγματικό (€)", "Actual (€)"),
+                t("Αναθεώρηση εννεαμήνου (€)", "9M revision (€)"),
+                t("Πηγές", "Sources"),
+            ],
+            [
+                "Q4 2025",
+                edition.lines[key].archive.prediction.toFixed(2),
+                edition.lines[key].archive.actual.toFixed(2),
+                edition.lines[key].archive.revision.toFixed(2),
+                ...edition.vintages,
+            ],
         ]
         return (
-            "\uFEFF" + rows.map((row) => row.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(",")).join("\r\n")
+            "\uFEFF" +
+            rows.map((row) => row.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(",")).join("\r\n")
         )
     }
 
@@ -221,5 +301,5 @@ export function createMarket(edition: MarketEdition) {
         const verified = readWatchlist(table, names.join("|"))
         return "/market-desk?" + new URLSearchParams({ ranking: table, watch: verified.picked.join("|") }) + "#rankings"
     }
-    return { measures, compareBook, marketFormat, exportRows, readWatchlist, watchlistLink }
+    return { measures, compareBook, marketFormat, insurerLines, exportRows, readWatchlist, watchlistLink }
 }

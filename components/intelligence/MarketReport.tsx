@@ -28,9 +28,9 @@ export function MarketReport({
     children: ReactNode
     watchlist?: { table: Ranking; picked: string[] }
 }) {
-    const { marketFormat, measures, exportRows, watchlistLink } = createMarket(edition)
+    const { marketFormat, measures, exportRows, insurerLines, watchlistLink } = createMarket(edition)
     const { t, title, pct, share, number, amount, month, period } = marketFormat(language)
-    const [line, updateLine] = useState<Series>("total")
+    const [line, updateLine] = useState<Series>(rankLines[watchlist?.table ?? "T1"])
     const [months, setMonths] = useState(edition.through)
     const [shift, setShift] = useState(0)
     const [table, setTable] = useState<Ranking>(watchlist?.table ?? "T1")
@@ -39,7 +39,12 @@ export function MarketReport({
     const selected = measures(line, months, shift)
     const market = measures("total", months)
     const ranks = edition.ranks[table]
+    const [profile, setProfile] = useState("")
+    const { checks, archive } = edition.lines[line]
     const rows = ranks.rows.filter((r) => !filtered || picked.includes(r.name))
+    const focus = rows.find((r) => r.identity === profile) ?? rows[0]
+    const breakdown = focus ? insurerLines(focus.identity) : []
+    const bp = (v: number | null) => (v === null ? "—" : (v > 0 ? "+" : "") + number(v, 2))
     const executive = classes.map((key) => ({ key, ...measures(key, months) })).sort((a, b) => b.delta - a.delta)
     const leader = executive[0]
     const observations: [Series, string][] = [
@@ -50,6 +55,12 @@ export function MarketReport({
         ["8", t("Περιουσία · πυρκαγιά και φυσικά στοιχεία", "Property · fire and natural forces")],
     ]
     const setLine = (key: Series) => {
+        const match = (Object.keys(rankLines) as Ranking[]).find((id) => rankLines[id] === key)
+        if (match && match !== table) {
+            setTable(match)
+            setFiltered(false)
+            setPicked([])
+        }
         updateLine(key)
         setShift(0)
     }
@@ -225,16 +236,14 @@ export function MarketReport({
                 <div className={s.heading}>
                     <div>
                         <p className={s.kicker}>Asfalistiki Agora · FY 2025</p>
-                        <h2>{t("Οι δέκα πρώτες ασφαλιστικές", "Top ten insurers")}</h2>
+                        <h2>{t("Κατάταξη και εκτιμήσεις ανά εταιρεία", "Insurer rankings and outlook")}</h2>
                     </div>
                     <label>
                         {t("Πίνακας κατάταξης", "Ranking table")}
                         <select
                             value={table}
                             onChange={(e) => {
-                                setTable(e.target.value as Ranking)
-                                setPicked([])
-                                setFiltered(false)
+                                setLine(rankLines[e.target.value as Ranking])
                             }}
                         >
                             {(Object.keys(rankLines) as Ranking[]).map((id) => (
@@ -245,6 +254,15 @@ export function MarketReport({
                         </select>
                     </label>
                 </div>
+                {rankLines[table] !== line && (
+                    <p className={s.note}>
+                        {t(
+                            "Δεν υπάρχει κατάταξη για τον κλάδο της αγοράς που επιλέξατε. Ο πίνακας αφορά τον κλάδο",
+                            "No ranking is available for the selected market line. This table covers",
+                        )}{" "}
+                        <b>{title(rankLines[table])}</b>.
+                    </p>
+                )}
                 <p>
                     {t(
                         "Επιλέξτε τουλάχιστον δύο εταιρείες. Η κατάταξη παραμένει αυτή του εκδότη.",
@@ -287,6 +305,10 @@ export function MarketReport({
                                 <th>FY 2025</th>
                                 <th>{t("Μεταβολή", "Growth")}</th>
                                 <th>{t("Μερίδιο", "Share")}</th>
+                                {ranks.pace !== null && <th>{t("Δ μεριδίου (μ.β.)", "Δ share (bp)")}</th>}
+                                <th>{t("Εκτίμηση 2026", "2026 estimate")}</th>
+                                <th>{t("Μέθοδος", "Method")}</th>
+                                <th>{t("Έλεγχοι", "Checks")} · WAPE</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -315,11 +337,53 @@ export function MarketReport({
                                     </td>
                                     <td>{pct(growth(r.value, r.prior))}</td>
                                     <td>{share(100 * r.share)}</td>
+                                    {ranks.pace !== null && <td>{bp(r.bp)}</td>}
+                                    <td>{r.outlook === null ? "—" : amount(r.outlook)}</td>
+                                    <td>
+                                        {r.outlook === null
+                                            ? "—"
+                                            : r.trend
+                                              ? t("Μισή μεταβολή", "Half change")
+                                              : t("Σταθερό", "Flat")}
+                                    </td>
+                                    <td>
+                                        {r.checks} · {r.wape === null ? "—" : share(100 * r.wape)}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
+                <details className={s.method}>
+                    <summary>
+                        {t(
+                            "Πώς διαβάζω τις εκτιμήσεις και τα σφάλματα;",
+                            "How should I read the estimates and errors?",
+                        )}
+                    </summary>
+                    <p>
+                        {t(
+                            "Η εκτίμηση διατηρεί τα ασφάλιστρα του 2025, εκτός αν η προσθήκη της μισής τελευταίας μεταβολής σε ευρώ είχε μικρότερο μέσο απόλυτο σφάλμα σε τουλάχιστον δύο ετήσιους ελέγχους. Το σταθμισμένο απόλυτο ποσοστιαίο σφάλμα διαιρεί το άθροισμα των απόλυτων σφαλμάτων με τα αντίστοιχα ασφάλιστρα. Η μέθοδος κάθε ελέγχου επιλέγεται μόνο με προηγούμενα έτη. Το μικρό δείγμα περιορίζει την αξιοπιστία.",
+                            "The estimate holds 2025 premiums flat unless adding half the last euro change had lower mean absolute error across at least two annual checks. WAPE divides total absolute errors by reported premiums. Each check selects its rule from earlier years only. Small samples limit reliability.",
+                        )}
+                    </p>
+                    {ranks.pace !== null && (
+                        <p>
+                            {t("Μεταβολή αγοράς στον πίνακα", "Survey market growth")} {pct(100 * ranks.pace)}.{" "}
+                            {t(
+                                "Η διαφορά μεριδίου προκύπτει από τα ποσά και τα σύνολα κάθε έτους πριν από τη στρογγυλοποίηση. 100 μονάδες βάσης ισούνται με μία ποσοστιαία μονάδα.",
+                                "Share changes use premiums and each year’s survey total before rounding. 100 basis points equal one percentage point.",
+                            )}
+                        </p>
+                    )}
+                    {Array.from(new Set(rows.flatMap((r) => r.sources)))
+                        .filter((url) => url !== ranks.url)
+                        .map((url, i) => (
+                            <a key={url} className={s.textLink} href={url}>
+                                {t("Ιστορική πηγή", "Historical source")} {i + 1} <ArrowUpRight size={14} />
+                            </a>
+                        ))}
+                </details>
                 <p className={s.note}>
                     {table === "T1"
                         ? t(
@@ -339,6 +403,74 @@ export function MarketReport({
                     Asfalistiki Agora · {title(rankLines[table])} <ArrowUpRight size={15} />
                 </a>
             </section>
+            {focus && (
+                <section id="insurer-profile" className={s.panel}>
+                    <div className={s.heading}>
+                        <div>
+                            <p className={s.kicker}>FY 2025 · {t("Έναντι 2024", "Compared with 2024")}</p>
+                            <h2>{t("Ποιοι κλάδοι άλλαξαν περισσότερο;", "Which lines moved most?")}</h2>
+                        </div>
+                        <label>
+                            {t("Εταιρεία από την κατάταξη", "Ranked insurer")}
+                            <select value={focus.identity} onChange={(e) => setProfile(e.target.value)}>
+                                {rows.map((r) => (
+                                    <option key={r.identity} value={r.identity}>
+                                        {r.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+                    {breakdown.length ? (
+                        <>
+                            <p className={s.note}>
+                                {t(
+                                    "Μόνο δημοσιευμένοι κλάδοι, με σειρά απόλυτης μεταβολής ασφαλίστρων. Η απουσία από κατάταξη δεν σημαίνει μηδενική παραγωγή.",
+                                    "Published lines only, ordered by absolute premium change. Absence from a ranking does not mean zero premiums.",
+                                )}
+                            </p>
+                            <div className={s.scroll} tabIndex={0} role="region" aria-label={focus.name}>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>{t("Κλάδος και πηγή", "Line and source")}</th>
+                                            <th>FY 2025</th>
+                                            <th>{t("Διαφορά", "Change")}</th>
+                                            <th>{t("Μεταβολή", "Growth")}</th>
+                                            <th>{t("Μερίδιο", "Share")}</th>
+                                            <th>{t("Δ μεριδίου (μ.β.)", "Δ share (bp)")}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {breakdown.map(({ id, r, delta }) => (
+                                            <tr key={id}>
+                                                <th scope="row">
+                                                    <a className={s.textLink} href={edition.ranks[id].url}>
+                                                        {title(rankLines[id])}
+                                                        <ArrowUpRight size={14} />
+                                                    </a>
+                                                </th>
+                                                <td>{amount(r.value)}</td>
+                                                <td>{delta === null ? "—" : amount(delta)}</td>
+                                                <td>{pct(growth(r.value, r.prior))}</td>
+                                                <td>{share(100 * r.share)}</td>
+                                                <td>{bp(r.bp)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
+                    ) : (
+                        <p>
+                            {t(
+                                "Δεν δημοσιεύεται ανάλυση ανά κλάδο στους συγκεκριμένους πίνακες.",
+                                "No line breakdown is available in these rankings.",
+                            )}
+                        </p>
+                    )}
+                </section>
+            )}
             <section id="outlook" className={s.panel}>
                 <p className={s.kicker}>{t("Ετήσια εκτίμηση", "Annual estimate")} · FY 2026</p>
                 <h2>{title(line)}</h2>
@@ -383,10 +515,46 @@ export function MarketReport({
                 ) : null}
                 <p className={s.note}>
                     {t(
-                        "Το μοντέλο συνδυάζει για κάθε κλάδο τα αντίστοιχα περσινά ποσά και τον ρυθμό ανάπτυξης του εννεαμήνου με βάρη που προκύπτουν από τα σφάλματα προηγούμενων μηνών. Η εκτίμηση μπορεί να αλλάξει.",
-                        "For each class the model blends last year’s monthly premiums with continued year-to-date growth, weighted by earlier monthly prediction errors. The result is a scenario and may change.",
+                        "Ο Οκτώβριος χρησιμοποιεί τη διάμεσο τουλάχιστον τριών συγκρίσιμων μηνιαίων λόγων, με όριο το διπλάσιο. Οι άλλοι μήνες χρησιμοποιούν τη σωρευτική μεταβολή. Το βάρος έναντι της περσινής βάσης εξαρτάται από τα προηγούμενα σφάλματα της σωρευτικής και της σταθερής μεθόδου.",
+                        "October uses the median of at least three matched monthly ratios, capped at twice the prior value. Other months use cumulative growth. Weights against last year depend on past errors of the cumulative and flat methods.",
                     )}
                 </p>
+                <details className={s.method}>
+                    <summary>
+                        {t("Έλεγχος βασικού σεναρίου", "Baseline accuracy")} · {title(line)}
+                    </summary>
+                    <p>
+                        {checks.months}{" "}
+                        {t(
+                            "μηνιαίοι έλεγχοι στην τρέχουσα έκδοση. Μέσο απόλυτο σφάλμα",
+                            "one-month checks in this edition. Mean absolute error",
+                        )}{" "}
+                        <b>{amount(checks.mae.model)}</b> · {t("προηγούμενη μέθοδος", "previous method")}{" "}
+                        {amount(checks.mae.legacy)} · {t("μέσο σφάλμα", "mean signed error")} {amount(checks.bias)}.
+                    </p>
+                    <p>
+                        Q4 2025 ·{" "}
+                        <a className={s.textLink} href={edition.vintages[0]}>
+                            {t("Αναδρομική εκτίμηση με στοιχεία Σεπτεμβρίου", "Replay using September inputs")}
+                        </a>{" "}
+                        {amount(archive.prediction)} ·{" "}
+                        <a className={s.textLink} href={edition.vintages[1]}>
+                            {t("Πραγματικό τρίμηνο", "Reported quarter")}
+                        </a>{" "}
+                        {amount(archive.actual)}.
+                    </p>
+                    <p>
+                        {t(
+                            "Η αναθεώρηση του εννεαμήνου εξαιρείται από το σφάλμα",
+                            "The nine-month revision is excluded from the error",
+                        )}{" "}
+                        ({amount(archive.revision)}).{" "}
+                        {t(
+                            "Ένα τρίμηνο δεν αρκεί για ασφαλή συμπεράσματα.",
+                            "One quarter cannot establish future accuracy.",
+                        )}
+                    </p>
+                </details>
                 <a className={s.textLink} href="#market">
                     {t("Αλλαγή κλάδου", "Change business line")}
                 </a>{" "}

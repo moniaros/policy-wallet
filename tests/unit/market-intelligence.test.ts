@@ -19,6 +19,42 @@ describe("PolicyWallet Intelligence public series", () => {
         expect(measures("total").actual).toBeCloseTo(4854862016.927, 2)
         expect(measures("total").growth).toBeCloseTo(9.893, 3)
     })
+    it("keeps all survey ranks, short tables and insurer identities separate", () => {
+        const tables = Object.values(edition.ranks)
+        expect(tables).toHaveLength(20)
+        const rows = tables.map((table) => table.rows).flat()
+        expect(rows).toHaveLength(218)
+        expect(rows.filter((r) => r.outlook !== null)).toHaveLength(213)
+        for (const table of tables) {
+            expect(table.rows.map((r) => r.rank)).toEqual(table.rows.map((_, i) => i + 1))
+            expect(new Set(table.rows.map((r) => r.identity)).size).toBe(table.rows.length)
+            for (const r of table.rows) {
+                if (r.trend) expect(r.checks).toBeGreaterThanOrEqual(2)
+                if (!r.checks) expect(r.wape).toBeNull()
+                if (r.outlook !== null) expect(r.sources).toContain(table.url)
+            }
+        }
+        const { insurerLines } = createMarket(edition)
+        const profile = insurerLines("r48")
+        const motor = profile.find((x) => x.id === "25N9")!
+        expect(motor.r.name).toBe("Ethniki")
+        expect(motor.delta).toBeCloseTo(5351402.54, 2)
+        expect(motor.r.bp).toBeCloseTo(22.4, 2)
+        expect(profile.some((x) => ["T1", "T2", "25N1"].includes(x.id))).toBe(false)
+        expect(edition.ranks["25N12"].rows).toHaveLength(6)
+        const csv = exportRows("10", 9, "25N9", 0, "en", ["Ethniki"])
+        expect(csv).toContain("22.400")
+        for (const url of [...motor.r.sources, ...edition.vintages]) expect(csv).toContain(url)
+        expect(csv).not.toContain("Allianz European Reliance")
+    })
+    it("keeps quarter errors independent of revisions", () => {
+        const { checks, archive } = edition.lines.total
+        expect(archive.actual).toBeCloseTo(1595163723.74, 2)
+        expect(archive.revision).toBeCloseTo(-374200.06, 2)
+        expect(checks.months).toBe(7)
+        expect(checks.mae.model).toBeCloseTo(48315855.46, 2)
+        expect(checks.bias).toBeLessThan(0)
+    })
     it("preserves small nonzero values and distinguishes true zero in both languages", () => {
         const small = edition.ranks.T4.rows[9].share * 100
         const share = marketFormat("en").share
@@ -41,8 +77,8 @@ describe("PolicyWallet Intelligence public series", () => {
         const early = measures("total", 3, 5)
         expect(early.reported).toBe(base.actual)
         expect(early.actual).toBeLessThan(early.reported)
-        expect(early.base).toBeCloseTo(6543389321.91, 2)
-        expect(early.scenario).toBeCloseTo(6627815687.16, 2)
+        expect(early.base).toBeCloseTo(6545549567.7, 2)
+        expect(early.scenario).toBeCloseTo(6630083945.24, 2)
         expect(() => measures("life", 10)).toThrow()
         expect(() => measures("life", 9, -26)).toThrow()
     })
