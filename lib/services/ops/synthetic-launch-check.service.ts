@@ -1,6 +1,7 @@
 import { db } from "@/lib/db"
 import { env } from "@/lib/env"
 import { configuredStripeMode, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { runStripeOpeningChecks } from "@/lib/services/ops/stripe-opening-check"
 
 type CheckStatus = "pass" | "warn" | "fail"
 
@@ -78,6 +79,8 @@ export async function runSyntheticLaunchChecks(): Promise<SyntheticLaunchSnapsho
             ? "Stripe checkout mode and webhook secret are configured."
             : checkout.reason === "sandbox_in_production"
                 ? "Paid checkout is paused because production uses Stripe test credentials."
+                : checkout.reason === "awaiting_opening"
+                    ? "The live Stripe key is in place. Checkout is open to admins and test addresses only, until CHECKOUT_OPEN is true."
                 : "Stripe billing configuration is incomplete.",
         details: {
             checkoutBlockReason: checkout.reason,
@@ -86,6 +89,10 @@ export async function runSyntheticLaunchChecks(): Promise<SyntheticLaunchSnapsho
             hasRevenueCatWebhookAuth: Boolean(env.REVENUECAT_WEBHOOK_AUTH_VALUE),
         },
     })
+
+    if (configuredStripeMode(env.STRIPE_SECRET_KEY) === "live") {
+        checks.push(...await runStripeOpeningChecks())
+    }
 
     const cronSecretReady = Boolean(process.env.CRON_SECRET)
     checks.push({

@@ -22,6 +22,7 @@ import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import type { PublicPricingAudienceContent } from "@/lib/pricing/public-pricing-content"
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/db"
+import { trialAvailable } from "@/lib/billing/once-per-person"
 import { logger } from "@/lib/logger"
 import {
     AGENT_TIER_KEYS,
@@ -41,7 +42,7 @@ import {
     EntitlementLimitsSchema,
 } from "@/lib/pricing/entitlement-schema"
 import { normalizeAgentTier, normalizeTier } from "@/lib/subscription-entitlements"
-import { publicCheckoutAvailability, type CheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { checkoutAvailabilityFor, type CheckoutAvailability } from "@/lib/pricing/stripe-mode"
 import type {
     AgentEntitlementLimits,
     EntitlementLimits,
@@ -257,7 +258,29 @@ export interface ClientPlanFacts {
     checkout: CheckoutAvailability
 }
 
-export async function getClientPlanFacts(): Promise<ClientPlanFacts> {
+type PlanViewer = { id: string; email: string; roles: string }
+
+/**
+ * The catalogue as it stands for ONE signed-in person: a trial they have
+ * already had is not offered again. Every signed-in screen reads the trial's
+ * length from here, so none can promise what the checkout will refuse. Nobody
+ * signed in: the public offer.
+ */
+export async function getPlanCatalogFor(viewer: PlanViewer | null): Promise<CatalogPlan[]> {
+    const catalog = await getPlanCatalog()
+    if (!viewer) return catalog
+    const trials: Partial<Record<string, boolean>> = {}
+    for (const planType of new Set(catalog.filter((p) => p.trialDays > 0).map((p) => p.planType))) {
+        // Unreadable is not a promise: say nothing about a trial we cannot confirm.
+        trials[planType] = await trialAvailable(viewer, planType).catch(() => false)
+    }
+    return catalog.map((plan) => (trials[plan.planType] ? plan : { ...plan, trialDays: 0 }))
+}
+
+/** What the signed-in screens need to sell a plan to this person. A checkout tester sees the doors open first. */
+export async function getClientPlanFacts(viewer: PlanViewer | null): Promise<ClientPlanFacts> {
+    const catalog = await getPlanCatalogFor(viewer)
+    const trialDaysOf = (planId: string) => catalog.find((plan) => plan.id === planId)?.trialDays ?? 0
     const tiers: ClientPlanFacts["tiers"] = {}
     for (const tierKey of [...B2C_TIER_KEYS, ...AGENT_TIER_KEYS]) {
         const plan = await getCanonicalPlanForTier(tierKey)
@@ -266,11 +289,11 @@ export async function getClientPlanFacts(): Promise<ClientPlanFacts> {
             planId: plan.id,
             monthlyEur: plan.monthlyEur,
             annualEur: plan.effectiveAnnualEur,
-            trialDays: plan.trialDays,
+            trialDays: trialDaysOf(plan.id),
         }
     }
-    const checkout = publicCheckoutAvailability()
-    const { plans, comparisonRows } = buildPublicPricingContent(await getPlanCatalog(), checkout).policyholder
+    const checkout = checkoutAvailabilityFor(viewer ?? {})
+    const { plans, comparisonRows } = buildPublicPricingContent(catalog, checkout).policyholder
     const free = await getCanonicalPlanForTier("free")
     const plus = await getCanonicalPlanForTier("plus")
     return {

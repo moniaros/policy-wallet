@@ -1,6 +1,8 @@
 import type Stripe from "stripe"
 import { extractSubscriptionPeriod } from "@/lib/billing/subscription-period"
-import { publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { mayTestCheckout, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { keepOnlyThisTrialCheckout } from "@/lib/billing/trial-checkout"
+import { recordClaim, trialAvailable, trialOfferFor } from "@/lib/billing/once-per-person"
 import { db, isUniqueConstraintViolation } from "./db"
 import { stripe } from "./stripe"
 import { daysFromNow, SUBSCRIPTION_PERIOD_DAYS } from "@/lib/constants/time"
@@ -38,7 +40,7 @@ export const ANNUAL_PRICE_BY_PLAN: Record<string, number> = DEFAULT_ANNUAL_PRICE
  * under the other key mode) falls back to the email.
  */
 async function openCheckout(
-    user: { email: string | null; stripeCustomerId?: string | null },
+    user: { email: string | null; roles?: string | null; stripeCustomerId?: string | null },
     params: Stripe.Checkout.SessionCreateParams
 ): Promise<Stripe.Checkout.Session> {
     // A production deployment configured against a SANDBOX cannot take money,
@@ -47,7 +49,9 @@ async function openCheckout(
     // charged nothing. The public pricing card already withdraws the button;
     // this is the same rule at the door every purchase goes through.
     // Off production, sandbox checkout is exactly what test mode is for.
-    if (!publicCheckoutAvailability().available) throw new Error("CHECKOUT_UNAVAILABLE")
+    // A live key alone does not open it to the public: see CHECKOUT_OPEN there.
+    const gate = publicCheckoutAvailability()
+    if (!gate.available && !mayTestCheckout(user, gate)) throw new Error("CHECKOUT_UNAVAILABLE")
 
     if (user.stripeCustomerId) {
         try {
@@ -127,7 +131,10 @@ export async function createCheckoutSession(
     // The admin-managed trial_days column wins; the code map only covers rows
     // that predate it (`?? undefined` keeps mocks without the column working).
     // An admin setting 0 genuinely removes the trial.
-    const trialDays = plan.trialDays ?? TRIAL_DAYS_BY_PLAN[planId]
+    // Once per person: anyone who has had one pays from the first day, and the
+    // screens that sell the plan have already stopped promising it to them.
+    const planTrialDays = plan.trialDays ?? TRIAL_DAYS_BY_PLAN[planId] ?? 0
+    const trialDays = planTrialDays > 0 && await trialAvailable({ id: userId, email: user.email }, plan.planType) ? planTrialDays : 0
 
     // Configured per Stripe account. No code means the existing checkout
     // stays in place. Never use a personal-use code for professional plans.
@@ -135,7 +142,7 @@ export async function createCheckoutSession(
     if (taxCode && !/^txcd_\d{8}$/.test(taxCode)) throw new Error("Invalid policyholder tax code")
     // The payment page speaks the language the person chose here, not the browser's.
     const language = resolveUserLanguage(user.preferredLanguage)
-    const session = await openCheckout(user, {
+    const open = (trialDays: number) => openCheckout(user, {
         locale: language,
         ...(taxCode ? {
             automatic_tax: { enabled: true },
@@ -171,7 +178,7 @@ export async function createCheckoutSession(
         // The hosted checkout states the trial, what follows it and the way out, in that language
         // (PW-C02-D10). Length and price are the row's, the same values the session charges.
         custom_text: (() => {
-            const d = trialDisclosure(trialDays ?? 0, periodPrice, isAnnual ? "annual" : "monthly")
+            const d = trialDisclosure(trialDays, periodPrice, isAnnual ? "annual" : "monthly")
             return d ? { submit: { message: d[language] } } : undefined
         })(),
         // Promotion codes are a B2B-only lever (ENDOFSUMMER26 and its
@@ -189,6 +196,13 @@ export async function createCheckoutSession(
             ...(feature ? { feature } : {}),
         },
     })
+
+    let session = await open(trialDays)
+    if (trialDays && !(await keepOnlyThisTrialCheckout(user.email, plan.planType, session.id))) {
+        // Another payment page was completed a moment ago: the trial is taken.
+        await stripe.checkout.sessions.expire(session.id)
+        session = await open(0)
+    }
 
     return {
         id: session.id,
@@ -216,7 +230,7 @@ export async function createTokenCheckoutSession(
     const pkg = TOKEN_PACKAGES[packageKey]
     if (!pkg) throw new Error("Unknown token package")
 
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, stripeCustomerId: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, roles: true, stripeCustomerId: true } })
     if (!user) throw new Error("User not found")
 
     // Return targets must land on the canonical public site (policywallet.gr),
@@ -318,7 +332,7 @@ export async function createReportUnlockCheckoutSession(
     policyId: string,
     returnTo?: string | null
 ) {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, stripeCustomerId: true } })
+    const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, roles: true, stripeCustomerId: true } })
     if (!user) throw new Error("User not found")
 
     // Return targets must land on the canonical public site (policywallet.gr),
@@ -525,6 +539,7 @@ export async function handleSubscriptionSuccess(
     let currentPeriodStart = new Date()
     let currentPeriodEnd = daysFromNow(SUBSCRIPTION_PERIOD_DAYS)
     let autoRenew = true
+    let startedOnTrial = false
     if (stripeSubscriptionId) {
         try {
             const stripeSub = await stripe.subscriptions.retrieve(stripeSubscriptionId)
@@ -542,6 +557,7 @@ export async function handleSubscriptionSuccess(
             if (period.start) currentPeriodStart = period.start
             if (period.end) currentPeriodEnd = period.end
             autoRenew = period.renews
+            startedOnTrial = Boolean(stripeSub.trial_end)
             if (!stripeCustomerId) {
                 stripeCustomerId = extractStripeCustomerId(stripeSub.customer)
             }
@@ -606,6 +622,12 @@ export async function handleSubscriptionSuccess(
     // Link the portal only after granting this subscription. An unpaid,
     // unrelated or superseded checkout must never redirect a current payer.
     await persistStripeCustomerId(userId, stripeCustomerId)
+
+    // Kept against the inbox, not the account, so a new account does not get another.
+    if (startedOnTrial) {
+        const buyer = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+        await recordClaim(buyer?.email, trialOfferFor(plan.planType))
+    }
 
     // Cancel superseded Stripe subscriptions AFTER the local grant is durable —
     // best-effort; a failure here never affects the new entitlement, and any

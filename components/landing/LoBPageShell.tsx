@@ -44,7 +44,7 @@ interface LoBPageShellProps {
     activeNav?: "product" | "company" | "pricing" | "none"
     /**
      * Which plans the closing pricing band quotes. The agents page must not
-     * end on €2.99/€7.99 — an agent would read the B2C prices as theirs.
+     * end on €4.99/€8.99 — an agent would read the B2C prices as theirs.
      */
     audience?: "policyholder" | "agent"
 }

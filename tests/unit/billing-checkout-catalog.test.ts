@@ -14,6 +14,8 @@ vi.mock('@/lib/db', () => ({
         subscription: { findFirst: (...args: unknown[]) => existingSubscription(...args) },
         plan: { findUnique: (...args: unknown[]) => planFindUnique(...args) },
         user: { findUnique: (...args: unknown[]) => userFindUnique(...args) },
+        // Nobody here has had a trial: tests/unit/free-offers-once-per-person.test.ts covers those who have.
+        activityLog: { findFirst: async () => null, findMany: async () => [], create: async () => ({}) },
     },
 }))
 
@@ -49,6 +51,7 @@ beforeEach(() => {
     // correctly (lib/pricing/stripe-mode.ts), but for a reason unrelated to
     // what these assert.
     process.env.STRIPE_SECRET_KEY = "sk_test_fixture"
+    vi.stubEnv("AUTH_SECRET", "test-secret")
 
     planFindUnique.mockReset()
     userFindUnique.mockReset()

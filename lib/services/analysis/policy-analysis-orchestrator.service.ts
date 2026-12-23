@@ -12,6 +12,7 @@ import { randomUUID } from "crypto"
 import { z } from "zod"
 import { Prisma } from "@prisma/client"
 import { initialExtractionState } from "@/lib/ai-spend/initial-extraction"
+import { recordClaim } from "@/lib/billing/once-per-person"
 import { db } from "@/lib/db"
 import { decideGapsForPolicy, GAP_ENGINE_VERSION } from "@/lib/gap-detection"
 import { hasNewerAnalysisRun, planAttemptedRules, writeRuleDecidedGaps } from "@/lib/gaps/gap-instance-writer"
@@ -552,6 +553,8 @@ export class PolicyAnalysisOrchestratorService {
                                 if (!comparisonId) await this.markBasicExtractionBlocked(policyId, policy.acordData, "initial_extraction_used")
                                 return { status: "blocked", reason: "initial_extraction_used" }
                             }
+                            const reader = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+                            await recordClaim(reader?.email, "first_reading")
                         }
                         // Meter the spend: without userId the provider records no
                         // TokenUsage row, so this parse ran entirely off the books.

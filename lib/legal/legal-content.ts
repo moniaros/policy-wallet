@@ -44,23 +44,23 @@ type LegalContent = {
     subprocessors: LegalDocument
 }
 
-export const LEGAL_CONTENT_VERSION = "GR-GA-2026.10.22"
-export const LEGAL_LAST_UPDATED = "October 22, 2026"
+export const LEGAL_CONTENT_VERSION = "GR-GA-2026.12.23"
+export const LEGAL_LAST_UPDATED = "December 23, 2026"
 
 /**
  * Current displayed revision and version for future terms/privacy consent rows.
  * Existing rows retain their recorded version; no historical consent is rewritten.
- * Prior text is archived in docs/archive/legal-content-before-2026-10-22.ts.txt (and -10-21 before it).
+ * Prior text is archived in docs/archive/legal-content-before-2026-12-23.ts.txt (and -10-22, -10-21 before it).
  * LEGAL_CONTENT_VERSION (what a new consent row records) and the four literals below (what a legal page
  * displays) are bumped TOGETHER; nothing pins them equal (QUEUE LEGAL-VERSION-SINGLE-SOURCE).
  */
 export const LEGAL_DOC_META: Partial<
     Record<LegalDocumentKind, { version: string; lastUpdatedIso: string }>
 > = {
-    terms: { version: "GR-GA-2026.10.22", lastUpdatedIso: "2026-10-22" },
-    privacy: { version: "GR-GA-2026.10.22", lastUpdatedIso: "2026-10-22" },
-    cookies: { version: "GR-GA-2026.10.22", lastUpdatedIso: "2026-10-22" },
-    subprocessors: { version: "GR-GA-2026.10.22", lastUpdatedIso: "2026-10-22" },
+    terms: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
+    privacy: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
+    cookies: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
+    subprocessors: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
 }
 
 const EL = LEGAL_ENTITY.el
@@ -333,6 +333,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                             [
                                 "Αρχεία συγκαταθέσεων και αιτημάτων GDPR",
                                 "5 έτη από την ανάκληση ή την ολοκλήρωση του αιτήματος, για λόγους λογοδοσίας",
+                            ],
+                            [
+                                "Κωδικός χρήσης δωρεάν δοκιμής ή δωρεάν πρώτης ανάγνωσης (μονόδρομος κωδικός του email σας, χωρίς το ίδιο το email)",
+                                "Για όσο προσφέρονται δωρεάν δοκιμές, και μετά τη διαγραφή του λογαριασμού, ώστε κάθε δωρεάν παροχή να δίνεται μία φορά ανά άτομο",
                             ],
                             ["Τεχνικά αρχεία καταγραφής (logs)", "Έως 12 μήνες"],
                             [
@@ -819,6 +823,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                             [
                                 "Records of consents and GDPR requests",
                                 "5 years from revocation or request completion, for accountability purposes",
+                            ],
+                            [
+                                "Record that a free trial or free first reading was used (a one-way code of your email, not the email itself)",
+                                "For as long as free trials are offered, including after account deletion, so that each free offer is given once per person",
                             ],
                             ["Technical logs", "Up to 12 months"],
                             ["Session records", "Deleted when your account is deleted"],

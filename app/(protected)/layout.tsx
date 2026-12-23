@@ -47,7 +47,7 @@ export default async function ProtectedLayout({
     // Live admin-managed plan facts for client price displays (UpgradeModal,
     // pricing comparison, meters). Cached under the plan-catalog tag — this
     // does not add a per-request DB round-trip.
-    const planFacts = await getClientPlanFacts()
+    const planFacts = await getClientPlanFacts(dbUser)
 
     // Unread = an IN-APP notification the user has not opened.
     //

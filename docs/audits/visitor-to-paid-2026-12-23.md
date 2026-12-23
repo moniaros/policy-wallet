@@ -35,15 +35,17 @@ Built on the policyholder redesign (PR 435). No database, plan-row or price chan
 
 Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscription.ts`, `plan.ts`, the webhook and the Market Desk page) was read through. No Stripe call was made.
 
-## Open: owner decisions
+## Owner decisions of 23 December, and what was done
 
-1. **Consumer checkout is paused.** The path is ready up to Stripe. Live purchases need the owner's decision and the live Stripe settings.
-2. **Annual Plus (€39) costs more than twelve monthly payments (€35.88).** The page says so. It is a price decision.
-3. **The Family trial is granted at every new checkout.** `createCheckoutSession` does not look for an earlier trial, so someone could cancel and start another. Decide before unpausing.
+1. **When checkout opens.** Proposal and steps: [Opening the checkout](../planning/CHECKOUT_OPENING.md). A live Stripe key no longer opens sales by itself. Until `CHECKOUT_OPEN=true`, only admins and named test addresses can buy.
+2. **Yearly Plus against twelve monthly payments: this page was wrong.** It said €39 a year costs more than twelve payments of €2.99 (€35.88). The live site charges €4.99 a month, so twelve payments cost €59.88 and yearly saves about €21. The €2.99 and €7.99 were prices requested on 17 December (`POLICYHOLDER_QA_REPORT.md`, launch decision 1) and written into the code's fallback prices, but never put on the live plans. The fallback is shown when the database cannot be read, so it could have advertised a price nobody is charged. It is now €4.99 and €8.99, and a test compares it with the recorded production rows without exceptions.
+3. **Every free trial and free first reading is once per person**, for policyholders and agents (`lib/billing/once-per-person.ts`). It holds across periods, two open payment pages, a deleted and re-created account and "+tag" spellings of one address. The screens stop offering a trial to someone who had one. A second, unrelated email address is not detected. What is kept after deletion is a one-way code of the address; the privacy policy says so (text to be read by counsel).
+
+**Still open:** whether the monthly prices should become €2.99 and €7.99. If so, yearly Plus must drop below €35.88.
 
 ## Checks
 
-- Unit tests: all 9,634 pass after merging NEW-UI. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
-- Playwright: payment path 15 of 15 with checkout open and with it paused, public pages 81 of 81, agent journey 11 of 11, sign-in passes. Two consent-banner tests time out waiting for a quiet network: against a production build the service worker's offline-card request is never reported finished (the endpoint answers in 0.09 s).
+- Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
+- Playwright: payment path 15 of 15 with checkout open, and 15 of 15 with a live-type key in place but not opened, public pages 81 of 81, agent journey 11 of 11, sign-in passes. Two consent-banner tests time out waiting for a quiet network: against a production build the service worker's offline-card request is never reported finished (the endpoint answers in 0.09 s).
 - `verify:migrations` does not pass on this container's database, which was not built from migrations. This work changes no schema.
 - **Not checked:** the live site (blocked from this container), a real Stripe payment, real email delivery.

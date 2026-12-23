@@ -28,6 +28,7 @@
 import { writeFileSync } from "node:fs"
 import Stripe from "stripe"
 import { TOKEN_PACKAGES } from "../lib/billing/token-packages"
+import { DEFAULT_PLAN_FACTS } from "../lib/pricing/plan-defaults"
 
 type PlanDef = {
     pwKey: string
@@ -38,13 +39,15 @@ type PlanDef = {
     trialDays?: number
 }
 
-const PLANS: PlanDef[] = [
-    { pwKey: "ph-plus", name: "PolicyWallet Plus", planType: "policyholder", monthlyEur: 2.99, annualEur: 29 },
-    { pwKey: "ph-pro", name: "PolicyWallet Pro", planType: "policyholder", monthlyEur: 7.99, annualEur: 79, trialDays: 14 },
-    { pwKey: "agent-starter", name: "PolicyWallet Agent Starter", planType: "agent", monthlyEur: 19.99, annualEur: 199 },
-    { pwKey: "agent-pro", name: "PolicyWallet Agent Pro", planType: "agent", monthlyEur: 49.99, annualEur: 499 },
-    { pwKey: "agent-agency", name: "PolicyWallet Agency", planType: "agent", monthlyEur: 99.99, annualEur: 999 },
-]
+// Derived, never typed: this list once kept its own prices and they went stale.
+const PLANS: PlanDef[] = DEFAULT_PLAN_FACTS.filter((plan) => plan.monthlyEur > 0).map((plan) => ({
+    pwKey: plan.id,
+    name: `PolicyWallet ${plan.displayName}`,
+    planType: plan.planType,
+    monthlyEur: plan.monthlyEur,
+    annualEur: plan.annualEur ?? plan.monthlyEur * 12,
+    ...(plan.trialDays ? { trialDays: plan.trialDays } : {}),
+}))
 
 const apply = process.argv.includes("--apply")
 

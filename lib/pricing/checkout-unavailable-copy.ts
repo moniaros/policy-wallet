@@ -34,6 +34,10 @@ export const CHECKOUT_UNAVAILABLE_COPY: Record<CheckoutBlockReason, Bilingual> =
         el: "Οι online αγορές είναι προσωρινά κλειστές. Ρωτήστε μας πότε θα είναι διαθέσιμο το πλάνο.",
         en: "Online purchases are paused right now. Contact us to ask about availability.",
     },
+    awaiting_opening: {
+        el: "Οι online αγορές είναι προσωρινά κλειστές. Ρωτήστε μας πότε θα είναι διαθέσιμο το πλάνο.",
+        en: "Online purchases are paused right now. Contact us to ask about availability.",
+    },
     unconfigured: {
         el: "Οι online αγορές είναι προσωρινά κλειστές. Ρωτήστε μας πότε θα είναι διαθέσιμο το πλάνο.",
         en: "Online purchases are paused right now. Contact us to ask about availability.",

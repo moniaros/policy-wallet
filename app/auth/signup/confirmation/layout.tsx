@@ -1,4 +1,5 @@
 import { PlanFactsProvider } from "@/components/monetization/PlanFactsProvider"
+import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { getClientPlanFacts } from "@/lib/pricing/plan-catalog"
 
 /**
@@ -9,6 +10,7 @@ import { getClientPlanFacts } from "@/lib/pricing/plan-catalog"
  * signed-in app uses, fed by the same catalogue read.
  */
 export default async function SignupConfirmationLayout({ children }: { children: React.ReactNode }) {
-    const planFacts = await getClientPlanFacts()
+    const session = await getAuthenticatedUserOrNull()
+    const planFacts = await getClientPlanFacts(session?.dbUser ?? null)
     return <PlanFactsProvider facts={planFacts}>{children}</PlanFactsProvider>
 }

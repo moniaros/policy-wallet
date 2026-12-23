@@ -161,7 +161,7 @@ describe('catalog loading', () => {
             dbRow({ id: 'ph-plus', tierKey: 'plus', displayName: 'Plus',
                 entitlements: { ...DEFAULT_ENTITLEMENT_LIMITS.plus, policies: 8 } }),
         ])
-        const { policyholder } = await getClientPlanFacts()
+        const { policyholder } = await getClientPlanFacts(null)
         expect(policyholder!.comparisonRows.find(r => r.claim === 'renewalLadder')!.values)
             .toEqual({ free: false, plus: true })
         expect(policyholder!.plans.find(p => p.key === 'free')!.features.map(f => f.claim)).toContain('renewalEmail30')

@@ -164,7 +164,7 @@ test.describe('Checkout return (revenue integrity)', () => {
         await expect(page.getByText(/Family/).first()).toBeVisible()
         await expect(page.getByText(/Starter/)).toHaveCount(0)
         // Prices come from the live catalog, not a hardcoded pair.
-        await expect(page.getByText(/€\s?2[.,]99|2,99\s?€/).first()).toBeVisible()
+        await expect(page.getByText(/€\s?4[.,]99|4,99\s?€/).first()).toBeVisible()
     })
 })
 

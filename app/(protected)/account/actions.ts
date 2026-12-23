@@ -19,7 +19,7 @@ import { openCustomerPortal } from "@/lib/billing/customer-portal"
 import { NOTIFICATION_PREFERENCE_GROUPS } from "@/lib/notifications/preference-registry"
 import { preferenceRowsForStream } from "@/lib/notifications/preference-channels"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
-import { publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
+import { checkoutAvailabilityFor, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
 import { CHECKOUT_UNAVAILABLE_CODE, checkoutUnavailableSentence } from "@/lib/pricing/checkout-unavailable-copy"
 
 /**
@@ -47,7 +47,7 @@ export async function upgradeSubscription(
     // FIRST — before the plan lookup — because no plan changes the answer, and
     // the generic «Αποτυχία έναρξης της πληρωμής» it used to fall through to
     // invited a retry that cannot succeed (journeys audit 2026-11-25, A2).
-    const checkout = publicCheckoutAvailability()
+    const checkout = checkoutAvailabilityFor(authResult.dbUser)
     if (!checkout.available) {
         return {
             code: CHECKOUT_UNAVAILABLE_CODE,

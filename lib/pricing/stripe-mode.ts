@@ -28,7 +28,7 @@ export function configuredStripeMode(
 }
 
 /** Why a paid plan may not be offered for purchase right now. */
-export type CheckoutBlockReason = "sandbox_in_production" | "unconfigured"
+export type CheckoutBlockReason = "sandbox_in_production" | "unconfigured" | "awaiting_opening"
 
 export interface CheckoutAvailability {
     /** May the public surface present paid plans as buyable? */
@@ -62,16 +62,49 @@ export interface CheckoutAvailability {
  * gate is deliberately not «test mode is bad»: it is «a PRODUCTION deployment
  * must not offer a purchase it cannot complete». Local dev, preview and
  * `next start` keep a working sandbox checkout.
+ *
+ * A live key is not an opening. Until Dec 2026 placing it in Vercel put every
+ * paid plan on sale in the same moment, before anyone had made one real
+ * purchase or cancellation. Production now needs BOTH: the live key, and
+ * CHECKOUT_OPEN=true. Between the two, only a tester may buy
+ * (`mayTestCheckout`), so the owner can pay, cancel and refund for real while
+ * the public still reads «purchases are paused».
  */
 export function publicCheckoutAvailability(
     mode: StripeMode = configuredStripeMode(),
-    vercelEnv: string | undefined = process.env.VERCEL_ENV
+    vercelEnv: string | undefined = process.env.VERCEL_ENV,
+    opened: string | undefined = process.env.CHECKOUT_OPEN
 ): CheckoutAvailability {
-    if (mode === "live") return { available: true, reason: null }
+    if (mode === "live") {
+        return vercelEnv === "production" && opened?.trim() !== "true"
+            ? { available: false, reason: "awaiting_opening" }
+            : { available: true, reason: null }
+    }
     // Unconfigured never charges anywhere — checkout would throw, so offering
     // it is a broken promise in every environment, not only on production.
     if (mode === "unconfigured") return { available: false, reason: "unconfigured" }
     // Sandbox: correct off production, a false offer on it.
     if (vercelEnv === "production") return { available: false, reason: "sandbox_in_production" }
     return { available: true, reason: null }
+}
+
+/**
+ * May this person buy before the public opening? Admins, and any address in
+ * CHECKOUT_TEST_EMAILS (comma-separated). Only while the live key is in place
+ * and the opening is pending: a tester never reopens a sandbox checkout.
+ */
+export function mayTestCheckout(
+    viewer: { email?: string | null; roles?: string | null },
+    gate: CheckoutAvailability = publicCheckoutAvailability()
+): boolean {
+    if (gate.reason !== "awaiting_opening") return false
+    if ((viewer.roles ?? "").split(",").some((role) => role.trim() === "admin")) return true
+    const email = viewer.email?.trim().toLowerCase()
+    return Boolean(email) && (process.env.CHECKOUT_TEST_EMAILS ?? "").toLowerCase().split(",").some((e) => e.trim() === email)
+}
+
+/** The same answer for one signed-in person. */
+export function checkoutAvailabilityFor(viewer: { email?: string | null; roles?: string | null }): CheckoutAvailability {
+    const gate = publicCheckoutAvailability()
+    return mayTestCheckout(viewer, gate) ? { available: true, reason: null } : gate
 }

@@ -1,0 +1,8 @@
+// A checkout that gives the plan's trial to whoever asks, however many times.
+export async function openPlan(stripe: any, plan: any) {
+    // trialAvailable( is only mentioned here
+    return stripe.checkout.sessions.create({
+        mode: "subscription",
+        subscription_data: { trial_period_days: plan.trialDays },
+    })
+}
