@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4690
+# bundle entries: 4693
 # inline entries: 5715 across 261 files
 # ternary entries: 301 across 52 files
 # call entries: 1281 across 91 files
@@ -2506,6 +2506,8 @@ bundle	prevention.chooseDate	"Επιλέξτε πότε θα το ελέγξετ
 bundle	prevention.clarify	"Χρειάζεται διευκρίνιση"
 bundle	prevention.clear	"Καθαρισμός επιλογής"
 bundle	prevention.clearUse	"Διαγραφή δήλωσης χρήσης"
+bundle	prevention.completedCheckup	"Έκανα τον προληπτικό έλεγχο"
+bundle	prevention.completedStep	"Ολοκλήρωσα το βήμα"
 bundle	prevention.condition	"Καταγεγραμμένος όρος ασφαλιστηρίου"
 bundle	prevention.conditionsHeading	"Όροι προς έλεγχο"
 bundle	prevention.confirm	"Τι χρειάζεται επιβεβαίωση"
@@ -2543,6 +2545,7 @@ bundle	prevention.healthRemindersNote	"Η υπάρχουσα επιλογή αφ
 bundle	prevention.helpful	"Σας ήταν χρήσιμο;"
 bundle	prevention.historical	"Ιστορική παροχή"
 bundle	prevention.household	"Οικογενειακό ημερολόγιο"
+bundle	prevention.identityQuestion	"Ρωτήστε την ασφαλιστική εταιρεία: «Αφορούν τα έγγραφα τον ίδιο ασφαλισμένο και το ίδιο ασφαλιστήριο; Ποιοι όροι ισχύουν για την παροχή;»"
 bundle	prevention.inspect	"Έλεγχος ασφαλιστηρίου"
 bundle	prevention.intro	"Δείτε παροχές που δεν έχετε χρησιμοποιήσει, ελέγξτε τους όρους και ορίστε υπενθυμίσεις."
 bundle	prevention.issues.conflicting_terms	"Οι όροι διαφέρουν μεταξύ εγγράφων και χρειάζονται έλεγχο."

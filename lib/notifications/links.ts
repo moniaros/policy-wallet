@@ -69,6 +69,10 @@ export function notificationActionPath(
         case "insurance_review":
             return "/review?digest=1"
         case "prevention":
+            // The sign-in callback retains query parameters, not fragments.
+            if (relatedObjectId.startsWith("return:")) {
+                return "/wellness?reminder=" + encodeURIComponent(relatedObjectId.slice(7))
+            }
             return `/wellness#${encodeURIComponent(relatedObjectId)}`
         case "policy":
             return `/wallet/${relatedObjectId}`

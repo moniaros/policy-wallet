@@ -62,7 +62,7 @@ export function signals(v: Overview, lead = 90) {
                 })
     }
     for (const b of v.plan) {
-        const end = b.item.kind === "benefit" ? b.deadline : null
+        const end = b.item.kind === "benefit" && b.boundary === "period" ? b.deadline : null
         const date = b.date || end
         if (
             !date ||

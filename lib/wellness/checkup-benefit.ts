@@ -1,4 +1,5 @@
 import { citationKeyForAcordPath, type ExtractionSources } from "@/lib/services/ai/extraction-citations"
+import { excludesAnnualCheckup } from "@/lib/prevention/checkup-evidence"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { athensDate } from "./nudges"
 import { throughExpiry } from "@/lib/prevention/reminder-dates"
@@ -73,7 +74,8 @@ export function checkupDocumentState(data: unknown) {
         return value == null && Array.isArray(acord?.perksAndBenefits) && acord.perksAndBenefits.some(annualCheckupPerk)
             ? "needs_confirmation" : "not_recorded"
     }
-    if (acord?.extraction?.sources?.[citationKeyForAcordPath(PATH)]?.verified !== true) return "needs_confirmation"
+    const source = acord?.extraction?.sources?.[citationKeyForAcordPath(PATH)]
+    if (source?.verified !== true || (value && excludesAnnualCheckup(source.snippet))) return "needs_confirmation"
     return value ? "confirmed_by_document" : "stated_not_included"
 }
 

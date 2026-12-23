@@ -1,3 +1,4 @@
+import { excludesAnnualCheckup } from './checkup-evidence'
 import { BenefitCompositionSchema, BenefitRulesSchema } from './contracts'
 import { preventionPersonalizationEnabled } from './flag'
 import { parseDocumentDate } from "@/lib/dates/document-date"
@@ -16,11 +17,20 @@ const text = (v: unknown): string => typeof v === 'string' && !containsUnreadabl
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const localized = (v: any): Localized => ({ el: text(v?.el), en: text(v?.en) })
 const TERM_KEYS = ['beneficiaries', 'frequency', 'cost', 'limit', 'network', 'waitingPeriod', 'conditions', 'procedure', 'provider', 'tests'] as const
+function isAnnualCheckup(perk: { name?: Localized; rules?: { code?: string } } | null) {
+    if (perk?.rules?.code && perk.rules.code !== 'other') return perk.rules.code === 'annual_checkup'
+    const name = localized(perk?.name)
+    return [name.el, name.en].some(value =>
+        /^(?:(?:annual |yearly )?(?:health |medical )?check ?up|(?:ετησιοσ )?(?:προληπτικοσ ελεγχοσ|τσεκ απ))(?: υγειασ)?$/.test(fold(value).replace(/ς/g, 'σ')))
+}
+
 /** An explicit discount beats a model's free-service tag; unlocated free claims stay unresolved. */
 function benefitCost(perk: any, source?: ExtractionSource): PreventionItem['costType'] {
     const wording = fold([text(perk?.terms?.cost), text(perk?.description?.el), text(perk?.description?.en), source?.snippet || ''].join(' '))
     if (perk?.perkType === 'discount' || /εκπτωσ|discount|προνομιακ|preferential/.test(wording)) return 'discount'
+    if (isAnnualCheckup(perk) && perk?.perkType === 'free_service') return checkupCost(source)
     const costSource = fold(source?.snippet || '')
+    if (/\b(?:not free|no free|extra fee|paid upgrade)\b|δεν ειναι δωρεαν|με επιπλεον χρεωση/.test(costSource)) return 'not_stated'
     if (perk?.perkType === 'free_service' && source?.verified && /δωρεαν|χωρις (κοστος|χρεωση)|free|no (charge|cost)/.test(costSource)) return 'free_service'
     return 'not_stated'
 }
@@ -125,18 +135,28 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
     const sourceChanged = !!composition && !!live && (live.length !== composition.documents.length || composition.documents.some(d => !live.some(l => l.id === d.id && l.documentHash === d.hash)))
     if (sourceChanged || (!composition && provenance.documentId && policy.documents && !policy.documents.some(d => d.id === provenance.documentId))) return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, domains: [area], items: [], expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null, sourceChanged: true }
     const rawPerks = composition ? composition.benefits.map(b => b.perk) : acord?.perksAndBenefits
+    const identityReview = composition && composition.documents.length > 1 &&
+        composition.issues.some(issue => issue === 'identity_conflict' || issue === 'identity_unconfirmed')
     const perks = Array.isArray(rawPerks) ? rawPerks.slice(0, 100) : []
     const items: PreventionItem[] = []
+    const annualSource = safeSource(sources['acordData.health.annualCheckupIncluded'])
+    const annualExcluded = !composition && (acord?.health?.annualCheckupIncluded === false ||
+        excludesAnnualCheckup(annualSource?.snippet) || perks.some((perk, index) =>
+            isAnnualCheckup(perk) && excludesAnnualCheckup(sources['acordData.perksAndBenefits.' + index]?.snippet)))
     for (const [index, perk] of perks.entries()) {
         const title = localized(perk?.name)
         if (!title.el && !title.en) continue
         const composite = composition?.benefits[index]
         const ref = composite?.sources.benefit
-        const source = ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(sources[`acordData.perksAndBenefits.${index}`])
+        // Composition sorts and merges entries. A matching array index in the
+        // primary extraction is not evidence for a composed benefit.
+        const primary = composite ? {} : sources
+        const source = ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(primary[`acordData.perksAndBenefits.${index}`])
+        if (isAnnualCheckup(perk) && (annualExcluded || excludesAnnualCheckup(source?.snippet))) continue
         const terms = TERM_KEYS.flatMap(key => {
             const value = text(perk?.terms?.[key])
             const ref = composite?.sources[`terms.${key}`]
-            return value ? [{ key, value, source: ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(sources[`acordData.perksAndBenefits.${index}.terms.${key}`]), evidence: ref }] : []
+            return value ? [{ key, value, source: ref ? safeSource({ page: ref.page, snippet: ref.snippet, verified: ref.located }) : safeSource(primary[`acordData.perksAndBenefits.${index}.terms.${key}`]), evidence: ref }] : []
         })
         if (text(perk?.usageLimit) && !terms.some(t => t.key === 'frequency')) terms.push({ key: 'frequency', value: text(perk.usageLimit), source: undefined, evidence: undefined })
         const domains = benefitDomains(perk, area)
@@ -148,12 +168,13 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         const period = composition && rules?.frequencyBasis === 'insurance_year' ? composition.period : composition && rules?.frequencyBasis === 'calendar_year' ? { key: `calendar:${year}`, start: `${year}-01-01`, end: `${Number(year)+1}-01-01` } : null
         const item: PreventionItem = {
             id, policyId: policy.id, kind: 'benefit', title, description: localized(perk.description), domains,
-            state: historical ? 'historical' : composite?.state === 'conflicting' ? 'conflicting' : source?.verified === true && source.snippet ? 'documented' : 'clarify',
+            state: historical ? 'historical' : identityReview && composite?.state === 'documented' ? 'clarify' :
+                composite ? composite.state : source?.verified === true && source.snippet ? 'documented' : 'clarify',
             sourceVersion: composition ? digest([composition.sourceVersion, composite?.key, period?.key]) : digest([provenance, perk, source]),
             ...(composition ? { rules, period, periods: rules?.frequencyBasis === 'insurance_year' ? composite?.periods : period ? [period] : [], issues: composition.issues, activationUnconfirmed: true, conditions: composition.conditions, conflicts: composite?.conflicts } : {}), healthRelated: domains.includes('health'),
             costType: benefitCost(perk, source),
             terms, source, ...provenance,
-            ...(ref ? { documentId: ref.documentId, runId: ref.runId, extractedAt: composition!.generatedAt } : {}),
+            ...(composition ? { documentId: ref?.documentId ?? null, runId: ref?.runId ?? null, extractedAt: composition.generatedAt } : {}),
             contactPhone: text(perk.contactPhone) || undefined,
             contactUrl: /^https:\/\//.test(text(perk.contactUrl)) ? text(perk.contactUrl) : undefined,
         }
@@ -163,15 +184,15 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         else items.push(item)
     }
     // Compatibility bridge: the old check-up remains the SAME progress/reminder record, on any branch.
-    if (!composition && acord?.health?.annualCheckupIncluded === true) {
-        const source = safeSource(sources['acordData.health.annualCheckupIncluded'])
+    if (!composition && !annualExcluded && acord?.health?.annualCheckupIncluded === true) {
+        const source = annualSource
         const checkup = acord.health.checkup ?? {}
         const terms = ['frequency','limitAmount','tests','network','waitingPeriodDays','conditions'].flatMap(key => {
             const raw = checkup[key]
             const value = Array.isArray(raw) ? raw.join(', ') : typeof raw === 'number' ? String(raw) : text(raw)
             return value ? [{ key, value, source: safeSource(sources[`acordData.health.checkup.${key}`]) }] : []
         })
-        const duplicate = items.find(i => /checkup|check up|τσεκ απ/.test(fold(i.title.el + ' ' + i.title.en)))
+        const duplicate = items.find(i => isAnnualCheckup({ name: i.title }))
         if (duplicate) { duplicate.legacyCheckup = true; duplicate.healthRelated = true }
         else items.push({ id: `checkup:${policy.id}`, policyId: policy.id, kind: 'benefit', legacyCheckup: true,
             title: { el: 'Παροχή check-up', en: 'Check-up benefit' }, description: { el: 'Δείτε τι αναφέρει το ασφαλιστήριο και πώς ζητείται η παροχή.', en: 'Review what the policy states and how to request the benefit.' },

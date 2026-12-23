@@ -31,12 +31,12 @@ export function PreventionPlan({ plan, benefits }: View) {
                                 <span className="block text-caption opacity-90">{row.policy.label}</span>
                                 <span className="mt-1 inline-flex items-center gap-1 text-caption">
                                     {row.date && <CalendarDays aria-hidden size={14} />}
-                                    {row.item.origin === "condition" ? row.item.state === "documented" ? c.condition : c.unconfirmedTerm :
+                                    {row.reviewOnly ? c.clarify : row.item.origin === "condition" ? row.item.state === "documented" ? c.condition : c.unconfirmedTerm :
                                         row.item.kind === "benefit" ? c[row.item.state] : c.suggested}
                                 </span>
                                 <span className="block text-caption">
-                                    {row.date ? (row.date === row.reminder ? c.reminderDue : row.date === row.item.dueOn ? c.dueOn : c.appointment) + " · " + formatDate(row.date, language)
-                                        : row.item.kind === "benefit" && row.deadline ? (row.item.period ? c.deadline : c.policyEnds) + " · " + formatDate(row.deadline, language) :
+                                    {row.date ? (row.dateType === "duty" ? c.dueOn : row.dateType === "reminder" ? c.reminderDue : c.appointment) + " · " + formatDate(row.date, language)
+                                        : row.item.kind === "benefit" && row.deadline ? (row.boundary === "period" ? c.deadline : c.policyEnds) + " · " + formatDate(row.deadline, language) :
                                         row.item.origin === "condition" ? c.noDue : c.chooseDate}
                                 </span>
                                 {row.step?.status === "planned" && <span className="block text-caption">{c.reason.planned}</span>}
@@ -72,7 +72,7 @@ export function PreventionPlan({ plan, benefits }: View) {
                                 {row.completed ? c.recordedCheckup : row.stale ? c.usageReview : row.status === "unknown" ? c.noLog : c.useValues[row.status === "unused" ? "not_used" : "used"]}
                                 {row.usedOn && " · " + formatDate(row.usedOn, language)}
                             </span>
-                            {row.deadline && row.status !== "used" && <span className="block text-caption">{row.item.period ? c.deadline : c.policyEnds} · {formatDate(row.deadline, language)}</span>}
+                            {row.deadline && row.status !== "used" && <span className="block text-caption">{row.boundary === "period" ? c.deadline : c.policyEnds} · {formatDate(row.deadline, language)}</span>}
                             {row.reminder && <span className="block text-caption">{c.reminderDue} · {formatDate(row.reminder, language)}</span>}
                             {row.item.state !== "documented" && <span className="block text-caption text-muted-foreground">{c[row.item.state]}</span>}
                         </span>

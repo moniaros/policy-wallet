@@ -106,9 +106,12 @@ function ProgressControls({ item, progress, window, personalized }: { item: Prev
                 {(['planned','done','later','dismissed'] as const).map(choice => {
                     const scheduling = choice === 'planned' || choice === 'later'
                     if (reminder && scheduling) return null
+                    const label = choice === 'done' && item.kind === 'benefit'
+                        ? item.legacyCheckup ? copy.completedCheckup : copy.completedStep
+                        : choice === 'planned' && progress?.remindAt && plannedFor ? copy.reminderOnly : copy[choice]
                     return <button key={choice} type="button" className={choice === 'planned' ? 'pw-primary-button' : 'pw-soft-button'}
                         disabled={pending || (item.healthRelated && !consent) || (invalid && scheduling)}
-                        onClick={() => save(choice)}>{choice === 'planned' && progress?.remindAt && plannedFor ? copy.reminderOnly : copy[choice]}</button>
+                        onClick={() => save(choice)}>{label}</button>
                 })}
             </div>
             {progress && progress.status !== 'clear' && <button type="button" className="pw-soft-button" disabled={pending} onClick={() => save('clear')}>{progress.status === 'dismissed' || progress.status === 'done' ? copy.reopen : copy.clear}</button>}
@@ -126,6 +129,8 @@ function ItemCard({ item, paid, policy, progress, window, personalized, uses, to
     const label = item.title[locale] || item.title.en || item.title.el || copy.benefit
     const page = item.source?.verifiedPage ?? item.source?.page
     const historical = item.state === 'historical'
+    const identityIssue = item.issues?.find(issue => issue === 'identity_conflict' || issue === 'identity_unconfirmed')
+    const documentsUrl = `/wallet/${policy.id}?section=documents#documents`
     const showCheckupSource = item.legacyCheckup && item.state === 'documented' && item.source?.verified && item.source.snippet
     const network = item.terms.find(term => term.key === 'network' && term.source?.verified)?.source?.snippet
     const stale = progress?.sourceVersion && progress.sourceVersion !== item.sourceVersion
@@ -152,12 +157,12 @@ function ItemCard({ item, paid, policy, progress, window, personalized, uses, to
             {policy.expires && <p>{copy.policyEnds} · {formatDate(policy.expires, locale)}</p>}
             {condition && <a className="inline-flex min-h-11 items-center underline" href={item.documentId ?
                 '/api/v1/policies/' + encodeURIComponent(policy.id) + '/documents/' + encodeURIComponent(item.documentId) + (page ? '#page=' + page : '') :
-                '/wallet/' + policy.id + '#documents'}>{copy.reviewSource}{page && ' · ' + copy.page.replace('{n}', String(page))}</a>}
+                documentsUrl}>{copy.reviewSource}{page && ' · ' + copy.page.replace('{n}', String(page))}</a>}
             {item.origin === 'renewal' && <Link className="inline-flex min-h-11 items-center underline" href={paid ? '/review?view=cost#policy-' + policy.id : '/wallet/' + policy.id + '?section=dates#dates'}>{copy.renewalLink}</Link>}
         </div>}
         <div className="mt-3 flex flex-wrap gap-2">
             {item.kind === 'benefit' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{copy[item.state]}</span>}
-            {progress && (!stale || progress.status === 'dismissed') && progress.status !== 'clear' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{progress.status === 'done' && <Check className="mr-1 size-3" aria-hidden="true" />}{copy[progress.status as ProgressChoice] ?? copy.planned}</span>}
+            {progress && (!stale || progress.status === 'dismissed') && progress.status !== 'clear' && <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-caption font-medium text-foreground">{progress.status === 'done' && <Check className="mr-1 size-3" aria-hidden="true" />}{progress.status === 'done' && item.kind === 'benefit' ? item.legacyCheckup ? copy.completedCheckup : copy.completedStep : copy[progress.status as ProgressChoice] ?? copy.planned}</span>}
         </div>
         {!stale && progress?.plannedFor && <p className="mt-2 text-sm font-medium">{copy.appointment} · {formatDate(progress.plannedFor, locale)}</p>}
         {!stale && progress?.remindAt && <p className="mt-2 text-caption text-muted-foreground">{copy.date}: {formatDate(progress.remindAt, locale)}</p>}
@@ -181,7 +186,8 @@ function ItemCard({ item, paid, policy, progress, window, personalized, uses, to
                 {([['beneficiaries', flow.beneficiary], ['frequency', flow.frequency], ['procedure', flow.procedure]] as const).map(([key, title]) => <div key={key}><dt className="font-medium">{title}</dt><dd className="mt-1 text-muted-foreground">{item.terms.find(term => term.key === key)?.value || flow.unknown}</dd></div>)}
             </dl>
                     {(item.contactPhone || item.contactUrl) && <div><p className="text-caption text-muted-foreground">{copy.contact}</p>{item.contactPhone && (/^[+\d\s().-]{3,30}$/.test(item.contactPhone) ? <a className="inline-flex min-h-11 items-center underline" href={`tel:${item.contactPhone.replace(/[^+\d]/g, '')}`}>{item.contactPhone}</a> : <p className="break-words">{item.contactPhone}</p>)}{item.contactUrl && <a href={item.contactUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{copy.external}</a>}</div>}
-            <p className="mt-4 text-sm font-medium">{flow.question}</p><p className="mt-1 text-sm text-muted-foreground">{flow.benefitQuestion}</p>
+            <p className="mt-4 text-sm font-medium">{identityIssue ? copy.issues[identityIssue] : flow.question}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{identityIssue ? copy.identityQuestion : flow.benefitQuestion}</p>
             {!historical && <Link className="pw-primary-button mt-3 inline-flex" href={`/agent?benefit=${encodeURIComponent(item.id)}`}>{flow.draftTitle}</Link>}
             {item.activationUnconfirmed && <p className="mt-2 text-caption text-muted-foreground">{copy.activationUnknown}</p>}
             {!!item.issues?.length && <details className="mt-3"><summary className="cursor-pointer py-2 text-sm font-semibold">{copy.confirm}</summary><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted-foreground">{item.issues.map(issue => <li key={issue}>{copy.issues[issue]}</li>)}</ul></details>}
@@ -198,7 +204,7 @@ function ItemCard({ item, paid, policy, progress, window, personalized, uses, to
 
                 </div>
             </details>
-            <Link href={`/wallet/${policy.id}#documents`} className="pw-soft-button mt-3 inline-flex">{copy.inspect}<ArrowUpRight className="ml-1 size-4" aria-hidden="true" /></Link>
+            <Link href={documentsUrl} className="pw-soft-button mt-3 inline-flex">{copy.inspect}<ArrowUpRight className="ml-1 size-4" aria-hidden="true" /></Link>
         </>}
         </div>
         {item.kind !== "benefit" && controls}

@@ -39,6 +39,69 @@ describe("the dispatcher", () => {
         delete process.env.VAPID_PRIVATE_KEY
     })
 
+    it.each(["benefit_reminder", "prevention_reminder"])("defers %s across the Athens clock change without queuing a disabled channel", async event => {
+        vi.useFakeTimers({ toFake: ["Date"] })
+        try {
+            vi.setSystemTime(new Date("2026-10-24T20:00:00Z"))
+            const params = { event, userId: "owner", ...NOTIFICATION_EVENTS[event].copy! }
+            await emit(params)
+            expect(rowFor("email")).toMatchObject({
+                status: "queued", attempts: 0, scheduledFor: new Date("2026-10-25T06:00:00Z"),
+            })
+            expect(rowFor("in_app").status).toBe("sent")
+            dbMock.notificationEvent.create.mockClear()
+            dbMock.notificationPreference.findMany.mockResolvedValue([{ channel: "email", enabled: false }] as never)
+            await emit(params)
+            expect(rowFor("email")).toMatchObject({ status: "skipped", scheduledFor: null })
+            expect(sendEmail).not.toHaveBeenCalled()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it.each(["benefit_reminder", "prevention_reminder"])("retries %s once across competing sweeps and honors a later opt-out", async eventType => {
+        vi.useFakeTimers({ toFake: ["Date"] })
+        try {
+            const now = new Date("2026-10-25T10:00:00Z")
+            vi.setSystemTime(now)
+            const stored = { id: "n", userId: "owner", eventType, channel: "email", attempts: 1,
+                title: "Reminder", message: "Selected action", status: "failed", nextAttemptAt: now }
+            const { runNotificationRetrySweep } = await import("@/lib/notifications/retry")
+            const reminders = await import("@/lib/prevention/reminders")
+            const annual = await import("@/lib/services/checkup-reminder.service")
+            vi.spyOn(reminders, "mayDeliverReminder").mockResolvedValue(true)
+            vi.spyOn(annual, "mayDeliverCheckup").mockResolvedValue(true)
+            dbMock.notificationEvent.findMany.mockImplementation(async (arg: any) =>
+                arg.where.status === "failed" ? [stored] : [])
+            let claimed = false
+            const updates: unknown[] = []
+            dbMock.notificationEvent.updateMany.mockImplementation(async (...args: unknown[]) => {
+                const { where, data } = args[0] as { where: { id?: string }; data: { nextAttemptAt?: Date } }
+                if (where.id !== stored.id) return { count: 0 }
+                updates.push({ where, data })
+                if (!data.nextAttemptAt || claimed) return { count: 0 }
+                claimed = true
+                return { count: 1 }
+            })
+            await Promise.all([runNotificationRetrySweep(now), runNotificationRetrySweep(now)])
+            expect(sendEmail).toHaveBeenCalledTimes(1)
+            expect(updates).toContainEqual({
+                where: { id: "n", status: "failed", attempts: 1, nextAttemptAt: now },
+                data: { nextAttemptAt: expect.any(Date) },
+            })
+            claimed = false
+            dbMock.notificationPreference.findMany.mockResolvedValue([{ channel: "email", enabled: false }] as never)
+            await runNotificationRetrySweep(now)
+            expect(sendEmail).toHaveBeenCalledTimes(1)
+            expect(updates).toContainEqual(expect.objectContaining({ data: expect.objectContaining({ status: "skipped" }) }))
+        } finally {
+            dbMock.notificationEvent.findMany.mockResolvedValue([])
+            dbMock.notificationEvent.updateMany.mockResolvedValue({ count: 0 })
+            vi.restoreAllMocks()
+            vi.useRealTimers()
+        }
+    })
+
     it("groups one emission across channels without merging separate emissions", async () => {
         await emit({ event: "policy_analyzed", userId: "u-1", title: { el: "Ανάλυση", en: "Analysis" }, message: { el: "Ολοκληρώθηκε", en: "Completed" } })
         const first = dbMock.notificationEvent.create.mock.calls.map((c: any[]) => c[0].data.dedupeKey)

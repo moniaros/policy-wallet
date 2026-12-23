@@ -1,5 +1,8 @@
 export const runtime = "nodejs"
 
+import { notFound } from "next/navigation"
+import { reminderReturn } from "@/lib/prevention/reminder-return"
+import { ReminderFocus } from "./ReminderFocus"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { resolvePolicyLifecycle, NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
@@ -24,10 +27,13 @@ import { WellnessClient, type BenefitView } from "./WellnessClient"
  * STATES, worded by how sure the evidence is (lib/wellness/checkup-benefit.ts).
  * No screening schedule is derived from age, sex or answers.
  */
-export default async function WellnessPage() {
+export default async function WellnessPage({ searchParams }: { searchParams: Promise<{ reminder?: string | string[] }> }) {
     const { dbUser } = await getAuthenticatedUser()
     const now = new Date()
     const lang = resolveUserLanguage(dbUser.preferredLanguage)
+    const { reminder } = await searchParams
+    const destination = reminder === undefined ? null : await reminderReturn(dbUser.id, reminder, now)
+    if (reminder !== undefined && !destination) notFound()
     if (preventionHubEnabled()) {
         const [hub, shares, settings] = await Promise.all([
             loadPreventionHub(dbUser.id, now, lang),
@@ -35,7 +41,11 @@ export default async function WellnessPage() {
             db.userNotificationSettings.findUnique({ where: { userId: dbUser.id }, select: { dailyNudgeOptIn: true } }).catch(() => undefined),
         ])
         const household = await householdPlan(dbUser.id, hub.policies)
-        return <PreventionHubClient {...hub} household={household} shares={shares} nudgePushOn={settings === undefined ? null : settings?.dailyNudgeOptIn ?? false} window={reminderWindow(now)} />
+        const target = destination?.kind === "annual"
+            ? hub.policies.find(p => p.id === destination.policyId)?.items.find(item => item.legacyCheckup)?.id
+            : destination?.itemId
+        if (destination && !target) notFound()
+        return <>{target && <ReminderFocus target={target} />}<PreventionHubClient {...hub} household={household} shares={shares} nudgePushOn={settings === undefined ? null : settings?.dailyNudgeOptIn ?? false} window={reminderWindow(now)} /></>
     }
     const year = Number(athensDate(now).slice(0, 4))
 
@@ -79,8 +89,10 @@ export default async function WellnessPage() {
         })
     )
 
+    if (destination && (destination.kind !== "annual" || !benefits.some(b => b.policyId === destination.policyId))) notFound()
     const latest = assessments[0]
     return (
+        <>{destination?.kind === "annual" && <ReminderFocus target={`checkup-${destination.policyId}`} />}
         <WellnessClient
             year={year}
             day={athensDate(now)}
@@ -93,6 +105,6 @@ export default async function WellnessPage() {
             assessmentCount={assessments.length}
             advisors={relationships.map((r) => ({ relationshipId: r.id, agentUserId: r.agentUserId, name: displayPersonName(r.agent.name) }))}
             shares={shares.map((s) => ({ id: s.id, agentUserId: s.agentUserId, createdAt: s.createdAt.toISOString(), lastViewedAt: s.lastViewedAt?.toISOString() ?? null }))}
-        />
+        /></>
     )
 }

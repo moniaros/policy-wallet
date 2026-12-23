@@ -1,3 +1,4 @@
+import { checkupDocumentState } from '@/lib/wellness/checkup-benefit'
 import { describe, expect, it } from 'vitest'
 import { resolvePreventionPolicy } from '@/lib/prevention/benefits'
 import { sanitizeExtractionSources, verifyExtractionSources } from '@/lib/services/ai/extraction-citations'
@@ -53,6 +54,23 @@ describe('cross-line benefits', () => {
             sources: { 'acordData.health.annualCheckupIncluded': { snippet, verified, page: 1 } },
         } })
         expect(policy.items[0].costType).toBe(expected)
+    })
+    it.each(["Annual check-up is not included", "Δεν περιλαμβάνεται ετήσιος προληπτικός έλεγχος"])("rejects an affirmative extraction contradicted by %s", snippet => {
+        const citation = { snippet, verified: true, page: 1 }
+        const data = { health: { annualCheckupIncluded: true }, extraction: { sources: {
+            'acordData.health.annualCheckupIncluded': citation, 'acordData.perksAndBenefits.0': citation,
+        } } }
+        expect(checkupDocumentState(data)).toBe("needs_confirmation")
+        expect(read(data).items).toEqual([])
+        expect(read({ ...data, perksAndBenefits: [{ name: { en: 'Annual check-up' } }] }).items).toEqual([])
+    })
+    it("keeps a different service when only the annual check-up is excluded", () => {
+        const annual = { name: { en: "Annual check-up" } }
+        const data = { health: { annualCheckupIncluded: true }, perksAndBenefits: [annual, { name: { en: "Dental check-up" } }],
+            extraction: { sources: { "acordData.perksAndBenefits.0": {
+                verified: true, page: 1, snippet: "Annual check-up is excluded",
+            } } } }
+        expect(read(data).items.map(i => i.title.en)).toEqual(["Dental check-up"])
     })
     it('legacy checkup is health even on motor and retains its progress adapter', () => { const p = read({ health: { annualCheckupIncluded: true } }); expect(p.items[0]).toMatchObject({ legacyCheckup: true, domains: ['health'] }) })
     it('explicit false and unknown checkup flags never mint benefits', () => { expect(read({ health: { annualCheckupIncluded: false } }).items).toEqual([]); expect(read({ health: {} }).items).toEqual([]) })
