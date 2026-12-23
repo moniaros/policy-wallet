@@ -157,6 +157,18 @@ describe("Insurance Intelligence subscription", () => {
         expect(await intelligenceBilling(first, account)).toEqual({ unavailable: true })
         expect(api.prices.retrieve).not.toHaveBeenCalled()
     })
+    it.each([
+        ["www.policywallet.gr", "www.policywallet.gr"],
+        ["policywallet.gr", "policywallet.gr"],
+        ["app.policywallet.gr", "app.policywallet.gr"],
+        ["www.policywallet.gr.example.org", "app.policywallet.gr"],
+        ["www.policywallet.gr@example.org", "app.policywallet.gr"],
+    ])("keeps Stripe returns on an approved session host for %s", (host, expected) => {
+        vi.stubEnv("VERCEL_ENV", "production")
+        vi.stubEnv("INTELLIGENCE_STRIPE_KEY", "rk_" + "live_fixture")
+        expect(intelligenceStripe(host)?.desk).toBe("https://" + expected + "/market-desk")
+    })
+
     it("only opens public sales at the approved final EUR amount without reading customer data", async () => {
         expect(await intelligenceSalesOpen()).toBe(true)
         for (const amount of [4800, 5000]) {

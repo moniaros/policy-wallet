@@ -1,11 +1,12 @@
 # Status
 
 ## Current phase
-Insurance Intelligence costs €49 per agent per month, including applicable tax. Public pages show the price in both languages. The [Stripe checkout](insurance-intelligence-stripe.md) stays closed unless the separate account settings pass the purchase checks. The [plan finder and renewal planner](audits/commercial-qa-2026-12-23.md) are in protected QA. Live billing remains disabled.
+[Insurance Intelligence](insurance-intelligence-stripe.md) is open to agents based in Greece at €49 per month including VAT. The dedicated live Stripe account configuration is separate from consumer billing.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
-The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Checkout remains paused.
+The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 23 — Activated Greek VAT for Insurance Intelligence. The Athens preview returned €39.52 net plus €9.48 VAT. Aligned Market Desk with the agent dashboard role check and restricted Stripe returns to trusted PolicyWallet hosts.
 - Dec 23 — Admin-only login for `admin.policywallet.gr`: email, password, reset and passkey, no sign-up, social buttons or public pages. Non-admin sessions are closed there. Checked locally on admin.localhost at 1280 and 390 px.
 - Dec 23 — `agent.policywallet.gr` is the way in for agents and brokers: it forwards to the agent version of the sign-in page (`?as=agent`), with agent sign-up and Google role, on the host where sessions live.
 - Dec 23 — Matched household and agency needs to the live catalog. Connected the paid renewal planner to tracked cases and stopped a public URL flag counting as a sale. 9,497 tests passed. QA uses test payments and the development database.
@@ -90,7 +91,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
-- The dedicated QA environment uses development Auth and Stripe test mode. Live checkout requires the separate live credentials, webhook and confirmed tax registration.
+- The dedicated QA environment uses development Auth and Stripe test mode. Insurance Intelligence uses its own live credentials, webhook and confirmed Greek tax registration.
 - `admin.policywallet.gr` still serves an old build from another Vercel account, without the December security fixes. The app now has an admin-only login for that address (`lib/auth/admin-host.ts`). `agent.policywallet.gr` has the same problem and now forwards to the agent sign-in. Both take effect once the domains are moved to the `policy-wallet` project.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
@@ -104,7 +105,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 <details>
 <summary>Billing, authentication, AI cost, consent and preview data boundaries</summary>
 
-1. Production still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
+1. Consumer checkout still uses Stripe test credentials. Confirm withdrawal, signed event delivery and trial reminders before accepting payment.
 2. #421 changed sign-up, invitation, password reset and how a session finds its account, with signup and verification now tested in production. Recheck password resets and invitations. Accounts with no recorded terms (made before terms were recorded) now land on /auth/claim and need the emailed link once. Before the next deploy: walk sign-up, Google sign-in, invite and reset on the preview, and query production for placeholders squatted before the fix. The structural fix (`User.authUserId`) needs a migration.
 3. The spend caps are first estimates: 10 basic extractions a day, 10/30/40 a month for free/Plus/Pro (`lib/ai-spend/caps.ts`), and a daily breaker at `AI_DAILY_SPEND_CEILING_EUR` (default 30) that sheds lower tiers first. The owner has not set the ceiling in Vercel.
 4. Earlier AI consents were recorded against text that did not name the non-EU transfer; whether they must be re-collected is an owner/counsel call (A19 too).
@@ -113,6 +114,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep live billing paused until ready. Retarget and verify the QA webhook with each new Preview.
+1. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep consumer checkout paused until ready. Retarget and verify the QA webhook with each new Preview.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

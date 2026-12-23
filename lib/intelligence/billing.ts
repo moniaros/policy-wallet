@@ -36,7 +36,7 @@ export type BillingView = {
     unavailable?: boolean
 }
 
-export function intelligenceStripe(): Config | null {
+export function intelligenceStripe(requestHost?: string | null): Config | null {
     const key = process.env.INTELLIGENCE_STRIPE_KEY
     const price = process.env.INTELLIGENCE_STRIPE_PRICE_ID
     const portal = process.env.INTELLIGENCE_STRIPE_PORTAL_ID
@@ -51,8 +51,12 @@ export function intelligenceStripe(): Config | null {
         return null
     const mode = configuredStripeMode(key)
     if (!publicCheckoutAvailability(mode).available || (mode === "live") !== live) return null
+    // Auth cookies are host-specific. Never copy a caller-provided origin into a Stripe redirect.
+    const host = requestHost?.toLowerCase()
+    const liveBase = host === "www.policywallet.gr" ? "https://www.policywallet.gr"
+        : host === "policywallet.gr" ? "https://policywallet.gr" : "https://app.policywallet.gr"
     const base = live
-        ? "https://app.policywallet.gr"
+        ? liveBase
         : process.env.VERCEL_URL
           ? "https://" + process.env.VERCEL_URL
           : "http://localhost:3000"
@@ -227,8 +231,8 @@ async function portalUrl(config: Config, binding: Binding) {
     return session.url
 }
 
-export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage") {
-    const config = intelligenceStripe()
+export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage", requestHost?: string | null) {
+    const config = intelligenceStripe(requestHost)
     if (!config || !publicCheckoutAvailability(config.live ? "live" : "test").available) {
         throw new Error(CHECKOUT_UNAVAILABLE_CODE)
     }
