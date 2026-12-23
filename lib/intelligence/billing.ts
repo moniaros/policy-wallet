@@ -271,7 +271,7 @@ export async function billingDestination(identity: Identity, account: string, in
     const tag = Array.from(createHash("sha256").update(key).digest().subarray(0, 8), (n) =>
         String.fromCharCode(97 + (n % 26)),
     ).join("")
-    const metadata = { service: SERVICE, account, price: config.price }
+    const metadata = { service: SERVICE, account, price: config.price, declared_business_country: "GR" }
     const session = await config.stripe.checkout.sessions.create(
         {
             ui_mode: "hosted_page",

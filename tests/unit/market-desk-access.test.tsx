@@ -73,6 +73,8 @@ describe("Insurance Intelligence sales and access", () => {
         )
         expect(html).toMatch(/49/)
         expect(html).toContain(buy)
+        expect(html).toMatch(/<input(?=[^>]*name="businessCountry")(?=[^>]*required)(?=[^>]*value="GR")[^>]*>/)
+        expect(html).not.toContain('checked=""')
         expect(html).toContain(manage)
         expect(html).not.toMatch(/<table|<figure|Premium\.csv|eaee\.gr|interest=intelligence|contact|προσφορά/i)
     })

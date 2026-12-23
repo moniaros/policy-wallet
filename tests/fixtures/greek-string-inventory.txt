@@ -22,7 +22,7 @@
 # bundle entries: 4690
 # inline entries: 5715 across 261 files
 # ternary entries: 301 across 52 files
-# call entries: 1279 across 91 files
+# call entries: 1281 across 91 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -11484,15 +11484,17 @@ call	components/intelligence/IntelligenceOffer.tsx	"Ανάλυση αγοράς,
 call	components/intelligence/IntelligenceOffer.tsx	"Απαιτείται ενεργή συνδρομή"
 call	components/intelligence/IntelligenceOffer.tsx	"Ατομική συνδρομή"
 call	components/intelligence/IntelligenceOffer.tsx	"Βλέπετε το τελικό ποσό πριν πληρώσετε. Η πρόσβαση ενεργοποιείται αυτόματα μετά την εξόφληση."
-call	components/intelligence/IntelligenceOffer.tsx	"Για ασφαλιστές και μεσίτες"
+call	components/intelligence/IntelligenceOffer.tsx	"Για ασφαλιστές και μεσίτες στην Ελλάδα"
 call	components/intelligence/IntelligenceOffer.tsx	"Δεν άνοιξε η σελίδα χρέωσης. Δοκιμάστε ξανά σε λίγο."
 call	components/intelligence/IntelligenceOffer.tsx	"Δημιουργία λογαριασμού ασφαλιστή"
 call	components/intelligence/IntelligenceOffer.tsx	"Διαχείριση συνδρομής"
 call	components/intelligence/IntelligenceOffer.tsx	"Είσοδος συνδρομητών"
 call	components/intelligence/IntelligenceOffer.tsx	"Ελέγχουμε την πληρωμή σας. Η σελίδα θα ενημερωθεί αυτόματα. Δεν χρειάζεται δεύτερη αγορά."
+call	components/intelligence/IntelligenceOffer.tsx	"Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα."
 call	components/intelligence/IntelligenceOffer.tsx	"Επιστρέψατε χωρίς να ολοκληρώσετε την αγορά."
 call	components/intelligence/IntelligenceOffer.tsx	"Η πρόσβαση δεν είναι ενεργή. Ελέγξτε την τελευταία πληρωμή και την κάρτα σας στη διαχείριση συνδρομής."
 call	components/intelligence/IntelligenceOffer.tsx	"Η συνδρομή ανανεώνεται αυτόματα κάθε μήνα. Αν ακυρώσετε,"
+call	components/intelligence/IntelligenceOffer.tsx	"Η συνδρομή διατίθεται μόνο για επαγγελματική χρήση με έδρα στην Ελλάδα."
 call	components/intelligence/IntelligenceOffer.tsx	"Μετάβαση…"
 call	components/intelligence/IntelligenceOffer.tsx	"Μετάβαση…"
 call	components/intelligence/IntelligenceOffer.tsx	"Μηνιαία ανανέωση"
