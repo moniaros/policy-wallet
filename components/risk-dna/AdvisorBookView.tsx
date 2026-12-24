@@ -35,6 +35,12 @@ export interface AdvisorBookViewProps {
 
 export function AdvisorBookView({ language, overview, households, totalCustomers, page = 1, failedCount = 0, hasNextPage = false }: AdvisorBookViewProps) {
     const copy = agentWorkspaceCopy[language]
+    // One sentence true of every client on the page is said once, above them.
+    const shared = (pick: (h: HouseholdView) => string) =>
+        households.length > 1 && households.every((h) => pick(h) === pick(households[0])) ? pick(households[0]) : null
+    const why = (h: HouseholdView) => h.whyItMatters[language]
+    const next = (h: HouseholdView) => h.nextAction[language]
+    const [sharedWhy, sharedNext] = [shared(why), shared(next)]
     return <div className="space-y-6">
         <header>
             <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Users className="h-5 w-5" aria-hidden="true" />{copy.title}</h1>
@@ -47,15 +53,20 @@ export function AdvisorBookView({ language, overview, households, totalCustomers
         </dl>
         {failedCount > 0 && <p role="status" className="text-sm text-status-warning">{copy.failedHelp}</p>}
         <p className="text-sm text-muted-foreground">{copy.order}</p>
+        {(sharedWhy || sharedNext) && <div className="pw-card pw-pad space-y-1 text-sm">
+            <h2 className="font-semibold">{copy.forEveryClient}</h2>
+            {sharedWhy && <p className="text-muted-foreground">{sharedWhy}</p>}
+            {sharedNext && <p>{sharedNext}</p>}
+        </div>}
         {households.length === 0 ? <p>{copy.empty}</p> : <ul className="divide-y divide-border">
-            {households.map(household => <li key={household.userId} className="py-5 sm:flex sm:items-start sm:justify-between sm:gap-8">
+            {households.map(household => <li key={household.userId} className="flex items-center justify-between gap-4 py-3">
                 <div className="min-w-0 max-w-prose">
-                    <Link href={`/customers/${household.userId}`} className="font-semibold hover:underline [overflow-wrap:anywhere]">{household.name}</Link>
-                    {household.whatChanged && <p className="mt-2 text-sm">{household.whatChanged[language]}</p>}
-                    <p className="mt-2 text-sm text-muted-foreground">{household.whyItMatters[language]}</p>
-                    <p className="mt-2 text-sm font-medium">{household.nextAction[language]}</p>
+                    <Link href={`/customers/${household.userId}`} className="inline-flex min-h-6 items-center font-semibold hover:underline [overflow-wrap:anywhere]">{household.name}</Link>
+                    {household.whatChanged && <p className="mt-1 text-sm">{household.whatChanged[language]}</p>}
+                    {!sharedWhy && <p className="mt-1 text-sm text-muted-foreground">{why(household)}</p>}
+                    {!sharedNext && <p className="mt-1 text-sm font-medium">{next(household)}</p>}
                 </div>
-                <Link href={`/customers/${household.userId}`} className="pw-soft-button mt-3 shrink-0 sm:mt-0">{copy.review}</Link>
+                <Link href={`/customers/${household.userId}`} aria-label={`${copy.review}: ${household.name}`} className="pw-soft-button shrink-0">{copy.review}</Link>
             </li>)}
         </ul>}
         <nav aria-label={copy.title} className="flex justify-between gap-4">

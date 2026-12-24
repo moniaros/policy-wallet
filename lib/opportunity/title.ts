@@ -19,6 +19,6 @@ export function opportunityTitle(
         return language === "el" ? content.titleEl : content.titleEn
     }
     const line = lineOfBusiness ? branchLabel(lineOfBusiness, language) : null
-    if (language === "el") return line ? `Ευκαιρία: ${line}` : "Ευκαιρία"
-    return line ? `Opportunity: ${line}` : "Opportunity"
+    // Every place that shows it is already headed «Ευκαιρίες», so the line stands alone.
+    return line ?? (language === "el" ? "Ευκαιρία" : "Opportunity")
 }

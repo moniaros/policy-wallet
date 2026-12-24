@@ -6,17 +6,14 @@ import { CustomerList, AddCustomerModal } from "@/components/agent"
 import { customerActivationPill, customerHasNoEmail, customerStatusLabel } from "@/components/agent/CustomerList"
 import { UploadPolicyModal } from "@/components/agent/UploadPolicyModal"
 import { BulkImportModal } from "@/components/agent/BulkImportModal"
-import { AddCustomerEmailModal } from "@/components/agent/AddCustomerEmailModal"
+import { useClientInvite } from "@/components/agent/useClientInvite"
 import { AgentKpiStrip } from "@/components/agent/AgentKpiStrip"
 import { Customer } from "@/components/agent/types"
 import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
-import { createAgentInvite } from "../agent/actions"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
 import { User, FileText, Upload } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { describeActionError } from "@/lib/i18n/action-error"
 import type { AgentPortalStats } from "@/lib/services/agent-portal.service"
 
 interface Props {
@@ -91,50 +88,13 @@ export function CustomersClient({ customers, portalStats, initialFilter }: Props
         if (customer.email) window.location.href = `mailto:${customer.email}`
     }
 
-    // «Προσθέστε email για να τον προσκαλέσετε» — the one action a customer
-    // added without an email (D3) needs before an invitation can leave.
-    const [addEmailFor, setAddEmailFor] = useState<string | null>(null)
-    const handleAddEmail = (id: string) => setAddEmailFor(id)
-
-    // «Αποστολή πρόσκλησης» on a customer the agent added but never invited —
-    // the same action and the same delivery handling the dashboard's invite
-    // modal uses. A rejected transport (expired session, deploy skew) is
-    // caught, never left to window.onunhandledrejection.
-    const sendInvite = async (id: string, email: string) => {
-        try {
-            const result = await createAgentInvite(email, 'portfolio')
-            if (result.success) {
-                if ("emailDelivered" in result && result.emailDelivered === false) {
-                    const link = "inviteLink" in result ? result.inviteLink : undefined
-                    if (link) navigator.clipboard?.writeText(link).catch(() => {})
-                    toast.warning(t.agentDashboard.inviteEmailFailed)
-                } else {
-                    toast.success(cust_t.inviteSent)
-                }
-                router.refresh()
-            } else if ("error" in result && result.error) {
-                // A code, localised here — never the literal. A customer without
-                // an email cannot be invited; open the add-email dialog instead.
-                const details = "details" in result ? (result.details as never) : undefined
-                toast.error(describeActionError(t, result.error, details, result as Record<string, unknown>).message)
-                if (result.error === 'CUSTOMER_NOT_CONTACTABLE') setAddEmailFor(id)
-            }
-        } catch {
-            toast.error(t.apiErrors.generic)
-        }
-    }
-    const handleInvite = async (id: string) => {
+    // The step a client who was added but never invited needs.
+    const { invite, setAddEmailFor, inviteDialog } = useClientInvite()
+    const handleInvite = (id: string) => {
         const customer = customerById.get(id)
-        if (!customer) return
-        if (customerHasNoEmail(customer)) { setAddEmailFor(id); return }
-        if (customer.email) await sendInvite(id, customer.email)
+        if (customer) void invite(customer)
     }
-    // The address was saved: send the invitation with it, as the button promised.
-    const handleEmailSaved = async (id: string, email: string) => {
-        setAddEmailFor(null)
-        toast.success(cust_t.emailAdded)
-        await sendInvite(id, email)
-    }
+    const handleAddEmail = (id: string) => setAddEmailFor(customerById.get(id) ?? null)
 
     // The add-customer dialog's second door: close it and open the upload
     // flow, which is the ONLY path that saves a document with the policy.
@@ -197,13 +157,7 @@ export function CustomersClient({ customers, portalStats, initialFilter }: Props
                     onAddEmail={handleAddEmail}
                 />
 
-                <AddCustomerEmailModal
-                    isOpen={addEmailFor !== null}
-                    customerId={addEmailFor}
-                    customerName={addEmailFor ? `${customerById.get(addEmailFor)?.name ?? ''} ${customerById.get(addEmailFor)?.surname ?? ''}`.trim() : undefined}
-                    onClose={() => setAddEmailFor(null)}
-                    onSaved={handleEmailSaved}
-                />
+                {inviteDialog}
 
                 <AddCustomerModal
                     isOpen={isAddModalOpen}

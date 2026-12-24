@@ -26,6 +26,7 @@ import type { InsightsData } from "./actions"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { StatGrid, StatTile } from "@/components/ui/StatTile"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { branchLabel } from "@/lib/insurance/taxonomy"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -422,8 +423,11 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                 description={t.emptyStates.insights.renewalsDesc}
                             />
                         ) : (
-                            <ul className="mt-4 max-h-[340px] space-y-2 overflow-y-auto pr-1">
-                                {data.renewalTimeline.slice(0, 15).map((item) => (
+                            /* Six, and the page that holds them all: fifteen in a box that scrolled
+                               inside the page hid nine of them, and the count said 61. */
+                            <>
+                            <ul className="mt-4 space-y-2">
+                                {data.renewalTimeline.slice(0, 6).map((item) => (
                                     <li key={item.policyId} className="pw-subcard flex items-start justify-between gap-3 p-3">
                                         <div className="min-w-0 flex-1">
                                             <Link href={`/customers/${item.customerId}`} className="block min-h-6 truncate text-sm font-semibold leading-6 text-foreground hover:underline">
@@ -452,6 +456,12 @@ export function InsightsClient({ data }: InsightsClientProps) {
                                     </li>
                                 ))}
                             </ul>
+                            {data.renewalTimeline.length > 6 && (
+                                <Link href="/renewals" className="mt-3 flex min-h-11 items-center justify-center text-caption font-semibold text-primary hover:underline dark:text-mint">
+                                    {agentWorkspaceCopy[language].allRenewals}
+                                </Link>
+                            )}
+                            </>
                         )}
                     </FadeIn>
                 </div>

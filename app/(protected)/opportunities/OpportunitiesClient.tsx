@@ -13,7 +13,9 @@ import { TableShell } from "@/components/ui/TableShell"
 import { CardHead } from "@/components/dashboard/home/CardHead"
 
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
-import { resolveLocale } from "@/lib/i18n/format"
+import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { ListSearch } from "@/components/ui/ListSearch"
 import { calendarDaysUntil } from "@/lib/policy-status"
 import { matchesQuery } from "@/lib/text/fold"
@@ -33,6 +35,8 @@ interface Opportunity {
     notes: string | null
     outcome: string | null
     policyId: string | null
+    /** Euro, for a plan that includes the pipeline's value; null otherwise. */
+    estimatedCommission: number | null
     conversionLikelihood: "high" | "medium" | "low" | null
     conversionScore: number | null
     /** MEDIC qualification score (0–100) — null until the advisor qualifies. */
@@ -147,6 +151,8 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
         qualification: (o: Opportunity) => o.medicScore,
         nextAction: (o: Opportunity) => (o.nextActionAt ? new Date(o.nextActionAt) : null),
     })
+
+    const { visible, more } = useShowMore(sortedOpportunities, 25, [filter, query, sort?.key, sort?.direction].join("|"))
 
     const statusCounts = {
         all: opportunities.length,
@@ -268,7 +274,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
-                                {sortedOpportunities.map((opp) => (
+                                {visible.map((opp) => (
                                         <tr key={opp.id} className="transition-colors hover:bg-muted/40">
                                             <td data-label={opp_t.colCustomer} data-cell="title" className="px-4 py-4">
                                                 <div>
@@ -279,12 +285,19 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                 </div>
                                             </td>
                                             <td data-label={opp_t.colOpportunity} className="px-4 py-4">
+                                                <div>
                                                 <div className="text-sm font-semibold text-foreground">{opp.title}</div>
+                                                {opp.estimatedCommission != null && (
+                                                    <div className="mt-0.5 text-caption tabular-nums text-muted-foreground">
+                                                        {agentWorkspaceCopy[language].estimatedCommission.replace("{amount}", formatCurrency(opp.estimatedCommission, language, { decimals: 0 }))}
+                                                    </div>
+                                                )}
                                                 {opp.notes && (
                                                     <div className="text-body-sm text-muted-foreground mt-1.5 line-clamp-1 max-w-[300px]">
                                                         {opp.notes}
                                                     </div>
                                                 )}
+                                                </div>
                                             </td>
                                             <td data-label={opp_t.colStatus} className="px-4 py-4">
                                                 {/* The state as a word on the status tokens: won =
@@ -299,7 +312,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     {statusLabel(opp.status)}
                                                 </span>
                                             </td>
-                                            <td data-label={opp_t.colLikelihood} className="px-4 py-4">
+                                            <td data-label={opp_t.colLikelihood} data-empty={opp.conversionLikelihood ? undefined : ""} className="px-4 py-4">
                                                 {opp.conversionLikelihood ? (
                                                     <div className="flex items-center gap-1.5">
                                                         <span className={`inline-block h-2 w-2 rounded-full ${
@@ -319,7 +332,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     <span className="text-caption text-muted-foreground">—</span>
                                                 )}
                                             </td>
-                                            <td data-label={opp_t.colQualification} className="px-4 py-4">
+                                            <td data-label={opp_t.colQualification} data-empty={opp.medicScore != null ? undefined : ""} className="px-4 py-4">
                                                 {opp.medicScore != null ? (
                                                     <span className="inline-flex items-baseline gap-1">
                                                         <span className="text-sm font-semibold tabular-nums text-foreground">{opp.medicScore}</span>
@@ -329,7 +342,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                     <span className="text-caption text-muted-foreground">—</span>
                                                 )}
                                             </td>
-                                            <td data-label={opp_t.colNextAction} className="px-4 py-4 text-sm text-muted-foreground">
+                                            <td data-label={opp_t.colNextAction} data-empty={opp.nextActionAt ? undefined : ""} className="px-4 py-4 text-sm text-muted-foreground">
                                                 <div>
                                                     {opp.nextActionAt ? new Date(opp.nextActionAt).toLocaleDateString(resolveLocale(language)) : '—'}
                                                     {isLate(opp) && <span className="mt-1 block text-caption font-semibold text-status-danger">{opp_t.overdue}</span>}
@@ -361,6 +374,7 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                             </tbody>
                         </table>
                     </TableShell>
+                    <ShowMore {...more} className="p-4" />
                 </div>
                 )}
                 <AiDisclaimer audience="agent" />

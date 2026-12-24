@@ -28,7 +28,7 @@ import { OPEN_GAP_STATUSES } from "@/lib/wallet/gap-status"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { getAgentPortalData } from "@/lib/services/agent-portal.service"
 import { getAgentPolicyVisibilityWhere, getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
-import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
+import { CUSTOMER_IDENTITY_SIGNAL, agentMaySeeCustomerIdentity, presentCustomerIdentity } from "@/lib/agent-consent"
 import type { AgentDashboardData, ActionQueueItem, ClientCardData, GapsSummary, CrossSellOpportunityItem } from "@/components/agent/types"
 import { calendarDaysUntil, startOfAthensDay, endOfAthensDay } from "@/lib/policy-status"
 import { excludeUnderReview } from "@/lib/gaps/provenance"
@@ -104,6 +104,7 @@ export default async function DashboardPage() {
                         name: true,
                         email: true,
                         image: true,
+                        phoneNumber: true,
                         ...CUSTOMER_IDENTITY_SIGNAL,
                     },
                 },
@@ -170,6 +171,7 @@ export default async function DashboardPage() {
                 priority: renewal?.priority ?? t.priority,
                 policyId: renewal?.policyId ?? null,
                 href: renewal?.href ?? null,
+                clientPhone: renewal?.customerPhone ?? null,
             }
         })
         .slice(0, 5)
@@ -199,6 +201,14 @@ export default async function DashboardPage() {
             rel.customer,
             visiblePolicyCounts.get(rel.policyholderUserId) ?? 0
         ).name
+    }
+
+    // The number follows the same rule as the name it belongs to.
+    const presentPhone = (customerId: string) => {
+        const rel = relByCustomerId.get(customerId)
+        return rel && agentMaySeeCustomerIdentity(rel, rel.customer, visiblePolicyCounts.get(rel.policyholderUserId) ?? 0)
+            ? rel.customer.phoneNumber
+            : null
     }
 
     const totalPolicies = policies.length
@@ -299,6 +309,7 @@ export default async function DashboardPage() {
                 type: "expiring_policy",
                 clientId: ownerRel?.customer.id || policy.ownerUserId,
                 clientName: presentName(ownerRel?.customer.id),
+                clientPhone: ownerRel ? presentPhone(ownerRel.customer.id) : null,
                 // Athens-pinned via the shared formatter; a bare call resolves
                 // against the runtime zone (UTC on Vercel) and dated a policy
                 // ending at Athens midnight to the previous day.
@@ -324,8 +335,10 @@ export default async function DashboardPage() {
                 type: "incomplete_profile",
                 clientId: rel.customer.id,
                 clientName: presentName(rel.customer.id),
+                clientPhone: presentPhone(rel.customer.id),
                 description: "No policies linked yet",
-                dueDate: new Date().toISOString(),
+                // Nothing is due: a made-up "now" read «Μόλις τώρα» on every row.
+                dueDate: "",
                 urgency: "low",
                 oneTapAction: "complete_profile",
             })
@@ -390,7 +403,7 @@ export default async function DashboardPage() {
         const relation = relByPolicyholder.get(policy.ownerUserId)
         if (!count || !relation) continue
         actionQueue.push({ id: `review-${policy.id}`, type: 'finding_review', clientId: relation.customer.id,
-            clientName: presentName(relation.customer.id), description: '', dueDate: '', urgency: 'medium',
+            clientName: presentName(relation.customer.id), clientPhone: presentPhone(relation.customer.id), description: '', dueDate: '', urgency: 'medium',
             oneTapAction: 'review_findings', policyId: policy.id, findingCount: count })
     }
     // A renewal already in the queue as an expiring policy is one job, not two.
@@ -399,7 +412,7 @@ export default async function DashboardPage() {
         if (task.policyId && queuedPolicies.has(task.policyId)) continue
         actionQueue.push({ id: `task-${task.id}`, type: 'follow_up', clientId: '', clientName: '', description: task.title,
             dueDate: task.dueDate?.toISOString() ?? '', urgency: task.dueDate && task.dueDate < startOfToday ? 'high' : 'medium',
-            oneTapAction: 'open_task', taskId: task.id, href: task.href ?? undefined })
+            oneTapAction: 'open_task', taskId: task.id, href: task.href ?? undefined, clientPhone: task.clientPhone })
     }
     // Operational urgency and real deadlines decide order; revenue does not hide customer work.
     actionQueue.sort((a, b) => urgencyOrder[a.urgency] - urgencyOrder[b.urgency]

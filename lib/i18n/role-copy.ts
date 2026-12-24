@@ -115,6 +115,7 @@ type RoleCopy = {
         opportunitiesOne: string
         opportunitiesMany: string
         policies: string
+        policy: string
         openOpportunityOne: string
         openOpportunityMany: string
         profile: string
@@ -338,6 +339,7 @@ const roleCopy: Record<Language, RoleCopy> = {
             opportunitiesOne: "ευκαιρία",
             opportunitiesMany: "ευκαιρίες",
             policies: "ασφαλιστήρια",
+            policy: "ασφαλιστήριο",
             openOpportunityOne: "ανοιχτή ευκαιρία",
             openOpportunityMany: "ανοιχτές ευκαιρίες",
             profile: "Προφίλ",
@@ -554,6 +556,7 @@ const roleCopy: Record<Language, RoleCopy> = {
             opportunitiesOne: "opportunity",
             opportunitiesMany: "opportunities",
             policies: "policies",
+            policy: "policy",
             openOpportunityOne: "open opportunity",
             openOpportunityMany: "open opportunities",
             profile: "Profile",

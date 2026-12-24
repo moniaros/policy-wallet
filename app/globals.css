@@ -974,12 +974,17 @@ pre {
       @apply min-w-0 flex-col items-start justify-start gap-0.5 py-0;
     }
 
+    /* A dash is worth a cell in a table, where it keeps the column; on a card it is only height. */
+    .pw-stacked-compact tbody td[data-empty] {
+      display: none;
+    }
+
     .pw-stacked-compact tbody td[data-cell="title"] {
       @apply col-span-2 pr-10;
     }
 
     .pw-stacked-compact tbody td[data-cell="action"] {
-      @apply items-end justify-end;
+      @apply col-start-2 items-end justify-end;
     }
 
     .pw-stacked-compact tbody td[data-cell="title"]::before,

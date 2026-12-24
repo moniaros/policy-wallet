@@ -39,7 +39,7 @@ describe('icon-only buttons have accessible names', () => {
     it('names both breakpoint variants of the client call/email actions', () => {
         const src = readFileSync('components/agent/CustomerList.tsx', 'utf-8')
         // One pair for the table row, one for the mobile card.
-        expect(src.match(/aria-label=\{t\.a11yLabels\.callClient\}/g)?.length).toBe(2)
-        expect(src.match(/aria-label=\{t\.a11yLabels\.emailClient\}/g)?.length).toBe(2)
+        expect(src.match(/aria-label=\{`\$\{t\.a11yLabels\.callClient\}: \$\{nameOf\(customer\)\}`\}/g)?.length).toBe(2)
+        expect(src.match(/aria-label=\{`\$\{t\.a11yLabels\.emailClient\}: \$\{nameOf\(customer\)\}`\}/g)?.length).toBe(2)
     })
 })

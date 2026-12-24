@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import { formatRelativeDate, formatCurrencyCompact } from "@/lib/agent/format"
+import { ContactLink } from "./ContactLink"
 import type { ActionQueueItem, ActionQueueItemType, GapsSummary, OneTapAction } from "./types"
 import { resolveLocale } from "@/lib/i18n/format"
 
@@ -155,16 +156,17 @@ export function ActionQueueCard({ items, revenueAtRisk, onAction, onCompleteTask
                                 <Icon className={`h-4 w-4 shrink-0 ${getUrgencyStyles(item.urgency)}`} aria-hidden="true" />
                                 <div className="col-span-2 min-w-0 flex-1">
                                     <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
-                                        {item.type === "follow_up" ? agentWorkspaceCopy[language].ownTask : item.clientName}
+                                        {item.type === "follow_up" ? description : item.clientName}
                                     </p>
                                     <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
-                                        {description}
+                                        {item.type === "follow_up" ? agentWorkspaceCopy[language][item.href ? "renewalOf" : "ownTask"] : description}
                                     </p>
                                 </div>
                                 <span className="col-span-2 text-caption text-muted-foreground sm:whitespace-nowrap">
                                     {item.dueDate ? formatRelativeDate(item.dueDate, language) : agentWorkspaceCopy[language].noDeadline}
                                 </span>
                                 <div className="flex shrink-0 items-center gap-1 justify-self-end">
+                                    <ContactLink name={item.clientName || description} phone={item.clientPhone} className="!bg-card" />
                                     {item.taskId && onCompleteTask && (
                                         <button
                                             type="button"

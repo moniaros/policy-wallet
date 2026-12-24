@@ -208,7 +208,12 @@ export function findingsProvenanceLine(
 ): ProvenanceLine {
     const date = formatProvenanceDate(p.findingsAt, locale)
     const latestDate = formatProvenanceDate(p.latestAttemptAt, locale)
-    const fill = (s: string) => s.replace("{date}", date).replace("{latestDate}", latestDate)
+    // «της 5 Μαΐου» takes the article; an unknown date does not («της άγνωστη ημερομηνία»).
+    const undated = (s: string) => {
+        if (p.findingsAt) return s
+        return s.replace("της {date}", "άγνωστης ημερομηνίας").replace("of {date}", "from an unknown date")
+    }
+    const fill = (s: string) => undated(s).replace("{date}", date).replace("{latestDate}", latestDate)
     const checked = p.findingsRunId !== null && p.state !== "unassessed"
     switch (p.state) {
         case "current":

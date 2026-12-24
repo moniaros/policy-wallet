@@ -21,6 +21,9 @@ import {
 } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { CardHead } from '@/components/dashboard/home/CardHead'
+import { ShowMore, useShowMore } from '@/components/ui/ShowMore'
+import { ContactLink } from '@/components/agent/ContactLink'
+import { calendarDaysUntil } from '@/lib/policy-status'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { agentWorkspaceCopy } from '@/lib/i18n/agent-workspace'
 import { formatDate } from '@/lib/i18n/format'
@@ -39,6 +42,7 @@ interface ActionItem {
     createdAt: string
     dueDate?: string
     actionUrl?: string
+    phone?: string
 }
 
 type FilterType = 'all' | 'renewal' | 'questionnaire' | 'reminder' | 'request' | 'recommendation'
@@ -72,7 +76,7 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
     const router = useRouter()
     const [filter, setFilter] = useState<FilterType>('all')
     const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
-    const [sort, setSort] = useState<SortType>('priority')
+    const [sort, setSort] = useState<SortType>('dueDate')
     const [busyId, setBusyId] = useState<string | null>(null)
     const [, startTransition] = useTransition()
 
@@ -84,6 +88,8 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
             if (sort === 'recent') return Date.parse(b.createdAt) - Date.parse(a.createdAt)
             return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || byDue(a, b)
         })
+
+    const { visible, more } = useShowMore(sortedTasks, 25, [filter, priorityFilter, sort].join('|'))
 
     const setStatus = async (id: string, status: 'completed' | 'pending') => {
         setBusyId(id)
@@ -124,6 +130,24 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
         }
     }
 
+    // By date, the list is read as «what is late, what is today, what is this week».
+    const now = new Date()
+    const groupOf = (task: ActionItem): string => {
+        if (!task.dueDate) return copy.noDeadline
+        const days = calendarDaysUntil(new Date(task.dueDate), now)
+        return days < 0 ? copy.groupOverdue : days === 0 ? copy.groupToday : days <= 7 ? copy.groupWeek : copy.groupLater
+    }
+    // Counted over the whole list, so a heading never shrinks to the rows on screen.
+    const groupCounts = new Map<string, number>()
+    for (const task of sortedTasks) groupCounts.set(groupOf(task), (groupCounts.get(groupOf(task)) ?? 0) + 1)
+    const groups: { heading: string | null; tasks: ActionItem[] }[] = []
+    for (const task of visible) {
+        const heading = sort === 'dueDate' ? groupOf(task) : null
+        const last = groups.at(-1)
+        if (last && last.heading === heading) last.tasks.push(task)
+        else groups.push({ heading, tasks: [task] })
+    }
+
     // Priority colours follow the app's urgency ramp (critical=danger,
     // high=warning, medium=info, low=grey), now on the status TOKENS rather
     // than palette literals. Tasks top out at "high", so high = the warning
@@ -159,9 +183,9 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
 
     const priorityFilters: PriorityFilter[] = ['all', 'high', 'medium', 'low']
     const sortOptions: { key: SortType; label: string }[] = [
+        { key: 'dueDate', label: t.common.dueDate },
         { key: 'priority', label: t.common.priority },
         { key: 'recent', label: t.common.recent },
-        { key: 'dueDate', label: t.common.dueDate },
     ]
 
     const summary: { key: 'high' | 'medium' | 'low'; count: number }[] = [
@@ -270,8 +294,16 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                     />
                 ) : (
                     <>
-                        <ul className="mt-4 space-y-2">
-                            {sortedTasks.map((task) => {
+                        {groups.map(({ heading, tasks }) => (
+                        <div key={heading ?? 'all'} className="mt-4">
+                        {heading && (
+                            <h3 className="mb-2 flex items-center gap-2 px-1 text-caption font-semibold text-foreground">
+                                {heading}
+                                <span className="font-normal tabular-nums text-muted-foreground">{groupCounts.get(heading)}</span>
+                            </h3>
+                        )}
+                        <ul className="space-y-2">
+                            {tasks.map((task) => {
                                 const Icon = TYPE_ICONS[task.type] ?? FileText
                                 const due = task.dueDate ? dueLine(task.dueDate) : null
                                 const detail = task.description || typeLabel(task.type)
@@ -293,15 +325,16 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                                     </>
                                 )
                                 return (
-                                    <li key={task.id} className="pw-subcard flex items-center gap-2 p-3">
+                                    <li key={task.id} className="pw-subcard flex flex-wrap items-center justify-end gap-2 p-3 sm:flex-nowrap">
                                         {task.actionUrl ? (
-                                            <Link href={task.actionUrl} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
+                                            <Link href={task.actionUrl} className="flex min-h-11 min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0">
                                                 {body}
                                                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                             </Link>
                                         ) : (
                                             <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3">{body}</div>
                                         )}
+                                        <ContactLink name={task.title} phone={task.phone} className="!bg-card" />
                                         {task.source === 'task' && (
                                             <button
                                                 type="button"
@@ -320,6 +353,9 @@ export function TasksClient({ actionItems }: { actionItems: ActionItem[] }) {
                                 )
                             })}
                         </ul>
+                        </div>
+                        ))}
+                        <ShowMore {...more} className="pt-4" />
                         {/* Task rows carry a priority pill, and some titles were written
                             into the database as the English string "Critical coverage
                             gap". Either way a person reads a severity verdict here. */}

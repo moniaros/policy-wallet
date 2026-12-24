@@ -7,6 +7,7 @@ import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { visibleRenewalPolicies } from "@/lib/agent/renewal-access"
 import { db } from "@/lib/db"
+import { addressAsName, isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email"
 import { formatDate } from "@/lib/i18n/format"
 import { athensDate } from "@/lib/wellness/nudges"
 import { notifyCounterparty } from "@/lib/notifications"
@@ -24,6 +25,9 @@ export type RenewalView = {
     premiumCurrency: string | null
     customerName: string
     customerId: string
+    customerPhone: string | null
+    /** Null for a client added without an address. */
+    customerEmail: string | null
     policyEndDate: string
     daysBeforeExpiry: number
     status: string
@@ -78,7 +82,7 @@ export async function getAgentRenewals(filters?: {
                     lineOfBusiness: true,
                     premiumAmount: true, premiumCurrency: true,
                     owner: {
-                        select: { id: true, name: true, email: true },
+                        select: { id: true, name: true, email: true, phoneNumber: true },
                     },
                 },
             },
@@ -106,8 +110,10 @@ export async function getAgentRenewals(filters?: {
         lineOfBusiness: r.policy.lineOfBusiness,
         premiumCurrency: currencyOf(r.policy),
         premiumAmount: hasRecordedPremium(r.policy) ? Number(r.policy.premiumAmount) : null,
-        customerName: r.policy.owner.name || r.policy.owner.email,
+        customerName: r.policy.owner.name || addressAsName(r.policy.owner.email),
         customerId: r.policy.owner.id,
+        customerPhone: r.policy.owner.phoneNumber,
+        customerEmail: isSyntheticNoEmailAddress(r.policy.owner.email) ? null : r.policy.owner.email,
         policyEndDate: r.policyEndDate.toISOString(),
         // Recomputed, not the stored snapshot. `daysBeforeExpiry` is only written
         // when the renewal cron last touched this row — so a missed cron run (they

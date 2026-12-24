@@ -4,6 +4,7 @@ import { pageTitle } from "@/lib/i18n/page-title"
 import { db } from "@/lib/db"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-consent"
+import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { getVisiblePolicyCountsByOwner } from "@/lib/agent-visibility"
 import { OpportunitiesClient } from "./OpportunitiesClient"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -63,6 +64,9 @@ export default async function OpportunitiesPage() {
         // opportunity simply renders unscored.
     }
 
+    // The same entitlement that shows the pipeline's value on the dashboard.
+    const showValue = (await resolveAgentEntitlements(dbUser.id)).limits.pipelineAnalytics
+
     const formattedOpportunities = opportunities.map(opp => {
         const scored = scores.get(opp.id)
         const identity = presentCustomerIdentity(
@@ -83,6 +87,7 @@ export default async function OpportunitiesPage() {
             notes: opp.notes,
             outcome: opp.outcome,
             policyId: opp.gapInstance?.policyId || null,
+            estimatedCommission: showValue && Number(opp.estimatedCommission) > 0 ? Number(opp.estimatedCommission) : null,
             conversionLikelihood: (scored?.likelihood as "high" | "medium" | "low") || null,
             conversionScore: scored?.score ?? null,
             // MEDIC qualification (blueprint §F): sortable scalar beside the

@@ -30,6 +30,8 @@ import { CardHead } from "@/components/dashboard/home/CardHead"
 import type { RenewalView } from "./actions"
 import { updateRenewalOutcome, sendBatchRenewalReminder } from "./actions"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
+import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
+import { ContactLink } from "@/components/agent/ContactLink"
 import { ListSearch } from "@/components/ui/ListSearch"
 import { matchesQuery } from "@/lib/text/fold"
 import { useDialog } from "@/hooks/useDialog"
@@ -247,10 +249,13 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
 
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
     const [confirmSend, setConfirmSend] = useState(false)
-    const remindable = renewals.filter(canBeReminded)
+    const { visible, more } = useShowMore(renewals, 25, [statusFilter, timeframe, query, sort?.key, sort?.direction].join("|"))
+    // «Select all» means the rows on screen: it leads to a message to each of them.
+    const remindable = visible.filter(canBeReminded)
     // A tick belongs to a row the advisor can see. One left behind by a filter
     // or a search would send a message to a client who is no longer on screen.
     const selected = remindable.filter((r) => selectedIds.has(r.id))
+    const statusCount = (status: string) => (status === "all" ? initialRenewals.length : initialRenewals.filter((r) => r.status === status).length)
     useEffect(() => { setSelectedIds(new Set()) }, [statusFilter, timeframe, query])
     const [outcomeModal, setOutcomeModal] = useState<{ renewalId: string; customerName: string; connected: boolean } | null>(null)
     // The outcome modal was a bare overlay: no trap, no Escape, no dialog role.
@@ -415,6 +420,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 className="pw-segment"
                             >
                                 {s === "all" ? t.all : s === "pending" ? t.pending : s === "overdue" ? t.overdue : s === "completed" ? t.completed : t.lapsed}
+                                {statusCount(s) > 0 && <span className="font-medium tabular-nums">{statusCount(s)}</span>}
                             </button>
                         ))}
                     </div>
@@ -531,7 +537,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {renewals.map((r) => {
+                                    {visible.map((r) => {
                                         const isActionable = isOpen(r)
                                         return (
                                             <tr key={r.id} className="border-b border-border/60 transition-colors hover:bg-muted/40">
@@ -586,6 +592,8 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                 </td>
                                                 <td data-label={t.actions} data-cell="action" className="px-4 py-3 text-right">
                                                     {isActionable && (
+                                                        <span className="inline-flex items-center justify-end gap-1.5">
+                                                        <ContactLink name={r.customerName} phone={r.customerPhone} email={r.customerEmail} />
                                                         <button
                                                             onClick={() => {
                                                                 setOutcomeModal({ renewalId: r.id, customerName: r.customerName, connected: canBeReminded(r) })
@@ -597,6 +605,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                         >
                                                             {t.outcomeShort}
                                                         </button>
+                                                        </span>
                                                     )}
                                                     {r.outcome && (
                                                         <span className="text-caption text-muted-foreground">
@@ -610,6 +619,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 </tbody>
                             </table>
                         </TableShell>
+                        <ShowMore {...more} className="p-4" />
                     </div>
                 )}
 

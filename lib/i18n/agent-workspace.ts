@@ -1,9 +1,13 @@
 /** Copy shared by the advisor review and intake workspaces. */
 export const agentWorkspaceCopy = {
     el: {
-        renewalTask: 'Ανανέωση: {customer} · {branch}', renewalLapsed: 'Έληξε στις {date} χωρίς καταγεγραμμένη ανανέωση', renewalToday: 'Λήγει σήμερα', renewalAhead: 'Λήγει στις {date}',
+        renewalTask: '{customer} · {branch}', renewalOf: 'Ανανέωση', renewalLapsed: 'Έληξε στις {date} χωρίς καταγεγραμμένη ανανέωση', renewalToday: 'Λήγει σήμερα', renewalAhead: 'Λήγει στις {date}',
         tasksSubtitle: 'Ανανεώσεις και υπενθυμίσεις που περιμένουν ενέργειά σας.', tasksEmptyTitle: 'Καμία ανοιχτή εργασία', tasksEmpty: 'Οι υπενθυμίσεις που δημιουργείτε και οι ανανεώσεις που πλησιάζουν εμφανίζονται εδώ.',
         noTaskMatch: 'Καμία εργασία με αυτά τα φίλτρα', noTaskMatchHint: 'Καθαρίστε τα φίλτρα για να δείτε όλες τις εργασίες.', dueInDays: 'Προσεχώς',
+        showMore: 'Εμφάνιση {count} ακόμη', shownOf: '{shown} από {total}', allClients: 'Όλοι οι πελάτες ({count})', allRenewals: 'Όλες οι ανανεώσεις',
+        groupOverdue: 'Εκπρόθεσμες', groupToday: 'Σήμερα', groupWeek: 'Επόμενες 7 ημέρες', groupLater: 'Αργότερα',
+        sortName: 'Όνομα', sortRenewal: 'Επόμενη ανανέωση', sortPolicies: 'Πλήθος ασφαλιστηρίων', sortContact: 'Τελευταία επαφή',
+        estimatedCommission: 'Εκτιμώμενη προμήθεια {amount}', call: 'Κλήση', email: 'Email', newTask: 'Νέα εργασία', forEveryClient: 'Για κάθε πελάτη αυτής της σελίδας',
         newReminder: 'Νέα υπενθύμιση', reminderTitle: 'Τι θέλετε να θυμηθείτε;', reminderDate: 'Ημερομηνία (προαιρετικά)',
         renewalType: 'Ανανεώσεις', due: 'Προθεσμία {date}', overdueSince: 'Εκπρόθεσμη από {date}', taskDone: 'Η εργασία ολοκληρώθηκε', taskFailed: 'Η εργασία δεν ενημερώθηκε. Δοκιμάστε ξανά.', undo: 'Αναίρεση', markDone: 'Ολοκλήρωση: {title}',
         sendInvite: 'Αποστολή πρόσκλησης', openClient: 'Άνοιγμα πελάτη {name}',
@@ -26,9 +30,13 @@ export const agentWorkspaceCopy = {
         retry: 'Επανάληψη', reviewOnly: 'Η AI προτείνει· ελέγξτε την πηγή πριν επιβεβαιώσετε ή κοινοποιήσετε.',
     },
     en: {
-        renewalTask: 'Renewal: {customer} · {branch}', renewalLapsed: 'Expired on {date} with no renewal recorded', renewalToday: 'Expires today', renewalAhead: 'Expires on {date}',
+        renewalTask: '{customer} · {branch}', renewalOf: 'Renewal', renewalLapsed: 'Expired on {date} with no renewal recorded', renewalToday: 'Expires today', renewalAhead: 'Expires on {date}',
         tasksSubtitle: 'Renewals and reminders waiting for you.', tasksEmptyTitle: 'No open tasks', tasksEmpty: 'Reminders you create and upcoming renewals appear here.',
         noTaskMatch: 'No tasks match these filters', noTaskMatchHint: 'Clear the filters to see every task.', dueInDays: 'Coming up',
+        showMore: 'Show {count} more', shownOf: '{shown} of {total}', allClients: 'All clients ({count})', allRenewals: 'All renewals',
+        groupOverdue: 'Overdue', groupToday: 'Today', groupWeek: 'Next 7 days', groupLater: 'Later',
+        sortName: 'Name', sortRenewal: 'Next renewal', sortPolicies: 'Number of policies', sortContact: 'Last contact',
+        estimatedCommission: 'Estimated commission {amount}', call: 'Call', email: 'Email', newTask: 'New task', forEveryClient: 'For every client on this page',
         newReminder: 'New reminder', reminderTitle: 'What should we remind you about?', reminderDate: 'Date (optional)',
         renewalType: 'Renewals', due: 'Due {date}', overdueSince: 'Overdue since {date}', taskDone: 'Task completed', taskFailed: 'The task was not updated. Please try again.', undo: 'Undo', markDone: 'Mark as done: {title}',
         sendInvite: 'Send invitation', openClient: 'Open client {name}',

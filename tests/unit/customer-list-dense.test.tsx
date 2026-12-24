@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { LanguageProvider } from '@/contexts/LanguageContext'
 import { TranslationsProvider } from '@/contexts/TranslationsProvider'
 import { CustomerList } from '@/components/agent/CustomerList'
@@ -25,12 +25,10 @@ function makeCustomers(n: number) {
 }
 
 /**
- * The agent customer list renders every filtered row (no pagination or
- * virtualization) — twice, since the table and the card grid both sit in the DOM
- * behind responsive `hidden`. This documents that a large book still renders in a
- * reasonable time, so criterion "dense operational screens remain efficient" has
- * a number behind it rather than an assumption. If someone later introduces an
- * O(n²) render, this catches it.
+ * The agent customer list draws each row twice, since the table and the card
+ * grid both sit in the DOM behind responsive `hidden`. It used to draw the whole
+ * book: 160 clients were 1.4 MB of page. It now draws a step at a time, says how
+ * much of the book is on screen, and reaches every client.
  */
 describe('CustomerList — dense data', () => {
     it('renders 500 clients without falling over', () => {
@@ -46,8 +44,27 @@ describe('CustomerList — dense data', () => {
         // jsdom is much slower than a real browser; this is a generous ceiling
         // whose job is to catch a pathological regression, not to benchmark.
         expect(ms, `render of 500 clients took ${Math.round(ms)}ms`).toBeLessThan(5000)
-        // Both presentations are in the DOM; the count should scale linearly.
-        expect(container.querySelectorAll('tr, [class*="pw-card"]').length).toBeGreaterThan(400)
-        console.log(`[dense] 500 clients rendered in ${Math.round(ms)}ms`)
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(25)
+        expect(screen.getByRole('status')).toHaveTextContent('25 από 500')
+    })
+
+    it('reaches every client, and a search looks through the whole book', () => {
+        const { container } = render(
+            <LanguageProvider>
+                <TranslationsProvider>
+                    <CustomerList customers={makeCustomers(60)} onCustomerClick={vi.fn()} />
+                </TranslationsProvider>
+            </LanguageProvider>
+        )
+        const more = () => screen.getByRole('button', { name: /Εμφάνιση \d+ ακόμη/ })
+        fireEvent.click(more())
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(50)
+        expect(more()).toHaveTextContent('Εμφάνιση 10 ακόμη')
+        fireEvent.click(more())
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(60)
+        expect(screen.queryByRole('button', { name: /ακόμη/ })).toBeNull()
+
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'client59@' } })
+        expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
     })
 })

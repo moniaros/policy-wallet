@@ -23,6 +23,7 @@ import { EmptyState, CustomerPreviewRow } from "@/components/ui/EmptyState"
 import { ConsentStatusBadge, type ConsentStatus } from "@/components/ui/ConsentStatusBadge"
 import { TableShell } from "@/components/ui/TableShell"
 import { RowCheckbox } from "@/components/ui/form"
+import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { ListSearch } from "@/components/ui/ListSearch"
 import { matchesQuery } from "@/lib/text/fold"
 import { resolveLocale } from "@/lib/i18n/format"
@@ -53,6 +54,11 @@ export function customerActivationPill(
     if (raw === "not_invited" || raw === "no_policies") return "not_invited"
     return customer.activationStatus
 }
+
+type SortBy = "name" | "nextRenewal" | "policyCount" | "lastInteractionDate"
+
+/** Both presentations are in the page, so each client is drawn twice: a step of 25 is 50 rows. */
+const PAGE_STEP = 25
 
 const STATUS_FILTERS = ["all", "activated", "invited", "not_invited", "inactive"] as const
 type StatusFilter = (typeof STATUS_FILTERS)[number]
@@ -105,7 +111,7 @@ export function CustomerList({
     const [bookFilter, setBookFilter] = useState<BookFilter | null>(
         initialFilter && initialFilter in BOOK_FILTERS ? (initialFilter as BookFilter) : null
     )
-    const [sortBy, setSortBy] = useState<"name" | "policyCount" | "lastInteractionDate">("name")
+    const [sortBy, setSortBy] = useState<SortBy>("name")
     const [viewMode, setViewMode] = useState<"table" | "grid">("table")
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
@@ -125,12 +131,19 @@ export function CustomerList({
             // Greek names after z, so a Greek client list would order wrongly.
             if (sortBy === "name") return `${a.name} ${a.surname}`.localeCompare(`${b.name} ${b.surname}`, "el", { sensitivity: "base" })
             if (sortBy === "policyCount") return b.policyCount - a.policyCount
+            if (sortBy === "nextRenewal") {
+                // The closest end first; a client with nothing to renew goes last.
+                const end = (c: Customer) => (c.intelligence?.nextRenewalDate ? Date.parse(c.intelligence.nextRenewalDate) : Infinity)
+                const [x, y] = [end(a), end(b)]
+                return x === y ? 0 : x - y
+            }
             if (!a.lastInteractionDate) return 1
             if (!b.lastInteractionDate) return -1
             return new Date(b.lastInteractionDate).getTime() - new Date(a.lastInteractionDate).getTime()
         })
         return filtered
     }, [customers, searchQuery, statusFilter, bookFilter, sortBy])
+    const { visible, more } = useShowMore(filteredCustomers, PAGE_STEP, [searchQuery, statusFilter, bookFilter, sortBy].join("|"))
 
     const statusCounts = useMemo(() => {
         const counts: Record<StatusFilter, number> = { all: customers.length, activated: 0, invited: 0, not_invited: 0, inactive: 0 }
@@ -289,6 +302,19 @@ export function CustomerList({
                 </div>
             </div>
 
+            {/* The table's headings sort from xl; the cards have none, so a phone sorts here. */}
+            {customers.length > 1 && (
+                <label className={`flex items-center gap-2 text-caption font-medium text-muted-foreground ${viewMode === "table" ? "xl:hidden" : ""}`}>
+                    {t.common.sort}
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)} className="pw-input pw-input-sm w-auto">
+                        <option value="name">{workspace.sortName}</option>
+                        <option value="nextRenewal">{workspace.sortRenewal}</option>
+                        <option value="policyCount">{workspace.sortPolicies}</option>
+                        <option value="lastInteractionDate">{workspace.sortContact}</option>
+                    </select>
+                </label>
+            )}
+
             {bookFilterLabel && (
                 <button type="button" onClick={() => setBookFilter(null)} aria-label={`${workspace.clearFilter}: ${bookFilterLabel}`} className="pw-soft-button">
                     {bookFilterLabel}
@@ -395,7 +421,12 @@ export function CustomerList({
                                             {sortBy === "policyCount" && <ArrowDownUp className="h-3 w-3 shrink-0" aria-hidden="true" />}
                                         </button>
                                     </th>
-                                    <th className="px-4 py-3">{roleCopy.customerList.tableNextRenewal}</th>
+                                    <th aria-sort={sortBy === "nextRenewal" ? "ascending" : "none"} className="px-4 py-3">
+                                        <button type="button" onClick={() => setSortBy("nextRenewal")} className="inline-flex items-center gap-1 text-left transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                                            {roleCopy.customerList.tableNextRenewal}
+                                            {sortBy === "nextRenewal" && <ArrowDownUp className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                                        </button>
+                                    </th>
                                     <th className="px-4 py-3 text-center">{roleCopy.customerList.tableGaps}</th>
                                     <th className="px-4 py-3">{roleCopy.customerList.tableConsent}</th>
                                     <th aria-sort={sortBy === "lastInteractionDate" ? "descending" : "none"} className="hidden px-4 py-3 text-right min-[1536px]:table-cell">
@@ -409,7 +440,7 @@ export function CustomerList({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
-                                {filteredCustomers.map((customer) => {
+                                {visible.map((customer) => {
                                     const intel = customer.intelligence
                                     return (
                                     <tr key={customer.id} onClick={() => onCustomerClick(customer.id)} className="group cursor-pointer transition-colors hover:bg-muted/40">
@@ -419,7 +450,7 @@ export function CustomerList({
                                         <td className="px-4 py-3">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex min-h-6 items-center text-sm font-semibold text-foreground hover:underline">{nameOf(customer)}</Link>
-                                                <span data-testid="customer-activation-pill" data-activation={customerActivationPill(customer)} className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-foreground">
+                                                <span data-testid="customer-activation-pill" data-activation={customerActivationPill(customer)} className="inline-flex items-center whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-foreground">
                                                     {customerStatusLabel(customerActivationPill(customer), language)}
                                                 </span>
                                                 {/* A customer with no email wears a neutral pill; the
@@ -475,9 +506,9 @@ export function CustomerList({
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                                                {customer.phone && <button type="button" aria-label={t.a11yLabels.callClient} onClick={(e) => { e.stopPropagation(); onCall?.(customer.id) }} className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Phone className="h-4 w-4" aria-hidden="true" /></button>}
+                                                {customer.phone && <button type="button" aria-label={`${t.a11yLabels.callClient}: ${nameOf(customer)}`} onClick={(e) => { e.stopPropagation(); onCall?.(customer.id) }} className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Phone className="h-4 w-4" aria-hidden="true" /></button>}
                                                 {!customerHasNoEmail(customer) && (
-                                                    <button type="button" aria-label={t.a11yLabels.emailClient} onClick={(e) => { e.stopPropagation(); onEmail?.(customer.id) }} className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Mail className="h-4 w-4" aria-hidden="true" /></button>
+                                                    <button type="button" aria-label={`${t.a11yLabels.emailClient}: ${nameOf(customer)}`} onClick={(e) => { e.stopPropagation(); onEmail?.(customer.id) }} className="grid h-9 w-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Mail className="h-4 w-4" aria-hidden="true" /></button>
                                                 )}
                                                 <ChevronRight className="ml-1 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                             </div>
@@ -496,7 +527,7 @@ export function CustomerList({
                     person as the card head, facts as caption rows, pills for
                     the two signals, soft pills for the actions. */}
                 <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${viewMode === "table" ? "xl:hidden" : ""}`}>
-                    {filteredCustomers.map((customer) => (
+                    {visible.map((customer) => (
                         <div key={customer.id} onClick={() => onCustomerClick(customer.id)} className="pw-card pw-pad group relative cursor-pointer">
                             <div className="mb-3 flex items-start justify-between gap-3">
                                 <div className="min-w-0">
@@ -514,9 +545,15 @@ export function CustomerList({
                                 </div>
                                 <RowCheckbox label={nameOf(customer)} checked={selectedIds.has(customer.id)} onChange={(e) => { e.stopPropagation(); toggleSelection(customer.id) }} />
                             </div>
-                            <div className="mb-3 flex items-center justify-between text-caption text-muted-foreground">
-                                <span className="flex items-center gap-1" data-count="client.policyCount" data-count-subject={customer.id}><FileText className="h-3 w-3" aria-hidden="true" />{customer.policyCount} {roleCopy.customerList.policies}</span>
-                                <span>{formatLastContact(customer.lastInteractionDate)}</span>
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-caption text-muted-foreground">
+                                <span className="flex items-center gap-1" data-count="client.policyCount" data-count-subject={customer.id}><FileText className="h-3 w-3" aria-hidden="true" />{customer.policyCount} {customer.policyCount === 1 ? roleCopy.customerList.policy : roleCopy.customerList.policies}</span>
+                                {customer.intelligence?.nextRenewalDate ? (
+                                    <span className={renewalSoon(customer.intelligence.nextRenewalDate) ? "font-semibold text-status-warning" : undefined}>
+                                        {workspace.sortRenewal} {formatRenewal(customer.intelligence.nextRenewalDate)}
+                                    </span>
+                                ) : (
+                                    <span>{workspace.sortContact}: {formatLastContact(customer.lastInteractionDate)}</span>
+                                )}
                             </div>
                             {customer.intelligence && customerActivationPill(customer) !== "not_invited" && (
                                 <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -532,19 +569,23 @@ export function CustomerList({
                                 </div>
                             )}
                             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                                <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} aria-label={workspace.openClient.replace("{name}", nameOf(customer))} className="pw-soft-button flex-auto">
-                                    {roleCopy.customerList.profile}
-                                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                </Link>
-                                {inviteButton(customer, "pw-soft-button flex-auto")}
-                                {customer.phone && <button type="button" aria-label={t.a11yLabels.callClient} onClick={(e) => { e.stopPropagation(); onCall?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Phone className="h-4 w-4" aria-hidden="true" /></button>}
+                                {/* The card and the name open the client. Where inviting is the step, a
+                                    third door beside it only pushed the phone button to a second line. */}
+                                {inviteButton(customer, "pw-soft-button min-w-0 flex-1 !whitespace-normal text-balance") ?? (
+                                    <Link href={`/customers/${customer.id}`} onClick={(e) => e.stopPropagation()} aria-label={workspace.openClient.replace("{name}", nameOf(customer))} className="pw-soft-button flex-1">
+                                        {roleCopy.customerList.profile}
+                                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Link>
+                                )}
+                                {customer.phone && <button type="button" aria-label={`${t.a11yLabels.callClient}: ${nameOf(customer)}`} onClick={(e) => { e.stopPropagation(); onCall?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Phone className="h-4 w-4" aria-hidden="true" /></button>}
                                 {!customerHasNoEmail(customer) && (
-                                    <button type="button" aria-label={t.a11yLabels.emailClient} onClick={(e) => { e.stopPropagation(); onEmail?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Mail className="h-4 w-4" aria-hidden="true" /></button>
+                                    <button type="button" aria-label={`${t.a11yLabels.emailClient}: ${nameOf(customer)}`} onClick={(e) => { e.stopPropagation(); onEmail?.(customer.id) }} className="pw-soft-button h-11 w-11 px-0"><Mail className="h-4 w-4" aria-hidden="true" /></button>
                                 )}
                             </div>
                         </div>
                     ))}
                 </div>
+                <ShowMore {...more} />
                 </>
             )}
         </div>
