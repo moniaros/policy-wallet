@@ -6,6 +6,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 24 — [Policyholder pages, round 2](audits/policyholder-dashboard-2026-12-23.md#round-2-2026-12-24). Category, risk area, policy, digital card, edit, claim, incident and help pages rebuilt on the shared frame; links to a policy section now open it. No database, price or checkout change.
 - Dec 24 — [Visitor to paid, fourteenth pass](audits/visitor-to-paid-2026-12-23.md#fourteenth-pass-24-december-athens). Advisors see their price and control renewal in the app; a failed payment shows on Home; a returning customer is offered the plan they had.
 - Dec 24 — [Visitor to paid, thirteenth pass](audits/visitor-to-paid-2026-12-23.md#thirteenth-pass-24-december-athens). After paying: a written confirmation, a notice before a trial or yearly charge, renewal can be turned back on, and every billing email opens the plan page. Walked end to end against a stand-in for Stripe.
 - Dec 24 — [Visitor to paid, twelfth pass](audits/visitor-to-paid-2026-12-23.md#twelfth-pass-24-december-athens). Advisors keep the plan and period they picked and can pay yearly inside the app. Email plain text is readable, sign-up downloads 165 KB less, and declining AI leads to adding a policy by hand.

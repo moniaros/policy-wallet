@@ -19,7 +19,7 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4732
+# bundle entries: 4738
 # inline entries: 5776 across 266 files
 # ternary entries: 319 across 55 files
 # call entries: 1334 across 92 files
@@ -909,10 +909,15 @@ bundle	branches.agentDisconnectedHint	"Συνδέστε τον ασφαλιστ�
 bundle	branches.askAgent	"Ρωτήστε τον σύμβουλό σας"
 bundle	branches.claimsPrep	"Αν συμβεί ζημιά"
 bundle	branches.commonGaps	"Συχνά κενά κάλυψης"
+bundle	branches.connectAgent	"Σύνδεση με σύμβουλο"
 bundle	branches.detectedGaps	"Εντοπισμένα κενά"
 bundle	branches.detectedInPortfolio	"Εντοπίστηκε στο χαρτοφυλάκιό σας"
 bundle	branches.expiresInDays	"Λήγει σε {days} ημέρες"
+bundle	branches.expiresInOneDay	"Λήγει σε 1 ημέρα"
+bundle	branches.expiresToday	"Λήγει σήμερα"
 bundle	branches.howToUseBetter	"Πώς να το αξιοποιήσετε καλύτερα"
+bundle	branches.learnTitle	"Χρήσιμα για αυτή την κατηγορία"
+bundle	branches.nextSteps	"Επόμενα βήματα"
 bundle	branches.noRenewalsSoon	"Καμία ανανέωση τους επόμενους 3 μήνες."
 bundle	branches.onePolicy	"1 ασφαλιστήριο"
 bundle	branches.perksTitle	"Παροχές από τα ασφαλιστήριά σας"
@@ -1898,6 +1903,7 @@ bundle	incident.otherLead	"Δεν βρέθηκε σχετικό ασφαλιστ
 bundle	incident.otherTitle	"Άλλα περιστατικά"
 bundle	incident.phoneFromInsurer	"Το ασφαλιστήριο δεν αναφέρει δικό του τηλέφωνο για αυτό. Εμφανίζεται η επιβεβαιωμένη γραμμή εξυπηρέτησης της ασφαλιστικής."
 bundle	incident.phoneUnknown	"Δεν βρέθηκε τηλέφωνο στο έγγραφο. Δείτε το ασφαλιστήριο ή ρωτήστε τον ασφαλιστή σας."
+bundle	incident.pickPolicy	"Επιλέξτε το ασφαλιστήριο που αφορά το συμβάν."
 bundle	incident.policyNumber	"Αριθμός ασφαλιστηρίου"
 bundle	incident.record	"Καταγράψτε το συμβάν"
 bundle	incident.recordHint	"Ημερομηνίες, επαφές και έγγραφα σε ένα σημείο."

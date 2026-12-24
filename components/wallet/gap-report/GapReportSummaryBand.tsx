@@ -37,12 +37,10 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
         .filter(([, count]) => count > 0)
 
     return (
-        <div className="pw-subcard p-3.5">
-            <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 dark:bg-primary/15">
-                    <ShieldAlert className="h-4.5 w-4.5 text-primary dark:text-mint" />
-                </div>
-                <p className="text-sm font-bold text-black dark:text-white">
+        <div>
+            <div className="flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <p className="text-sm font-semibold text-foreground">
                     {summary.total > 0 && <>{copy.summaryFoundPrefix} {summary.total}{" "}
                     {summary.total === 1 ? copy.summaryFoundOne : copy.summaryFoundMany}</>}
                     {summary.underReview > 0 && copy.summaryUnderReview && (
@@ -54,11 +52,11 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
                 </p>
             </div>
 
-            {(mechanicChips.length > 0 || areaChips.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">
+            {(mechanicChips.length > 0 || areaChips.length > 0) && <div className="mt-2 flex flex-wrap gap-1.5">
                 {mechanicChips.map(([mechanic, count]) => (
                     <span
                         key={mechanic}
-                        className="rounded-full border border-black/10 bg-white px-2.5 py-1 text-micro font-semibold text-black/70 dark:border-white/15 dark:bg-white/10 dark:text-white/75"
+                        className="rounded-full border border-border px-2.5 py-0.5 text-caption font-medium text-foreground"
                     >
                         {copy.mechanics[MECHANIC_CHIP_KEY[mechanic]]} · {count}
                     </span>
@@ -66,7 +64,7 @@ export function GapReportSummaryBand({ summary, copy }: GapReportSummaryBandProp
                 {areaChips.map(([area, count]) => (
                     <span
                         key={area}
-                        className="rounded-full border border-primary/25 bg-primary/5 px-2.5 py-1 text-micro font-semibold text-primary dark:border-primary/35 dark:bg-primary/15 dark:text-mint"
+                        className="rounded-full bg-muted px-2.5 py-0.5 text-caption font-medium text-foreground"
                     >
                         {copy.areas[AREA_CHIP_KEY[area]]} · {count}
                     </span>

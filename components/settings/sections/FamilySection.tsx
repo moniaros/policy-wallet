@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Users, UserMinus, Mail, X } from "lucide-react"
+import { Eye, FolderHeart, Users, UserMinus, Mail, X } from "lucide-react"
+import { CardHead } from "@/components/dashboard/home/CardHead"
 import { Modal } from "@/components/ui/Modal"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { formatDate } from "@/lib/i18n/format"
@@ -73,15 +74,15 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
             <p className="text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
 
             <section className="pw-card pw-pad" aria-labelledby="family-visibility-heading">
-                <h2 id="family-visibility-heading" className="text-title font-semibold text-foreground">{copy.visibilityTitle}</h2>
+                <CardHead icon={Eye} id="family-visibility-heading" title={copy.visibilityTitle} />
                 <p className="mt-2 text-sm text-muted-foreground">
                     {copy.visibilityRule.replace("{n}", String(privateCount))}
                 </p>
-                <Link href="/wallet" className="mt-2 inline-flex text-sm font-semibold text-primary dark:text-mint">{copy.managePrivate}</Link>
+                <Link href="/wallet" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline dark:text-mint">{copy.managePrivate}</Link>
             </section>
 
             <section className="pw-card pw-pad" aria-labelledby="family-members-heading">
-                <h2 id="family-members-heading" className="text-title font-semibold text-foreground">{copy.membersTitle}</h2>
+                <CardHead icon={Users} id="family-members-heading" title={copy.membersTitle} />
                 {members.length === 0 && pending.length === 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">{copy.noMembers}</p>
                 ) : (
@@ -130,13 +131,13 @@ export function FamilySection({ canInvite, members, memberships, pending, privat
                 ) : (
                     <div className="pw-subcard mt-4 p-3">
                         <p className="text-sm text-foreground">{copy.upgradeToInvite}</p>
-                        <Link href="/upgrade?feature=family_sharing" className="mt-2 inline-flex text-sm font-semibold text-primary dark:text-mint">{copy.upgradeCta}</Link>
+                        <Link href="/upgrade?feature=family_sharing" className="pw-soft-button mt-2 bg-background">{copy.upgradeCta}</Link>
                     </div>
                 )}
             </section>
 
             <section className="pw-card pw-pad" aria-labelledby="family-memberships-heading">
-                <h2 id="family-memberships-heading" className="text-title font-semibold text-foreground">{copy.membershipsTitle}</h2>
+                <CardHead icon={FolderHeart} id="family-memberships-heading" title={copy.membershipsTitle} />
                 {memberships.length === 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">{copy.noMemberships}</p>
                 ) : (

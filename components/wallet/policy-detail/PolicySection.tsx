@@ -44,8 +44,12 @@ export interface PolicySectionProps {
      * them).
      */
     forceOpen?: boolean
+    /** Ids of targets inside this section: a link to one of them opens the section too. */
+    anchors?: readonly string[]
     children: React.ReactNode
 }
+
+const NO_ANCHORS: readonly string[] = []
 
 export function PolicySection({
     id,
@@ -54,6 +58,7 @@ export function PolicySection({
     icon,
     defaultOpen = false,
     forceOpen = false,
+    anchors = NO_ANCHORS,
     children,
 }: PolicySectionProps) {
     const [open, setOpen] = useState(defaultOpen || forceOpen)
@@ -62,6 +67,20 @@ export function PolicySection({
     useEffect(() => {
         if (forceOpen) setOpen(true)
     }, [forceOpen])
+
+    // A closed section is unmounted, so a link to `/wallet/[id]#dates` used to land on
+    // a closed row, and one to a target inside a section landed nowhere at all.
+    useEffect(() => {
+        const reveal = () => {
+            const target = window.location.hash.slice(1)
+            if (!target || (target !== id && !anchors.includes(target))) return
+            setOpen(true)
+            requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: "start" }))
+        }
+        reveal()
+        window.addEventListener("hashchange", reveal)
+        return () => window.removeEventListener("hashchange", reveal)
+    }, [id, anchors])
 
     return (
         <section id={id} className="pw-card scroll-mt-20 px-4 sm:px-6">

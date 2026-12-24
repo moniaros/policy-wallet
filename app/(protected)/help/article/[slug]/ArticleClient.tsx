@@ -1,19 +1,18 @@
 "use client"
 
-import React, { useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useState } from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { helpArticles } from '@/lib/help-content'
-import { Button } from '@/components/ui/button'
+import { WorkspacePage } from '@/components/ui/WorkspacePage'
 import { ArrowLeft, Clock, Share2, Printer, ThumbsUp, ThumbsDown, ArrowRight } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { siteConfig } from '@/lib/seo/site'
 import type { HelpAudience } from '@/lib/help-audience'
 
 export function ArticleClient({ audience }: { audience: HelpAudience }) {
     const params = useParams()
-    const router = useRouter()
     const { t, language } = useLanguage()
     const slug = params.slug as string
     const copy = t.help.article
@@ -63,145 +62,97 @@ export function ArticleClient({ audience }: { audience: HelpAudience }) {
         }
     }
 
+    const back = (
+        <Link href="/help" className="pw-inline-action mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-mint">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {t.help.pageTitle}
+        </Link>
+    )
+
     if (!resolved) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center p-4">
-                <h1 className="text-3xl font-bold mb-4 text-foreground">{copy.notFound}</h1>
-                <Button onClick={() => router.push('/help')}>{copy.backToHelp}</Button>
-            </div>
+            <WorkspacePage title={copy.notFound} back={back}>
+                <Link href="/help" className="pw-soft-button">{copy.backToHelp}</Link>
+            </WorkspacePage>
         )
     }
 
     return (
-        <div className="min-h-screen bg-background pb-24">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
-                <Button
-                    variant="ghost"
-                    onClick={() => router.push('/help')}
-                    className="mb-4 hover:bg-muted -ml-2 text-muted-foreground"
-                >
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    {t.common.back}
-                </Button>
+        <WorkspacePage
+            measure="wide"
+            back={back}
+            title={resolved.title}
+            lead={resolved.subtitle}
+        >
+            <div className="flex flex-wrap items-center gap-3 text-caption font-medium text-muted-foreground">
+                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-semibold text-primary dark:text-mint">{resolved.category}</span>
+                <span className="inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {resolved.readTime}
+                </span>
+            </div>
 
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-10">
-                    <div className="flex items-center gap-4 mb-6">
-                        <span className="px-3 py-1 bg-primary-soft text-primary dark:text-mint text-xs font-bold rounded-full">
-                            {resolved.category}
-                        </span>
-                        <div className="flex items-center text-muted-foreground text-xs font-semibold">
-                            <Clock className="w-3 h-3 mr-1" />
-                            {resolved.readTime}
-                        </div>
-                    </div>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+                <div className="min-w-0 space-y-4">
+                    {/* No reveal-on-scroll: the text waited, blank, for the reader to
+                        reach it, and stayed blank for anyone printing the guide. */}
+                    <article className="pw-card pw-pad space-y-6">
+                        {resolved.sections.map((section, idx) => (
+                            <section key={idx}>
+                                {section.heading && (
+                                    <h2 className="mb-2 text-title font-semibold tracking-tight text-foreground">{section.heading}</h2>
+                                )}
+                                <p className="max-w-prose text-body leading-relaxed text-foreground">{section.text}</p>
+                                {section.list && (
+                                    <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-body leading-relaxed text-foreground marker:text-primary dark:marker:text-mint">
+                                        {section.list.map((item, i) => <li key={i}>{item}</li>)}
+                                    </ul>
+                                )}
+                                {section.note && (
+                                    <p className="pw-subcard mt-3 p-4 text-sm leading-relaxed text-foreground">{section.note}</p>
+                                )}
+                            </section>
+                        ))}
+                    </article>
 
-                    <h1 className="pw-holder-title mb-3">
-                        {resolved.title}
-                    </h1>
-
-                    <p className="text-base text-muted-foreground leading-relaxed">
-                        {resolved.subtitle}
-                    </p>
-                </motion.div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    <div className="lg:col-span-8">
-                        <div className="pw-card pw-pad">
-                            {resolved.sections.map((section, idx) => (
-                                <motion.div
-                                    key={idx}
-                                    initial={{ opacity: 0 }}
-                                    whileInView={{ opacity: 1 }}
-                                    viewport={{ once: true }}
-                                    transition={{ delay: idx * 0.08 }}
-                                    className="mb-10 last:mb-0"
-                                >
-                                    {section.heading && (
-                                        <h2 className="text-xl font-semibold text-foreground mb-3 tracking-tight">
-                                            {section.heading}
-                                        </h2>
-                                    )}
-
-                                    <p className="text-foreground text-base md:text-lg leading-relaxed mb-5">
-                                        {section.text}
-                                    </p>
-
-                                    {section.list && (
-                                        <ul className="space-y-3 mb-5 bg-muted p-5 rounded-2xl">
-                                            {section.list.map((item, i) => (
-                                                <li key={i} className="flex items-start gap-3 text-foreground">
-                                                    <div className="w-1.5 h-1.5 rounded-full bg-primary mt-2.5 shrink-0" />
-                                                    <span className="leading-relaxed">{item}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-
-                                    {section.note && (
-                                        <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/40 p-5 rounded-2xl">
-                                            <p className="text-amber-900 dark:text-amber-200 text-sm font-medium">{section.note}</p>
-                                        </div>
-                                    )}
-                                </motion.div>
-                            ))}
-                        </div>
-
-                        <div className="mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 bg-card rounded-2xl border border-border">
-                            <span className="text-foreground font-medium">{feedback ? copy.thanksFeedback : copy.helpful}</span>
-                            {!feedback && (
-                                <div className="flex gap-3">
-                                    <Button variant="outline" size="sm" onClick={() => recordFeedback('up')} className="rounded-xl border-border bg-card">
-                                        <ThumbsUp className="w-4 h-4 mr-2" /> {copy.yes}
-                                    </Button>
-                                    <Button variant="outline" size="sm" onClick={() => recordFeedback('down')} className="rounded-xl border-border bg-card">
-                                        <ThumbsDown className="w-4 h-4 mr-2" /> {copy.no}
-                                    </Button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="lg:col-span-4 space-y-6">
-                        <div className="bg-card rounded-3xl p-6 border border-border sticky top-8">
-                            <h3 className="text-sm font-semibold text-foreground mb-5">{copy.actions}</h3>
-                            <div className="space-y-3">
-                                <Button
-                                    variant="outline"
-                                    className="w-full justify-start rounded-xl h-11 font-medium border-border hover:bg-muted"
-                                    onClick={onShareArticle}
-                                >
-                                    <Share2 className="w-4 h-4 mr-3" /> {copy.share}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    className="w-full justify-start rounded-xl h-11 font-medium border-border hover:bg-muted"
-                                    onClick={() => window.print()}
-                                >
-                                    <Printer className="w-4 h-4 mr-3" /> {copy.print}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    className="w-full justify-start rounded-xl h-11 font-medium border-border hover:bg-muted"
-                                    onClick={() => router.push(audience === 'agent' ? '/customers' : '/wallet')}
-                                >
-                                    <ArrowRight className="w-4 h-4 mr-3" /> {audience === 'agent' ? t.help.agent.openCustomers : t.help.openWallet}
-                                </Button>
+                    <div className="pw-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 print:hidden">
+                        <p role="status" className="text-sm font-medium text-foreground">{feedback ? copy.thanksFeedback : copy.helpful}</p>
+                        {!feedback && (
+                            <div className="flex gap-2">
+                                <button type="button" onClick={() => recordFeedback('up')} className="pw-soft-button">
+                                    <ThumbsUp className="h-4 w-4" aria-hidden="true" /> {copy.yes}
+                                </button>
+                                <button type="button" onClick={() => recordFeedback('down')} className="pw-soft-button">
+                                    <ThumbsDown className="h-4 w-4" aria-hidden="true" /> {copy.no}
+                                </button>
                             </div>
-
-                            <div className="mt-8 pt-6 border-t border-border">
-                                <h3 className="text-base font-bold text-foreground mb-2">{copy.personalizedHelp}</h3>
-                                <p className="text-sm text-muted-foreground mb-4">{copy.supportDescription}</p>
-                                <a
-                                    href={`mailto:${siteConfig.contactEmail}`}
-                                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm px-4 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                                >
-                                    {copy.contactSupport}
-                                </a>
-                            </div>
-                        </div>
+                        )}
                     </div>
                 </div>
+
+                <div className="min-w-0 space-y-4 lg:sticky lg:top-24 print:hidden">
+                    <section className="pw-card pw-pad">
+                        <h2 className="text-body-lg font-semibold tracking-tight text-foreground">{copy.actions}</h2>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            <Link href={audience === 'agent' ? '/customers' : '/wallet'} className="pw-soft-button">
+                                {audience === 'agent' ? t.help.agent.openCustomers : t.help.openWallet}
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                            <button type="button" onClick={onShareArticle} className="pw-soft-button">
+                                <Share2 className="h-4 w-4" aria-hidden="true" /> {copy.share}
+                            </button>
+                            <button type="button" onClick={() => window.print()} className="pw-soft-button">
+                                <Printer className="h-4 w-4" aria-hidden="true" /> {copy.print}
+                            </button>
+                        </div>
+                    </section>
+                    <section className="pw-card pw-pad">
+                        <h2 className="text-body-lg font-semibold tracking-tight text-foreground">{copy.personalizedHelp}</h2>
+                        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy.supportDescription}</p>
+                        <a href={`mailto:${siteConfig.contactEmail}`} className="pw-soft-button mt-3">{copy.contactSupport}</a>
+                    </section>
+                </div>
             </div>
-        </div>
+        </WorkspacePage>
     )
 }

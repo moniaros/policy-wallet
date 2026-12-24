@@ -5,6 +5,7 @@ import {
     displayInsurerName,
     displayPolicyNumber,
     policyAssetIdentifier,
+    policyLabel,
     scrubRenderableText,
 } from "@/lib/wallet/policy-identity"
 
@@ -86,4 +87,9 @@ export function policyTitleLines<P extends PolicyTitleSource & { id: string }>(
             return [policy.id, number ? `${line} (${number})` : line] as const
         })
     )
+}
+
+/** `policyLabel` with the insurer's everyday name: «Εθνική Ασφαλιστική (123)», not the full legal form. */
+export function shortPolicyLabel(policy: { insurerName?: string | null; policyNumber?: string | null }, fallback = ""): string {
+    return policyLabel({ ...policy, insurerName: resolveInsurerDisplay(policy.insurerName).displayName }, fallback)
 }

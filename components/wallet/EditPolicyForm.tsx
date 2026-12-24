@@ -117,7 +117,7 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId, currencies = ["E
     const labelClass = "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground"
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 pb-20">
+        <form onSubmit={handleSubmit} className="space-y-6">
         {/* H-006/H-007: This form is pre-filled with values an AI read out of the document — including the coverage summary it WROTE. The reader is correcting a machine, and should be told so. */}
         <AiDisclaimer variant="inline" />
             <div className="space-y-4">
@@ -275,14 +275,14 @@ export function EditPolicyForm({ policy, t, returnTo, viewerId, currencies = ["E
                     type="button"
                     onClick={() => router.back()}
                     disabled={isPending}
-                    className="flex-1 h-10 px-4 py-2 bg-card border border-border rounded-lg text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="pw-soft-button flex-1 disabled:opacity-50"
                 >
                     {copy.cancel}
                 </button>
                 <button
                     type="submit"
                     disabled={isPending}
-                    className="pw-primary-button flex-1 h-10"
+                    className="pw-primary-button flex-1"
                 >
                     {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {isPending ? copy.saving : copy.save}

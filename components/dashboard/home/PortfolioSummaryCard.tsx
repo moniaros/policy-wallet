@@ -2,6 +2,7 @@ import Link from "next/link"
 import { FileText, Upload, Wallet } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { displayInsurerName } from '@/lib/wallet/policy-identity'
+import { resolveInsurerDisplay } from '@/lib/wallet/insurer-registry'
 import type { PremiumExclusionPart } from '@/lib/wallet/premium-exclusion-note'
 import { CardHead } from "./CardHead"
 
@@ -124,7 +125,7 @@ export function PortfolioSummaryCard({
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-xs font-semibold text-foreground">{document.fileName}</span>
                                             <span className="block truncate text-caption text-muted-foreground">
-                                                {displayInsurerName(document.insurerName)}
+                                                {displayInsurerName(resolveInsurerDisplay(document.insurerName).displayName)}
                                             </span>
                                         </span>
                                     </Link>
