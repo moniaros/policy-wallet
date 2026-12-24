@@ -17,6 +17,7 @@ import {
 import type { ActivityEvent, ActivityCategory } from "./actions"
 import Link from "next/link"
 
+import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { resolveLocale } from "@/lib/i18n/format"
@@ -39,10 +40,10 @@ const formatRelativeTime = (date: Date, t: any, lang: string) => {
     if (diffInSeconds < 60) return t.activity.justNow
     
     const diffInMinutes = Math.floor(diffInSeconds / 60)
-    if (diffInMinutes < 60) return t.activity.minsAgo.replace('{m}', diffInMinutes.toString())
+    if (diffInMinutes < 60) return (diffInMinutes === 1 ? t.activity.minAgo : t.activity.minsAgo.replace('{m}', diffInMinutes.toString()))
     
     const diffInHours = Math.floor(diffInMinutes / 60)
-    if (diffInHours < 24) return t.activity.hoursAgo.replace('{h}', diffInHours.toString())
+    if (diffInHours < 24) return (diffInHours === 1 ? t.activity.hourAgo : t.activity.hoursAgo.replace('{h}', diffInHours.toString()))
     
     const diffInDays = Math.floor(diffInHours / 24)
     if (diffInDays === 1) return t.activity.yesterday
@@ -105,6 +106,8 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
         return events.filter(e => e.category === filter)
     }, [events, filter])
 
+    const { visible, more } = useShowMore(filteredEvents, 20, filter)
+
     const isEl = language === "el"
 
     return (
@@ -142,7 +145,7 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                         />
                     ) : (
                         <ul className="divide-y divide-border">
-                            {filteredEvents.map((event) => {
+                            {visible.map((event) => {
                                 const Icon = getCategoryIcon(event.category, event.type)
                                 return (
                                     <li key={event.id}>
@@ -172,7 +175,8 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                                                         {event.description[language]}
                                                     </p>
                                                 )}
-                                                {event.customerName && (
+                                                {/* Most lines already say who; the name is added only where they do not. */}
+                                                {event.customerName && !event.description[language].includes(event.customerName) && (
                                                     <p className="mt-2 flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
                                                         <Users className="h-3 w-3" aria-hidden="true" />
                                                         {event.customerName}
@@ -186,6 +190,7 @@ export function ActivityClient({ events, isAgent = false }: ActivityClientProps)
                             })}
                         </ul>
                     )}
+                    <ShowMore {...more} className="py-4" />
                 </section>
         </WorkspacePage>
     )

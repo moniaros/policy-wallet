@@ -1773,6 +1773,8 @@ export const en: TranslationKeys = {
         },
         view: 'VIEW',
         justNow: 'Just now',
+        minAgo: '1m ago',
+        hourAgo: '1h ago',
         minsAgo: '{m}m ago',
         hoursAgo: '{h}h ago',
         yesterday: 'Yesterday',

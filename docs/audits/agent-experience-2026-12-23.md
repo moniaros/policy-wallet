@@ -99,3 +99,26 @@ Broken, fixed:
 Now each such event carries `advisorCopy` in the registry. It names the client as that advisor may see them, links to the client's record and leaves the reason out. Without that text, the advisor is not notified (`tests/unit/advisor-notification-copy.test.ts`).
 
 Notifications already stored keep their old text.
+
+## Fourth pass: working with a full book (24 December)
+
+Walked every agent page with 160 synthetic clients, 400 policies and 137 renewals, at 390 and 1360 px, in Greek and English, light and dark. Earlier passes used a handful of clients, which hid most of this.
+
+Broken, fixed:
+- A client without policies got a due date in the queue that nothing recorded. It has none now.
+- "Select all" on renewals ticked rows that were not on screen. It ticks only what is shown.
+- Estimated commission showed on opportunities for plans without pipeline analytics.
+- An expiring policy on the dashboard did not open that policy.
+- "1 policies", "1 hours ago" and "from an unknown date" wording.
+
+Experience:
+- Clients, renewals, tasks and opportunities show 25 rows at a time, activity 20, dashboard groups 5, each with the full count and a "show more" button (`components/ui/ShowMore.tsx`).
+- Queue and task rows lead with the client and the line; the kind of work comes second. A call button sits on the row, or email when there is no phone (`components/agent/ContactLink.tsx`). The synthetic address is never offered as an email.
+- Tasks are grouped: overdue, today, next 7 days, later, no deadline.
+- Clients can be sorted on a phone, also by next renewal.
+- Client page: call, email, invite, new task, questionnaire and add policy are visible. The round button that hid them is gone.
+- Book review: a sentence that was the same for every client appears once.
+
+Phone numbers follow `agentMaySeeCustomerIdentity`, the same rule as the name. No database, price or checkout change.
+
+Not checked here: the two upload tests in `document-gate-agent` need a provider key and stop at "AI analysis is not available" without one.

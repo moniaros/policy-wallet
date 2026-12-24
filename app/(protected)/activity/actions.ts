@@ -203,7 +203,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
             title: { en: 'New opportunity', el: 'Νέα ευκαιρία' },
             description: {
                 en: `A new opportunity was identified for ${label}.`,
-                el: `Αναγνωρίστηκε νέα ευκαιρία για τον/την ${label}.`
+                el: `Αναγνωρίστηκε νέα ευκαιρία: ${label}.`
             },
             timestamp: opp.createdAt,
             customerId: opp.relationship.customer.id,
@@ -223,7 +223,7 @@ export async function getActivityFeed(limit = 50): Promise<ActivityEvent[]> {
                 },
                 description: {
                     en: `Opportunity status changed to ${opportunityStatusLabel(opp.status).en} for ${label}.`,
-                    el: `Η ευκαιρία για τον/την ${label} ενημερώθηκε σε ${opportunityStatusLabel(opp.status).el}.`
+                    el: `${label}: η ευκαιρία ενημερώθηκε σε «${opportunityStatusLabel(opp.status).el}».`
                 },
                 timestamp: opp.updatedAt,
                 customerId: opp.relationship.customer.id,

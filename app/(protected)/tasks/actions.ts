@@ -40,6 +40,8 @@ export type ActionItem = {
     dueDate?: Date
     actionLabel?: string
     actionUrl?: string
+    /** The client's number on a renewal task. */
+    phone?: string
     metadata?: any // Original object or extra data
 }
 
@@ -137,6 +139,7 @@ export async function getPendingActionItems(): Promise<ActionItem[]> {
             actionLabel: t.actionLabel || tr.tasks.markAsDone,
             // Rows written before the write side checked may still hold an outside link.
             actionUrl: renewal?.href || taskLink(t.actionUrl, t.creatorUserId === t.userId) || undefined,
+            phone: renewal?.customerPhone || undefined,
             metadata: {
                 creatorName: t.creator?.name,
                 creatorImage: t.creator?.image,

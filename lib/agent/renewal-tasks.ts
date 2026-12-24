@@ -15,6 +15,8 @@ export interface RenewalTaskView {
     description: string
     href: string
     policyId: string
+    /** Shown only with the client's name, so it follows the same visibility: the policy is one this agent sees. */
+    customerPhone: string | null
     dueDate: Date
     priority: "high" | "medium" | "low"
 }
@@ -68,7 +70,7 @@ export async function currentRenewalTasks(
     ])
     const relationships = await db.customerRelationship.findMany({
         where: { ...liveAgentRelationshipsWhere(agent.id), policyholderUserId: { in: policies.map((p) => p.ownerUserId) } },
-        include: { customer: { select: { id: true, name: true, email: true, image: true, ...CUSTOMER_IDENTITY_SIGNAL } } },
+        include: { customer: { select: { id: true, name: true, email: true, image: true, phoneNumber: true, ...CUSTOMER_IDENTITY_SIGNAL } } },
     })
     const open = new Set(openRenewals.map((r) => r.policyId))
     const relByOwner = new Map(relationships.map((r) => [r.policyholderUserId, r]))
@@ -92,6 +94,7 @@ export async function currentRenewalTasks(
             description: [displayInsurerName(policy.insurerName, branch), number, line].filter(Boolean).join(" · "),
             href: `/customers/${rel.customer.id}/policy/${policy.id}`,
             policyId,
+            customerPhone: rel.customer.phoneNumber,
             dueDate: endDate,
             priority: days <= 15 ? "high" : days <= 30 ? "medium" : "low",
         })

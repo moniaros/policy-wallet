@@ -14,12 +14,14 @@ import { DocumentRequestCreate, DocumentRequestCard } from "@/components/collabo
 import { ProposalCreate, ProposalView } from "@/components/collaboration/ProposalCard"
 import { AgentInbox } from "@/components/collaboration/AgentInbox"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FloatingActionButton, type FABAction } from "@/components/ui/FloatingActionButton"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import { useClientInvite } from "@/components/agent/useClientInvite"
+import { customerActivationPill, customerHasNoEmail } from "@/components/agent/CustomerList"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { describeActionError } from "@/lib/i18n/action-error"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { toast } from "sonner"
-import { FileText, Send, Plus, ClipboardList, Sparkles } from "lucide-react"
+import { FileText, Send, Plus, ClipboardList, ListChecks } from "lucide-react"
 import type { AgentTier } from "@/types/subscription-entitlements"
 import type { CandidateAiConsent } from "@/lib/services/customer-resolution.service"
 import type { DocumentRequestData, ProposalData, DocumentTypeKey, DocumentUrgency } from "@/components/collaboration/types"
@@ -42,11 +44,7 @@ interface Props {
 }
 
 const PROFILE_COPY = {
-    actionsMenu: { el: "Ενέργειες", en: "Actions" },
-    requestDocument: { el: "Αίτημα εγγράφου", en: "Request Document" },
-    createProposal: { el: "Δημιουργία πρότασης", en: "Create Proposal" },
     addPolicy: { el: "Προσθήκη ασφαλιστηρίου", en: "Add Policy" },
-    createTask: { el: "Δημιουργία εργασίας", en: "Create Task" },
     questionnaire: { el: "Ερωτηματολόγιο", en: "Questionnaire" },
     documentRequests: { el: "Αιτήματα εγγράφων", en: "Document Requests" },
     newRequest: { el: "Νέο", en: "New" },
@@ -69,6 +67,7 @@ const PROFILE_COPY = {
 export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDocuments, canSendProposals, canBrandedReport, customerAiConsent }: Props) {
     const router = useRouter()
     const { language, t } = useLanguage()
+    const { invite, inviting, inviteDialog } = useClientInvite()
     const [isTaskModalOpen, setIsTaskModalOpen] = useState(false)
     const [isRemovingCustomer, setIsRemovingCustomer] = useState(false)
     const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false)
@@ -252,27 +251,41 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
     const customerFullName = `${initialCustomer.name} ${initialCustomer.surname}`
 
     const connected = initialCustomer.relationshipStatus === "active"
-    const fabActions: FABAction[] = [
-        ...(connected && canRequestDocuments ? [{ id: "doc-request", label: PROFILE_COPY.requestDocument[language], icon: <FileText className="w-5 h-5" />, onClick: () => setIsDocRequestFormOpen(true) }] : []),
-        ...(connected && canSendProposals ? [{ id: "proposal", label: PROFILE_COPY.createProposal[language], icon: <Send className="w-5 h-5" />, onClick: () => setIsProposalFormOpen(true) }] : []),
-        ...(connected ? [{ id: "questionnaire", label: PROFILE_COPY.questionnaire[language], icon: <ClipboardList className="w-5 h-5" />, onClick: () => setIsQuestionnaireOpen(true) }] : []),
-        { id: "add-policy", label: PROFILE_COPY.addPolicy[language], icon: <Plus className="w-5 h-5" />, onClick: () => setIsPolicyModalOpen(true) },
-        ...(connected ? [{ id: "create-task", label: PROFILE_COPY.createTask[language], icon: <Plus className="w-5 h-5" />, onClick: () => setIsTaskModalOpen(true) }] : []),
-    ]
+    const needsInvite = customerActivationPill(initialCustomer) === "not_invited"
+    // In sight, with their names. They sat behind an unlabelled round button in the
+    // corner; requesting a document and making a proposal have theirs in their cards.
+    const headerActions = (
+        <>
+            {needsInvite && (
+                <button type="button" onClick={() => void invite(initialCustomer)} disabled={inviting} aria-busy={inviting} className="pw-soft-button min-w-0 !whitespace-normal max-sm:col-span-2">
+                    <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {customerHasNoEmail(initialCustomer) ? t.agentPages.customers.addEmailToInvite : t.agentPages.customers.sendInvite}
+                </button>
+            )}
+            {connected && (
+                <>
+                    <button type="button" onClick={() => setIsTaskModalOpen(true)} className="pw-soft-button min-w-0 !px-3">
+                        <ListChecks className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {agentWorkspaceCopy[language].newTask}
+                    </button>
+                    <button type="button" onClick={() => setIsQuestionnaireOpen(true)} className="pw-soft-button min-w-0 !px-3">
+                        <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {PROFILE_COPY.questionnaire[language]}
+                    </button>
+                </>
+            )}
+            <button type="button" onClick={() => setIsPolicyModalOpen(true)} className="pw-primary-button max-sm:col-span-2">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {PROFILE_COPY.addPolicy[language]}
+            </button>
+        </>
+    )
 
     return (
         <>
-            {/* Collapsible action speed-dial — one FAB that expands to the actions
-                and collapses on backdrop/toggle, so it no longer permanently covers
-                the corner. */}
-            <FloatingActionButton
-                mainLabel={PROFILE_COPY.actionsMenu[language]}
-                mainIcon={<Sparkles className="w-6 h-6" strokeWidth={2.5} />}
-                position="bottom-right"
-                actions={fabActions}
-            />
+            {inviteDialog}
 
-            {/* Questionnaire sender — opened from the FAB (controlled, trigger hidden) */}
+            {/* Questionnaire sender — opened from the header (controlled, trigger hidden) */}
             <QuestionnaireSender
                 relationshipId={initialCustomer.relationshipId}
                 customerName={customerFullName}
@@ -349,6 +362,7 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                 interactions={initialCustomer.interactions || []}
                 onBack={() => router.push("/customers")}
                 onUploadPolicy={() => setIsPolicyModalOpen(true)}
+                actions={headerActions}
             >
                 {/* Collaboration — rendered inside the profile's own page
                     container, so the page has one column and one rhythm. */}

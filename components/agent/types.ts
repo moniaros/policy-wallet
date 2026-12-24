@@ -237,8 +237,10 @@ export interface ActionQueueItem {
     metadata?: Record<string, unknown>
     findingCount?: number
     taskId?: string
-    /** Where an own task leads when it is about one policy. */
+    /** Where an own task leads when it is about one policy, which makes it a renewal. */
     href?: string
+    /** The client's number, when this advisor may see it. */
+    clientPhone?: string | null
 }
 
 /** A persisted cross-sell opportunity surfaced on the dashboard (Pro+). */

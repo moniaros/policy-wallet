@@ -1834,6 +1834,8 @@ export const el = {
         },
         view: 'ΠΡΟΒΟΛΗ',
         justNow: 'Μόλις τώρα',
+        minAgo: 'Πριν 1 λεπτό',
+        hourAgo: 'Πριν 1 ώρα',
         minsAgo: 'Πριν {m} λεπτά',
         hoursAgo: 'Πριν {h} ώρες',
         yesterday: 'Χθες',

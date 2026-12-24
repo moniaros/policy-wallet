@@ -77,7 +77,8 @@ export function DashboardClient({
 
     const handleActionQueueItem = (item: ActionQueueItem) => {
         if (item.type === "follow_up") { router.push(item.href ?? "/tasks"); return }
-        if (item.type === "finding_review" && item.policyId) { router.push(`/customers/${item.clientId}/policy/${item.policyId}`); return }
+        // «Ανανέωση» and «Έλεγχος» are about one policy: open it, not the client's front page.
+        if ((item.type === "finding_review" || item.type === "expiring_policy") && item.clientId && item.policyId) { router.push(`/customers/${item.clientId}/policy/${item.policyId}`); return }
         if (item.clientId) {
             router.push(`/customers/${item.clientId}`)
         }

@@ -1,6 +1,9 @@
 "use client"
 
 import React from "react"
+import Link from "next/link"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
+import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { ChevronRight, Shield, Clock, UserPlus, AlertTriangle } from "lucide-react"
 import { EmptyState, CustomerPreviewRow } from "@/components/ui/EmptyState"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -169,18 +172,27 @@ export function ClientListGrouped({ clients, onClientClick, onInviteClient, isLo
                                 ({tierClients.length})
                             </span>
                         </div>
-                        <div className="space-y-1.5">
-                            {tierClients.map((client) => (
-                                <ClientCard
-                                    key={client.id}
-                                    client={client}
-                                    onClick={onClientClick}
-                                />
-                            ))}
-                        </div>
+                        <TierClients clients={tierClients} onClientClick={onClientClick} />
                     </div>
                 )
             })}
+            <Link href="/customers" className="flex min-h-11 items-center justify-center gap-1 text-caption font-semibold text-primary hover:underline dark:text-mint">
+                {agentWorkspaceCopy[language].allClients.replace("{count}", String(tiers.reduce((n, tier) => n + clients[tier].length, 0)))}
+                <ChevronRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+        </div>
+    )
+}
+
+/** The first few of a tier; a book of 160 made the dashboard 160 cards long. */
+function TierClients({ clients, onClientClick }: { clients: ClientCardData[]; onClientClick: (clientId: string) => void }) {
+    const { visible, more } = useShowMore(clients, 5, "", 20)
+    return (
+        <div className="space-y-1.5">
+            {visible.map((client) => (
+                <ClientCard key={client.id} client={client} onClick={onClientClick} />
+            ))}
+            <ShowMore {...more} className="pt-1.5" />
         </div>
     )
 }

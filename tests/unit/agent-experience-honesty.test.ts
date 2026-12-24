@@ -24,7 +24,7 @@ describe("an opportunity is titled from authored content", () => {
     })
 
     it("names the branch when no finding stands behind it", () => {
-        expect(opportunityTitle(null, "motor", "el")).toMatch(/^Ευκαιρία: ./)
+        expect(opportunityTitle(null, "motor", "el")).toBe("Αυτοκίνητο")
         expect(opportunityTitle(null, null, "en")).toBe("Opportunity")
     })
 })

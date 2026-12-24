@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { ArrowLeft, LayoutDashboard, Shield, Activity, Euro } from "lucide-react"
+import { ArrowLeft, LayoutDashboard, Shield, Activity, Euro, Mail, Phone } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useTabs } from "@/hooks/useTabs"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -10,6 +10,8 @@ import { ClientPoliciesTab } from "./tabs/ClientPoliciesTab"
 import { ClientActivityTab } from "./tabs/ClientActivityTab"
 import { ClientFinancialsTab } from "./tabs/ClientFinancialsTab"
 import { customerHasNoEmail } from "./CustomerList"
+import { telHref } from "./ContactLink"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import type { Customer, Policy, Opportunity, Interaction } from "./types"
 import type { ViewerRole } from "@/components/collaboration/types"
 import type { AgentTier } from "@/types/subscription-entitlements"
@@ -48,6 +50,8 @@ interface ClientDetailViewProps {
     onCreateProposal?: (gapId: string) => void
     onUploadPolicy?: () => void
     onSendQuestionnaire?: () => void
+    /** The page's own actions, beside call and email. */
+    actions?: React.ReactNode
     /** Rendered under the tab panel, inside the same page container (the
         profile's collaboration cards) — so the page has ONE column. */
     children?: React.ReactNode
@@ -67,6 +71,7 @@ export function ClientDetailView({
     onCreateProposal,
     onUploadPolicy,
     onSendQuestionnaire,
+    actions,
     children,
 }: ClientDetailViewProps) {
     const { language, t } = useLanguage()
@@ -149,6 +154,26 @@ export function ClientDetailView({
                         </div>
                     </div>
 
+                    {/* What an advisor opens a client to do. The number and the address
+                        above were text: calling meant copying them out. */}
+                    {(customer.phone || !customerHasNoEmail(customer) || actions) && (
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                            {customer.phone && (
+                                <a href={telHref(customer.phone)} className="pw-soft-button">
+                                    <Phone className="h-4 w-4" aria-hidden="true" />
+                                    {agentWorkspaceCopy[language].call}
+                                </a>
+                            )}
+                            {!customerHasNoEmail(customer) && customer.email && (
+                                <a href={`mailto:${customer.email}`} className="pw-soft-button">
+                                    <Mail className="h-4 w-4" aria-hidden="true" />
+                                    {agentWorkspaceCopy[language].email}
+                                </a>
+                            )}
+                            {actions}
+                        </div>
+                    )}
+
                     {/* Tabs.
                         - Real tablist semantics: role tablist/tab, aria-selected,
                           aria-controls, roving tabindex + arrow keys (they were
@@ -171,7 +196,7 @@ export function ClientDetailView({
                                     {...tabProps(tab.id)}
                                     className="pw-segment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                                 >
-                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                    <Icon className="h-4 w-4 max-sm:hidden" aria-hidden="true" />
                                     {tab.label}
                                 </button>
                             )
