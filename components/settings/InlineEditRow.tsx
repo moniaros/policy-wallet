@@ -156,8 +156,9 @@ export function InlineEditRow({
 
     if (status === "idle" || status === "saved") {
         return (
-            <div className="flex min-h-11 flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                <div className="min-w-0">
+            // The control drops under the value only when the two do not fit side by side.
+            <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+                <div className="min-w-0 flex-1 basis-40">
                     <p className="text-caption font-medium text-muted-foreground">{label}</p>
                     <p
                         className={`mt-0.5 text-sm [overflow-wrap:anywhere] ${
@@ -172,7 +173,7 @@ export function InlineEditRow({
                     )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-3 sm:pl-4">
+                <div className="flex shrink-0 items-center gap-3">
                     {status === "saved" && (
                         <span
                             role="status"

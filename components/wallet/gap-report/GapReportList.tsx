@@ -108,8 +108,8 @@ export function GapReportList({
                         {section.framing && <p className="mt-0.5 text-caption text-muted-foreground">{section.framing}</p>}
                     </div>
 
-                    {groupGapsByCoverageArea(section.items).map((group) => (
-                        <GapGroupSection key={`${section.provenance}:${group.area}`} area={group.area} count={group.items.length} copy={copy}>
+                    {groupGapsByCoverageArea(section.items).map((group, _, groups) => (
+                        <GapGroupSection key={`${section.provenance}:${group.area}`} area={group.area} count={group.items.length} copy={copy} collapsible={groups.length > 1}>
                             {group.items.map((item) => {
                                 const locked = Boolean(freeIds && !freeIds.has(item.id))
                                 const showCta = locked && item.id === firstLockedId

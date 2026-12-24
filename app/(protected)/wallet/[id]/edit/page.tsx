@@ -11,7 +11,8 @@ import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { sanitizeReturnPath } from "@/lib/navigation/return-to"
 import { EditPolicyForm } from "@/components/wallet/EditPolicyForm"
 import { getTranslations } from "@/lib/i18n"
-import { ChevronLeft } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import Link from "next/link"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
@@ -81,18 +82,16 @@ export default async function EditPolicyPage({ params, searchParams }: Props) {
     }
 
     return (
-        <div className="min-h-screen bg-background pb-20">
-            {/* Header */}
-            <div className="bg-card border-b border-border px-4 py-3 flex items-center gap-3">
-                <Link href={safeReturnTo ?? `/wallet/${id}`} aria-label={t.common.back} className="grid size-11 place-items-center -ml-2 hover:bg-muted rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                    <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+        <WorkspacePage
+            title={t.wallet.editPolicyForm.title}
+            back={
+                <Link href={safeReturnTo ?? `/wallet/${id}`} className="pw-inline-action mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-mint">
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    {t.common.back}
                 </Link>
-                <h1 className="text-lg font-bold text-foreground">
-                    {t.wallet.editPolicyForm.title}
-                </h1>
-            </div>
-
-            <div className="max-w-xl mx-auto p-4">
+            }
+        >
+            <div className="pw-card pw-pad max-w-2xl">
                 {needsReview && <div className="mb-4 rounded-xl bg-primary-soft p-4 text-sm">
                     <p>{t.wallet.reviewSchedule}</p>
                     <Link href={`/wallet/${id}?section=documents#documents`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold underline">
@@ -107,7 +106,7 @@ export default async function EditPolicyPage({ params, searchParams }: Props) {
                     returnTo={safeReturnTo}
                 />
             </div>
-        </div>
+        </WorkspacePage>
     )
 }
 

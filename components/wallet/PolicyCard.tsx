@@ -271,7 +271,7 @@ export function PolicyCard({ policy, onView, onShare, onViewDocuments, onRunAnal
             )}
 
             {hasActions && (
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-0.5 border-t border-border pt-2">
+                <div className="mt-2.5 flex flex-wrap items-center justify-end gap-0.5 border-t border-border pt-1">
                     {termPrice && (
                         <p className="flex min-w-0 flex-1 basis-40 flex-wrap items-baseline gap-x-2 text-caption text-muted-foreground [overflow-wrap:anywhere]">
                             {t.wallet.review.termPremium}

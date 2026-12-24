@@ -30,6 +30,8 @@ export async function Assistance({
         view === "scenario"
             ? v.active.filter((p) => asksAbout(scenario, p.lineOfBusiness))
             : [...v.active].sort((a, b) => Number(b.id === policyId) - Number(a.id === policyId))
+    // One or two read as they are; a longer list is rows to pick from, not a full card for each.
+    const folded = policies.length > 2
     return (
         <>
             {view === "scenario" && (
@@ -61,12 +63,14 @@ export async function Assistance({
                 const historyMissing = !!evidence.source && !doc
                 const deadlines = claimDeadlines(p.acordData, lang).map(claimDeadlineLine)
                 const cases = v.records.filter((r) => r.policyId === p.id && r.kind === "claim")
-                return (
-                    <article className={card} key={p.id}>
-                        <div>
-                            <h3 className="text-title font-semibold">{p.label}</h3>
-                            {p.detail && !p.label.includes(p.detail) && <p className="text-muted-foreground">{p.detail}</p>}
-                        </div>
+                const name = (
+                    <div className="min-w-0 flex-1">
+                        <h2 className="text-title font-semibold">{p.label}</h2>
+                        {p.detail && !p.label.includes(p.detail) && <p className="text-muted-foreground">{p.detail}</p>}
+                    </div>
+                )
+                const body = (
+                    <>
                         {view !== "scenario" && (
                             <>
                                 {p.policyNumber && !p.label.endsWith("(" + p.policyNumber + ")") && p.label !== p.policyNumber && (
@@ -221,7 +225,7 @@ export async function Assistance({
                                         {row?.hasFile && <Attachment id={row.id} />}
                                         {!!d?.contacts?.length && (
                                             <section>
-                                                <h4 className="font-semibold">{t("contactHistory")}</h4>
+                                                <h3 className="font-semibold">{t("contactHistory")}</h3>
                                                 <ol className="divide-y divide-border">
                                                     {[...d.contacts]
                                                         .sort((a, b) => a.date.localeCompare(b.date))
@@ -353,6 +357,21 @@ export async function Assistance({
                                     </details>
                                 )
                             })}
+                    </>
+                )
+                return (
+                    <article className={card} key={p.id}>
+                        {folded ? (
+                            <details open={p.id === policyId || cases.length > 0}>
+                                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">{name}</summary>
+                                <div className="mt-3 space-y-3">{body}</div>
+                            </details>
+                        ) : (
+                            <>
+                                {name}
+                                {body}
+                            </>
+                        )}
                     </article>
                 )
             })}

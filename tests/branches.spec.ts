@@ -38,9 +38,9 @@ test.describe("Branch pages", () => {
         await expect(page.getByText(/Γιατί έχει σημασία|Why it matters/i)).toBeVisible()
         await expect(page.getByText(/Τι αναλύει το PolicyWallet|What PolicyWallet analyzes/i)).toBeVisible()
         await expect(page.getByText(/Συχνά κενά κάλυψης|Common coverage gaps/i)).toBeVisible()
-        await expect(page.getByText(/Προτεινόμενες ενέργειες|Recommended actions/i)).toBeVisible()
-        // Agent CTA always renders (exact match — action pills reuse the phrase as a prefix)
-        await expect(page.getByRole("link", { name: /^(Ρωτήστε τον σύμβουλό σας|Ask your advisor)$/ })).toBeVisible()
+        await expect(page.getByRole("heading", { name: /Επόμενα βήματα|Next steps/i })).toBeVisible()
+        // Agent CTA always renders; without an advisor it says what the tap does: connect one
+        await expect(page.getByRole("link", { name: /^(Ρωτήστε τον σύμβουλό σας|Σύνδεση με σύμβουλο|Ask your advisor|Connect an advisor)$/ })).toBeVisible()
     })
 
     test("branch page suggested questions deep-link into policy Q&A", async ({ page }) => {

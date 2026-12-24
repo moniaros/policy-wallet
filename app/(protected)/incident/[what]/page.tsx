@@ -65,7 +65,8 @@ export default async function IncidentGuidePage({ params }: { params: Promise<{ 
             <div className="grid items-start gap-6 lg:grid-cols-2">
                 <section aria-labelledby="incident-call" className="min-w-0 space-y-3">
                     <h2 id="incident-call" className="text-title font-semibold text-foreground">{copy.whoToCall}</h2>
-                    {current.map((row) => <IncidentPolicyCard key={row.id} policy={view(row)} t={t} language={language} />)}
+                    {current.length > 1 && <p className="text-sm text-muted-foreground">{copy.pickPolicy}</p>}
+                    {current.map((row) => <IncidentPolicyCard key={row.id} policy={view(row)} folded={current.length > 1} t={t} language={language} />)}
                     {current.length === 0 && (
                         <div className="pw-card pw-pad">
                             <h3 className="text-body font-semibold text-foreground">{copy.noneTitle}</h3>
@@ -76,7 +77,7 @@ export default async function IncidentGuidePage({ params }: { params: Promise<{ 
                     {ended.length > 0 && (
                         <>
                             <h2 className="pt-2 text-title font-semibold text-foreground">{copy.endedTitle}</h2>
-                            {ended.map((row) => <IncidentPolicyCard key={row.id} policy={view(row)} ended t={t} language={language} />)}
+                            {ended.map((row) => <IncidentPolicyCard key={row.id} policy={view(row)} ended folded={current.length + ended.length > 1} t={t} language={language} />)}
                         </>
                     )}
                 </section>

@@ -43,7 +43,7 @@ import { RISK_CATALOG } from "@/lib/services/gap-engine/risk-catalog"
 import type { Mitigation, MitigationKind, RiskAssessment, RiskStatus } from "@/lib/services/gap-engine/risk-types"
 import type { PriorityImportance } from "@/lib/services/protection-profile/derive-priorities"
 import { getPolicyStatusView, type StatusTone } from "@/lib/wallet/policy-status-view"
-import { policyLabel } from "@/lib/wallet/policy-identity"
+import { shortPolicyLabel } from "@/lib/wallet/policy-title"
 
 type Translations = ReturnType<typeof getTranslations>
 type AttentionCopy = Translations["protection"]["attention"]
@@ -529,7 +529,7 @@ export function areaPolicyLines(
         return [
             {
                 policyId: line.policyId,
-                label: policyLabel(row, lineLabel),
+                label: shortPolicyLabel(row, lineLabel),
                 lineLabel,
                 statusWord: status.label,
                 statusTone: status.tone,
@@ -559,7 +559,7 @@ export function areaFindings(
             severityLabel: copyAt(t, described.labelKey),
             caveat: described.caveatKey ? copyAt(t, described.caveatKey) : null,
             policyId: gap.policyId,
-            policyLabel: row ? policyLabel(row, normalizeBranch(row.lineOfBusiness).label[language]) : "",
+            policyLabel: row ? shortPolicyLabel(row, normalizeBranch(row.lineOfBusiness).label[language]) : "",
             onHeldPolicy: gap.onHeldPolicy,
             href: `/wallet/${gap.policyId}`,
         }
@@ -579,7 +579,7 @@ export function preventionFromPolicies(
         if (!row) continue
         const conditions = (row.acordData as { conditions?: unknown } | null | undefined)?.conditions
         if (!Array.isArray(conditions)) continue
-        const label = policyLabel(row, normalizeBranch(row.lineOfBusiness).label[language])
+        const label = shortPolicyLabel(row, normalizeBranch(row.lineOfBusiness).label[language])
         for (const action of preventionActions(conditions as Parameters<typeof preventionActions>[0])) {
             out.push({
                 id: `${line.policyId}:${action.id}`,

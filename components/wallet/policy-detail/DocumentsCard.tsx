@@ -76,7 +76,7 @@ export function DocumentsCard({ policyId, documents, isFreeTier, copy, locale = 
 
     return (
         <div>
-            <h3 className="mb-4 flex items-center gap-2 text-body font-semibold text-foreground">
+            <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-foreground">
                 <FileText className="h-4 w-4 text-primary dark:text-mint" />
                 {copy.documentsArea}
                 {/* The document count, once per policy page on both lenses (PW-BRIDGE-01 A-14);
@@ -87,7 +87,7 @@ export function DocumentsCard({ policyId, documents, isFreeTier, copy, locale = 
             </h3>
 
             {documents.length === 0 ? (
-                <p className="text-sm text-black/65 dark:text-white/70">{copy.noDocuments}</p>
+                <p className="text-sm text-muted-foreground">{copy.noDocuments}</p>
             ) : (
                 <ul className="space-y-3">
                     {documents.map((doc) => {
@@ -115,13 +115,13 @@ export function DocumentsCard({ policyId, documents, isFreeTier, copy, locale = 
                                     href={docHref(doc.id)}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="flex flex-1 items-center gap-3 rounded-xl border border-black/10 bg-white px-3 py-3 transition-colors hover:bg-black/5 dark:border-white/15 dark:bg-black dark:hover:bg-white/10"
+                                    className="flex flex-1 items-center gap-3 pw-subcard px-3 py-3 transition-colors"
                                 >
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-black/10 bg-black/5 dark:border-white/15 dark:bg-white/10">
-                                        <FileText className="h-4 w-4 text-black/75 dark:text-white/80" />
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-background">
+                                        <FileText className="h-4 w-4 text-foreground" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-semibold text-black dark:text-white">{doc.fileName}</p>
+                                        <p className="truncate text-sm font-semibold text-foreground">{doc.fileName}</p>
                                         {/* A policy accumulates documents over its life — the
                                             original schedule, a renewal endorsement, an amended
                                             schedule after a mid-term change — and insurer PDFs

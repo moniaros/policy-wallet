@@ -314,7 +314,7 @@ function NoAgentEmptyState({ language, canShare }: { language: "el" | "en"; canS
                                 <label htmlFor="advisor-email" className="mb-1.5 block text-caption font-medium text-muted-foreground">
                                     {NO_AGENT_COPY.emailLabel[lang]}
                                 </label>
-                                <div className="flex flex-col gap-2 sm:flex-row">
+                                <div className="flex flex-col gap-2">
                                     <input
                                         id="advisor-email"
                                         aria-invalid={Boolean(emailError)}
@@ -324,7 +324,7 @@ function NoAgentEmptyState({ language, canShare }: { language: "el" | "en"; canS
                                         onChange={(e) => { setEmail(e.target.value); setEmailError(null) }}
                                         onKeyDown={(e) => e.key === "Enter" && sendInvite()}
                                         placeholder={NO_AGENT_COPY.emailPlaceholder[lang]}
-                                        className="pw-input min-w-0 sm:flex-1 dark:focus:border-mint"
+                                        className="pw-input min-w-0 dark:focus:border-mint"
                                     />
                                     <button
                                         type="button"

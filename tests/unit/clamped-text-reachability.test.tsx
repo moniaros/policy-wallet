@@ -211,11 +211,10 @@ const REGISTER: RegisterEntry[] = [
     },
     {
         file: "components/branches/BranchDetail.tsx",
-        clamps: { truncate: 3, "line-clamp-2": 1 },
+        clamps: { "line-clamp-2": 1 },
         kind: "reachable",
         note:
-            "Policy-identity rows and renewal rows link to /wallet/[id] (full identity); " +
-            "perk descriptions clamp-2 inside a Link to /wallet/[id]#coverage where the " +
+            "Perk descriptions clamp-2 inside a Link to /wallet/[id]#coverage where the " +
             "perk renders in full.",
     },
     {

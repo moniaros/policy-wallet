@@ -7,7 +7,7 @@ import { containsUnreadableMarker } from '@/lib/wallet/unreadable-value'
 import { AREA_IDS, areaForLob, type AttentionAreaId } from '@/lib/protection/domains'
 import { branchFamilyId, normalizeBranch } from '@/lib/insurance/taxonomy'
 import { resolvePolicyLifecycle } from '@/lib/policy-status'
-import { policyLabel } from '@/lib/wallet/policy-identity'
+import { shortPolicyLabel } from '@/lib/wallet/policy-title'
 import type { ExtractionSource } from '@/lib/services/ai/extraction-citations'
 import type { Localized, PreventionItem, PreventionPolicy } from './types'
 
@@ -116,14 +116,14 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
     // Keep the shared Athens lifecycle resolver; do not mutate the policy/gap timeline.
     const lifecycle = resolvePolicyLifecycle(composition?.period ? { ...policy, endDate: composition.period.end, acordData: undefined } : policy, now)
     if (lifecycle.status === 'upcoming' || (composition?.period && composition.period.start > athensDate(now))) {
-        return { id: policy.id, label: policy.nickname || policyLabel(policy), historical: false, upcoming: true, domains: [area], items: [] }
+        return { id: policy.id, label: policy.nickname || shortPolicyLabel(policy), historical: false, upcoming: true, domains: [area], items: [] }
     }
     const historical = lifecycle.status === 'expired' || lifecycle.status === 'cancelled'
     // Document membership is checked on every read, including actions and reminder jobs.
     // A removed, replaced or newly attached source requires explicit reanalysis, never a page-load model call.
     const live = policy.documents?.filter(d => !d.documentKind || ['policy_schedule', 'renewal_notice', 'certificate', 'terms_and_conditions'].includes(d.documentKind))
     const sourceChanged = !!composition && !!live && (live.length !== composition.documents.length || composition.documents.some(d => !live.some(l => l.id === d.id && l.documentHash === d.hash)))
-    if (sourceChanged || (!composition && provenance.documentId && policy.documents && !policy.documents.some(d => d.id === provenance.documentId))) return { id: policy.id, label: policy.nickname || policyLabel(policy), historical, domains: [area], items: [], expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null, sourceChanged: true }
+    if (sourceChanged || (!composition && provenance.documentId && policy.documents && !policy.documents.some(d => d.id === provenance.documentId))) return { id: policy.id, label: policy.nickname || shortPolicyLabel(policy), historical, domains: [area], items: [], expires: lifecycle.endDate ? athensDate(lifecycle.endDate) : null, sourceChanged: true }
     const rawPerks = composition ? composition.benefits.map(b => b.perk) : acord?.perksAndBenefits
     const perks = Array.isArray(rawPerks) ? rawPerks.slice(0, 100) : []
     const items: PreventionItem[] = []
@@ -193,6 +193,6 @@ export function resolvePreventionPolicy(policy: PolicyInput, now = new Date()): 
         }
     }
     const expires = lifecycle.endDate ? athensDate(lifecycle.endDate) : null
-    return { id: policy.id, branch: branchFamilyId(policy.lineOfBusiness), label: policy.nickname || policyLabel(policy), historical, items, requirements: historical ? [] : policyRequirements(policy, area, athensDate(now), expires), expires,
+    return { id: policy.id, branch: branchFamilyId(policy.lineOfBusiness), label: policy.nickname || shortPolicyLabel(policy), historical, items, requirements: historical ? [] : policyRequirements(policy, area, athensDate(now), expires), expires,
         domains: [...new Set<AttentionAreaId>([area, ...items.flatMap(i => i.domains)])] }
 }
