@@ -1,3 +1,4 @@
+import { CHECKOUT_LEFT_PARAM, CHECKOUT_LEFT_VALUE } from "@/lib/billing/checkout-left"
 import type Stripe from "stripe"
 import { extractSubscriptionPeriod } from "@/lib/billing/subscription-period"
 import { mayTestCheckout, publicCheckoutAvailability } from "@/lib/pricing/stripe-mode"
@@ -68,12 +69,19 @@ async function openCheckout(
     return stripe.checkout.sessions.create({ ...params, customer_email: user.email! })
 }
 
+/** Where somebody lands who leaves the payment page: the screen they came from, marked so it can say that nothing was charged. */
+function checkoutLeftUrl(base: string, path: string) {
+    const url = new URL(path, base)
+    url.searchParams.set(CHECKOUT_LEFT_PARAM, CHECKOUT_LEFT_VALUE)
+    return url.toString()
+}
+
 /**
  * Create a real Stripe Checkout Session.
  *
  * `returnTo` preserves the feature context the user upgraded from: success
  * lands on /upgrade/success (which verifies the session and deep-links back),
- * cancel returns straight to the origin surface instead of a dead route.
+ * leaving the payment page returns to the origin surface, or to the plans.
  */
 export async function createCheckoutSession(
     userId: string,
@@ -127,7 +135,7 @@ export async function createCheckoutSession(
         `${base}/upgrade/success?session_id={CHECKOUT_SESSION_ID}` +
         (safeReturn ? `&return=${encodeURIComponent(safeReturn)}` : "") +
         (feature ? `&feature=${encodeURIComponent(feature)}` : "")
-    const cancelUrl = `${base}${safeReturn || "/account"}`
+    const cancelUrl = checkoutLeftUrl(base, safeReturn || (plan.planType === "agent" ? "/agent/pricing" : "/upgrade"))
     // The admin-managed trial_days column wins; the code map only covers rows
     // that predate it (`?? undefined` keeps mocks without the column working).
     // An admin setting 0 genuinely removes the trial.
@@ -241,7 +249,7 @@ export async function createTokenCheckoutSession(
     const successUrl =
         `${base}/upgrade/success?session_id={CHECKOUT_SESSION_ID}` +
         (safeReturn ? `&return=${encodeURIComponent(safeReturn)}` : "")
-    const cancelUrl = `${base}${safeReturn || "/account"}`
+    const cancelUrl = checkoutLeftUrl(base, safeReturn || "/account")
 
     const session = await openCheckout(user, {
         payment_method_types: ["card"],
@@ -343,7 +351,7 @@ export async function createReportUnlockCheckoutSession(
     const successUrl =
         `${base}/upgrade/success?session_id={CHECKOUT_SESSION_ID}` +
         `&return=${encodeURIComponent(safeReturn)}`
-    const cancelUrl = `${base}${safeReturn}`
+    const cancelUrl = checkoutLeftUrl(base, safeReturn)
 
     const session = await openCheckout(user, {
         payment_method_types: ["card"],

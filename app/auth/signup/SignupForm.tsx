@@ -138,9 +138,15 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
     // which redeems it. Without it the invite was never accepted.
     const signinBase = authHref(fixedRole === "agent" ? AGENT_SIGN_IN : "/auth/signin", locale)
     const intelligence = fixedRole === "agent" && !token && !selectedPlan && source === "intelligence"
+    // The plan picked before the form: an existing account finds it on its own plans page.
+    const plansHref = fixedRole === "agent"
+        ? carriedAgentPlan(selectedPlan, selectedBilling)?.href
+        : selectedPlan === "ph-plus" || selectedPlan === "ph-pro"
+            ? `/upgrade${selectedBilling === "annual" ? "?billing=annual" : ""}#plan-${selectedPlan}` : undefined
     const signinHref = token
         ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(`/invite/${token}`)}`
-        : intelligence ? authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", locale) : signinBase
+        : intelligence ? authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", locale)
+        : plansHref ? `${signinBase}${signinBase.includes("?") ? "&" : "?"}callbackUrl=${encodeURIComponent(plansHref)}` : signinBase
 
     const role = fixedRole
     const otherRole = role === "policyholder" ? "agent" : "policyholder"

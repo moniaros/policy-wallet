@@ -17,6 +17,8 @@ export const withdrawalCopy = {
         sent: "Η δήλωση καταχωρίστηκε και η βεβαίωση στάλθηκε στο email σας.",
         recorded: "Η δήλωση καταχωρίστηκε. Αποθηκεύστε τη βεβαίωση εδώ. Δεν επιβεβαιώθηκε η αποστολή email.",
         pending: "Η δήλωση καταχωρίστηκε. Για την παρακολούθησή της, στείλτε τη βεβαίωση στην υποστήριξη.",
+        renewalOn: "Εξετάζουμε τη δήλωσή σας. Ως τότε η αυτόματη ανανέωση παραμένει ενεργή. Μπορείτε να τη διακόψετε εσείς τώρα.",
+        renewalLink: "Διακοπή αυτόματης ανανέωσης",
         failed: "Δεν μπορέσαμε να επιβεβαιώσουμε την υποβολή. Δοκιμάστε ξανά ή στείλτε τη δήλωσή σας στο",
     },
     en: {
@@ -37,6 +39,8 @@ export const withdrawalCopy = {
         sent: "Your declaration was recorded and a receipt was sent to your email.",
         recorded: "Your declaration was recorded. Save your receipt here. Email delivery could not be confirmed.",
         pending: "Your declaration was recorded. Please forward the receipt to support for follow-up.",
+        renewalOn: "We are reviewing your declaration. Until then automatic renewal stays on. You can stop it yourself now.",
+        renewalLink: "Stop automatic renewal",
         failed: "We could not confirm submission. Please try again or email your declaration to",
     },
 } as const

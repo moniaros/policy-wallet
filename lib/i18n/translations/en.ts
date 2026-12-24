@@ -433,6 +433,13 @@ export const en: TranslationKeys = {
             confirmBySessionSetPassword: 'Forgot the password? Set a new one',
         },
         // The link that proves a NEW sign-in address (Settings → Profile).
+        verifyLink: {
+            deadTitle: 'This link no longer works',
+            deadBody: 'It works for one hour and can be used once. If you have already confirmed your email, sign in to continue.',
+            resendBody: 'Send a new link to {email}. The previous one was valid for one hour.',
+            resendCta: 'Send a new link',
+            resent: 'We sent a new link to {email}. It works for one hour.',
+        },
         emailChange: {
             emailSubject: 'Confirm your new email - PolicyWallet',
             emailHeading: 'Confirm your new email',
@@ -3563,6 +3570,9 @@ export const en: TranslationKeys = {
     billing: {
         subscriptionStatus: 'Subscription Status',
         renewsOn: 'Billing renews on',
+        checkoutLeft: 'You did not complete the purchase. Nothing was charged.',
+        switchFromPaid: 'If you choose another plan, {plan} stops right away. What you have paid for the remaining days becomes credit on your next invoice.',
+        switchFromTrial: 'If you choose another plan, your free trial of {plan} stops right away.',
         renewalDatePassed: 'The last recorded billing date was {date}. No newer date is recorded.',
         endsOn: 'Access ends on',
         perMonth: 'Per Month',

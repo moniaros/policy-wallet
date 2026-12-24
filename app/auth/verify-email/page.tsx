@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { confirmEmailChange, verifyEmailToken } from "./actions"
+import { resendVerificationEmail } from "../actions"
 import { Check, Loader2, X } from "lucide-react"
 import { trackLandingEvent } from "@/lib/landing/analytics"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { authHref } from "@/lib/seo/locale-links"
 import { AuthShell } from "@/components/auth/AuthShell"
-import { AUTH_LINK_CLASS, AUTH_PRIMARY_LINK_CLASS } from "@/components/auth/FormField"
+import { AUTH_LINK_CLASS, AUTH_NOTICE_GAP_CLASS, AUTH_PRIMARY_LINK_CLASS } from "@/components/auth/FormField"
 
 /**
  * Utility screen on the single-column AuthShell: the three outcomes share the
@@ -40,6 +41,10 @@ function VerificationResult({ token, email, change }: { token: string | null; em
     // A claimed account whose address was never proven: confirmed only from a
     // session that is that account (review of #422, M-3).
     const [signInPath, setSignInPath] = useState<string | null>(null)
+    // Used or run out. The account's own session may ask for a new one.
+    const [dead, setDead] = useState<{ canResend: boolean } | null>(null)
+    const [resend, setResend] = useState<"idle" | "sending" | "sent">("idle")
+    const [resendError, setResendError] = useState<string | null>(null)
 
     useEffect(() => {
         if (!token || !email) {
@@ -68,6 +73,10 @@ function VerificationResult({ token, email, change }: { token: string | null; em
                         email_domain: email.includes("@") ? email.split("@")[1] : "unknown",
                     })
                 } else {
+                    if ("deadLink" in result && result.deadLink) {
+                        setDead({ canResend: "canResend" in result })
+                        if ("signInPath" in result && result.signInPath) setSignInPath(result.signInPath)
+                    }
                     setStatus("error")
                     setMessage(result.error || t("Η επαλήθευση απέτυχε", "Verification failed"))
                 }
@@ -78,6 +87,15 @@ function VerificationResult({ token, email, change }: { token: string | null; em
                 setMessage(t("Παρουσιάστηκε σφάλμα", "An unexpected error occurred"))
             })
     }, [token, email, change, language])
+
+    const sendNewLink = async () => {
+        if (!email || resend === "sending") return
+        setResend("sending")
+        setResendError(null)
+        const result = await resendVerificationEmail(email, authLocale).catch(() => null)
+        setResend(result?.success ? "sent" : "idle")
+        if (!result?.success) setResendError((result && "error" in result && result.error) || t("Παρουσιάστηκε σφάλμα", "An unexpected error occurred"))
+    }
 
     return (
         <AuthShell>
@@ -138,7 +156,26 @@ function VerificationResult({ token, email, change }: { token: string | null; em
                     </div>
                 )}
 
-                {status === "error" && (
+                {status === "error" && dead && (
+                    <div className="py-g-2" data-verify-dead-link>
+                        <h1 className="text-g-display-md font-bold text-fg-primary">{dict.auth.verifyLink.deadTitle}</h1>
+                        <p className="mt-g-3 text-g-body text-fg-secondary [overflow-wrap:anywhere]" role={resend === "sent" ? "status" : undefined}>
+                            {(resend === "sent" ? dict.auth.verifyLink.resent : dead.canResend ? dict.auth.verifyLink.resendBody : dict.auth.verifyLink.deadBody).replace("{email}", email ?? "")}
+                        </p>
+                        {resendError && <p role="alert" className={`mt-g-4 text-left ${AUTH_NOTICE_GAP_CLASS}`}>{resendError}</p>}
+                        {dead.canResend ? resend !== "sent" && (
+                            <button type="button" onClick={sendNewLink} disabled={resend === "sending"} aria-busy={resend === "sending"} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                                {dict.auth.verifyLink.resendCta}
+                            </button>
+                        ) : (
+                            <Link href={signInPath ?? authHref("/auth/signin", authLocale)} className={`mt-g-8 ${AUTH_PRIMARY_LINK_CLASS}`}>
+                                {dict.auth.claim.confirmBySessionSignIn}
+                            </Link>
+                        )}
+                    </div>
+                )}
+
+                {status === "error" && !dead && (
                     <div className="py-g-2">
                         <div className="mx-auto mb-g-6 flex size-20 items-center justify-center rounded-g-pill border border-state-gap-border bg-state-gap-fill">
                             <X aria-hidden className="size-10 text-state-gap" strokeWidth={2.5} />

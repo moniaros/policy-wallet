@@ -8,6 +8,7 @@ import { verifyEmailToken } from "@/app/auth/verify-email/actions"
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("token=once&email=qa%40example.com") }))
 vi.mock("@/components/auth/AuthShell", () => ({ AuthShell: ({ children }: { children: ReactNode }) => children }))
 vi.mock("@/app/auth/verify-email/actions", () => ({ verifyEmailToken: vi.fn().mockResolvedValue({ success: true }) }))
+vi.mock("@/app/auth/actions", () => ({ resendVerificationEmail: vi.fn() }))
 vi.mock("@/contexts/LanguageContext", () => ({ useLanguage: () => ({ language: "en" }) }))
 vi.mock("@/lib/landing/analytics", () => ({ trackLandingEvent: vi.fn() }))
 
