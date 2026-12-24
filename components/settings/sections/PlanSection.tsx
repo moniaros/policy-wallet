@@ -7,6 +7,7 @@ import { siteConfig } from "@/lib/seo/site"
 import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
 import { WithdrawalForm } from "./WithdrawalForm"
 import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -268,7 +269,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 </Link>
                             </div>
                         ) : (
-                            <p
+                            <div
                                 data-checkout-unavailable={checkout.reason ?? "refused"}
                                 className="mt-3 rounded-xl border border-border bg-muted/40 px-3 py-2 text-caption leading-snug text-muted-foreground"
                             >
@@ -276,8 +277,8 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 <Link href="/upgrade" className="mt-2 block font-semibold underline">
                                     {copy.upgradeCta}
                                 </Link>
-                                <PlanContact language={language} plan={data.upgradeTarget.displayName} billing="monthly" />
-                            </p>
+                                <PlanOpening language={language} plan={data.upgradeTarget.displayName} planId={data.upgradeTarget.id} billing="monthly" />
+                            </div>
                         )}
                     </div>
                 )}

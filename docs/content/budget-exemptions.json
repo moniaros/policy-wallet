@@ -538,5 +538,25 @@
     "locator": "inline:lib/subscription-copy.ts",
     "text": "{days} ημέρες δωρεάν",
     "reason": "The capital-letter abbreviation became the whole word in sentence case (16 → 20)."
+  },
+  {
+    "locator": "inline:app/(public)/pricing/PricingPageClient.tsx",
+    "text": "Ξεκινήστε δωρεάν",
+    "reason": "The button names what it starts: the free plan. The three cards had carried one identical label."
+  },
+  {
+    "locator": "inline:lib/pricing/public-pricing-content.ts",
+    "text": "Έως 3 ασφαλιστήρια",
+    "reason": "The Plus limit that is live (3), in a sentence that already existed. The guard pairs it with an unrelated shorter line."
+  },
+  {
+    "locator": "inline:lib/pricing/public-pricing-content.ts",
+    "text": "Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις",
+    "reason": "Replaces a promise that is untrue at a limit of 3 policies. Wraps to two lines on the card, like Family."
+  },
+  {
+    "locator": "inline:lib/pricing/public-pricing-content.ts",
+    "text": "Χρειάζονται τουλάχιστον 2 ασφαλιστήρια",
+    "reason": "Unchanged text. The guard pairs it with a different line since the limits above moved."
   }
 ]

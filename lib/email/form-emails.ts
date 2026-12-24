@@ -1,4 +1,5 @@
-import { siteConfig } from "@/lib/seo/site"
+import { DEFAULT_PLAN_FACTS } from "@/lib/pricing/plan-defaults"
+import { absoluteUrl, siteConfig } from "@/lib/seo/site"
 import { sendEmail, type EmailResult } from "@/lib/email/email-service"
 import { escapeHtml } from "@/lib/email/escape-html"
 import { resolveAdminNotificationEmail } from "@/lib/email/admin-emails"
@@ -137,6 +138,44 @@ export async function sendNewsletterWelcome(params: {
     })
 }
 
+const planOpeningCopy: Record<Language, { subject: string; description: string; action: string; footer: string }> = {
+    el: {
+        subject: "Το πλάνο {plan} είναι διαθέσιμο — PolicyWallet",
+        description: "Μας ζητήσατε να σας γράψουμε όταν ανοίξουν οι αγορές. Μπορείτε πλέον να δείτε την τιμή και να ενεργοποιήσετε το πλάνο. Η χρέωση γίνεται μόνο αν ολοκληρώσετε την αγορά.",
+        action: "Δείτε τα πλάνα",
+        footer: "Αυτό είναι το μοναδικό email που ζητήσατε. Διαγράφουμε τη διεύθυνσή σας από αυτή τη λίστα.",
+    },
+    en: {
+        subject: "{plan} is now available — PolicyWallet",
+        description: "You asked us to write when purchases open. You can now see the price and start the plan. You are charged only if you complete the purchase.",
+        action: "See the plans",
+        footer: "This is the only email you asked for. We are deleting your address from this list.",
+    },
+}
+
+/** The one message a person asked for while purchases were closed (lib/billing/plan-opening.ts). */
+export async function sendPlanOpening(params: {
+    to: string
+    language: Language
+    plan: string
+}): Promise<EmailResult> {
+    const copy = planOpeningCopy[params.language]
+    const facts = DEFAULT_PLAN_FACTS.find((plan) => plan.id === params.plan)
+    const subject = copy.subject.replace("{plan}", facts?.displayName ?? "PolicyWallet")
+    const path = `${params.language === "en" ? "/en" : ""}/pricing${facts?.planType === "agent" ? "?audience=agent" : ""}`
+
+    return await sendEmail({
+        to: params.to,
+        subject,
+        html: getBaseTemplate({
+            title: subject.replace(" — PolicyWallet", ""),
+            description: copy.description,
+            actionUrl: absoluteUrl(path),
+            actionLabel: copy.action,
+            footerText: copy.footer,
+        }),
+    })
+}
 
 /** The support inbox receives the declaration. Only a verified account
  * mailbox may receive the customer's copy of this transactional receipt. */

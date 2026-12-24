@@ -44,23 +44,23 @@ type LegalContent = {
     subprocessors: LegalDocument
 }
 
-export const LEGAL_CONTENT_VERSION = "GR-GA-2026.12.23"
-export const LEGAL_LAST_UPDATED = "December 23, 2026"
+export const LEGAL_CONTENT_VERSION = "GR-GA-2026.12.24"
+export const LEGAL_LAST_UPDATED = "December 24, 2026"
 
 /**
  * Current displayed revision and version for future terms/privacy consent rows.
  * Existing rows retain their recorded version; no historical consent is rewritten.
- * Prior text is archived in docs/archive/legal-content-before-2026-12-23.ts.txt (and -10-22, -10-21 before it).
+ * Prior text is archived in docs/archive/legal-content-before-2026-12-24.ts.txt (and -12-23, -10-22, -10-21 before it).
  * LEGAL_CONTENT_VERSION (what a new consent row records) and the four literals below (what a legal page
  * displays) are bumped TOGETHER; nothing pins them equal (QUEUE LEGAL-VERSION-SINGLE-SOURCE).
  */
 export const LEGAL_DOC_META: Partial<
     Record<LegalDocumentKind, { version: string; lastUpdatedIso: string }>
 > = {
-    terms: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
-    privacy: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
-    cookies: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
-    subprocessors: { version: "GR-GA-2026.12.23", lastUpdatedIso: "2026-12-23" },
+    terms: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
+    privacy: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
+    cookies: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
+    subprocessors: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
 }
 
 const EL = LEGAL_ENTITY.el
@@ -268,6 +268,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                                 "Συγκατάθεση, με δυνατότητα απεγγραφής σε κάθε μήνυμα",
                             ],
                             [
+                                "Ένα email όταν ανοίξουν οι αγορές ενός πλάνου, αν το ζητήσετε",
+                                "Συγκατάθεση — άρθρο 6(1)(α), ανακλητή οποτεδήποτε",
+                            ],
+                            [
                                 "Τήρηση αρχείων συγκαταθέσεων και αιτημάτων GDPR",
                                 "Νομική υποχρέωση και λογοδοσία — άρθρα 6(1)(γ) και 5(2)",
                             ],
@@ -344,6 +348,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                                 "Διαγράφονται με τη διαγραφή του λογαριασμού σας",
                             ],
                             ["Εγγραφή στο newsletter", "Μέχρι την απεγγραφή σας"],
+                            [
+                                "Αίτημα ενημέρωσης για το άνοιγμα των αγορών (email και πλάνο)",
+                                "Μέχρι να σας σταλεί το μήνυμα και το πολύ 24 μήνες",
+                            ],
                             [
                                 "Καταχωρήσεις δημόσιων φορμών (επικοινωνία, newsletter)",
                                 "24 μήνες",
@@ -758,6 +766,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                                 "Consent, with an unsubscribe option in every message",
                             ],
                             [
+                                "One email when a plan can be bought, if you ask for it",
+                                "Consent — Article 6(1)(a), revocable at any time",
+                            ],
+                            [
                                 "Keeping records of consents and GDPR requests",
                                 "Legal obligation and accountability — Articles 6(1)(c) and 5(2)",
                             ],
@@ -831,6 +843,10 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                             ["Technical logs", "Up to 12 months"],
                             ["Session records", "Deleted when your account is deleted"],
                             ["Newsletter subscription", "Until you unsubscribe"],
+                            [
+                                "Request to be told when purchases open (email and plan)",
+                                "Until the message is sent, and 24 months at most",
+                            ],
                             ["Public-form submissions (contact, newsletter)", "24 months"],
                         ],
                     },

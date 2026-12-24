@@ -1,0 +1,2 @@
+const { language, t: dict } = useLanguage()
+return <p title={dict.auth.signIn}>{dict.wallet.title}{dict?.dashboard.home}</p>

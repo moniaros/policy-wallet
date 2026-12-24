@@ -436,6 +436,8 @@ export async function proxy(request: NextRequest) {
         // old /api/v1/landing/waitlist HubSpot route, which is gone.) The route
         // rate-limits + zod-validates itself.
         "/api/v1/newsletter/subscribe",
+        // «Tell me when it opens» on the public pricing cards. Same reasons.
+        "/api/v1/plan-opening",
         // Stripe webhooks: anonymous POSTs from Stripe's servers — a signin
         // redirect here silently kills event delivery. The routes verify the
         // Stripe-Signature header themselves (defense in depth).

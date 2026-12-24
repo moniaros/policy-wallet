@@ -49,10 +49,29 @@ function resolveSender(fromOverride?: string): { email: string; name: string } {
     }
 }
 
-function stripHtml(html: string): string {
+const ENTITIES: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", quot: '"', "#39": "'", amp: "&" }
+
+/**
+ * The plain-text part, for readers that do not show HTML. It used to open with
+ * the stylesheet and drop every address, so a verification email read as CSS
+ * with no way to verify. Each link now keeps its address, on its own line.
+ */
+export function htmlToText(html: string): string {
     return html
-        .replace(/<[^>]*>/g, " ")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/<(head|style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
         .replace(/\s+/g, " ")
+        .replace(/<a\b[^>]*?\bhref\s*=\s*(["'])(.*?)\1[^>]*>(.*?)<\/a>/gi, (_link, _quote, href: string, label: string) => {
+            const text = label.replace(/<[^>]*>/g, "").trim()
+            const address = href.replace(/^mailto:/i, "")
+            return !text || text === address ? address : `${text}:<br>${address}`
+        })
+        .replace(/<br\b[^>]*>|<\/(p|div|h[1-6]|li|tr|table|ul|ol)>/gi, "\n")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (_match, name: string) => ENTITIES[name])
+        .replace(/[ \t]+/g, " ")
+        .replace(/ ?\n ?/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
         .trim()
 }
 
@@ -99,7 +118,7 @@ export async function sendEmail(options: EmailOptions): Promise<EmailResult> {
                     To: [{ Email: options.to }],
                     Subject: options.subject,
                     HTML: options.html,
-                    Text: options.text || stripHtml(options.html),
+                    Text: options.text || htmlToText(options.html),
                 }),
             })
             if (response.ok) return { success: true, messageId: "local-inbox" }
@@ -121,7 +140,7 @@ export async function sendEmail(options: EmailOptions): Promise<EmailResult> {
         to: [{ email: options.to }],
         subject: options.subject,
         htmlContent: options.html,
-        textContent: options.text || stripHtml(options.html),
+        textContent: options.text || htmlToText(options.html),
         ...(options.replyTo ? { replyTo: { email: options.replyTo } } : {}),
     }
 

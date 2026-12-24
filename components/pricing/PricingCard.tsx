@@ -1,6 +1,6 @@
 "use client"
 
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
 import React from "react"
 import { Check, Sparkles, X } from "lucide-react"
 import { AnnualCostNotice } from "@/components/monetization/AnnualCostNotice"
@@ -50,7 +50,7 @@ export function PricingCard({
 
     return (
         <div
-            className={`relative flex-1 rounded-2xl p-6 sm:p-8 transition-colors duration-200 motion-reduce:transition-none ${
+            className={`relative flex flex-1 flex-col rounded-2xl p-6 sm:p-8 transition-colors duration-200 motion-reduce:transition-none ${
                 plan.isHighlighted
                     ? "border-2 border-[#29685B] bg-[#F0FDF4] shadow-xl shadow-[#29685B]/10 dark:border-[#89D9B2]/60 dark:bg-slate-900"
                     : "border border-slate-200 dark:border-white/10 bg-white hover:border-[#A7F3D0] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#89D9B2]/50"
@@ -84,7 +84,7 @@ export function PricingCard({
                 )}
             </div>
 
-            <ul className="mb-8 space-y-3">
+            <ul className="flex-1 mb-8 space-y-3">
                 {walletFeatures(plan).map((feature, idx) => (
                     <li
                         key={`${plan.key}-${idx}`}
@@ -131,7 +131,7 @@ export function PricingCard({
                     className="mb-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                 >
                     {CHECKOUT_UNAVAILABLE[plan.checkoutUnavailableReason][language]}
-                    <PlanContact language={language} plan={plan.name[language]} billing={displayAnnual ? "annual" : "monthly"} />
+                    {plan.checkoutPlanId && <PlanOpening language={language} plan={plan.name[language]} planId={plan.checkoutPlanId} billing={displayAnnual ? "annual" : "monthly"} />}
                 </div>
             ) : null}
             {(!plan.checkoutUnavailableReason || allowFreeSignup) && (

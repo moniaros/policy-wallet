@@ -10,7 +10,7 @@ import { AgentPricingClient } from "./AgentPricingClient"
 
 export const generateMetadata = pageTitle((t) => t.settings.nav.plan.label)
 
-export default async function AgentPricingPage() {
+export default async function AgentPricingPage({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
     const { dbUser } = await getAuthenticatedUser()
 
     // Agent pricing is agent-only; send everyone else to the consumer pricing.
@@ -24,9 +24,10 @@ export default async function AgentPricingPage() {
     // the render fallback.
     const catalog = await getPlanCatalogFor(dbUser)
     const prices = Object.fromEntries(
-        catalog.filter((p) => p.planType === "agent").map((p) => [p.id, p.monthlyEur])
+        catalog.filter((p) => p.planType === "agent").map((p) => [p.id, { monthly: p.monthlyEur, annual: p.effectiveAnnualEur }])
     )
+    const billing = (await searchParams).billing === "annual" ? "annual" : "monthly"
 
     const { plans } = buildPublicPricingContent(catalog, checkoutAvailabilityFor(dbUser)).agent
-    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} plans={plans} />
+    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} plans={plans} initialBilling={billing} />
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import React from "react"
-import { Check, X } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 import {
     FEATURE_COLUMN_HEADER,
     canComparePolicies,
@@ -34,8 +34,9 @@ const YES_NO: Record<"yes" | "no", LocalizedText> = {
  * column is too tight for it.
  *
  * On a phone the feature name takes its own line and every plan sits below it,
- * side by side. The table used to keep its 640px there, so a visitor saw the
- * Free column alone, with nothing to say the paid plans were off to the right.
+ * side by side, under column names that stay on screen (`--table-top` is the
+ * height of the header they stop at; no ancestor may hide its overflow there).
+ * The table used to keep its 640px there, so a visitor saw the Free column alone, with nothing to say the paid plans were off to the right.
  * The ARIA roles are explicit because `display: grid` drops the native ones.
  * From `sm` up it is an ordinary table that may still scroll at narrow widths,
  * so the container stays focusable and labelled.
@@ -60,7 +61,8 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                         en: "What each PolicyWallet plan includes.",
                     })}
                 </caption>
-                <thead role="rowgroup" className="max-sm:block">
+                {/* Phones: the names stay under the site header, so each row can be just its marks. */}
+                <thead role="rowgroup" className="max-sm:sticky max-sm:top-[var(--table-top,4.5rem)] max-sm:z-10 max-sm:block max-sm:bg-white dark:max-sm:bg-slate-900">
                     <tr role="row" className={`border-b-2 border-slate-200 dark:border-slate-700 ${phoneRow}`}>
                         <th role="columnheader" scope="col" className="px-6 py-4 text-left text-body-lg font-bold text-slate-900 max-sm:sr-only dark:text-white">
                             {FEATURE_COLUMN_HEADER[language]}
@@ -76,7 +78,7 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                                         : ""
                                 }`}
                             >
-                                <div className="flex items-center justify-center gap-2 max-sm:flex-col max-sm:gap-1">
+                                <div className="flex items-center justify-center gap-2">
                                     <span
                                         className={
                                             plan.isHighlighted
@@ -87,7 +89,7 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                                         {plan.name[language]}
                                     </span>
                                     {plan.badge && (
-                                        <span className="rounded-full bg-[#29685B] px-2 py-0.5 text-center text-caption font-bold text-white">
+                                        <span className="rounded-full bg-[#29685B] px-2 py-0.5 text-center text-caption font-bold text-white max-sm:hidden">
                                             {plan.badge[language]}
                                         </span>
                                     )}
@@ -136,10 +138,6 @@ export function FeatureComparison({ language, plans, rows, className = "" }: Fea
                                                     : ""
                                             }`}
                                         >
-                                            {/* The column header is off screen by the third row on a phone. */}
-                                            <span aria-hidden className="mb-1 block text-caption text-slate-500 sm:hidden dark:text-slate-400">
-                                                {plan.name[language]}
-                                            </span>
                                             {row.claim === "duplicateDetection" && !canComparePolicies(plan)
                                                 ? <span className="text-body-sm max-sm:text-caption">{pick(OVERLAP_MINIMUM)}</span>
                                                 : renderCell(row.values[plan.key], language)}
@@ -167,13 +165,13 @@ function renderCell(
                 <span
                     aria-hidden
                     className={`inline-flex h-6 w-6 items-center justify-center rounded-full ${
-                        value ? "bg-primary-soft dark:bg-primary/20" : "bg-red-100 dark:bg-red-900/30"
+                        value ? "bg-primary-soft dark:bg-primary/20" : "bg-slate-100 dark:bg-slate-800"
                     }`}
                 >
                     {value ? (
                         <Check className="h-4 w-4 text-primary dark:text-mint" />
                     ) : (
-                        <X className="h-4 w-4 text-red-500 dark:text-red-400" />
+                        <Minus className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                     )}
                 </span>
                 <span className="sr-only">{pick(value ? YES_NO.yes : YES_NO.no)}</span>

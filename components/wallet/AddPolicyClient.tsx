@@ -13,6 +13,7 @@ import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
 import { mapWalletErrorToMessage } from "@/lib/i18n/wallet-error"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AiConsentModal } from "@/components/ui/AiConsentModal"
+import { ConsentDeclinedNotice } from "@/components/wallet/ConsentDeclinedNotice"
 import { UploadDropzone } from "@/components/ui/UploadDropzone"
 import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import type { PolicyReviewData } from "@/lib/wallet/policy-review"
@@ -124,6 +125,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
     // createPolicy, so consent must be captured before the form is submitted.
     const [aiConsent, setAiConsent] = useState(hasAiConsent)
     const [consentModalOpen, setConsentModalOpen] = useState(false)
+    const [consentDeclined, setConsentDeclined] = useState(false)
     const pendingFormDataRef = useRef<FormData | null>(null)
 
     // Policy-limit upgrade modal (Trigger A — Free has one policy slot)
@@ -738,6 +740,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                     isOpen={consentModalOpen}
                     onClose={() => {
                         setConsentModalOpen(false)
+                        setConsentDeclined(true)
                         pendingFormDataRef.current = null
                     }}
                     onConsented={() => {
@@ -1015,6 +1018,7 @@ export function AddPolicyClient({ initialExtraction, manual: requestedManual = f
                     </details>
 
                     </>}
+                    {consentDeclined && !aiConsent && !manual && <ConsentDeclinedNotice />}
                     {/* Submit Button */}
                     <button
                         type="submit"

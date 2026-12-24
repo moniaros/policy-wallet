@@ -1,5 +1,6 @@
 "use client"
-import { PlanContact } from "@/components/monetization/PlanContact"
+import { PlanOpening } from "@/components/monetization/PlanOpening"
+import { PLAN_ID_BY_TIER_KEY } from "@/lib/pricing/plan-defaults"
 import { planTierName } from "@/lib/subscription-copy"
 
 /**
@@ -309,14 +310,14 @@ export function UpgradeModal({ isOpen, onClose, featureKey, returnTo, triggerSou
                 )}
 
                 {!canBuy && (
-                    <p
+                    <div
                         data-checkout-unavailable={checkout.reason ?? "refused"}
                         className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-caption leading-snug text-muted-foreground"
                     >
                         {unavailableSentence}
-                        <PlanContact language={language} plan={planTierName(recommendedTier, language)} billing={billingPeriod} />
-                        {offerStarter && <PlanContact language={language} plan={planTierName("plus", language)} billing={billingPeriod} />}
-                    </p>
+                        <PlanOpening language={language} plan={planTierName(recommendedTier, language)} planId={PLAN_ID_BY_TIER_KEY[recommendedTier]} billing={billingPeriod} />
+                        {offerStarter && <PlanOpening language={language} plan={planTierName("plus", language)} planId={PLAN_ID_BY_TIER_KEY.plus} billing={billingPeriod} />}
+                    </div>
                 )}
 
                 {/* Tertiary — dismiss */}

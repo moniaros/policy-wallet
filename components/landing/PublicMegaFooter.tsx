@@ -29,7 +29,7 @@ const SOCIAL_ICONS: Record<string, LucideIcon> = {
 
 function FooterLinks({ links }: { links: { href: string; label: string }[] }) {
     return (
-        <ul className="space-y-2.5">
+        <ul className="lg:space-y-2.5">
             {links.map((link) => (
                 <li key={link.href}>
                     <Link
@@ -187,8 +187,8 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
             </div>
 
             <div className="px-6 pb-12 lg:px-12">
-                <div className="mx-auto grid max-w-page-wide gap-10 lg:grid-cols-[1.2fr_1fr_1fr_1fr_1.25fr]">
-                    <div>
+                <div className="mx-auto grid max-w-page-wide grid-cols-2 gap-x-6 gap-y-8 lg:gap-10 lg:grid-cols-[1.2fr_1fr_1fr_1fr_1.25fr]">
+                    <div className="max-lg:col-span-2">
                         <Link href={l("/")} className="inline-flex min-h-11 items-center text-title font-bold tracking-tight" aria-label={t("PolicyWallet — αρχική", "PolicyWallet — home")}>
                             <span className="text-neutral-900 dark:text-white">Policy</span>
                             <span className="text-muted-foreground dark:text-slate-400">Wallet</span>
@@ -222,12 +222,16 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
                         <FooterLinks links={learnLinks} />
                     </div>
 
-                    <div>
+                    {/* Below lg the link columns sit two by two; the newsletter form takes the full row. */}
+                    <div className="max-lg:contents">
+                        <div>
                         <p className="mb-4 text-body-sm font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
                             {t("Εταιρεία", "Company")}
                         </p>
                         <FooterLinks links={companyLinks} />
-                        <p className="mb-3 mt-8 text-body-sm font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
+                        </div>
+                        <div className="max-lg:col-span-2">
+                        <p className="mb-3 lg:mt-8 text-body-sm font-semibold uppercase tracking-wider text-neutral-900 dark:text-white">
                             {t("Ενημερώσεις", "Newsletter")}
                         </p>
                         <p className="mb-4 text-body leading-relaxed text-neutral-600 dark:text-slate-300">
@@ -285,6 +289,7 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
                                 </p>
                             ) : null}
                         </form>
+                        </div>
                     </div>
                 </div>
             </div>

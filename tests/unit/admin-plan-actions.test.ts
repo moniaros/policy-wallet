@@ -125,7 +125,7 @@ describe('computePlanDiff', () => {
 
     it('captures scalar and entitlement changes with from/to', () => {
         const parsed = parsePlanUpdateForm(
-            formFor({ price: '8.99', ent_policies: '10', ent_policies_unlimited: null }),
+            formFor({ price: '8.99', ent_policies: '12', ent_policies_unlimited: null }),
             'policyholder'
         )
         const diff = computePlanDiff(storedPro, parsed)
@@ -134,7 +134,7 @@ describe('computePlanDiff', () => {
         // shows up as a copy/config decision rather than a failing fixture.
         expect(diff['entitlements.policies']).toEqual({
             from: DEFAULT_ENTITLEMENT_LIMITS.pro.policies,
-            to: 10,
+            to: 12,
         })
         expect(Object.keys(diff)).toHaveLength(2)
     })

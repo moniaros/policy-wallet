@@ -1845,6 +1845,25 @@
       }
     },
     {
+      "route": "v1/plan-opening/route.ts",
+      "methods": [
+        "POST"
+      ],
+      "policy": {
+        "auth": {
+          "mode": "public"
+        },
+        "rateLimit": {
+          "required": true,
+          "profile": "public-plan-opening"
+        },
+        "validation": {
+          "required": true,
+          "profile": "zod-or-guard"
+        }
+      }
+    },
+    {
       "route": "v1/policies/[id]/analysis-runs/[runId]/retry-missing/route.ts",
       "methods": [
         "POST"

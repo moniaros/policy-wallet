@@ -147,17 +147,14 @@ export function WhyDifferent({ locale }: { locale: MarketingLocale }) {
                     </table>
                 </div>
 
+                <Link
+                    href={localizeHref("/compare", locale)}
+                    className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-body-lg font-semibold text-neutral-900 underline-offset-4 hover:underline dark:text-white"
+                >
+                    {t("Δείτε τη σύγκριση με τις άλλες επιλογές", "See how this compares with the alternatives")}
+                    <ArrowRight aria-hidden className="h-4 w-4" />
+                </Link>
                 </details>
-                <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
-                    <Link href={localizeHref("/trust", locale)} className="inline-flex min-h-11 items-center text-body-lg font-semibold text-fg-brand underline-offset-4 hover:underline">{presentationCopy[locale].trustLink}</Link>
-                    <Link
-                        href={localizeHref("/compare", locale)}
-                        className="inline-flex min-h-11 items-center gap-1.5 text-body-lg font-semibold text-neutral-900 underline-offset-4 hover:underline dark:text-white"
-                    >
-                        {t("Δείτε τη σύγκριση με τις άλλες επιλογές", "See how this compares with the alternatives")}
-                        <ArrowRight aria-hidden className="h-4 w-4" />
-                    </Link>
-                </div>
             </div>
         </section>
     )

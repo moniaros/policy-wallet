@@ -2,20 +2,19 @@ import { Metadata } from 'next'
 import { getAuthenticatedUserOrNull } from '@/lib/auth-helpers'
 import AgentOnboardingFlow from './AgentOnboardingFlow'
 import { LeftColumnContent } from './LeftColumnContent'
+import { carriedAgentPlan } from '@/lib/pricing/carried-agent-plan'
 
 export const metadata: Metadata = {
     title: 'Agent Setup | PolicyWallet',
     description: 'Professional setup for insurance agents.',
 }
 
-/** Paid agent plans that can be bought without a conversation. */
-const CARRIED_PLANS = ["agent-starter", "agent-pro"]
-
-export default async function AgentOnboardingPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+export default async function AgentOnboardingPage({ searchParams }: { searchParams: Promise<{ plan?: string; billing?: string }> }) {
     // The verification link opens without the query, so sign-up's own record is the fallback.
     const auth = await getAuthenticatedUserOrNull()
-    const plan = (await searchParams).plan ?? auth?.supabaseUser?.user_metadata?.selected_plan
-    const finishPath = typeof plan === "string" && CARRIED_PLANS.includes(plan) ? `/agent/pricing#plan-${plan}` : "/dashboard/agent"
+    const query = await searchParams
+    const recorded = auth?.supabaseUser?.user_metadata
+    const finishPath = carriedAgentPlan(query.plan ?? recorded?.selected_plan, query.billing ?? recorded?.selected_billing)?.href ?? "/dashboard/agent"
 
     return (
         <div className="min-h-screen bg-neutral-50 dark:bg-neutral-900 flex">

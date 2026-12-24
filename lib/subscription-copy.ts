@@ -38,8 +38,8 @@ export const subscriptionCopy = {
         plus: {
             name: { el: 'Plus', en: 'Plus' },
             description: {
-                el: 'Για όλα τα δικά σας ασφαλιστήρια',
-                en: 'For everything in your own name'
+                el: 'Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις',
+                en: 'A few policies, with early reminders'
             },
             price: prices(factsOf('plus').monthlyEur),
             period: { el: '/μήνα', en: '/month' },
@@ -147,6 +147,21 @@ export const subscriptionCopy = {
         annual: { el: 'Ετήσια', en: 'Yearly' },
     },
 
+    // While a paid plan cannot be bought (lib/billing/plan-opening.ts keeps the promise).
+    opening: {
+        ask: { el: 'Ενημερώστε με για το {plan}', en: 'Tell me when {plan} opens' },
+        label: { el: 'Το email σας', en: 'Your email' },
+        submit: { el: 'Ενημερώστε με', en: 'Tell me' },
+        sending: { el: 'Περιμένετε…', en: 'Processing…' },
+        promise: {
+            el: 'Θα λάβετε ένα email μόλις ανοίξουν οι αγορές. Μετά διαγράφουμε τη διεύθυνσή σας από αυτή τη λίστα.',
+            en: 'You get one email when purchases open. Then we delete your address from this list.',
+        },
+        done: { el: 'Έγινε. Θα σας γράψουμε μόλις ανοίξουν οι αγορές για το {plan}.', en: 'Done. We will write to you when {plan} can be bought.' },
+        invalid: { el: 'Ελέγξτε τη διεύθυνση email.', en: 'Check the email address.' },
+        failed: { el: 'Δεν καταχωρίστηκε. Δοκιμάστε ξανά ή γράψτε μας στο {email}.', en: 'It was not saved. Try again, or write to {email}.' },
+    },
+
     // Free-trial affordances
     trial: {
         // `{days}` is the plan row's `trial_days` (what createCheckoutSession passes to Stripe), never a literal.
@@ -157,6 +172,8 @@ export const subscriptionCopy = {
     // Call-to-Action Buttons
     cta: {
         upgrade: { el: 'Αναβάθμιση', en: 'Upgrade' },
+        // Two buttons that both say «upgrade» do not say to what.
+        upgradeTo: { el: 'Αναβάθμιση σε {plan}', en: 'Upgrade to {plan}' },
         // A cheaper plan than the current one: never «upgrade».
         switchTo: { el: 'Αλλαγή σε {plan}', en: 'Switch to {plan}' },
         switchNote: { el: 'Η αλλαγή ισχύει αμέσως και αντικαθιστά το πλάνο {plan}.', en: 'The change takes effect at once and replaces your {plan} plan.' },

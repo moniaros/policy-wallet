@@ -36,6 +36,7 @@ export type JourneyEventName =
     | "first_policy_shared"
     | "upgrade_prompt_viewed"
     | "upgrade_started"
+    | "plan_opening_requested"
     | "upgrade_completed"
     // Conversion funnel (2026-07 monetization pass)
     | "pricing_viewed"
@@ -269,6 +270,11 @@ export interface JourneyEventPayloadMap {
     upgrade_prompt_viewed: {
         reason: string
         location?: string
+    }
+    plan_opening_requested: {
+        plan: string
+        billing_period: "monthly" | "annual"
+        locale: string
     }
     upgrade_started: {
         tier?: string

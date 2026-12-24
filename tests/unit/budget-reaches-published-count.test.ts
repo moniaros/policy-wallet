@@ -106,7 +106,8 @@ describe('an agent plan\'s token budget never binds before its published analysi
             const need = agentNeed(DEFAULT_AGENT_ENTITLEMENT_LIMITS[tier].aiAnalysesPerMonth as number)
             expect(old[tier] >= need, `${tier} round-6 budget ${old[tier]} vs ${need}`).toBe(false)
         }
-        expect(5_700_000 >= familyNeed(DEFAULT_ENTITLEMENT_LIMITS.pro.policies as number)).toBe(false)
+        // Family held 25 policies in round 7.
+        expect(5_700_000 >= familyNeed(25)).toBe(false)
     })
 
     it('the rule yields the owner\'s figures before rounding up (round 7): 1,953,600 / 19,536,000 / 58,608,000 / 156,288,000; Family 8,613,000', () => {

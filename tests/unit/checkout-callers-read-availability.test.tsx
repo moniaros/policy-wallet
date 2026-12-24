@@ -327,9 +327,9 @@ describe("CarriedPlanCard speaks per plan, from the plan's own claims, formally 
         const plus = carriedPlanAdditions("ph-plus", "el")
         const family = carriedPlanAdditions("ph-pro", "el")
         expect(plus.join(" ")).not.toMatch(/ανάλυση AI/i)
-        expect(plus).toContain("Έως 10 ασφαλιστήρια")
+        expect(plus).toContain("Έως 3 ασφαλιστήρια")
         expect(family).toContain("Πλήρης ανάλυση AI")
-        expect(family).toContain("Έως 25 ασφαλιστήρια")
+        expect(family).toContain("Έως 10 ασφαλιστήρια")
     })
 
     it("renders the plan's additions and no informal «σε περιμένει»", async () => {

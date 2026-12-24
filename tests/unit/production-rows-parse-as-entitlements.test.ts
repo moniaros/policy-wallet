@@ -66,10 +66,12 @@ describe('the raw production plan blobs parse as canonical entitlements (flag R)
         for (const [key, tier] of Object.entries(AGENT)) expect(AgentEntitlementLimitsSchema.safeParse({ ...prod.rawEntitlements[key], monthlyTokenBudget: prod.agent[tier].monthlyTokenBudget }).success, key).toBe(true)
     })
 
-    it('the code defaults equal the blobs on every key except the superseded budget', () => {
+    // The policy caps moved on the live rows after this fixture was read; plan-defaults-match-production-rows
+    // holds the caps that are live now.
+    it('the code defaults equal the blobs on every key except the superseded budget and policy caps', () => {
         for (const [key, tier] of Object.entries(B2C)) {
-            const { monthlyTokenBudget: _b, ...rest } = prod.rawEntitlements[key]
-            expect(DEFAULT_ENTITLEMENT_LIMITS[tier as 'free'], key).toMatchObject(tier === 'free' ? { ...rest, policies: 1 } : rest)
+            const { monthlyTokenBudget: _b, policies: _p, ...rest } = prod.rawEntitlements[key]
+            expect(DEFAULT_ENTITLEMENT_LIMITS[tier as 'free'], key).toMatchObject(rest)
         }
         for (const [key, tier] of Object.entries(AGENT)) {
             const { monthlyTokenBudget: _b, ...rest } = prod.rawEntitlements[key]
