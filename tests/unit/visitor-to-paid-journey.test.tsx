@@ -3,7 +3,7 @@
  * the journey (docs/audits/visitor-to-paid-2026-12-23.md).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 
 const sendClientInvite = vi.fn()
 const completeOnboarding = vi.fn()
@@ -105,6 +105,18 @@ describe("sign-up confirmation", () => {
         await screen.findByRole("heading", { name: "Verify your email" })
         checkpoint.mockResolvedValue(state(true))
         fireEvent.focus(window)
+        await screen.findByRole("heading", { name: "Your wallet account is ready" })
+    })
+
+    it("keeps a verification noticed while the first check was still running", async () => {
+        let finishFirst = (_: unknown) => {}
+        checkpoint.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+        render(<SignUpConfirmationPage />)
+        checkpoint.mockResolvedValue(state(true))
+        fireEvent.focus(window)
+        expect(checkpoint).toHaveBeenCalledTimes(2)
+        await act(async () => {})
+        finishFirst(state(false))
         await screen.findByRole("heading", { name: "Your wallet account is ready" })
     })
 })
