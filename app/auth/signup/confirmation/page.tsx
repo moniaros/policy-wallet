@@ -103,7 +103,8 @@ function SignupConfirmationContent() {
                 if (checkpoint.email) {
                     setEmail(checkpoint.email)
                 }
-                setIsVerified(checkpoint.verified)
+                // A return to this tab may have found the verification already.
+                setIsVerified((known) => known || checkpoint.verified)
                 setNeedsEmailVerification(checkpoint.needsEmailVerification)
             } catch {
                 if (isMounted) setIsAuthenticated(false)
@@ -145,8 +146,9 @@ function SignupConfirmationContent() {
 
     // The link opens in the mail app or another tab. Coming back here should
     // find the page up to date, not still asking for a step already done.
+    // Listens from the start: the return can come before the first check ends.
     useEffect(() => {
-        if (loadingState || !needsEmailVerification || isVerified) return
+        if (isVerified) return
         let checking = false
         const recheck = async () => {
             if (checking || document.visibilityState !== "visible") return
@@ -169,7 +171,7 @@ function SignupConfirmationContent() {
             document.removeEventListener("visibilitychange", recheck)
             window.removeEventListener("focus", recheck)
         }
-    }, [isVerified, loadingState, needsEmailVerification])
+    }, [isVerified])
 
     const copy = useMemo(() => ({
         heading: t("Ο λογαριασμός σας είναι έτοιμος", "Your wallet account is ready"),
