@@ -21,6 +21,7 @@ const stripeSubRetrieve = vi.fn()
 const stripeSubCancel = vi.fn()
 const stripeSubUpdate = vi.fn()
 const getAuthenticatedUserOrNull = vi.fn()
+const emit = vi.fn()
 
 vi.mock('@/lib/db', () => ({
     db: {
@@ -59,6 +60,7 @@ vi.mock('@/lib/auth-helpers', () => ({
 vi.mock('@/lib/services/revenuecat.service', () => ({
     syncRevenueCatSubscription: vi.fn(),
 }))
+vi.mock('@/lib/notifications/dispatch', () => ({ emit: (...a: unknown[]) => emit(...a) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 // account/actions.ts imports the zod-validated env, which demands real
@@ -71,7 +73,7 @@ import {
     handleSubscriptionSuccess,
     fulfillCheckoutSession,
 } from '@/lib/billing'
-import { cancelSubscription } from '@/app/(protected)/account/actions'
+import { cancelSubscription, resumeSubscription } from '@/app/(protected)/account/actions'
 import { resolveUserEntitlements } from '@/lib/subscription-entitlements'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -378,7 +380,7 @@ describe('cancelSubscription', () => {
 
     it('cancels at Stripe (cancel_at_period_end) before flipping autoRenew', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live' })
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live', autoRenew: true, currentPeriodEnd: new Date((nowSec + 864000) * 1000), plan: { displayName: 'Plus' } })
         stripeSubUpdate.mockResolvedValue({ cancel_at_period_end: true })
 
         const result = await cancelSubscription('s1')
@@ -387,16 +389,28 @@ describe('cancelSubscription', () => {
         expect(subUpdateMany).toHaveBeenCalledWith({
             where: {
                 userId: 'user-1', id: 's1', status: 'active', provider: 'stripe',
-                stripeSubscriptionId: 'sub_live', plan: { planType: { not: 'agent' } },
+                stripeSubscriptionId: 'sub_live', plan: { planType: { not: 'agent' } }, autoRenew: true,
             },
             data: { autoRenew: false },
         })
         expect(result).toEqual({ success: true })
+        expect(emit).toHaveBeenCalledTimes(1)
+        expect(emit.mock.calls[0][0]).toMatchObject({ event: 'renewal_stopped', userId: 'user-1' })
+    })
+
+    it('leaves the message to the webhook when Stripe got here first', async () => {
+        getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live', autoRenew: true, currentPeriodEnd: new Date(), plan: { displayName: 'Plus' } })
+        stripeSubUpdate.mockResolvedValue({ cancel_at_period_end: true })
+        subUpdateMany.mockResolvedValue({ count: 0 })
+
+        expect(await cancelSubscription('s1')).toEqual({ success: true })
+        expect(emit).not.toHaveBeenCalled()
     })
 
     it('does NOT pretend to cancel when Stripe refuses', async () => {
         getAuthenticatedUserOrNull.mockResolvedValue(authedUser)
-        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live' })
+        subFindFirst.mockResolvedValue({ id: 's1', stripeSubscriptionId: 'sub_live', autoRenew: true, currentPeriodEnd: new Date((nowSec + 864000) * 1000), plan: { displayName: 'Plus' } })
         stripeSubUpdate.mockRejectedValue(Object.assign(new Error('boom'), { code: 'api_error' }))
 
         const result = await cancelSubscription('s1')
@@ -452,5 +466,42 @@ describe('legacy Premium plan normalization (§8 addendum)', () => {
 
         expect(entitlements.tier).toBe('pro')
         expect(entitlements.isPaid).toBe(true)
+    })
+})
+
+describe('resumeSubscription', () => {
+    const live = (extra: object) => ({ status: 'active', current_period_start: nowSec, current_period_end: nowSec + 864000, ...extra })
+    beforeEach(() => {
+        getAuthenticatedUserOrNull.mockResolvedValue({ dbUser: { id: 'user-1' } })
+        subFindFirst.mockResolvedValue({ stripeSubscriptionId: 'sub_live' })
+    })
+
+    it('turns renewal back on at Stripe before recording it', async () => {
+        stripeSubRetrieve.mockResolvedValue(live({ cancel_at_period_end: true }))
+        stripeSubUpdate.mockResolvedValue(live({ cancel_at_period_end: false }))
+
+        expect(await resumeSubscription('s1')).toEqual({ success: true })
+        expect(stripeSubUpdate).toHaveBeenCalledWith('sub_live', { cancel_at_period_end: false })
+        expect(subFindFirst.mock.calls[0][0].where).toMatchObject({ userId: 'user-1', status: 'active', provider: 'stripe', currentPeriodEnd: { gt: expect.any(Date) } })
+        expect(subUpdateMany.mock.calls[0][0].data).toEqual({ autoRenew: true })
+    })
+
+    it('clears a fixed end date set in the Stripe portal', async () => {
+        stripeSubRetrieve.mockResolvedValue(live({ cancel_at_period_end: false, cancel_at: nowSec + 864000 }))
+        stripeSubUpdate.mockResolvedValue(live({ cancel_at_period_end: false, cancel_at: null }))
+
+        expect(await resumeSubscription('s1')).toEqual({ success: true })
+        expect(stripeSubUpdate).toHaveBeenCalledWith('sub_live', { cancel_at: '' })
+    })
+
+    it.each([
+        ['Stripe still says it ends', () => { stripeSubRetrieve.mockResolvedValue(live({ cancel_at_period_end: true })); stripeSubUpdate.mockResolvedValue(live({ cancel_at_period_end: true })) }],
+        ['the subscription is already over', () => stripeSubRetrieve.mockResolvedValue(live({ status: 'canceled' }))],
+        ['Stripe cannot be reached', () => stripeSubRetrieve.mockRejectedValue(new Error('down'))],
+        ['it is not theirs', () => subFindFirst.mockResolvedValue(null)],
+    ])('never claims renewal is on when %s', async (_, arrange) => {
+        arrange()
+        expect(await resumeSubscription('s1')).toHaveProperty('error')
+        expect(subUpdateMany).not.toHaveBeenCalled()
     })
 })

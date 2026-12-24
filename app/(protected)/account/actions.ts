@@ -1,5 +1,7 @@
 "use server"
 
+import { extractSubscriptionPeriod } from "@/lib/billing/subscription-period"
+import { notifyRenewalStopped } from "@/lib/billing/subscription-notices"
 import { z } from "zod"
 import { normalizeEmail } from "@/lib/identity/normalize-email"
 import { updateUserProfileSchema } from "@/lib/validations/user"
@@ -106,7 +108,10 @@ export async function createBillingPortalSession() {
     }
 
     try {
-        const session = await openCustomerPortal(authResult.dbUser.stripeCustomerId)
+        const session = await openCustomerPortal(
+            authResult.dbUser.stripeCustomerId,
+            resolveUserLanguage(authResult.dbUser.preferredLanguage),
+        )
 
         return { url: session.url }
     } catch (error) {
@@ -129,8 +134,12 @@ export async function cancelSubscription(subscriptionId: string) {
         id: subscriptionId, userId: authResult.dbUser.id, status: "active",
         provider: "stripe", plan: { planType: { not: "agent" } },
     }
-    const sub = await db.subscription.findFirst({ where, select: { stripeSubscriptionId: true } })
+    const sub = await db.subscription.findFirst({
+        where,
+        select: { stripeSubscriptionId: true, autoRenew: true, currentPeriodEnd: true, plan: { select: { displayName: true } } },
+    })
     if (!sub) return failure
+    let accessUntil = sub.currentPeriodEnd
 
     if (sub.stripeSubscriptionId) {
         try {
@@ -138,6 +147,7 @@ export async function cancelSubscription(subscriptionId: string) {
                 cancel_at_period_end: true,
             })
             if (!updated.cancel_at_period_end) return failure
+            accessUntil = extractSubscriptionPeriod(updated).end ?? accessUntil
         } catch (error) {
             // A missing subscription can also indicate the wrong account or
             // mode. Only a confirmed cancellation can stop the local renewal.
@@ -149,9 +159,62 @@ export async function cancelSubscription(subscriptionId: string) {
         }
     }
 
+    // Whoever turns the switch writes to the customer: this action, or the
+    // webhook if Stripe's own event got here first. Never both.
+    const turnedOff = await db.subscription.updateMany({
+        where: { ...where, stripeSubscriptionId: sub.stripeSubscriptionId, autoRenew: true },
+        data: { autoRenew: false },
+    })
+    if (!turnedOff.count) {
+        const alreadyOff = await db.subscription.findFirst({ where: { ...where, autoRenew: false }, select: { id: true } })
+        if (!alreadyOff) return failure
+    } else if (sub.stripeSubscriptionId) {
+        await notifyRenewalStopped(authResult.dbUser.id, sub.stripeSubscriptionId, sub.plan.displayName, accessUntil, new Date())
+    }
+    revalidatePath("/account/plan")
+    revalidatePath("/account")
+    return { success: true }
+}
+
+/**
+ * Undo «stop renewal» while the paid period is still running. It continues the
+ * contract the customer already has, so it needs no checkout, and it works
+ * while new purchases are closed.
+ */
+export async function resumeSubscription(subscriptionId: string) {
+    const authResult = await getAuthenticatedUserOrNull()
+    if (!authResult) return { error: acctErr("el", "Μη εξουσιοδοτημένη πρόσβαση", "Unauthorized") }
+    const language: "el" | "en" = resolveUserLanguage(authResult.dbUser.preferredLanguage)
+    const failure = { error: acctErr(language, "Η ανανέωση δεν ενεργοποιήθηκε. Δοκιμάστε ξανά ή χρησιμοποιήστε την πύλη χρεώσεων.", "Renewal was not turned on. Please try again or use the billing portal.") }
+    if (typeof subscriptionId !== "string" || !subscriptionId) return failure
+
+    const where = {
+        id: subscriptionId, userId: authResult.dbUser.id, status: "active",
+        provider: "stripe", currentPeriodEnd: { gt: new Date() }, plan: { planType: { not: "agent" } },
+    }
+    const sub = await db.subscription.findFirst({ where, select: { stripeSubscriptionId: true } })
+    if (!sub?.stripeSubscriptionId) return failure
+
+    try {
+        const current = await stripe.subscriptions.retrieve(sub.stripeSubscriptionId)
+        if (current.status !== "active" && current.status !== "trialing") return failure
+        if (!extractSubscriptionPeriod(current).renews) {
+            // Stripe takes one of the two at a time: the flag, or a fixed end date.
+            const updated = await stripe.subscriptions.update(sub.stripeSubscriptionId,
+                current.cancel_at_period_end ? { cancel_at_period_end: false } : { cancel_at: "" })
+            if (!extractSubscriptionPeriod(updated).renews) return failure
+        }
+    } catch (error) {
+        logger("error", "Stripe renewal could not be resumed", {
+            stripeSubscriptionId: sub.stripeSubscriptionId,
+            error: error instanceof Error ? error.message : String(error),
+        })
+        return failure
+    }
+
     const result = await db.subscription.updateMany({
         where: { ...where, stripeSubscriptionId: sub.stripeSubscriptionId },
-        data: { autoRenew: false },
+        data: { autoRenew: true },
     })
     if (!result.count) return failure
     revalidatePath("/account/plan")

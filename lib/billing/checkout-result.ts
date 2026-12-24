@@ -1,4 +1,4 @@
-import { verifiedSubscriptionRate, type TrialRate } from "./subscription-rate"
+import { verifiedSubscriptionRate, type SubscriptionRate, type TrialRate } from "./subscription-rate"
 import { fulfillCheckoutSession } from "@/lib/billing"
 import { db } from "@/lib/db"
 import { logger } from "@/lib/logger"
@@ -7,7 +7,7 @@ import { stripe } from "@/lib/stripe"
 
 type CheckoutResult =
     | { state: "pending" | "unverified" | "tokens" | "report" }
-    | { state: "subscription"; planId: string; feature?: string; trialRate?: TrialRate }
+    | { state: "subscription"; planId: string; feature?: string; planName: string; rate?: SubscriptionRate; renewsAt?: string; trialRate?: TrialRate }
 
 // Fulfillment can be a no-op (duplicate delivery, cancelled plan, missing
 // purchase). Show success only for a matching, persisted entitlement.
@@ -51,7 +51,7 @@ export async function checkoutResult(userId: string, id: string): Promise<Checko
                 userId, stripeSubscriptionId: subscriptionId, planId: meta.planId,
                 status: "active", currentPeriodEnd: { gt: new Date() },
             },
-            select: { id: true },
+            select: { currentPeriodEnd: true, autoRenew: true, plan: { select: { displayName: true } } },
         })
         if (!active) return unverified
         const customer = typeof session.customer === "string" ? session.customer : session.customer?.id
@@ -59,7 +59,9 @@ export async function checkoutResult(userId: string, id: string): Promise<Checko
             ? verifiedSubscriptionRate(session.subscription, subscriptionId, customer)
             : null
         return {
-            state: "subscription", planId: meta.planId, feature: meta.feature,
+            state: "subscription", planId: meta.planId, feature: meta.feature, planName: active.plan.displayName,
+            ...(rate ? { rate } : {}),
+            ...(active.autoRenew ? { renewsAt: active.currentPeriodEnd.toISOString() } : {}),
             ...(rate?.trial ? { trialRate: { ...rate, trial: rate.trial } } : {}),
         }
     } catch {

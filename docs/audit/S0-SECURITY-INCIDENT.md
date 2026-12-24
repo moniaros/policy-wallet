@@ -1,6 +1,6 @@
 # S0 — Compromised Firebase service-account key
 
-**2026-09-12 · target b9255578 · incident OPEN (owner containment outstanding).** Treat the key as compromised. No credential was tested, printed, sent to a service, or used to inspect production.
+**2026-09-12 · target b9255578 · incident CLOSED 2026-12-24.** The owner confirmed on 2026-12-24 that the key is deleted and had already been disabled. This is the owner's statement; Google Cloud was not inspected from here. The key's bytes stay in git history and no longer open anything. What follows is the record from September. No credential was tested, printed, sent to a service, or used to inspect production.
 
 ## Scope — code-verified and locally measured
 

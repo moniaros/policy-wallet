@@ -1,7 +1,8 @@
 "use client"
 
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { TrialNotice, trialCopy } from "@/components/monetization/TrialNotice"
-import { carriedPlanAdditions } from "@/lib/pricing/public-pricing-content"
+import { carriedPlanAdditions, planOverlapLine } from "@/lib/pricing/public-pricing-content"
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { siteConfig } from "@/lib/seo/site"
 import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
@@ -22,6 +23,7 @@ import { Alert } from "@/components/ui/Alert"
 import {
     cancelSubscription,
     createBillingPortalSession,
+    resumeSubscription,
     upgradeSubscription,
 } from "@/app/(protected)/account/actions"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
@@ -58,6 +60,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     const copy = t.settings.plan
 
     const [cancelOpen, setCancelOpen] = useState(false)
+    const [resumeOpen, setResumeOpen] = useState(false)
     const [busy, setBusy] = useState<null | "portal" | "upgrade">(null)
     // Can this deployment take money? The server's answer through the plan
     // facts, or the door's refusal if it came back anyway. Either way the buy
@@ -70,8 +73,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     const locale = resolveLocale(language)
     const formatDate = (iso: string) =>
         new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })
-    const formatPrice = (eur: number) =>
-        new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(eur)
+    const formatPrice = (eur: number) => formatPlanPrice(eur, language)
     const formatCount = (value: number) => new Intl.NumberFormat(locale).format(value)
 
     // The store owns a RevenueCat subscription — we can neither change nor
@@ -99,7 +101,9 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         return lines
     }
 
-    const included = featureList(data.limits)
+    // Sold on the pricing cards, but not one of the plan's limits, so it has no line of its own above.
+    const overlap = data.plan && planOverlapLine(data.plan.id, language, facts?.policyholder?.plans)
+    const included = [...featureList(data.limits), ...(overlap ? [overlap] : [])]
     const additions = data.upgradeTarget
         ? carriedPlanAdditions(data.upgradeTarget.id, language, facts?.policyholder?.plans, data.tier)
         : []
@@ -109,10 +113,10 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         setBusy("upgrade")
         trackJourneyEvent("plan_selected", {
             plan: data.upgradeTarget.id,
-            billing_period: "monthly",
+            billing_period: data.upgradeTarget.billing,
             screen: "settings_plan",
         })
-        const result = await upgradeSubscription(data.upgradeTarget.id, "monthly", "/account/plan")
+        const result = await upgradeSubscription(data.upgradeTarget.id, data.upgradeTarget.billing, "/account/plan")
         if ("url" in result && result.url) {
             window.location.href = result.url
             return
@@ -146,6 +150,20 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
             return
         }
         toast.success(t.settings.autoRenewalDisabled)
+        router.refresh()
+    }
+
+    const canResume = Boolean(data.isPaid && data.subscription?.resumable && !willRenew && !periodEnded)
+
+    const handleResume = async () => {
+        setResumeOpen(false)
+        if (!data.subscription) return
+        const result = await resumeSubscription(data.subscription.id)
+        if ("error" in result && result.error) {
+            toast.error(result.error)
+            return
+        }
+        toast.success(copy.resumed)
         router.refresh()
     }
 
@@ -212,12 +230,12 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 // ended — «λήγει στις 28 Αυγούστου» on 3 September
                                 // is a statement the reader can check and find false.
                                 <>
-                                    {copy.endedOn} {formatDate(data.subscription.currentPeriodEnd)} —{" "}
+                                    {copy.endedOn} {formatDate(data.subscription.currentPeriodEnd)}.{" "}
                                     {copy.endedOnNote}
                                 </>
                             ) : (
                                 <>
-                                    {t.billing.endsOn} {formatDate(data.subscription.currentPeriodEnd)} —{" "}
+                                    {t.billing.endsOn} {formatDate(data.subscription.currentPeriodEnd)}.{" "}
                                     {copy.endsOnNote}
                                 </>
                             )}
@@ -244,7 +262,9 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                             {copy.upgradeAddsTitle} {data.upgradeTarget.displayName}
                         </p>
                         <p className="mt-1 text-caption text-muted-foreground">
-                            {formatPrice(data.upgradeTarget.monthlyEur)} {copy.perMonth} · {copy.upgradeHint}
+                            {data.upgradeTarget.billing === "annual"
+                                ? `${formatPrice(data.upgradeTarget.annualEur)} ${copy.perYear}`
+                                : `${formatPrice(data.upgradeTarget.monthlyEur)} ${copy.perMonth}`} · {copy.upgradeHint}
                         </p>
                         {additions.length > 0 && (
                             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
@@ -277,7 +297,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 <Link href="/upgrade" className="mt-2 block font-semibold underline">
                                     {copy.upgradeCta}
                                 </Link>
-                                <PlanOpening language={language} plan={data.upgradeTarget.displayName} planId={data.upgradeTarget.id} billing="monthly" />
+                                <PlanOpening language={language} plan={data.upgradeTarget.displayName} planId={data.upgradeTarget.id} billing={data.upgradeTarget.billing} />
                             </div>
                         )}
                     </div>
@@ -381,11 +401,36 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 }
                             />
                         )}
+
+                        {canResume && data.subscription && (
+                            <SettingRow
+                                label={copy.resumeCta}
+                                hint={copy.resumeDesc.replace("{date}", formatDate(data.subscription.currentPeriodEnd))}
+                                action={
+                                    <button type="button" id="renewal" onClick={() => setResumeOpen(true)} className="pw-soft-button">
+                                        {copy.resumeCta}
+                                    </button>
+                                }
+                            />
+                        )}
                     </SettingsRowList>
                 )}
                 {!showWithdrawal && withdrawal}
             </SettingsSection>
 
+            {canResume && data.subscription && (
+                <ConfirmDialog
+                    open={resumeOpen}
+                    onOpenChange={setResumeOpen}
+                    title={copy.resumeConfirmTitle}
+                    description={(rate ? copy.resumeConfirmBody : copy.resumeConfirmBodyNoPrice)
+                        .replace("{date}", formatDate(data.subscription.currentPeriodEnd))
+                        .replace("{price}", rate ? `${formatPrice(rate.amountEur)} ${rate.period === "annual" ? copy.perYear : copy.perMonth}` : "")}
+                    confirmLabel={copy.resumeCta}
+                    cancelLabel={copy.resumeKeepOff}
+                    onConfirm={handleResume}
+                />
+            )}
             <ConfirmDialog
                 open={cancelOpen}
                 onOpenChange={setCancelOpen}

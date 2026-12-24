@@ -64,7 +64,7 @@ export async function handleStripeLifecycleEvent(event: Stripe.Event): Promise<b
 
     const local = await db.subscription.findUnique({
         where: { stripeSubscriptionId },
-        select: { id: true, userId: true, status: true, stripePriceId: true, stripeStatus: true, updatedAt: true },
+        select: { id: true, userId: true, status: true, autoRenew: true, stripePriceId: true, stripeStatus: true, updatedAt: true, plan: { select: { displayName: true } } },
     })
     if (!local) return false
 
@@ -105,6 +105,12 @@ export async function handleStripeLifecycleEvent(event: Stripe.Event): Promise<b
 
     if (nextStatus !== "expired") {
         await persistStripeCustomerId(local.userId, extractStripeCustomerId(stripeSub.customer))
+    }
+    // Stopped in the Stripe portal. A stop made in the app has already switched
+    // autoRenew off by now and sent its own message.
+    if (nextStatus === "active" && local.autoRenew && !period.renews && period.end) {
+        const { notifyRenewalStopped } = await import("@/lib/billing/subscription-notices")
+        await notifyRenewalStopped(local.userId, stripeSubscriptionId, local.plan.displayName, period.end, new Date(event.created * 1000))
     }
     if (nextStatus === "expired" && local.status !== "expired") {
         await notifySubscriptionExpired(local.userId, local.id, event.id)

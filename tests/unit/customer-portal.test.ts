@@ -28,13 +28,13 @@ describe("PolicyWallet billing configuration", () => {
         config.STRIPE_PORTAL_CONFIGURATION_ID = "bpc_policywallet"
         await openCustomerPortal("cus_current")
         expect(create).toHaveBeenCalledWith({
-            customer: "cus_current", configuration: "bpc_policywallet", return_url: "https://www.policywallet.gr/account",
+            customer: "cus_current", locale: "el", configuration: "bpc_policywallet", return_url: "https://www.policywallet.gr/account/plan",
         })
     })
 
     it("keeps the existing default portal when no override is set", async () => {
         await openCustomerPortal("cus_current")
-        expect(create).toHaveBeenCalledWith({ customer: "cus_current", return_url: "https://www.policywallet.gr/account" })
+        expect(create).toHaveBeenCalledWith({ customer: "cus_current", locale: "el", return_url: "https://www.policywallet.gr/account/plan" })
     })
 
     it("does not report a production test key as a successful billing check", async () => {

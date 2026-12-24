@@ -13,7 +13,7 @@ const notice = (language: "el" | "en", renewing: boolean) => renderToStaticMarku
 describe("confirmed trial details", () => {
     it("uses Athens time even across midnight and links directly to the renewal control", () => {
         const html = notice("en", true)
-        expect(html).toContain("04 January 2027")
+        expect(html).toContain("4 January 2027")
         expect(html).toContain("00:30")
         expect(html).toContain("€79 a year")
         expect(html).toContain("/account/plan#renewal")

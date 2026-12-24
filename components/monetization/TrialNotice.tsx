@@ -34,7 +34,7 @@ export function TrialNotice({ rate, language, showManage = false }: {
 }) {
     const copy = trialCopy[language]
     const { endsAt, renewing } = rate.trial
-    const deadline = formatDateTime(endsAt, language, { month: "long", timeZoneName: "short" })
+    const deadline = formatDateTime(endsAt, language, { day: "numeric", month: "long", timeZoneName: "short" })
     return (
         <div className="mt-3 rounded-xl bg-primary-soft p-3 text-start text-sm leading-relaxed text-foreground">
             <p className="font-semibold">{copy.until} <time dateTime={endsAt}>{deadline}</time></p>
