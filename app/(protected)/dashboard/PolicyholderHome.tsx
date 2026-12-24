@@ -55,6 +55,8 @@ import { deriveRenewalChecklist } from "@/lib/wallet/renewal-outlook"
 import { deriveClaimDeadlines, extractPolicySections, hasAutoRenewal } from "@/lib/wallet/policy-detail"
 import { complianceObligations } from "@/lib/insurance/policy-conditions"
 import { getBranchIcon } from "@/lib/insurance/branch-icons"
+import { latestContract } from "@/lib/billing/latest-contract"
+import { PaymentFailedNotice } from "@/components/monetization/PaymentFailedNotice"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { FREE_POLICY_LIMIT } from "@/lib/monetization/feature-gates"
 import { UpgradeTriggerCard } from "@/components/monetization/UpgradeTriggerCard"
@@ -353,7 +355,8 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     // Plan picked at signup but never activated (carried through onboarding)
     let carriedPlan: "ph-plus" | "ph-pro" | null = null
     let carriedBilling: "monthly" | "annual" = "monthly"
-    if (isFreeTier) {
+    const contract = isFreeTier ? await latestContract(dbUser.id, "policyholder") : null
+    if (isFreeTier && !contract) {
         const prefs = (profile?.preferences ?? {}) as Record<string, unknown>
         if (prefs.selectedPlan === "ph-plus" || prefs.selectedPlan === "ph-pro") {
             carriedPlan = prefs.selectedPlan
@@ -1175,6 +1178,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                         {openReview && getReviewPolicy(openReview.trigger) && <RiskReviewCard
                             review={{ id: openReview.id, trigger: openReview.trigger, dueAt: openReview.dueAt.toISOString(), findingsAtOpen: openReview.findingsAtOpen }}
                             label={getReviewPolicy(openReview.trigger)!.label} reason={getReviewPolicy(openReview.trigger)!.reason} />}
+                        <PaymentFailedNotice contract={contract} language={lang} />
                         {nextStep && <NextStepBanner step={nextStep} />}
                         {hasPolicies && <ReviewLinks lang={lang} />}
                         {hasPolicies && <div id="overview">{overview}</div>}

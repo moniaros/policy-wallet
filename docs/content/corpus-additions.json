@@ -593,5 +593,6 @@
   "inline:lib/notifications/registry.ts::Πλησιάζει χρέωση της συνδρομής σας",
   "inline:lib/notifications/registry.ts::Το πλάνο σας είναι ενεργό",
   "inline:lib/notifications/registry.ts::Το πλάνο σας μένει ενεργό έως το τέλος της περιόδου, χωρίς νέα χρέωση συνδρομής.",
-  "inline:lib/notifications/registry.ts::Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν."
+  "inline:lib/notifications/registry.ts::Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν.",
+  "inline:app/(protected)/upgrade/success/page.tsx::Μετάβαση στην αρχική"
 ]

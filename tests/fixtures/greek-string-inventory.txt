@@ -19,8 +19,8 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4729
-# inline entries: 5775 across 266 files
+# bundle entries: 4732
+# inline entries: 5776 across 266 files
 # ternary entries: 319 across 55 files
 # call entries: 1334 across 92 files
 
@@ -3223,6 +3223,7 @@ bundle	settings.plan.billingDesc	"Τα τιμολόγια και η κάρτα �
 bundle	settings.plan.billingTitle	"Χρέωση και τιμολόγια"
 bundle	settings.plan.cancelCta	"Διακοπή αυτόματης ανανέωσης"
 bundle	settings.plan.cancelDesc	"Διατηρείτε την πρόσβαση μέχρι το τέλος της περιόδου που έχετε ήδη πληρώσει."
+bundle	settings.plan.cancelOverLimit	"Έχετε {used} ασφαλιστήρια και το δωρεάν πλάνο χωράει {limit}. Παραμένουν όλα, αλλά δεν θα μπορείτε να προσθέσετε άλλο."
 bundle	settings.plan.currentDesc	"Τι πληρώνετε και τι σας δίνει."
 bundle	settings.plan.currentDescEnded	"Το πλάνο που είχατε και τι περιλάμβανε."
 bundle	settings.plan.currentTitle	"Το πλάνο σας"
@@ -3252,6 +3253,7 @@ bundle	settings.plan.perYear	"τον χρόνο"
 bundle	settings.plan.policiesUnlimited	"Απεριόριστα"
 bundle	settings.plan.portalFailed	"Δεν ήταν δυνατό το άνοιγμα της σελίδας χρέωσης. Δοκιμάστε ξανά."
 bundle	settings.plan.portalUnavailable	"Δεν έχετε κάνει ακόμη πληρωμή, οπότε δεν υπάρχουν τιμολόγια ή αποθηκευμένη κάρτα."
+bundle	settings.plan.previousEnded	"Το πλάνο {plan} έχει λήξει. Τα ασφαλιστήριά σας παραμένουν."
 bundle	settings.plan.resumeConfirmBody	"Η επόμενη χρέωση γίνεται στις {date}: {price}. Μπορείτε να διακόψετε ξανά την ανανέωση πριν από τότε."
 bundle	settings.plan.resumeConfirmBodyNoPrice	"Η επόμενη χρέωση γίνεται στις {date}. Μπορείτε να διακόψετε ξανά την ανανέωση πριν από τότε."
 bundle	settings.plan.resumeConfirmTitle	"Ενεργοποίηση αυτόματης ανανέωσης;"
@@ -3267,6 +3269,7 @@ bundle	settings.plan.storedPoliciesHint	"Όταν γεμίσει, μπορείτ
 bundle	settings.plan.storedPoliciesOver	"Έχετε ξεπεράσει το όριο του πλάνου. Αφαιρέστε ασφαλιστήρια ή αναβαθμίστε για να προσθέσετε νέα."
 bundle	settings.plan.switchToAnnual	"Ετήσια χρέωση"
 bundle	settings.plan.switchToAnnualDesc	"Ρωτήστε μας για αλλαγή στην επόμενη ανανέωση."
+bundle	settings.plan.updateCard	"Ενημέρωση κάρτας"
 bundle	settings.plan.upgradeAddsTitle	"Τι προσθέτει το"
 bundle	settings.plan.upgradeCta	"Δείτε τα πλάνα"
 bundle	settings.plan.upgradeHint	"Συγκρίνετε τι προσθέτει κάθε πλάνο πριν αποφασίσετε."
@@ -4918,6 +4921,7 @@ inline	app/(protected)/upgrade/success/page.tsx	"Η αναβάθμιση ολο�
 inline	app/(protected)/upgrade/success/page.tsx	"Η αναφορά είναι διαθέσιμη"
 inline	app/(protected)/upgrade/success/page.tsx	"Η πληρωμή επεξεργάζεται"
 inline	app/(protected)/upgrade/success/page.tsx	"Η συνδρομή ανανεώνεται αυτόματα στις"
+inline	app/(protected)/upgrade/success/page.tsx	"Μετάβαση στην αρχική"
 inline	app/(protected)/upgrade/success/page.tsx	"Μετάβαση στο πορτοφόλι"
 inline	app/(protected)/upgrade/success/page.tsx	"Μην πληρώσετε ξανά. Αν η αγορά δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια."

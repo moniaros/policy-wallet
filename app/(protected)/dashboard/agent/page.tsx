@@ -9,6 +9,8 @@ import { formatDate } from "@/lib/i18n/format"
 import { getActivityFeed } from "../../activity/actions"
 import { DashboardClient } from "../DashboardClient"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
+import { latestContract } from "@/lib/billing/latest-contract"
+import { PaymentFailedNotice } from "@/components/monetization/PaymentFailedNotice"
 import { carriedAgentPlan } from "@/lib/pricing/carried-agent-plan"
 import { CarriedAgentPlanCard } from "@/components/monetization/CarriedAgentPlanCard"
 import { cookies } from "next/headers"
@@ -47,7 +49,8 @@ export default async function DashboardPage() {
     // Resolve agent tier
     const agentEntitlements = await resolveAgentEntitlements(agentId)
     const agentTier = agentEntitlements.tier
-    const carriedPlan = agentTier === "agent_free"
+    const contract = agentTier === "agent_free" ? await latestContract(agentId, "agent") : null
+    const carriedPlan = agentTier === "agent_free" && !contract
         ? carriedAgentPlan(supabaseUser.user_metadata?.selected_plan, supabaseUser.user_metadata?.selected_billing)
         : null
 
@@ -620,6 +623,11 @@ export default async function DashboardPage() {
     return (
         <>
         <Inbox userId={dbUser.id} lang={lang}/>
+        {contract?.status === "past_due" && (
+            <div className="mx-auto max-w-page-wide px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+                <PaymentFailedNotice contract={contract} language={lang} />
+            </div>
+        )}
         {carriedPlan && <CarriedAgentPlanCard plan={carriedPlan} />}
         <DashboardClient
             dashboardData={dashboardData}

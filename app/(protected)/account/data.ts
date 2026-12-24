@@ -1,3 +1,4 @@
+import { latestContract } from "@/lib/billing/latest-contract"
 import { pendingEmailChange } from "@/lib/tokens"
 import "server-only"
 
@@ -59,6 +60,35 @@ export async function getProfileData(): Promise<ProfileData> {
 
 // ── Plan & billing ───────────────────────────────────────────────────
 
+export interface PlanSubscription {
+    id: string
+    status: string
+    currentPeriodEnd: string
+    autoRenew: boolean
+    /** "revenue_cat" means the store owns the subscription, not us. */
+    provider: string | null
+    rate: SubscriptionRate | null
+    /** Bought here, so a stopped renewal can be turned back on here. */
+    resumable: boolean
+}
+
+type SubscriptionRow = Pick<PlanSubscription, "id" | "status" | "autoRenew" | "provider"> & {
+    currentPeriodEnd: Date
+    stripeSubscriptionId: string | null
+}
+
+function toPlanSubscription(row: SubscriptionRow, rate: SubscriptionRate | null): PlanSubscription {
+    return {
+        id: row.id,
+        status: row.status,
+        currentPeriodEnd: rate?.trial?.endsAt ?? row.currentPeriodEnd.toISOString(),
+        autoRenew: rate?.trial?.renewing ?? row.autoRenew,
+        provider: row.provider,
+        rate,
+        resumable: row.provider === "stripe" && Boolean(row.stripeSubscriptionId),
+    }
+}
+
 export interface PlanData {
     tier: PlanTier
     isPaid: boolean
@@ -69,19 +99,11 @@ export interface PlanData {
         monthlyEur: number
         annualEur: number
     } | null
-    subscription: {
-        id: string
-        status: string
-        currentPeriodEnd: string
-        autoRenew: boolean
-        /** "revenue_cat" means the store owns the subscription, not us. */
-        provider: string | null
-        rate: SubscriptionRate | null
-        /** Bought here, so a stopped renewal can be turned back on here. */
-        resumable: boolean
-    } | null
+    subscription: PlanSubscription | null
     /** The plan whose last charge failed: its features are paused until the card is updated. */
     paymentFailedPlan: string | null
+    /** The plan they had until it ended, while they are back on the free one. */
+    previousPlan: string | null
     /** Whether the payment provider has a customer record — no record, no portal. */
     hasBillingAccount: boolean
     withdrawal: WithdrawalDetails | null
@@ -109,7 +131,7 @@ export async function getPlanData(): Promise<PlanData> {
     // settings page load.
     await syncRevenueCatSubscription(dbUser.id)
 
-    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts, pastDue] = await Promise.all([
+    const [entitlements, subscription, policiesStored, analysesThisMonth, contracts, pastDue, latest] = await Promise.all([
             resolveUserEntitlements(dbUser.id),
             db.subscription.findFirst({
                 where: { userId: dbUser.id, status: "active", plan: { planType: { not: "agent" } } },
@@ -138,14 +160,19 @@ export async function getPlanData(): Promise<PlanData> {
             orderBy: { createdAt: "desc" },
             select: { plan: { select: { displayName: true } } },
         }),
+        latestContract(dbUser.id, "policyholder"),
     ])
+    const previous = !entitlements.isPaid && latest?.status === "expired" ? latest : null
 
     const catalogPlan = subscription?.planId
         ? await getPlanById(subscription.planId)
         : await getCanonicalPlanForTier(entitlements.tier)
 
-    // The plan and period picked at sign-up are the ones offered here too, as on Home.
-    const chosen = entitlements.isPaid ? null : await db.policyholderProfile.findUnique({
+    // The plan and period picked at sign-up are the ones offered here too, as on
+    // Home. Someone who has been a customer since is offered what they had.
+    const chosen = previous
+        ? { selectedPlan: previous.planId, selectedBilling: previous.billing }
+        : entitlements.isPaid ? null : await db.policyholderProfile.findUnique({
         where: { userId: dbUser.id }, select: { preferences: true },
     }).then((row) => row?.preferences as { selectedPlan?: unknown; selectedBilling?: unknown } | null)
     const choseFamily = chosen?.selectedPlan === "ph-pro"
@@ -172,18 +199,9 @@ export async function getPlanData(): Promise<PlanData> {
                   annualEur: catalogPlan.effectiveAnnualEur,
               }
             : null,
-        subscription: subscription
-            ? {
-                  id: subscription.id,
-                  status: subscription.status,
-                  currentPeriodEnd: rate?.trial?.endsAt ?? subscription.currentPeriodEnd.toISOString(),
-                  autoRenew: rate?.trial?.renewing ?? subscription.autoRenew,
-                  provider: subscription.provider,
-                  rate,
-                  resumable: subscription.provider === "stripe" && Boolean(subscription.stripeSubscriptionId),
-              }
-            : null,
+        subscription: subscription ? toPlanSubscription(subscription, rate) : null,
         paymentFailedPlan: subscription ? null : (pastDue?.plan.displayName ?? null),
+        previousPlan: previous?.planName ?? null,
         hasBillingAccount: Boolean(dbUser.stripeCustomerId),
         withdrawal: contracts.length && dbUser.email ? {
             email: dbUser.email,
@@ -395,7 +413,7 @@ export async function getPrivacyData(): Promise<PrivacyData> {
 export interface AgentPlanData {
     tier: AgentTier
     isPaid: boolean
-    renewal: { date: string; autoRenew: boolean } | null
+    subscription: PlanSubscription | null
     paymentFailed: boolean
     customers: number
     maxCustomers: number | null
@@ -416,7 +434,7 @@ export async function getAgentPlanData(): Promise<AgentPlanData | null> {
         db.subscription.findFirst({
             where: { userId: dbUser.id, status: "active", plan: { planType: "agent" } },
             orderBy: { createdAt: "desc" },
-            select: { currentPeriodEnd: true, autoRenew: true },
+            select: { id: true, status: true, currentPeriodEnd: true, autoRenew: true, provider: true, stripeSubscriptionId: true },
         }),
         db.subscription.findFirst({
             where: { userId: dbUser.id, status: "past_due", plan: { planType: "agent" } },
@@ -428,13 +446,14 @@ export async function getAgentPlanData(): Promise<AgentPlanData | null> {
             select: { id: true },
         }),
     ])
+    const rate = entitlements.isPaid && subscription?.provider === "stripe"
+        ? await subscriptionRate(subscription.stripeSubscriptionId, dbUser.stripeCustomerId)
+        : null
 
     return {
         tier: entitlements.tier,
         isPaid: entitlements.isPaid,
-        renewal: entitlements.isPaid && subscription?.currentPeriodEnd
-            ? { date: subscription.currentPeriodEnd.toISOString(), autoRenew: subscription.autoRenew }
-            : null,
+        subscription: entitlements.isPaid && subscription ? toPlanSubscription(subscription, rate) : null,
         paymentFailed: !subscription && Boolean(pastDue),
         customers,
         maxCustomers: entitlements.limits.maxCustomers,

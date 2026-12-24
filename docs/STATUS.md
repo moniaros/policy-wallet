@@ -6,6 +6,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 24 — [Visitor to paid, fourteenth pass](audits/visitor-to-paid-2026-12-23.md#fourteenth-pass-24-december-athens). Advisors see their price and control renewal in the app; a failed payment shows on Home; a returning customer is offered the plan they had.
 - Dec 24 — [Visitor to paid, thirteenth pass](audits/visitor-to-paid-2026-12-23.md#thirteenth-pass-24-december-athens). After paying: a written confirmation, a notice before a trial or yearly charge, renewal can be turned back on, and every billing email opens the plan page. Walked end to end against a stand-in for Stripe.
 - Dec 24 — [Visitor to paid, twelfth pass](audits/visitor-to-paid-2026-12-23.md#twelfth-pass-24-december-athens). Advisors keep the plan and period they picked and can pay yearly inside the app. Email plain text is readable, sign-up downloads 165 KB less, and declining AI leads to adding a policy by hand.
 - Dec 24 — [Visitor to paid, eleventh pass](audits/visitor-to-paid-2026-12-23.md#eleventh-pass-24-december-athens). A paused plan takes an email address and writes once when it opens. Buttons name the plan, prices come first on phones, and the code's fallback limits match the live 3 and 10. No database or checkout change.

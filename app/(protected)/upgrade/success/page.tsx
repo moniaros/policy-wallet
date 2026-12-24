@@ -52,6 +52,7 @@ const COPY = {
     cta: { el: "Συνέχεια", en: "Continue" },
     ctaAddPolicy: { el: "Προσθήκη ασφαλιστηρίου", en: "Add a policy" },
     ctaHome: { el: "Μετάβαση στο πορτοφόλι", en: "Go to wallet" },
+    ctaAgentHome: { el: "Μετάβαση στην αρχική", en: "Go to home" },
     trust: {
         el: `Ασφαλής πληρωμή με Stripe · ${CANCEL_ANYTIME.el}`,
         en: `Secure payment with Stripe · ${CANCEL_ANYTIME.en}`,
@@ -127,7 +128,7 @@ export default async function UpgradeSuccessPage({
                                         : pick(COPY.body, language)))
                                 : pick(pending ? COPY.pendingBody : COPY.unknownBody, language)}
                 </p>
-                {result.state === "subscription" && result.trialRate && tier && (
+                {result.state === "subscription" && result.trialRate && (
                     <TrialNotice rate={result.trialRate} language={language} showManage />
                 )}
                 {result.state === "subscription" && !result.trialRate && (
@@ -152,6 +153,7 @@ export default async function UpgradeSuccessPage({
                 >
                     {!activated ? pick(COPY.checkAccount, language) : featureCopy
                         ? featureCopy.successCta
+                        : returnPath === "/dashboard/agent" ? pick(COPY.ctaAgentHome, language)
                         : returnPath === "/wallet" ? pick(COPY.ctaHome, language)
                         : returnPath === "/wallet/add" ? pick(COPY.ctaAddPolicy, language) : pick(COPY.cta, language)}
                 </Link>

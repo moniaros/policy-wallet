@@ -11,6 +11,9 @@ import { UsageMeter } from "@/components/monetization/UsageMeter"
 import { Alert } from "@/components/ui/Alert"
 import { createBillingPortalSession } from "@/app/(protected)/account/actions"
 import type { AgentPlanData } from "@/app/(protected)/account/data"
+import { TrialNotice, trialCopy } from "@/components/monetization/TrialNotice"
+import { RenewalControl } from "./RenewalControl"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
 import { agentTierLabel } from "@/lib/agent/plan-label"
 import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { formatDate } from "@/lib/i18n/format"
@@ -26,14 +29,16 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
     const { t, language } = useLanguage()
     const copy = agentWorkspaceCopy[language]
     const [opening, setOpening] = useState(false)
+    const { subscription } = data
+    const rate = subscription?.rate
 
     // The same date is a promise before it arrives and false after it: a page that
     // says «ανανεώνεται» about a day last summer can be checked and found wrong.
     const renewalLine = (() => {
-        if (!data.renewal) return null
-        const date = formatDate(data.renewal.date, language, { day: "numeric", month: "long", year: "numeric" })
-        if (new Date(data.renewal.date).getTime() < Date.now()) return t.billing.renewalDatePassed.replace("{date}", date)
-        return `${data.renewal.autoRenew ? t.billing.renewsOn : t.billing.endsOn} ${date}`
+        if (!subscription) return null
+        const date = formatDate(subscription.currentPeriodEnd, language, { day: "numeric", month: "long", year: "numeric" })
+        if (new Date(subscription.currentPeriodEnd).getTime() < Date.now()) return t.billing.renewalDatePassed.replace("{date}", date)
+        return subscription.autoRenew ? `${t.billing.renewsOn} ${date}` : `${t.billing.endsOn} ${date}. ${t.settings.plan.endsOnNote}`
     })()
 
     const openPortal = async () => {
@@ -53,12 +58,22 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
                 {data.paymentFailed && (
                     <Alert variant="warning" title={t.settings.plan.paymentFailedTitle} className="mb-4">
                         {copy.planPaymentFailed}
+                        {data.hasBillingAccount && (
+                            <button type="button" onClick={openPortal} disabled={opening} className="mt-2 block min-h-11 font-semibold underline disabled:opacity-60">
+                                {t.settings.plan.openPortal}
+                            </button>
+                        )}
                     </Alert>
                 )}
                 <div className="pw-subcard p-4">
                     <p className="text-h3 font-semibold tracking-tight text-foreground">{agentTierLabel(data.tier, language)}</p>
+                    {rate?.trial ? <TrialNotice rate={{ ...rate, trial: rate.trial }} language={language} /> : rate && (
+                        <p className="mt-1 text-sm text-foreground">
+                            {formatPlanPrice(rate.amountEur, language)} {trialCopy[language][rate.period]}
+                        </p>
+                    )}
                     <p className="mt-1 text-sm text-muted-foreground">
-                        {renewalLine ?? (!data.isPaid && t.settings.plan.freeForever)}
+                        {!rate?.trial && (renewalLine ?? (!data.isPaid && t.settings.plan.freeForever))}
                     </p>
                 </div>
                 <div className="mt-5">
@@ -87,6 +102,11 @@ export function AgentPlanSection({ data }: { data: AgentPlanData }) {
                     </button>
                 ) : (
                     <p className="text-sm text-muted-foreground">{t.settings.plan.portalUnavailable}</p>
+                )}
+                {subscription?.provider === "stripe" && (
+                    <div className="mt-3 border-t border-border">
+                        <RenewalControl consumer={false} subscription={subscription} id={data.hasPersonalPlan ? "agent-renewal" : "renewal"} />
+                    </div>
                 )}
             </SettingsSection>
         </>
