@@ -18,16 +18,15 @@ interface SettingRowProps {
 /**
  * A read-only settings row: label, current value, one action.
  *
- * Stacks under `sm` rather than squeezing a value and a button onto a 320px
- * line — the previous version put both on one row and the value truncated
- * before the button did.
+ * The action sits beside the value and wraps under it when the two do not fit:
+ * stacking every row on a phone doubled the page for a one-word button.
  */
 export function SettingRow({ label, value, hint, action, muted = false, className = "" }: SettingRowProps) {
     return (
         <div
-            className={`flex min-h-11 flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${className}`}
+            className={`flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 py-3.5 ${className}`}
         >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-40">
                 <p className="text-caption font-medium text-muted-foreground">{label}</p>
                 {value !== undefined && (
                     <p
@@ -40,7 +39,7 @@ export function SettingRow({ label, value, hint, action, muted = false, classNam
                 )}
                 {hint && <p className="mt-1 text-caption leading-snug text-muted-foreground">{hint}</p>}
             </div>
-            {action && <div className="shrink-0 sm:pl-4">{action}</div>}
+            {action && <div className="shrink-0">{action}</div>}
         </div>
     )
 }

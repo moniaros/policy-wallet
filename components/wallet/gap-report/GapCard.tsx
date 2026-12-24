@@ -74,8 +74,8 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
             >
                 <div className="w-full min-w-0 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-sm font-bold text-black dark:text-white">{title}</h4>
-                        <span className="rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-caption font-semibold text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60">
+                        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+                        <span className="rounded-full bg-background px-2 py-0.5 text-caption font-medium text-foreground/80">
                             {mechanicLabel}
                         </span>
                         {validationLabel && (
@@ -85,7 +85,7 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                                         ? "rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-caption font-semibold text-primary dark:border-primary/35 dark:bg-primary/15 dark:text-mint"
                                         : item.validationState === "confirmed"
                                           ? "rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-caption font-semibold text-primary/90 dark:border-primary/30 dark:bg-primary/10 dark:text-mint/90"
-                                          : "rounded-full border border-black/10 bg-black/[0.04] px-2 py-0.5 text-caption font-semibold text-black/55 dark:border-white/15 dark:bg-white/10 dark:text-white/60"
+                                          : "rounded-full bg-background px-2 py-0.5 text-caption font-medium text-foreground/80"
                                 }
                             >
                                 {validationLabel}
@@ -93,12 +93,12 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                         )}
                     </div>
                     {citationLine && (
-                        <p data-fact="gap.citation" data-provenance-citation={item.slug} className="mt-1 text-caption text-black/60 dark:text-white/60">
+                        <p data-fact="gap.citation" data-provenance-citation={item.slug} className="mt-1 text-caption text-muted-foreground">
                             {citationLine}
                         </p>
                     )}
                     {!expanded && explanation && (
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        <p className="mt-1 text-caption leading-relaxed text-foreground/80">
                             {firstSentence(explanation)}
                         </p>
                     )}
@@ -110,20 +110,20 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
             </button>
 
             {expanded && (
-                <div className="border-t border-black/5 px-4 pb-4 pt-3 dark:border-white/10">
+                <div className="border-t border-border px-4 pb-4 pt-3">
                     {explanation && (
-                        <p className="text-sm leading-relaxed text-black/75 dark:text-white/80">{explanation}</p>
+                        <p className="text-sm leading-relaxed text-foreground">{explanation}</p>
                     )}
 
                     {suggestion && (
-                        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/30">
+                        <div className="mt-3 border-l-2 border-primary pl-3 dark:border-mint">
                             <div className="flex items-start gap-2">
-                                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-mint" />
                                 <div>
-                                    <p className="mb-1 text-xs font-bold text-amber-900 dark:text-amber-100">
+                                    <p className="mb-1 text-caption font-semibold text-foreground">
                                         {copy.recommendation}
                                     </p>
-                                    <p className="text-xs text-amber-800 dark:text-amber-200">{suggestion}</p>
+                                    <p className="text-sm leading-relaxed text-foreground/80">{suggestion}</p>
                                 </div>
                             </div>
                         </div>
@@ -134,7 +134,7 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                             type="button"
                             onClick={() => onIgnore([item.id, ...item.duplicateIds])}
                             disabled={ignoring}
-                            className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-black/60 transition-colors hover:bg-black/5 hover:text-black/70 disabled:opacity-50 dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white/75"
+                            className="flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption font-semibold text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
                         >
                             <EyeOff className="h-3.5 w-3.5" />
                             {copy.hide}
@@ -151,7 +151,7 @@ export function GapCard({ item, lang, copy, onIgnore, onNotify, ignoring, notify
                             type="button"
                             onClick={() => canAsk(item.id)}
                             disabled={notifying}
-                            className="flex min-h-11 items-center gap-1.5 rounded-lg border border-black/10 bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm transition-colors hover:bg-primary/5 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-mint dark:hover:bg-white/10"
+                            className="pw-soft-button bg-background disabled:opacity-50"
                         >
                             <MessageSquare className="h-3.5 w-3.5" />
                             {notifying ? copy.sending : copy.notifyAgent}

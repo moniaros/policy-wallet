@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 import { useRouter } from "next/navigation"
-import { FilePlus2, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 
 import { UploadDropzone } from "@/components/ui/UploadDropzone"
 import {
@@ -212,57 +212,14 @@ export function AddDocumentCard({ policyId, lifecycleStatus, t, copy }: AddDocum
 
     return (
         <div>
-            <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-foreground">
-                <FilePlus2 className="h-4 w-4 text-primary dark:text-mint" />
-                {copy.title}
-            </h3>
-            {/* The truth constraint, stated before the picker: stored for
-                reference — nothing will read it. */}
-            <p className="mb-4 text-xs leading-relaxed text-black/60 dark:text-white/65">{copy.note}</p>
-
-            <label
-                htmlFor={kindSelectId}
-                className="mb-1 block text-xs font-bold text-black/60 dark:text-white/70"
-            >
-                {copy.kindLabel}
-            </label>
-            <select
-                id={kindSelectId}
-                value={kind}
-                disabled={busy !== null}
-                onChange={(e) => setKind(e.target.value as DocumentKind)}
-                className="mb-4 block w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm text-black/80 dark:border-white/15 dark:bg-white/5 dark:text-white/85"
-            >
-                {ATTACHABLE_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                        {copy.kindLabels[k]}
-                    </option>
-                ))}
-            </select>
-
-            <UploadDropzone
-                onFiles={handleAttachFiles}
-                accept={acceptAttribute("policy")}
-                multiple={false}
-                inputId={`add-document-${policyId}`}
-                inputTestId="add-document-input"
-                title={copy.dropTitle}
-                hint={dropHint}
-            />
-            {busy === "attach" && (
-                <p role="status" className="mt-3 text-sm text-black/60 dark:text-white/70">
-                    {copy.uploading}
-                </p>
-            )}
-
             {showRenewalEntry && (
-                <div className="mt-6 border-t border-black/10 pt-5 dark:border-white/15">
-                    <h4 className="mb-2 flex items-center gap-2 text-body font-semibold text-foreground">
+                <div className="mb-4 border-b border-border pb-5">
+                    <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-foreground">
                         <RefreshCw className="h-4 w-4 text-primary dark:text-mint" />
                         {copy.renewalTitle}
-                    </h4>
+                    </h3>
                     {/* This path re-runs the analysis, so the copy may say so. */}
-                    <p className="mb-4 text-xs leading-relaxed text-black/60 dark:text-white/65">
+                    <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
                         {copy.renewalNote}
                     </p>
                     <UploadDropzone
@@ -275,12 +232,60 @@ export function AddDocumentCard({ policyId, lifecycleStatus, t, copy }: AddDocum
                         hint={dropHint}
                     />
                     {busy === "renewal" && (
-                        <p role="status" className="mt-3 text-sm text-black/60 dark:text-white/70">
+                        <p role="status" className="mt-3 text-sm text-muted-foreground">
                             {copy.renewalUploading}
                         </p>
                     )}
                 </div>
             )}
+
+            <details>
+                {/* Folded: the picker is a tool for now and then, and open it was a
+                    screen of its own between the documents and everything after them. */}
+                <summary className="min-h-11 text-body font-semibold text-foreground">
+                    {copy.title}
+                </summary>
+                <div className="mt-1">
+                    {/* The truth constraint, stated before the picker: stored for
+                        reference — nothing will read it. */}
+                    <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{copy.note}</p>
+
+                    <label
+                        htmlFor={kindSelectId}
+                        className="mb-1 block text-caption font-semibold text-muted-foreground"
+                    >
+                        {copy.kindLabel}
+                    </label>
+                    <select
+                        id={kindSelectId}
+                        value={kind}
+                        disabled={busy !== null}
+                        onChange={(e) => setKind(e.target.value as DocumentKind)}
+                        className="mb-4 block w-full min-h-11 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+                    >
+                        {ATTACHABLE_KINDS.map((k) => (
+                            <option key={k} value={k}>
+                                {copy.kindLabels[k]}
+                            </option>
+                        ))}
+                    </select>
+
+                    <UploadDropzone
+                        onFiles={handleAttachFiles}
+                        accept={acceptAttribute("policy")}
+                        multiple={false}
+                        inputId={`add-document-${policyId}`}
+                        inputTestId="add-document-input"
+                        title={copy.dropTitle}
+                        hint={dropHint}
+                    />
+                    {busy === "attach" && (
+                        <p role="status" className="mt-3 text-sm text-muted-foreground">
+                            {copy.uploading}
+                        </p>
+                    )}
+                </div>
+            </details>
 
             {error && (
                 <p role="alert" className="mt-4 text-sm font-medium text-red-700 dark:text-red-300">

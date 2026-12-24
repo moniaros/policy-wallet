@@ -33,9 +33,8 @@ const PILL_STYLES: Record<BranchTileState, string> = {
  * Server component; entries and copy arrive pre-resolved (states derive
  * from lib/insurance/branch-page buildBranchOverview).
  *
- * Direction A: tiles in a grid at every width (two columns on a phone), the
- * state as a WORD in a pill rather than a dot with an aria-label — the map is
- * the product's thesis surface and its states must read without a legend.
+ * The state is a WORD in a pill rather than a dot with an aria-label — the map
+ * is the product's thesis surface and its states must read without a legend.
  */
 export function BranchCoverageMap({
     entries,
@@ -49,6 +48,11 @@ export function BranchCoverageMap({
     labels: { kicker: string; viewAll: string }
     className?: string
 }) {
+    const isQuiet = (entry: CoverageMapEntry) => entry.state === "neutral" || entry.state === "not_held"
+    const told = entries.filter((entry) => !isQuiet(entry))
+    const quiet = new Map<string, CoverageMapEntry[]>()
+    for (const entry of entries.filter(isQuiet)) quiet.set(entry.stateLabel, [...(quiet.get(entry.stateLabel) ?? []), entry])
+
     return (
         <section className={cn("pw-card pw-pad @container", className)} aria-labelledby="coverage-map-heading">
             <CardHead
@@ -74,51 +78,67 @@ export function BranchCoverageMap({
                 }
             />
             {/* Container query, not a viewport one: the map sizes to ITS width, so
-                it is two-up inside a narrow column (and inside the marketing
-                site's phone frames, where the viewport is wide but the screen
-                is 390px) and three-up wherever it actually has the room. */}
-            <div className="mt-4 grid grid-cols-2 gap-2 @sm:grid-cols-3">
-                {entries.map((entry) => (
-                    <Link
-                        key={entry.id}
-                        href={`/protection/${entry.id}`}
-                        title={entry.stateLabel}
-                        className={cn(
-                            "pw-subcard flex min-h-11 flex-col gap-2.5 p-3 transition-colors",
-                            // Attention tiles carry the gap tint on the surface as
-                            // well as the pill — the one place the page spends
-                            // amber at area scale, because "where cover ends" is
-                            // the question the map exists to answer.
-                            entry.state === "attention" && "!bg-status-warning-tint/60 dark:!bg-status-warning-tint/40",
-                            // A line the user does not hold reads as an empty
-                            // slot, not an alarm: the same sunken tile, its state
-                            // carried by the grey pill alone — the label stays at
-                            // full contrast (contrast-tokens guards this). The
-                            // dashed outline this carried turned nine of ten tiles
-                            // into dotted boxes on a fresh wallet.
-                            (entry.state === "neutral" || entry.state === "not_held") && ""
-                        )}
-                    >
-                        <span className="flex items-center gap-2">
-                            <entry.icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
-                            {/* Wraps rather than truncates: «Σύνταξη & Αποταμίευση»
-                                clipped to «Αποταμ…» three-up, and the label is the
-                                tile's whole meaning. */}
-                            <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
-                                {entry.label}
-                            </span>
-                        </span>
-                        <span
+                it is a list inside a narrow column (and inside the marketing site's
+                phone frames, where the viewport is wide but the screen is 390px) and
+                three-up wherever it has the room. As two-up tiles on a phone the
+                state broke over two lines inside its own pill. */}
+            {told.length > 0 && (
+                <div className="mt-4 grid gap-2 @sm:grid-cols-3">
+                    {told.map((entry) => (
+                        <Link
+                            key={entry.id}
+                            href={`/protection/${entry.id}`}
+                            title={entry.stateLabel}
                             className={cn(
-                                "inline-flex w-fit max-w-full items-center rounded-full px-2 py-0.5 text-caption font-semibold [overflow-wrap:anywhere]",
-                                PILL_STYLES[entry.state]
+                                "pw-subcard flex min-h-12 items-center justify-between gap-x-3 gap-y-2.5 px-3 py-2.5 transition-colors @sm:flex-col @sm:items-start @sm:justify-start @sm:p-3",
+                                // Attention tiles carry the gap tint on the surface as
+                                // well as the pill — the one place the page spends
+                                // amber at area scale, because "where cover ends" is
+                                // the question the map exists to answer.
+                                entry.state === "attention" && "!bg-status-warning-tint/60 dark:!bg-status-warning-tint/40"
                             )}
                         >
-                            {entry.stateLabel}
-                        </span>
-                    </Link>
-                ))}
-            </div>
+                            <span className="flex min-w-0 items-center gap-2">
+                                <entry.icon className="h-4 w-4 flex-shrink-0 text-muted-foreground" aria-hidden />
+                                {/* Wraps rather than truncates: the label is the tile's whole meaning. */}
+                                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+                                    {entry.label}
+                                </span>
+                            </span>
+                            <span
+                                className={cn(
+                                    "inline-flex w-fit max-w-[60%] shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-semibold [overflow-wrap:anywhere] @sm:max-w-full",
+                                    PILL_STYLES[entry.state]
+                                )}
+                            >
+                                {entry.stateLabel}
+                            </span>
+                        </Link>
+                    ))}
+                </div>
+            )}
+            {/* Lines with nothing to report share ONE statement of that state instead of
+                repeating it in a tile each: six grey «Δεν έχει αξιολογηθεί» pills
+                outweighed the three lines that needed a look. */}
+            {[...quiet].map(([stateLabel, group]) => (
+                <div key={stateLabel} className="mt-4">
+                    <p className="text-caption font-semibold text-muted-foreground">{stateLabel}</p>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                        {group.map((entry) => (
+                            <li key={entry.id}>
+                                <Link
+                                    href={`/protection/${entry.id}`}
+                                    title={entry.stateLabel}
+                                    className="pw-subcard inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-foreground hover:underline"
+                                >
+                                    <entry.icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                                    {entry.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
         </section>
     )
 }

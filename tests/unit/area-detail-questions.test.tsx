@@ -589,11 +589,11 @@ describe("AreaDetail — the sections, the register, one primary button", () => 
 
     it("honours the explanation density: expanded opens the triplet, collapsed folds why/next behind disclosures", () => {
         const expanded = detailFor([], "explain_everything")
-        expect(expanded.container.querySelectorAll("header details").length).toBe(0)
+        expect(expanded.container.querySelectorAll("[data-alignment] details").length).toBe(0)
         expanded.unmount()
         const collapsed = detailFor([], "show_what_matters")
-        expect(collapsed.container.querySelectorAll("header details").length).toBe(2)
-        expect(collapsed.container.querySelector("header")!.textContent).toContain(COPY_ATT.headings.unknown)
+        expect(collapsed.container.querySelectorAll("[data-alignment] details").length).toBe(2)
+        expect(collapsed.container.querySelector("[data-alignment]")!.textContent).toContain(COPY_ATT.headings.unknown)
     })
 
     it("speaks the formal plural, «ασφαλιστήριο», no fear wording, no score", () => {
@@ -732,7 +732,7 @@ describe("the policies section — what answered the area, from wherever it is l
         expect(view.alignment).toBe("appears_covered")
         expect(view.protection.lines).toEqual([])
         expect(model.answeredBy.length).toBe(1)
-        const header = container.querySelector("header")!
+        const header = container.querySelector("[data-alignment]")!
         expect(header.querySelector("[data-alignment-line]")!.textContent).toContain(t.protection.attention.alignment.appears_covered)
         const policies = container.querySelector("section[aria-labelledby='area-policies-heading']")!
         const line = policies.querySelector('[data-policy="life-1"][data-answered-by="true"]')!
@@ -748,7 +748,7 @@ describe("the policies section — what answered the area, from wherever it is l
     it("I3: the header carries the limits caveat inline with the word, never behind a disclosure", () => {
         const { view, container } = debtDetail([LIFE])
         expect(view.limitsUnread).toBe(true)
-        const line = container.querySelector("header [data-alignment-line]")!
+        const line = container.querySelector("[data-alignment] [data-alignment-line]")!
         expect(line.textContent).toBe(`${t.protection.attention.alignment.appears_covered} — ${t.protection.attention.caveats.limits_unread}`)
         expect(line.closest("details")).toBeNull()
     })
@@ -833,9 +833,9 @@ describe("the lapsed-only area on the detail (I9)", () => {
             now: NOW,
         })
         const { container } = render(<AreaDetail model={model} copy={t.protection.attention} flowCopy={COPY} onAnswer={async () => ok(null)} />)
-        const line = container.querySelector("header [data-alignment-line]")!
+        const line = container.querySelector("[data-alignment] [data-alignment-line]")!
         expect(line.textContent).toBe(t.protection.attention.caveats.lapsed_only)
-        expect(container.querySelector("header")!.textContent).not.toContain(t.protection.attention.alignment.not_yet_checked)
+        expect(container.querySelector("[data-alignment]")!.textContent).not.toContain(t.protection.attention.alignment.not_yet_checked)
         const policies = container.querySelector("section[aria-labelledby='area-policies-heading']")!
         expect(policies.querySelector('[data-policy="life-1"]')).toBeTruthy()
         expect(policies.textContent).not.toContain(t.protection.attention.detail.noPolicies)

@@ -10,13 +10,24 @@ interface GapGroupSectionProps {
     area: GapCoverageArea
     count: number
     copy: { areas: Record<string, string> }
+    /** One group has nothing to fold away from: its heading is then only a heading. */
+    collapsible?: boolean
     children: React.ReactNode
 }
 
-/** Collapsible coverage-area group; expanded by default. */
-export function GapGroupSection({ area, count, copy, children }: GapGroupSectionProps) {
+/** Coverage-area group, expanded by default; folds when the list has several. */
+export function GapGroupSection({ area, count, copy, collapsible = true, children }: GapGroupSectionProps) {
     const [open, setOpen] = useState(true)
     const label = copy.areas[AREA_CHIP_KEY[area]]
+
+    if (!collapsible) {
+        return (
+            <div>
+                <p className="mb-2 text-caption font-semibold text-muted-foreground">{label} ({count})</p>
+                <div className="space-y-2.5">{children}</div>
+            </div>
+        )
+    }
 
     return (
         <div>

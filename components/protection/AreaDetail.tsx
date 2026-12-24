@@ -1,8 +1,10 @@
+import { createElement } from "react"
 import Link from "next/link"
-import { ArrowLeft, ClipboardList, FileText, MessageCircleQuestion, ShieldCheck } from "lucide-react"
+import { ArrowLeft, ChevronRight, ClipboardList, FileText, MessageCircleQuestion, ShieldCheck } from "lucide-react"
 
 import { CardHead } from "@/components/dashboard/home/CardHead"
 import { IMPORTANCE_TONE } from "@/components/onboarding/protection-profile/ProtectionMapCard"
+import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { ActionLink } from "@/components/protection/ActionLink"
 import { AreaOpenedBeacon, LimitsLockedBeacon } from "@/components/protection/AssessmentBeacons"
 import { AreaQuestionFlow, type AnswerInput, type AnswerResult, type QuestionFlowCopy } from "@/components/protection/AreaQuestionFlow"
@@ -28,6 +30,9 @@ export interface AreaDetailProps {
     flowCopy: QuestionFlowCopy
     onAnswer: (input: AnswerInput) => Promise<AnswerResult>
 }
+
+/** A whole row opens its policy: the same «Προβολή ασφαλιστηρίου» button under every row was five buttons for one list. */
+const ROW_LINK = "-mx-2 flex min-h-14 items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
 
 const sectionTitle = "text-sm font-semibold text-foreground"
 
@@ -108,27 +113,29 @@ function RiskRow({ risk, copy, density, open }: { risk: AreaRiskView; copy: Atte
 function PolicyLineRow({ line, copy }: { line: AreaPolicyLineView; copy: AttentionCopy }) {
     return (
         <li
-            className="pw-subcard p-3"
             data-policy={line.policyId}
             data-detail={line.detail}
             data-answered-by={line.fromAreaLabel !== null ? "true" : undefined}
         >
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{line.label}</p>
-                <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-caption font-semibold", TONE_PILL[line.statusTone])}>
-                    {line.statusWord}
-                </span>
-            </div>
-            <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">
-                {line.lineLabel} · {line.limitsWord}
-            </p>
-            {line.fromAreaLabel !== null ? (
-                <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">
-                    {copy.detail.fromOtherArea.replace("{area}", line.fromAreaLabel)}
-                </p>
-            ) : null}
-            <Link href={line.href} className="pw-soft-button mt-2 bg-background shadow-sm !text-caption">
-                {copy.detail.openPolicy}
+            <Link href={line.href} className={ROW_LINK}>
+                <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{line.label}</span>
+                        <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-caption font-semibold", TONE_PILL[line.statusTone])}>
+                            {line.statusWord}
+                        </span>
+                    </p>
+                    <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">
+                        {line.lineLabel} · {line.limitsWord}
+                    </p>
+                    {line.fromAreaLabel !== null ? (
+                        <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">
+                            {copy.detail.fromOtherArea.replace("{area}", line.fromAreaLabel)}
+                        </p>
+                    ) : null}
+                </div>
+                <span className="sr-only">{copy.detail.openPolicy}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
         </li>
     )
@@ -168,41 +175,44 @@ function PreventionFromPolicyRow({ item, copy, area }: { item: PreventionFromPol
  * button (the current question's continue), everything else soft.
  */
 export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps) {
-    const Icon = protectionDomainIcon(AREAS[model.area].priorityId)
     const density = model.explanation.density
     const hasMitigations =
         model.mitigations.prevention.length + model.mitigations.retain.length + model.mitigations.transfer.length + model.preventionFromPolicies.length > 0
     const caveat = model.findings.find((f) => f.caveat)?.caveat ?? null
 
     return (
-        <div className="pw-page-shell">
-            <div className="mx-auto max-w-3xl space-y-4 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-                <AreaOpenedBeacon area={model.area} importance={model.importance} alignment={model.alignment} confidence={model.confidence} />
-
-                <nav aria-label={copy.detail.back}>
-                    <Link href="/protection?lens=risk" className="pw-soft-button !px-3.5 !text-caption">
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                        {copy.detail.back}
-                    </Link>
-                </nav>
-
+        <WorkspacePage
+            measure="wide"
+            back={
+                <Link href="/protection?lens=risk" className="pw-inline-action mb-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-mint">
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    {copy.detail.back}
+                </Link>
+            }
+            title={
+                <span className="flex items-center gap-3">
+                    {createElement(protectionDomainIcon(AREAS[model.area].priorityId), {
+                        className: "h-6 w-6 shrink-0 text-primary dark:text-mint",
+                        "aria-hidden": true,
+                    })}
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{model.label}</span>
+                </span>
+            }
+            lead={
+                <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-caption font-semibold", IMPORTANCE_TONE[model.importance])}>
+                    {model.importanceWord}
+                </span>
+            }
+        >
+            <AreaOpenedBeacon area={model.area} importance={model.importance} alignment={model.alignment} confidence={model.confidence} />
+            {/* Three blocks: a phone reads verdict → questions → policies and actions,
+                a desktop keeps the questions beside them. */}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-6">
+              <div className="min-w-0 space-y-4">
                 {/* The verdict words and the triplet. */}
-                <header className="pw-card pw-pad" data-area={model.area} data-alignment={model.alignment}>
-                    <p className="pw-kicker">{copy.detail.kicker}</p>
-                    <CardHead
-                        icon={Icon}
-                        title={model.label}
-                        as="h1"
-                        id="area-heading"
-                        className="mt-2"
-                        meta={
-                            <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-caption font-semibold", IMPORTANCE_TONE[model.importance])}>
-                                {model.importanceWord}
-                            </span>
-                        }
-                    />
+                <section className="pw-card pw-pad" data-area={model.area} data-alignment={model.alignment}>
                     {/* The verdict and its caveats on ONE line, never behind a disclosure. */}
-                    <p className="mt-3 text-body font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" data-alignment-line>
+                    <p className="text-body font-semibold leading-snug text-foreground [overflow-wrap:anywhere]" data-alignment-line>
                         {alignmentLine(model, copy)}
                     </p>
                     <p className="mt-1 text-caption leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{model.confidenceWord}</p>
@@ -211,7 +221,7 @@ export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps)
                         <Explanation heading={copy.headings.unknown} body={model.explanation.unknown} density={density} always />
                         <Explanation heading={copy.headings.next} body={model.explanation.next} density={density} />
                     </div>
-                </header>
+                </section>
 
                 {/* The risks, in the catalogue's own words. */}
                 {model.risks.length > 0 ? (
@@ -225,6 +235,8 @@ export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps)
                     </section>
                 ) : null}
 
+              </div>
+              <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                 {/* «Βοηθήστε μας να καταλάβουμε» — one question at a time. */}
                 <section className="pw-card pw-pad" aria-labelledby="area-questions-heading">
                     <CardHead icon={MessageCircleQuestion} title={copy.detail.questionsTitle} id="area-questions-heading" />
@@ -239,13 +251,15 @@ export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps)
                     />
                 </section>
 
+              </div>
+              <div className="min-w-0 space-y-4">
                 {/* «Τι λένε τα ασφαλιστήριά σας» — only what we have seen. */}
                 <section className="pw-card pw-pad" aria-labelledby="area-policies-heading">
                     <CardHead icon={FileText} title={copy.detail.policiesTitle} id="area-policies-heading" />
                     <p className="mt-2 text-caption leading-relaxed text-muted-foreground">{copy.detail.policiesLead}</p>
 
                     {model.lines.length + model.answeredBy.length > 0 ? (
-                        <ul className="mt-3 space-y-2">
+                        <ul className="mt-1 divide-y divide-border">
                             {model.lines.map((line) => (
                                 <PolicyLineRow key={line.policyId} line={line} copy={copy} />
                             ))}
@@ -277,18 +291,19 @@ export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps)
                     {model.findings.length > 0 ? (
                         <div className="mt-4 border-t border-border pt-3">
                             <h3 className={sectionTitle}>{copy.detail.findingsTitle}</h3>
-                            <ul className="mt-2 space-y-2">
+                            <ul className="mt-1 divide-y divide-border">
                                 {model.findings.map((finding) => (
-                                    <li key={finding.id} className="pw-subcard p-3" data-finding={finding.id}>
-                                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                            <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{finding.title}</p>
-                                            <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-caption font-semibold text-foreground" data-severity={finding.severity}>
-                                                {finding.severityLabel}
-                                            </span>
-                                        </div>
-                                        <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">{finding.policyLabel}</p>
-                                        <ActionLink href={finding.href} kind="review_finding" area={model.area} className="pw-soft-button mt-2 bg-background shadow-sm !text-caption">
-                                            {copy.detail.openPolicy}
+                                    <li key={finding.id} data-finding={finding.id}>
+                                        <ActionLink href={finding.href} kind="review_finding" area={model.area} className={ROW_LINK}>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{finding.title}</p>
+                                                <p className="mt-0.5 text-caption text-muted-foreground [overflow-wrap:anywhere]">
+                                                    <span data-severity={finding.severity}>{finding.severityLabel}</span>
+                                                    {finding.policyLabel ? ` · ${finding.policyLabel}` : null}
+                                                </p>
+                                            </div>
+                                            <span className="sr-only">{copy.detail.openPolicy}</span>
+                                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                         </ActionLink>
                                     </li>
                                 ))}
@@ -383,7 +398,8 @@ export function AreaDetail({ model, copy, flowCopy, onAnswer }: AreaDetailProps)
                         </>
                     )}
                 </section>
+              </div>
             </div>
-        </div>
+        </WorkspacePage>
     )
 }

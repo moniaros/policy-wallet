@@ -16,11 +16,14 @@ const STATUS_COPY = { in: "statusIn", out: "statusOut", unknown: "statusUnknown"
 export function IncidentPolicyCard({
     policy,
     ended = false,
+    folded = false,
     t,
     language,
 }: {
     policy: IncidentPolicyView
     ended?: boolean
+    /** One of several that could apply: a row to pick, instead of a full card for every car. */
+    folded?: boolean
     t: Translations
     language: "el" | "en"
 }) {
@@ -28,18 +31,27 @@ export function IncidentPolicyCard({
     const [first, ...others] = policy.phones
     const firstHref = assistancePhoneHref(first?.number)
     const heading = `incident-policy-${policy.id}`
-    return (
-        <article className="pw-card pw-pad min-w-0 [overflow-wrap:anywhere]" aria-labelledby={heading}>
+    const name = (
+        <>
             <h3 id={heading} className="text-title font-semibold text-foreground">
                 {policy.title}
                 {policy.mark && <span className="font-normal text-muted-foreground"> · {policy.mark}</span>}
             </h3>
-            {policy.detail && <p className="mt-0.5 text-sm text-muted-foreground">{policy.detail}</p>}
+            {(policy.detail || folded) && (
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                    {/* Two cars at one insurer read the same until the number tells them apart. */}
+                    {[policy.detail, folded && !policy.mark ? policy.number : null].filter(Boolean).join(" · ")}
+                </p>
+            )}
             {policy.sharedBy && (
                 <p className="mt-0.5 text-caption text-muted-foreground">
                     {t.wallet.fromFamilyMember.replace("{name}", policy.sharedBy)}
                 </p>
             )}
+        </>
+    )
+    const body = (
+        <>
             {ended && policy.endDate && (
                 <div className="mt-3 rounded-xl border border-status-warning-edge bg-status-warning-tint p-3 text-sm">
                     <p className="font-semibold text-status-warning">
@@ -151,6 +163,21 @@ export function IncidentPolicyCard({
                     {copy.openCard}
                 </Link>
             </div>
+        </>
+    )
+    return (
+        <article className="pw-card pw-pad min-w-0 [overflow-wrap:anywhere]" aria-labelledby={heading}>
+            {folded ? (
+                <details className="group/policy">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                        <div className="min-w-0 flex-1">{name}</div>
+                        <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open/policy:rotate-180" aria-hidden="true" />
+                    </summary>
+                    {body}
+                </details>
+            ) : (
+                <>{name}{body}</>
+            )}
         </article>
     )
 }

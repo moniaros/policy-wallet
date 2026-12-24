@@ -45,7 +45,7 @@ import {
     resolveCoverageAbsenceCopy,
     type PolicyRenewalEntry,
 } from "@/lib/wallet/policy-detail"
-import { AlertTriangle, CalendarDays, ClipboardList, Crown, FileDown, FileWarning, FolderOpen, LifeBuoy, Lock, RefreshCw, Share2, ShieldCheck, Trash2, Users } from "lucide-react"
+import { AlertTriangle, CalendarDays, ClipboardList, Crown, FileDown, FileWarning, FolderOpen, IdCard, LifeBuoy, Lock, RefreshCw, Share2, ShieldCheck, Trash2, Users } from "lucide-react"
 import { UpgradeModal } from "@/components/monetization/UpgradeModal"
 import { PremiumInsightCards } from "@/components/monetization/PremiumInsightCards"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
@@ -75,6 +75,10 @@ import { premiumCurrencyOf } from "@/lib/wallet/premium-footprint"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { checkupDocumentState } from "@/lib/wellness/checkup-benefit"
 import { termPremium, termPremiumDisplay, policyOrigin } from "@/lib/wallet/policy-facts"
+/** Link targets that sit inside a section, so a link to one opens it. */
+const REVIEW_ANCHORS = ["recommendations"] as const
+const DOCUMENT_ANCHORS = ["agent"] as const
+
 // Trigger J: savings-report export (Pro). Bilingual copy kept as a pair map
 // so the changed-file i18n lint stays clean.
 const EXPORT_COPY = {
@@ -1136,6 +1140,7 @@ export function PolicyDetailsClient({
                         summary={detailsCopy.sectionReviewSummary}
                         icon={<ClipboardList className="h-5 w-5" />}
                         forceOpen={openSection === "review"}
+                        anchors={REVIEW_ANCHORS}
                         // A closed section is UNMOUNTED, so when the head points elsewhere
                         // (an expired policy → dates; an unconfirmed extraction → documents)
                         // the customer saw no findings, no composition and no provenance
@@ -1386,13 +1391,14 @@ export function PolicyDetailsClient({
                         summary={detailsCopy.sectionDocumentsSummary}
                         icon={<FolderOpen className="h-5 w-5" />}
                         forceOpen={openSection === "documents"}
+                        anchors={DOCUMENT_ANCHORS}
                         // Open for the people the upsell is FOR.
                         //
                         // This section is the catch-all: documents, add-document, insured
                         // people, the adviser block — and `PremiumInsightCards`, the page's
                         // self-described "only place that ADVERTISES", plus the
                         // savings-report unlock. It opens only when the head's attention
-                        // line names it, and the URL hash does not open it, so a free user
+                        // line names it, or a link points at it, so a free user
                         // with a healthy policy met none of the page's upgrade surfaces
                         // without expanding a disclosure labelled «Έγγραφα».
                         //
@@ -1420,24 +1426,25 @@ export function PolicyDetailsClient({
                                 }}
                             />
 
-                            {/* Spec v2 §10.3: the viewer's private note and the
-                                digital card. Inside #documents — the section already
-                                calls itself «Έγγραφα, σημειώσεις & κοινοποίηση». */}
-                            <PolicyNoteCard
-                                policyId={policy.id}
-                                initialBody={viewerNote}
-                                copy={{
-                                    title: detailsCopy.noteTitle,
-                                    hint: detailsCopy.noteHint,
-                                    placeholder: detailsCopy.notePlaceholder,
-                                    save: detailsCopy.noteSave,
-                                    saved: detailsCopy.noteSaved,
-                                    error: detailsCopy.noteError,
-                                }}
-                            />
-                            <Link href={`/wallet/${policy.id}/card`} className="pw-soft-button inline-flex">
-                                {detailsCopy.digitalCardLink}
-                            </Link>
+                            {/* The digital card (spec v2 §10.3), share and download: the
+                                head keeps ONE primary action, so the secondary ones
+                                live together, right under the files they act on. */}
+                            <div className="flex flex-wrap gap-2">
+                                <Link href={`/wallet/${policy.id}/card`} className="pw-soft-button">
+                                    <IdCard className="h-4 w-4" aria-hidden />
+                                    {detailsCopy.digitalCardLink}
+                                </Link>
+                                {isOwner && <button onClick={handleShare} className="pw-soft-button">
+                                    <Share2 className="h-4 w-4" />
+                                    {t.wallet.shareWithAgent}
+                                </button>}
+                                {firstDocumentHref && (
+                                    <button onClick={handleDownloadPrimaryDoc} className="pw-soft-button">
+                                        <FileDown className="h-4 w-4" />
+                                        {t.wallet.downloadContract}
+                                    </button>
+                                )}
+                            </div>
 
                             {/* Attach an extra document to THIS policy. Inside the
                                 #documents section on purpose: a card in here costs
@@ -1471,22 +1478,6 @@ export function PolicyDetailsClient({
                                 />
                             )}
 
-                            {/* Share and download: the head keeps ONE primary
-                                action, so the secondary ones live with the file
-                                they act on. */}
-                            <div className="flex flex-wrap gap-2">
-                                {isOwner && <button onClick={handleShare} className="pw-secondary-button min-h-[44px]">
-                                    <Share2 className="h-4 w-4" />
-                                    {t.wallet.shareWithAgent}
-                                </button>}
-                                {firstDocumentHref && (
-                                    <button onClick={handleDownloadPrimaryDoc} className="pw-secondary-button min-h-[44px]">
-                                        <FileDown className="h-4 w-4" />
-                                        {t.wallet.downloadContract}
-                                    </button>
-                                )}
-                            </div>
-
                             {(insuredNames.length > 0 || !isAnalyzing) && (
                                 <InsuredPeopleCard
                                     names={insuredNames}
@@ -1497,13 +1488,27 @@ export function PolicyDetailsClient({
                                 />
                             )}
 
+                            {/* Spec v2 §10.3: the viewer's private note. Inside #documents — the section already
+                                calls itself «Έγγραφα, σημειώσεις & κοινοποίηση». */}
+                            <PolicyNoteCard
+                                policyId={policy.id}
+                                initialBody={viewerNote}
+                                copy={{
+                                    title: detailsCopy.noteTitle,
+                                    hint: detailsCopy.noteHint,
+                                    placeholder: detailsCopy.notePlaceholder,
+                                    save: detailsCopy.noteSave,
+                                    saved: detailsCopy.noteSaved,
+                                    error: detailsCopy.noteError,
+                                }}
+                            />
                             {isOwner && (
-                                <div className="pw-card pw-pad">
+                                <div className="border-t border-border pt-5">
                                     <h3 className="mb-2 flex items-center gap-2 text-body font-semibold text-foreground">
                                         <FileDown className="h-4 w-4 text-primary dark:text-mint" />
                                         {pickCopy(EXPORT_COPY.title, lang)}
                                     </h3>
-                                    <p className="mb-4 text-xs leading-relaxed text-black/60 dark:text-white/65">
+                                    <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
                                         {pickCopy(EXPORT_COPY.subtitle, lang)}
                                     </p>
                                     {tier === "pro" ? (
@@ -1511,7 +1516,7 @@ export function PolicyDetailsClient({
                                             href={`/api/v1/policies/${policy.id}/savings-report`}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover"
+                                            className="pw-soft-button"
                                         >
                                             <FileDown className="h-4 w-4" />
                                             {pickCopy(EXPORT_COPY.exportCta, lang)}
@@ -1526,7 +1531,7 @@ export function PolicyDetailsClient({
                                                 })
                                                 setExportUpgradeOpen(true)
                                             }}
-                                            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-primary/40 bg-primary-soft px-4 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:bg-primary/10 dark:text-mint"
+                                            className="pw-soft-button"
                                         >
                                             <Crown className="h-4 w-4" />
                                             {pickCopy(EXPORT_COPY.unlockCta, lang)}

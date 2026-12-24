@@ -268,7 +268,7 @@ export function PolicyHead({
 /** The persistent AI affordance — one of the two entry points the page keeps. */
 export function AskAiDock({ label, onOpen }: { label: string; onOpen: () => void }) {
     return (
-        <button type="button" onClick={onOpen} className="pw-soft-button w-full whitespace-normal text-center cursor-pointer sm:w-auto">
+        <button type="button" onClick={onOpen} className="pw-soft-button w-full cursor-pointer !px-3 sm:w-auto">
             <MessageCircle className="h-4 w-4 text-primary dark:text-mint" aria-hidden />
             {label}
         </button>

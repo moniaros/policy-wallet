@@ -17,13 +17,13 @@ export function InsuredPeopleCard({ names, copy }: InsuredPeopleCardProps) {
             </h3>
 
             {names.length === 0 ? (
-                <p className="text-sm text-black/65 dark:text-white/70">{copy.noInsuredPeople}</p>
+                <p className="text-sm text-muted-foreground">{copy.noInsuredPeople}</p>
             ) : (
-                <ul className="space-y-2">
+                <ul className="flex flex-wrap gap-2">
                     {names.map((name) => (
                         <li
                             key={name}
-                            className="rounded-xl border border-black/10 bg-black/5 px-3 py-2 text-sm text-black/80 dark:border-white/15 dark:bg-white/5 dark:text-white/85"
+                            className="rounded-full bg-muted px-3 py-1.5 text-sm font-medium text-foreground"
                         >
                             {name}
                         </li>
