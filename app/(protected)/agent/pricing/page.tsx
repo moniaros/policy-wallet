@@ -6,6 +6,11 @@ import { resolveAgentEntitlements } from "@/lib/subscription-entitlements"
 import { getPlanCatalogFor } from "@/lib/pricing/plan-catalog"
 import { buildPublicPricingContent } from "@/lib/pricing/pricing-view-model"
 import { checkoutAvailabilityFor } from "@/lib/pricing/stripe-mode"
+import { latestContract } from "@/lib/billing/latest-contract"
+import { planBeingReplaced } from "@/lib/billing/plan-switch"
+import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { PaymentFailedNotice } from "@/components/monetization/PaymentFailedNotice"
+import { PlanSwitchNotice } from "@/components/monetization/PlanSwitchNotice"
 import { AgentPricingClient } from "./AgentPricingClient"
 
 export const generateMetadata = pageTitle((t) => t.settings.nav.plan.label)
@@ -29,5 +34,10 @@ export default async function AgentPricingPage({ searchParams }: { searchParams:
     const billing = (await searchParams).billing === "annual" ? "annual" : "monthly"
 
     const { plans } = buildPublicPricingContent(catalog, checkoutAvailabilityFor(dbUser)).agent
-    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} plans={plans} initialBilling={billing} />
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
+    const [contract, current] = await Promise.all([latestContract(dbUser.id, "agent"), planBeingReplaced(dbUser.id, "agent")])
+    const notice = contract?.status === "past_due"
+        ? <PaymentFailedNotice contract={contract} language={language} />
+        : <PlanSwitchNotice current={current} language={language} />
+    return <AgentPricingClient currentTier={entitlements.tier} prices={prices} plans={plans} initialBilling={billing} notice={notice} />
 }

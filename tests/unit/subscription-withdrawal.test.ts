@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { submitWithdrawal } from "@/app/(protected)/account/withdrawal"
 
 const m = vi.hoisted(() => ({
@@ -16,11 +16,14 @@ const user = { id: "holder", email: input.email, emailVerified: new Date() }
 
 beforeEach(() => {
     vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T15:05:09Z") })
     m.auth.mockResolvedValue({ dbUser: user })
     m.subscription.mockResolvedValue({ id: input.id, createdAt: new Date("2026-10-10"), plan: { displayName: "Family" } })
     m.send.mockResolvedValue({ success: true })
     m.update.mockResolvedValue({})
 })
+
+afterEach(() => void vi.useRealTimers())
 
 describe("web subscription withdrawal", () => {
     it.each(["el", "en"])("delivers the exact timestamped declaration in %s", async language => {
@@ -29,7 +32,7 @@ describe("web subscription withdrawal", () => {
         expect(m.subscription).toHaveBeenCalledWith(expect.objectContaining({ where: {
             id: input.id, userId: user.id, provider: "stripe", stripeSubscriptionId: { not: null }, plan: { planType: "policyholder" },
         } }))
-        for (const field of [input.name, input.id, input.email, "Family", m.create.mock.calls[0][0].data.timestamp.toISOString()]) {
+        for (const field of [input.name, input.id, input.email, "Family", language === "el" ? "24 Δεκεμβρίου 2026" : "24 December 2026", "17:05:09"]) {
             expect(result.receipt).toContain(field)
         }
         expect(m.send).toHaveBeenCalledTimes(2)

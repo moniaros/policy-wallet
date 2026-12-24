@@ -94,6 +94,10 @@ export async function upgradeSubscription(
                 error: checkoutUnavailableSentence(publicCheckoutAvailability().reason, language),
             }
         }
+        // An active plan was turned away above, so this one is waiting for a payment.
+        if (error instanceof Error && error.message === "SUBSCRIPTION_EXISTS") {
+            return { error: acctErr(language, "Έχετε ήδη αυτό το πλάνο, αλλά η τελευταία πληρωμή δεν ολοκληρώθηκε. Ενημερώστε την κάρτα σας στη σελίδα της συνδρομής σας.", "You already have this plan, but the last payment did not go through. Update your card on your subscription page.") }
+        }
         logger('error', 'Stripe checkout creation failed', { error })
         return { error: acctErr(language, "Αποτυχία έναρξης της πληρωμής", "Failed to initialize payment") }
     }

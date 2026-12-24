@@ -444,6 +444,13 @@ export const el = {
             confirmBySessionSetPassword: 'Δεν θυμάστε τον κωδικό; Ορίστε νέο',
         },
         // The link that proves a NEW sign-in address (Settings → Προφίλ).
+        verifyLink: {
+            deadTitle: 'Ο σύνδεσμος δεν ισχύει πια',
+            deadBody: 'Ισχύει για μία ώρα και χρησιμοποιείται μία φορά. Αν έχετε ήδη επιβεβαιώσει το email σας, συνδεθείτε για να συνεχίσετε.',
+            resendBody: 'Στείλτε νέο σύνδεσμο στο {email}. Ο προηγούμενος ίσχυε για μία ώρα.',
+            resendCta: 'Νέος σύνδεσμος',
+            resent: 'Στείλαμε νέο σύνδεσμο στο {email}. Ισχύει για μία ώρα.',
+        },
         emailChange: {
             emailSubject: 'Επιβεβαιώστε το νέο email σας - PolicyWallet',
             emailHeading: 'Επιβεβαιώστε το νέο email σας',
@@ -3689,6 +3696,9 @@ export const el = {
     billing: {
         subscriptionStatus: 'Κατάσταση συνδρομής',
         renewsOn: 'Ανανεώνεται στις',
+        checkoutLeft: 'Δεν ολοκληρώσατε την αγορά. Δεν έγινε χρέωση.',
+        switchFromPaid: 'Αν επιλέξετε άλλο πλάνο, το {plan} σταματά αμέσως. Ό,τι έχετε πληρώσει για τις ημέρες που απομένουν γίνεται πίστωση στο επόμενο τιμολόγιό σας.',
+        switchFromTrial: 'Αν επιλέξετε άλλο πλάνο, η δωρεάν δοκιμή του {plan} σταματά αμέσως.',
         renewalDatePassed: 'Η τελευταία καταχωρισμένη ημερομηνία χρέωσης ήταν {date}. Δεν υπάρχει νεότερη.',
         endsOn: 'Η πρόσβαση λήγει στις',
         perMonth: 'Ανά μήνα',
