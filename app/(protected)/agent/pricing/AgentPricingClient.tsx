@@ -4,7 +4,7 @@ import { PlanFinder } from "@/components/pricing/PlanFinder"
 import type { PublicPricingPlan } from "@/lib/pricing/public-pricing-content"
 import { IntelligenceLink } from "@/components/intelligence/IntelligenceLink"
 import { CONTACT_ONLY_PLAN_IDS } from "@/lib/pricing/plan-defaults"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Check, Loader2, Users, Zap, Crown, Building2, ChevronLeft } from "lucide-react"
@@ -169,12 +169,15 @@ export function AgentPricingClient({
     prices,
     plans,
     initialBilling = "monthly",
+    notice,
 }: {
     plans?: PublicPricingPlan[]
     currentTier: string
     prices?: Record<string, { monthly: number; annual: number }>
     /** The period picked on /pricing, carried through sign-up. */
     initialBilling?: "monthly" | "annual"
+    /** About the plan the advisor already has: a failed payment, or what a switch does to it. */
+    notice?: ReactNode
 }) {
     const router = useRouter()
     const { language } = useLanguage()
@@ -243,6 +246,8 @@ export function AgentPricingClient({
                         {t.subtitle}
                     </p>
                 </div>
+
+                {notice && <div className="mx-auto mb-6 max-w-2xl">{notice}</div>}
 
                 {hasAnnual && (
                     <div className="mx-auto mb-8 max-w-xs">

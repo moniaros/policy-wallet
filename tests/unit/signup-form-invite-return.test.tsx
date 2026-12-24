@@ -60,6 +60,18 @@ describe("the sign-in link keeps the invite (A18)", () => {
         expect(within(footer).getByRole("link", { name: "Σύνδεση" }).getAttribute("href")).toBe("/auth/signin")
     })
 
+    it.each([
+        ["policyholder", "plan=ph-plus&billing=annual", "/auth/signin?callbackUrl=", "/upgrade?billing=annual#plan-ph-plus"],
+        ["policyholder", "plan=ph-pro", "/auth/signin?callbackUrl=", "/upgrade#plan-ph-pro"],
+        ["agent", "plan=agent-pro&billing=annual", "/auth/signin?as=agent&callbackUrl=", "/agent/pricing?billing=annual#plan-agent-pro"],
+        ["policyholder", "plan=//evil.example", "/auth/signin", ""],
+    ] as const)("for %s with %s, the link leads to the plan they picked", (role, search, base, back) => {
+        query = search
+        render(<SignUpFormPage fixedRole={role} registrationsOpen />)
+        const footer = screen.getByText("Έχετε ήδη λογαριασμό;").closest("p")!
+        expect(within(footer).getByRole("link", { name: "Σύνδεση" }).getAttribute("href")).toBe(base + encodeURIComponent(back))
+    })
+
     it("«account exists» is said in Greek with a sign-in link that keeps the invite", async () => {
         registerUser.mockResolvedValue({ success: false, error: el.auth.signupErrors.accountExists, code: "ACCOUNT_EXISTS" })
         render(<SignUpFormPage fixedRole="policyholder" registrationsOpen />)

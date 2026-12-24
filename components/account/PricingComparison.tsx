@@ -26,6 +26,7 @@ interface PricingComparisonProps {
      * open tab). Treated exactly like `checkout.available === false`.
      */
     checkoutRefused?: boolean
+    initialBilling?: 'monthly' | 'annual'
     /** The selected billing period is authoritative — checkout must honour it. */
     onSelectPlan: (planId: string, billingPeriod: 'monthly' | 'annual') => void
     loadingPlanId?: string | null
@@ -47,10 +48,10 @@ interface PlanTier {
     icon: any
 }
 
-export function PricingComparison({ currentPlanId, fullWalletSize, checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
+export function PricingComparison({ currentPlanId, fullWalletSize, initialBilling = 'monthly', checkoutRefused = false, onSelectPlan, loadingPlanId }: PricingComparisonProps) {
     const { language } = useLanguage()
     const copy = subscriptionCopy
-    const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly')
+    const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>(initialBilling)
 
     // Live admin-managed prices/caps (PlanFactsProvider); the subscription-copy
     // literals below act only as the render fallback inside usePlanFacts.
