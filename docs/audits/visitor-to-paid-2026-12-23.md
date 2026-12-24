@@ -43,7 +43,7 @@ Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscrip
 
 **Still open:** whether the monthly prices should become €2.99 and €7.99. If so, yearly Plus must drop below €35.88.
 
-## Eleventh pass, kept local (24 December, Athens)
+## Eleventh pass (24 December, Athens)
 
 The owner asked to keep this one local. It is not merged or released.
 
@@ -62,7 +62,7 @@ Checks: 9,670 unit tests, types, lint, i18n, UTF-8, encoding and API inventory p
 
 The privacy policy names the new list, its purpose and how long it is kept. **Counsel has not read that text.**
 
-## Twelfth pass, kept local (24 December, Athens)
+## Twelfth pass (24 December, Athens)
 
 Measured instead of judged by eye: axe on 23 pages at 320 px in both themes, transfer size, and real sign-ups with email read from a local inbox.
 
