@@ -17,7 +17,7 @@ const ANSWERS_IN_SENTENCES: Record<string, [times: number, why: string]> = {
     "app/auth/signin/page.tsx": [1, "resendVerificationEmail returns copy"],
     "app/auth/signup/SignupForm.tsx": [1, "registerUser returns copy per field"],
     "app/auth/signup/confirmation/page.tsx": [1, "resendVerificationEmail returns copy"],
-    "app/auth/verify-email/page.tsx": [1, "verifyEmail and confirmEmailChange return copy"],
+    "app/auth/verify-email/page.tsx": [2, "verifyEmail, confirmEmailChange and resendVerificationEmail return copy"],
     "app/(protected)/dashboard/DashboardClient.tsx": [1, "resendVerificationEmail returns copy"],
     "components/auth/SocialAuthRow.tsx": [1, "startSocialAuth returns copy"],
     "app/(protected)/agent/pricing/AgentPricingClient.tsx": [1, "upgradeSubscription returns copy"],

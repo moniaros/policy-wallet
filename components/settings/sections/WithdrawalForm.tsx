@@ -5,10 +5,12 @@ import { submitWithdrawal } from "@/app/(protected)/account/withdrawal"
 import { describeContract, withdrawalCopy, type WithdrawalDetails } from "@/lib/billing/withdrawal-copy"
 import { siteConfig } from "@/lib/seo/site"
 
-export function WithdrawalForm({ details, language, initiallyOpen }: {
+export function WithdrawalForm({ details, language, initiallyOpen, renewing }: {
     details: WithdrawalDetails
     language: "el" | "en"
     initiallyOpen: boolean
+    /** Automatic renewal is on: a declaration does not stop it, so the result says so. */
+    renewing: boolean
 }) {
     const copy = withdrawalCopy[language]
     const [name, setName] = useState(details.name)
@@ -25,6 +27,12 @@ export function WithdrawalForm({ details, language, initiallyOpen }: {
             {result && result.status !== "failed" ? (
                 <div className="grid gap-3" role="status">
                     <p>{copy[result.status]} {result.status === "pending" && support}</p>
+                    {renewing && (
+                        <p className="font-semibold">
+                            {copy.renewalOn}{" "}
+                            <a href="#renewal" className="inline-block min-h-6 underline underline-offset-4">{copy.renewalLink}</a>
+                        </p>
+                    )}
                     <p className="whitespace-pre-line">{result.receipt}</p>
                     <a className="pw-soft-button" href={`data:text/plain;charset=utf-8,${encodeURIComponent(result.receipt)}`}
                         download="PolicyWallet-receipt.txt">{copy.save}</a>

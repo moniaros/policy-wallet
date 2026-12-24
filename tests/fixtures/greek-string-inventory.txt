@@ -19,10 +19,10 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4738
+# bundle entries: 4746
 # inline entries: 5776 across 266 files
 # ternary entries: 319 across 55 files
-# call entries: 1334 across 92 files
+# call entries: 1335 across 92 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
 bundle	a11yLabels.emailClient	"Αποστολή email στον πελάτη"
@@ -849,6 +849,11 @@ bundle	auth.termsAgree	"Συνδεόμενοι, συμφωνείτε με του
 bundle	auth.tryDifferentEmail	"Δοκιμάστε διαφορετικό email"
 bundle	auth.verificationEmailSent	"Σας στείλαμε ένα email επαλήθευσης στο"
 bundle	auth.verifyEmailSent	"Επαλήθευση Email Απεστάλη"
+bundle	auth.verifyLink.deadBody	"Ισχύει για μία ώρα και χρησιμοποιείται μία φορά. Αν έχετε ήδη επιβεβαιώσει το email σας, συνδεθείτε για να συνεχίσετε."
+bundle	auth.verifyLink.deadTitle	"Ο σύνδεσμος δεν ισχύει πια"
+bundle	auth.verifyLink.resendBody	"Στείλτε νέο σύνδεσμο στο {email}. Ο προηγούμενος ίσχυε για μία ώρα."
+bundle	auth.verifyLink.resendCta	"Νέος σύνδεσμος"
+bundle	auth.verifyLink.resent	"Στείλαμε νέο σύνδεσμο στο {email}. Ισχύει για μία ώρα."
 bundle	auth.waitFewMinutes	"Περιμένετε μερικά λεπτά - μπορεί να υπάρχει καθυστέρηση"
 bundle	auth.welcomeBack	"Καλώς ήρθατε πίσω"
 bundle	auth.welcomeToPolicyWallet	"Καλώς ήρθατε στο PolicyWallet"
@@ -885,6 +890,7 @@ bundle	billing.carriedPlan.cta	"Ενεργοποίηση {plan}"
 bundle	billing.carriedPlan.dismiss	"Όχι τώρα"
 bundle	billing.carriedPlan.title	"Το πλάνο που επιλέξατε στην εγγραφή"
 bundle	billing.carriedPlan.view	"Δείτε το {plan}"
+bundle	billing.checkoutLeft	"Δεν ολοκληρώσατε την αγορά. Δεν έγινε χρέωση."
 bundle	billing.edit	"Επεξεργασία"
 bundle	billing.endsOn	"Η πρόσβαση λήγει στις"
 bundle	billing.expires	"Λήγει"
@@ -903,6 +909,8 @@ bundle	billing.statusBadge.failed	"Απέτυχε"
 bundle	billing.statusBadge.paid	"Πληρώθηκε"
 bundle	billing.statusBadge.upcoming	"Επερχόμενο"
 bundle	billing.subscriptionStatus	"Κατάσταση συνδρομής"
+bundle	billing.switchFromPaid	"Αν επιλέξετε άλλο πλάνο, το {plan} σταματά αμέσως. Ό,τι έχετε πληρώσει για τις ημέρες που απομένουν γίνεται πίστωση στο επόμενο τιμολόγιό σας."
+bundle	billing.switchFromTrial	"Αν επιλέξετε άλλο πλάνο, η δωρεάν δοκιμή του {plan} σταματά αμέσως."
 bundle	billing.terminateCycle	"Ακύρωση ανανέωσης"
 bundle	branches.agentConnectedHint	"Ο σύμβουλός σας {name} μπορεί να σας βοηθήσει να ελέγξετε τις καλύψεις σε αυτόν τον κλάδο."
 bundle	branches.agentDisconnectedHint	"Συνδέστε τον ασφαλιστικό σας σύμβουλο για να ελέγξετε μαζί τις καλύψεις σας."
@@ -5331,7 +5339,7 @@ inline	lib/billing/subscription-notices.ts	`Το πλάνο ${plan} μένει �
 inline	lib/billing/subscription-notices.ts	el
 inline	lib/billing/token-packages.ts	"1 επιπλέον ανάλυση"
 inline	lib/billing/token-packages.ts	"50 επιπλέον αναλύσεις"
-inline	lib/billing/withdrawal-copy.ts	{ open: "Πατήστε εδώ για υπαναχώρηση", note: "Αφορά τη συνδρομή στο PolicyWallet. Τα ασφαλιστήριά σας δεν επηρεάζονται. Η διακοπή της αυτόματης ανανέωσης είναι ξεχωριστή επιλογή.", noContract: "Δεν βρήκαμε συνδρομή που αγοράστηκε από τον ιστότοπο με αυτόν τον λογαριασμό. Για υπαναχώρηση επικοινωνήστε στο", name: "Ονοματεπώνυμο", contract: "Συνδρομή", email: "Email για τη βεβαίωση", review: "Έλεγχος δήλωσης", statement: "Δηλώνω ότι υπαναχωρώ από την παρακάτω σύμβαση συνδρομής στο PolicyWallet.", confirm: "Επιβεβαίωση υπαναχώρησης", edit: "Διόρθωση στοιχείων", notice: "Η δήλωση θα σταλεί στην υποστήριξη του PolicyWallet. Θα λάβετε βεβαίωση παραλαβής. Τυχόν επιστροφή χρημάτων εξετάζεται χωριστά.", receipt: "Βεβαίωση παραλαβής υπαναχώρησης", time: "Χρόνος υποβολής", save: "Αποθήκευση βεβαίωσης", sent: "Η δήλωση καταχωρίστηκε και η βεβαίωση στάλθηκε στο email σας.", recorded: "Η δήλωση καταχωρίστηκε. Αποθηκεύστε τη βεβαίωση εδώ. Δεν επιβεβαιώθηκε η αποστολή email.", pending: "Η δήλωση καταχωρίστηκε. Για την παρακολούθησή της, στείλτε τη βεβαίωση στην υποστήριξη.", failed: "Δεν μπορέσαμε να επιβεβαιώσουμε την υποβολή. Δοκιμάστε ξανά ή στείλτε τη δήλωσή σας στο", }
+inline	lib/billing/withdrawal-copy.ts	{ open: "Πατήστε εδώ για υπαναχώρηση", note: "Αφορά τη συνδρομή στο PolicyWallet. Τα ασφαλιστήριά σας δεν επηρεάζονται. Η διακοπή της αυτόματης ανανέωσης είναι ξεχωριστή επιλογή.", noContract: "Δεν βρήκαμε συνδρομή που αγοράστηκε από τον ιστότοπο με αυτόν τον λογαριασμό. Για υπαναχώρηση επικοινωνήστε στο", name: "Ονοματεπώνυμο", contract: "Συνδρομή", email: "Email για τη βεβαίωση", review: "Έλεγχος δήλωσης", statement: "Δηλώνω ότι υπαναχωρώ από την παρακάτω σύμβαση συνδρομής στο PolicyWallet.", confirm: "Επιβεβαίωση υπαναχώρησης", edit: "Διόρθωση στοιχείων", notice: "Η δήλωση θα σταλεί στην υποστήριξη του PolicyWallet. Θα λάβετε βεβαίωση παραλαβής. Τυχόν επιστροφή χρημάτων εξετάζεται χωριστά.", receipt: "Βεβαίωση παραλαβής υπαναχώρησης", time: "Χρόνος υποβολής", save: "Αποθήκευση βεβαίωσης", sent: "Η δήλωση καταχωρίστηκε και η βεβαίωση στάλθηκε στο email σας.", recorded: "Η δήλωση καταχωρίστηκε. Αποθηκεύστε τη βεβαίωση εδώ. Δεν επιβεβαιώθηκε η αποστολή email.", pending: "Η δήλωση καταχωρίστηκε. Για την παρακολούθησή της, στείλτε τη βεβαίωση στην υποστήριξη.", renewalOn: "Εξετάζουμε τη δήλωσή σας. Ως τότε η αυτόματη ανανέωση παραμένει ενεργή. Μπορείτε να τη διακόψετε εσείς τώρα.", renewalLink: "Διακοπή αυτόματης ανανέωσης", failed: "Δεν μπορέσαμε να επιβεβαιώσουμε την υποβολή. Δοκιμάστε ξανά ή στείλτε τη δήλωσή σας στο", }
 inline	lib/changelog/entries.ts	"Διαφάνεια: τι ελέγχθηκε, από ποια ανάλυση, με ποια βάση"
 inline	lib/changelog/entries.ts	"Η γλώσσα κάθε σελίδας αποφασίζεται μία φορά, από την προτίμηση του λογαριασμού, και ισχύει για κείμενο, ημερομηνίες και ποσά μαζί. Οι έλεγχοι για τα στοιχεία ΕΝΦΙΑ, το τηλέφωνο δήλωσης ατυχήματος, τη θέση νοσηλείας και την απευθείας εξόφληση έχουν πλέον παραπομπή σε νόμο ή σε πρακτική της αγοράς. Ο «δείκτης σχέσης» του συμβούλου αφαιρέθηκε. Όταν έχουν προστεθεί έλεγχοι μετά από μια ανάλυση, η σύνθεση το λέει αντί να σιωπά. Προστέθηκαν οι σελίδες μεθοδολογίας, αλλαγών και κατάστασης."
 inline	lib/changelog/entries.ts	"Η εγγραφή ρωτά λίγα, η αξιολόγηση εμβαθύνει, και κάθε γεγονός καταγράφει από πού προήλθε. Η εισαγωγή πελατών από συμβούλους πέρασε από έλεγχο συναίνεσης και ενημέρωσης. Μια μεταφόρτωση δεν δημιουργεί πλέον ασφαλιστήριο χωρίς έγγραφο."
@@ -11334,6 +11342,7 @@ call	app/auth/verify-email/page.tsx	"Η επαλήθευση απέτυχε"
 call	app/auth/verify-email/page.tsx	"Η επαλήθευση απέτυχε"
 call	app/auth/verify-email/page.tsx	"Μη έγκυρος σύνδεσμος επαλήθευσης"
 call	app/auth/verify-email/page.tsx	"Μπορείτε να συνεχίσετε στο PolicyWallet."
+call	app/auth/verify-email/page.tsx	"Παρουσιάστηκε σφάλμα"
 call	app/auth/verify-email/page.tsx	"Παρουσιάστηκε σφάλμα"
 call	app/auth/verify-email/page.tsx	"Συνέχεια στην εφαρμογή"
 call	app/auth/verify-email/page.tsx	"Το email επαληθεύτηκε!"

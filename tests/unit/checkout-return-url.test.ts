@@ -57,7 +57,14 @@ describe('createCheckoutSession return URLs', () => {
         expect(args.cancel_url).not.toContain('vercel.app')
         // returnTo context preserved on success, and cancel lands on it directly
         expect(args.success_url).toContain('return=%2Fdashboard%2Fagent')
-        expect(args.cancel_url).toBe('https://policywallet.gr/dashboard/agent')
+        expect(args.cancel_url).toBe('https://policywallet.gr/dashboard/agent?checkout=cancelled')
+    })
+
+    it('sends somebody who leaves the payment page back to the plans, marked, with their own query and anchor kept', async () => {
+        await createCheckoutSession('user-1', 'agent-starter', 'monthly')
+        expect(sessionsCreate.mock.calls[0][0].cancel_url).toBe('https://policywallet.gr/upgrade?checkout=cancelled')
+        await createCheckoutSession('user-1', 'agent-starter', 'monthly', '/wallet/p1?tab=gaps#review')
+        expect(sessionsCreate.mock.calls[1][0].cancel_url).toBe('https://policywallet.gr/wallet/p1?tab=gaps&checkout=cancelled#review')
     })
 
     it('shows the human plan name on the Stripe product, not the machine name', async () => {

@@ -5,6 +5,7 @@ import { z } from "zod"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db, isUniqueConstraintViolation } from "@/lib/db"
 import { sendWithdrawalReceipts } from "@/lib/email/form-emails"
+import { formatDateTime } from "@/lib/i18n/format"
 import { describeContract, withdrawalCopy } from "@/lib/billing/withdrawal-copy"
 
 const inputSchema = z.object({
@@ -40,7 +41,7 @@ export async function submitWithdrawal(input: unknown): Promise<Result> {
     const key = "withdrawal_" + createHash("sha256").update(userId + ":" + id).digest("hex")
     const digest = createHash("sha256").update(declaration).digest("hex")
     const timestamp = new Date()
-    const receiptAt = (time: Date) => [copy.receipt, declaration, `${copy.time}: ${time.toISOString()}`].join("\n\n")
+    const receiptAt = (time: Date) => [copy.receipt, declaration, `${copy.time}: ${formatDateTime(time, language, { day: "numeric", month: "long", second: "2-digit", timeZoneName: "long" })}`].join("\n\n")
     try {
         await db.activityLog.create({ data: {
             id: key, timestamp, adminUserId: userId, adminEmail: "billing", targetUserId: userId,

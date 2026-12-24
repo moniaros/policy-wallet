@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -21,7 +21,13 @@ const UPGRADE_COPY = {
 const pick = (pair: { el: string; en: string }, language: string) =>
     language === 'el' ? pair.el : pair.en
 
-export function UpgradeClient({ currentPlanId, atCapacity }: { currentPlanId: string; atCapacity?: number }) {
+export function UpgradeClient({ currentPlanId, atCapacity, initialBilling, notice }: {
+    currentPlanId: string
+    atCapacity?: number
+    initialBilling?: 'monthly' | 'annual'
+    /** About the plan the person already has: a failed payment, or what a switch does to it. */
+    notice?: ReactNode
+}) {
     const searchParams = useSearchParams()
     const { t, language } = useLanguage()
     const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null)
@@ -100,11 +106,13 @@ export function UpgradeClient({ currentPlanId, atCapacity }: { currentPlanId: st
                 <h1 className="pw-holder-title">{headingTitle}</h1>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{headingSubtitle}</p>
             </header>
+            {notice && <div className="mx-auto mb-6 max-w-2xl px-4">{notice}</div>}
 
             <div className="relative z-10">
                 {/* Pricing Comparison */}
                 <PricingComparison
                     currentPlanId={currentPlanId}
+                    initialBilling={initialBilling}
                     fullWalletSize={triggerReason === "policy_limit" || triggerReason === "policy_upload_limit" ? atCapacity : undefined}
                     checkoutRefused={checkoutRefused}
                     onSelectPlan={handleSubscribe}

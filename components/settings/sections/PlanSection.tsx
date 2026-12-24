@@ -140,7 +140,7 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
     }
 
     const withdrawal = data.withdrawal ? (
-        <WithdrawalForm details={data.withdrawal} language={language} initiallyOpen={showWithdrawal} />
+        <WithdrawalForm details={data.withdrawal} language={language} initiallyOpen={showWithdrawal} renewing={Boolean(willRenew && data.subscription && data.isPaid)} />
     ) : showWithdrawal ? (
         <p id="withdrawal" className="pw-subcard p-4 text-sm">
             {withdrawalCopy[language].noContract}{" "}
@@ -241,6 +241,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                                 ? `${formatPrice(data.upgradeTarget.annualEur)} ${copy.perYear}`
                                 : `${formatPrice(data.upgradeTarget.monthlyEur)} ${copy.perMonth}`} · {copy.upgradeHint}
                         </p>
+                        {canBuy && data.isPaid && data.plan && (
+                            <p className="mt-2 text-caption text-muted-foreground">
+                                {(trial ? t.billing.switchFromTrial : t.billing.switchFromPaid).replace("{plan}", data.plan.displayName)}
+                            </p>
+                        )}
                         {additions.length > 0 && (
                             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
                                 {additions.map(line => <li key={line}>{line}</li>)}

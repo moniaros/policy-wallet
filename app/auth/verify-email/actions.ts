@@ -14,6 +14,24 @@ import { getTranslations } from "@/lib/i18n"
 // lint:i18n-changed only sees .tsx.
 const vErr = (language: "el" | "en", el: string, en: string) => (language === "el" ? el : en)
 
+/**
+ * A link that was used or has run out. Most of them did their job: the person
+ * opened it twice, or a mail scanner opened it first. Only the account's own
+ * session learns which it is. Everybody else gets one answer, whatever the
+ * address, and a sign-in that comes back here.
+ */
+async function deadLink(email: string, error: string, language: "el" | "en") {
+    const session = await getAuthenticatedUserOrNull()
+    if (!session) {
+        // No token: it is dead, and this address needs none to be recognised.
+        const returnTo = `/auth/verify-email?token=used&email=${encodeURIComponent(email)}${language === "en" ? "&lang=en" : ""}`
+        return { success: false as const, error, deadLink: true as const, signInPath: `/auth/signin?callbackUrl=${encodeURIComponent(returnTo)}${language === "en" ? "&lang=en" : ""}` }
+    }
+    if (session.dbUser.email !== normalizeEmail(email)) return { success: false as const, error }
+    if (session.dbUser.emailVerified) return { success: true as const }
+    return { success: false as const, error, deadLink: true as const, canResend: true as const }
+}
+
 export async function verifyEmailToken(token: string, email: string, language: "el" | "en" = "el") {
     // A public endpoint (CLAUDE.md): a non-string argument is a clean refusal,
     // never a thrown TypeError (security review 2026-11-25, L2).
@@ -38,9 +56,7 @@ export async function verifyEmailToken(token: string, email: string, language: "
             }
         })
 
-        if (!verificationToken) {
-            return invalidLink
-        }
+        if (!verificationToken) return deadLink(email, invalidLink.error, language)
 
         if (new Date() > verificationToken.expires) {
             // Clean up expired token
@@ -52,7 +68,7 @@ export async function verifyEmailToken(token: string, email: string, language: "
                     }
                 }
             }).catch(() => { }) // Ignore delete errors
-            return { success: false, error: vErr(language, "Ο σύνδεσμος επαλήθευσης έληξε. Ζητήστε νέο σύνδεσμο.", "Verification link has expired. Please request a new one.") }
+            return deadLink(email, vErr(language, "Ο σύνδεσμος επαλήθευσης έληξε. Ζητήστε νέο σύνδεσμο.", "Verification link has expired. Please request a new one."), language)
         }
 
         // 2. Update local database (Primary Source of Truth for App)
@@ -61,7 +77,7 @@ export async function verifyEmailToken(token: string, email: string, language: "
         })
 
         // The same answer as a bad link: a different one says the token was right.
-        if (!dbUser) return invalidLink
+        if (!dbUser) return deadLink(email, invalidLink.error, language)
 
         // A claimed account whose address was never proven: the link proves the
         // INBOX, not whoever holds the account. Someone who registered the

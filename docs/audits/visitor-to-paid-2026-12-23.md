@@ -113,6 +113,21 @@ Advisors after paying, and customers who come back or fall behind.
 
 Walked with real sign-ups: an advisor through buy, stop, restart, upcoming charge, failed charge and end (Greek phone, English desktop), and a Plus customer with three policies back on the free plan. Stripe was a local stand-in. **Not checked:** a real Stripe payment, a real inbox.
 
+## Fifteenth pass (24 December, Athens): the turns nobody had walked
+
+Walked with real sign-ups against the local stand-in for Stripe, phone, Greek and English.
+
+| Found | Now |
+| --- | --- |
+| Leaving the payment page landed on Settings (or the origin screen) without a word about the charge | The plans page, or the origin screen, says the purchase was not completed and nothing was charged. The marker is removed from the address after it is read (`components/monetization/CheckoutLeftNotice.tsx`) |
+| Changing plan did not say what happens to the plan being replaced | Both plans pages and the plan section say it stops at once and that paid days left become credit, or that the trial stops (`lib/billing/plan-switch.ts`, mirroring `cancelPriorStripeSubscriptions`) |
+| A customer whose last charge failed was sold plans as a newcomer, and buying the same plan failed with «Αποτυχία έναρξης της πληρωμής» | The plans pages open with the failed payment and the way to the card, and the refusal names the reason |
+| A withdrawal declaration does not stop renewal, and its result did not say so | While renewal is on, the result says it stays on during the review and links to the control. The receipt time is Athens time instead of raw UTC |
+| A confirmation link opened a second time, or by a mail scanner first, read «Η επαλήθευση απέτυχε» with no way on | The account's own session is told it is confirmed, or is offered a new link. Everybody else gets one neutral answer and a sign-in that comes back |
+| «An account with this email exists, sign in» dropped the plan and billing period picked before the form | The sign-in link leads to that plan on the plans page, with the same billing period |
+
+Not covered: moving from monthly to yearly on the same plan is still a request to support, by design (a second subscription or trial must not start). Credit after a plan change was seen as the request sent to Stripe, not on a real Stripe invoice.
+
 ## Checks
 
 - Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
