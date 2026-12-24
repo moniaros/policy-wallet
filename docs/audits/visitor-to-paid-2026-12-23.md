@@ -45,7 +45,7 @@ Insurance Intelligence checkout (`lib/intelligence/billing.ts`, `stripe-subscrip
 
 ## Eleventh pass (24 December, Athens)
 
-The owner asked to keep this one local. It is not merged or released.
+Kept local at first; released on 24 December with the twelfth.
 
 | Where | Before | Now |
 |---|---|---|
@@ -79,6 +79,25 @@ Measured instead of judged by eye: axe on 23 pages at 320 px in both themes, tra
 The «plan is open» email went through the real sender to a local test inbox in Greek and English, and both addresses were deleted.
 
 Checks of this pass: full unit suite (9,681 tests; ten that described the old layout were updated and re-run), lint, type check, money-free browser tests with checkout closed and open (14 each), 81 public-page browser tests. Not run: `prod-smoke.spec.ts`, which needs the live site, and the agent browser project.
+
+## Thirteenth pass (24 December, Athens)
+
+The earlier passes stopped at payment. This one covers what follows it.
+
+| Found | Now |
+|---|---|
+| Nothing was written to a new customer about what they bought | One email at the start: plan, price, next charge or end of trial, how to stop, the 14 days (`lib/billing/subscription-notices.ts`) |
+| Stopping renewal, in the app or in the Stripe portal, was confirmed only on screen | One email with the last day of access |
+| A trial or a yearly renewal could charge with no notice from us | An email 3 days before a trial ends and 14 days before a yearly renewal, from the daily billing job |
+| «Update your payment method» and «your subscription ended» had no button | Both open the plan page, also when they go through the event log |
+| A stopped renewal could be undone only in the Stripe portal | «Ενεργοποίηση ανανέωσης» on the plan page, which also works while purchases are paused |
+| The success page did not name the plan, its price or the next charge | It does, with what the plan adds |
+| After a failed charge the plan page put «Upgrade» to the same plan above the card | Only the way to update the card |
+| Yearly customers and yearly choices were shown monthly prices | The period they pay, or picked at sign-up |
+| The plan page left overlap detection out of a paid plan's list | Listed |
+| Confirmation messages in every page's corner were green on pale green, below 4.5:1 | Darker text |
+
+Walked with real sign-ups on a phone in Greek (yearly Plus, Family trial) and on a desktop in English (Family trial): buy, stop, undo, stop in the portal, upcoming charge, failed charge, end. Stripe was a local stand-in, email a local inbox. Repeated webhooks and a second run of the job sent nothing twice. axe found no violations on these pages after the fix above. All 9,705 unit tests (one, on a date format, updated and re-run), payment path 14 of 14 closed and 14 of 14 open, public pages 81 of 81. **Not checked:** a real Stripe payment, a real inbox.
 
 ## Checks
 

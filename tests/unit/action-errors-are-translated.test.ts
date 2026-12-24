@@ -22,7 +22,7 @@ const ANSWERS_IN_SENTENCES: Record<string, [times: number, why: string]> = {
     "components/auth/SocialAuthRow.tsx": [1, "startSocialAuth returns copy"],
     "app/(protected)/agent/pricing/AgentPricingClient.tsx": [1, "upgradeSubscription returns copy"],
     "app/(protected)/upgrade/UpgradeClient.tsx": [1, "upgradeSubscription returns copy"],
-    "components/settings/sections/PlanSection.tsx": [2, "upgradeSubscription and cancelSubscription return copy"],
+    "components/settings/sections/PlanSection.tsx": [3, "upgradeSubscription, cancelSubscription and resumeSubscription return copy"],
 }
 
 /** `x.error` used as text: passed to a message call, or as the first choice before a fallback. */

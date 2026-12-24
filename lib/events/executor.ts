@@ -84,6 +84,11 @@ async function executeNotification(
         title: copy.title,
         message: copy.message,
         vars: (action.params?.vars ?? ctx.payload) as Record<string, string | number | null | undefined>,
+        // Every billing event carries the subscription it is about. Without it
+        // «update your card» reached the customer with no way to do it.
+        ...(typeof ctx.payload.subscriptionId === "string"
+            ? { relatedObjectType: "subscription" as const, relatedObjectId: ctx.payload.subscriptionId }
+            : {}),
         // One notification per business event per notification-type per
         // recipient, so a replayed or retried delivery cannot tell anyone twice.
         dedupeKey: `evt:${ctx.eventId}:${notificationEvent}`,

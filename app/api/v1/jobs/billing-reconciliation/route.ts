@@ -1,3 +1,4 @@
+import { announceUpcomingCharges } from "@/lib/billing/subscription-notices"
 import { requireApiUser } from "@/lib/api-auth"
 import { createApiError, createApiResponse } from "@/lib/api-utils"
 import { withJobRun } from "@/lib/jobs/run-record"
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
         // did, and how long it took — and so an operator can pause it
         // without a redeploy.
         const { result, paused } = await withJobRun("billing-reconciliation", async () => {
+            // Its own failures are counted and reported inside; the check below still runs.
+            const upcoming = await announceUpcomingCharges().catch((error) => ({ sent: 0, failed: 1, error: String(error) }))
             const snapshot = await getBillingReconciliationSnapshot({ windowHours: 24, sampleLimit: 25 })
 
             logger("info", "Billing reconciliation job completed", {
@@ -41,6 +44,7 @@ export async function POST(req: Request) {
             return createApiResponse({
                 generated_at: snapshot.generatedAt,
                 needs_attention: snapshot.needsAttention,
+                upcoming_charges: upcoming,
                 summary: snapshot.summary,
                 provider_breakdown: snapshot.providerBreakdown,
             })

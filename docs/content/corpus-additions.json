@@ -583,5 +583,15 @@
   "inline:lib/subscription-copy.ts::Ενημερώστε με",
   "inline:lib/subscription-copy.ts::Θα λάβετε ένα email μόλις ανοίξουν οι αγορές. Μετά διαγράφουμε τη διεύθυνσή σας από αυτή τη λίστα.",
   "inline:lib/subscription-copy.ts::Λίγα ασφαλιστήρια, έγκαιρες υπενθυμίσεις",
-  "inline:lib/subscription-copy.ts::Το email σας"
+  "inline:lib/subscription-copy.ts::Το email σας",
+  "inline:app/(protected)/upgrade/success/page.tsx::Διαχείριση συνδρομής",
+  "inline:app/(protected)/upgrade/success/page.tsx::Η συνδρομή ανανεώνεται αυτόματα στις",
+  "inline:app/(protected)/upgrade/success/page.tsx::Το πλάνο {plan} είναι ενεργό",
+  "inline:lib/notifications/registry.ts::Η ανανέωση διακόπηκε",
+  "inline:lib/notifications/registry.ts::Η ημερομηνία βρίσκεται στη σελίδα της συνδρομής σας.",
+  "inline:lib/notifications/registry.ts::Η συνδρομή σας ξεκίνησε. Τα στοιχεία της βρίσκονται στη σελίδα της συνδρομής σας.",
+  "inline:lib/notifications/registry.ts::Πλησιάζει χρέωση της συνδρομής σας",
+  "inline:lib/notifications/registry.ts::Το πλάνο σας είναι ενεργό",
+  "inline:lib/notifications/registry.ts::Το πλάνο σας μένει ενεργό έως το τέλος της περιόδου, χωρίς νέα χρέωση συνδρομής.",
+  "inline:lib/notifications/registry.ts::Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν."
 ]

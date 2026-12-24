@@ -130,6 +130,16 @@ const RECIPIENTS: Record<string, Role[]> = {
     "customer::@app/api/v1/collaboration/proposals/[id]/route.ts": ["agent"], // → agentUserId
     "opportunity::opportunity_created": ["agent"], // → advisor.agentUserId
 
+    // A subscription belongs to whoever pays for it: either role, same page.
+    // Billing events delivered through the event log.
+    "subscription::@lib/events/executor.ts": ["policyholder", "agent"],
+    "subscription::subscription_started": ["policyholder", "agent"],
+    "subscription::renewal_stopped": ["policyholder", "agent"],
+    "subscription::upcoming_charge": ["policyholder", "agent"],
+    "subscription::payment_failed": ["policyholder", "agent"],
+    "subscription::subscription_expired": ["policyholder", "agent"],
+    "subscription::subscription_upgraded": ["policyholder", "agent"],
+
     "team::team_invite": ["agent"], // team.service.ts → the invited advisor
     "team::team_invite_accepted": ["agent"], // team.service.ts → membership.invitedBy
 

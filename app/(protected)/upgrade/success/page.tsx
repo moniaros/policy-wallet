@@ -9,7 +9,10 @@ import { sanitizeReturnPath } from "@/lib/billing"
 import { redirect } from "next/navigation"
 import { FEATURE_GATES, getUpgradeCopy, tierUnlocks, type FeatureKey } from "@/lib/monetization"
 import { UpgradeSuccessTracker } from "@/components/monetization/UpgradeSuccessTracker"
-import { TrialNotice } from "@/components/monetization/TrialNotice"
+import { PlanAdditions } from "@/components/monetization/PlanAdditions"
+import { formatDate } from "@/lib/i18n/format"
+import { formatPlanPrice } from "@/lib/pricing/format-plan-price"
+import { TrialNotice, trialCopy } from "@/components/monetization/TrialNotice"
 import { ActivationPoller } from "@/components/monetization/ActivationPoller"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
@@ -23,13 +26,16 @@ import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
 
 const COPY = {
     title: { el: "Η αναβάθμιση ολοκληρώθηκε", en: "Upgrade complete" },
+    planTitle: { el: "Το πλάνο {plan} είναι ενεργό", en: "Your {plan} plan is active" },
+    renews: { el: "Η συνδρομή ανανεώνεται αυτόματα στις", en: "The subscription renews automatically on" },
+    manage: { el: "Διαχείριση συνδρομής", en: "Manage subscription" },
     body: {
-        el: "Το πλάνο σας είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια.",
-        en: "Your plan is active. You can now add more policies.",
+        el: "Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια.",
+        en: "You can now add more policies.",
     },
     agentBody: {
-        el: "Το πλάνο συμβούλου είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες.",
-        en: "Your agent plan is active. You can now add more customers.",
+        el: "Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες.",
+        en: "You can now add more customers.",
     },
     pendingTitle: { el: "Η πληρωμή επεξεργάζεται", en: "Payment processing" },
     pendingBody: {
@@ -95,7 +101,7 @@ export default async function UpgradeSuccessPage({
         returnParamSafe || (activatedPlanId?.startsWith("agent-") ? "/dashboard/agent" : "/wallet")
 
     return (
-        <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="flex min-h-[70vh] items-center justify-center px-4 py-4">
             <div className="pw-card w-full max-w-md p-8 text-center">
                 <div className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${activated ? "bg-primary-soft" : "bg-amber-100 dark:bg-amber-900/30"}`}>
                     <StatusIcon aria-hidden="true" className={`h-8 w-8 ${activated ? "text-primary dark:text-mint" : "text-amber-700 dark:text-amber-400"}`} />
@@ -105,8 +111,8 @@ export default async function UpgradeSuccessPage({
                         ? pick(COPY.reportTitle, language)
                         : tokenPurchase
                             ? pick(COPY.tokensTitle, language)
-                            : activated
-                                ? pick(COPY.title, language)
+                            : result.state === "subscription"
+                                ? pick(COPY.planTitle, language).replace("{plan}", result.planName)
                                 : pick(pending ? COPY.pendingTitle : COPY.unknownTitle, language)}
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -124,6 +130,22 @@ export default async function UpgradeSuccessPage({
                 {result.state === "subscription" && result.trialRate && tier && (
                     <TrialNotice rate={result.trialRate} language={language} showManage />
                 )}
+                {result.state === "subscription" && !result.trialRate && (
+                    <div className="mt-4 rounded-xl bg-primary-soft p-3 text-start text-sm leading-relaxed text-foreground">
+                        {result.rate && (
+                            <p className="font-semibold">
+                                {formatPlanPrice(result.rate.amountEur, language)} {trialCopy[language][result.rate.period]}
+                            </p>
+                        )}
+                        {result.renewsAt && (
+                            <p>{pick(COPY.renews, language)} {formatDate(result.renewsAt, language, { day: "numeric", month: "long" })}.</p>
+                        )}
+                        <Link href="/account/plan" className="inline-flex min-h-11 items-center font-semibold text-primary underline dark:text-mint">
+                            {pick(COPY.manage, language)}
+                        </Link>
+                    </div>
+                )}
+                {tier && <PlanAdditions planId={activatedPlanId!} language={language} />}
                 <Link
                     href={activated ? returnPath : "/account"}
                     className="pw-primary-button mt-6 w-full"
@@ -143,7 +165,7 @@ export default async function UpgradeSuccessPage({
                     <UpgradeSuccessTracker feature={featureKey ?? undefined} plan={activatedPlanId} />
                 )}
                 {activated && <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary dark:text-mint" />
+                    <ShieldCheck aria-hidden="true" className="h-3.5 shrink-0 w-3.5 text-primary dark:text-mint" />
                     {pick(COPY.trust, language)}
                 </p>}
             </div>

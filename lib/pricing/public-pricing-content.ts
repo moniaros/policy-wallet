@@ -644,3 +644,14 @@ export function carriedPlanAdditions(
             ? f.label[language] + " · " + OVERLAP_SCOPE[language]
             : f.label[language])
 }
+
+/** Overlap detection in the sales page's own words, or null where the plan does not include it. */
+export function planOverlapLine(
+    planId: string,
+    language: "el" | "en",
+    plans = publicPricingContent.policyholder.plans,
+): string | null {
+    const plan = plans.find(p => p.checkoutPlanId === planId)
+    const feature = plan && walletFeatures(plan).find(f => f.included && f.claim === "duplicateDetection")
+    return feature ? feature.label[language] : null
+}

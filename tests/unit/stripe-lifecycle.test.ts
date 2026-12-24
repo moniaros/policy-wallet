@@ -277,3 +277,22 @@ describe('unhandled events', () => {
         expect(subUpdateMany).not.toHaveBeenCalled()
     })
 })
+
+describe('renewal stopped at Stripe', () => {
+    const stopped = { ...subscriptionEvent('customer.subscription.updated', { cancel_at_period_end: true }), created: nowSec } as Stripe.Event
+    const local = (autoRenew: boolean) => ({ id: 'local-1', userId: 'user-1', status: 'active', autoRenew, plan: { displayName: 'Plus' }, updatedAt: new Date(0) })
+    beforeEach(() => stripeSubRetrieve.mockResolvedValue(stopped.data.object))
+
+    it('writes to the customer once, when the switch actually turns', async () => {
+        subFindUnique.mockResolvedValue(local(true))
+        await handleStripeLifecycleEvent(stopped)
+        expect(emit).toHaveBeenCalledTimes(1)
+        expect(emit.mock.calls[0][0]).toMatchObject({ event: 'renewal_stopped', userId: 'user-1', dedupeKey: `renewal_stopped:sub_1:${nowSec * 1000}` })
+    })
+
+    it('stays silent when the app already recorded and announced it', async () => {
+        subFindUnique.mockResolvedValue(local(false))
+        await handleStripeLifecycleEvent(stopped)
+        expect(emit).not.toHaveBeenCalled()
+    })
+})

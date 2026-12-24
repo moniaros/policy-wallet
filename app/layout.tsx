@@ -140,7 +140,12 @@ export default function RootLayout({
           </OfflineProvider>
           </MotionProvider>
         </LanguageProvider>
-        <Toaster richColors position="top-right" />
+        {/* Sonner's own green and amber read below 4.5:1 on their backgrounds. */}
+        <Toaster richColors position="top-right" style={{
+          "--success-text": "hsl(140, 100%, 20%)",
+          "--warning-text": "hsl(31, 92%, 28%)",
+          "--info-text": "hsl(210, 92%, 35%)",
+        } as React.CSSProperties} />
         <Suspense fallback={null}>
           <GoogleAnalytics />
         </Suspense>

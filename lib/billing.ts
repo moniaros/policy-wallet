@@ -540,6 +540,7 @@ export async function handleSubscriptionSuccess(
     let currentPeriodEnd = daysFromNow(SUBSCRIPTION_PERIOD_DAYS)
     let autoRenew = true
     let startedOnTrial = false
+    let startedSub: Stripe.Subscription | null = null
     if (stripeSubscriptionId) {
         try {
             const stripeSub = await stripe.subscriptions.retrieve(stripeSubscriptionId)
@@ -558,6 +559,7 @@ export async function handleSubscriptionSuccess(
             if (period.end) currentPeriodEnd = period.end
             autoRenew = period.renews
             startedOnTrial = Boolean(stripeSub.trial_end)
+            startedSub = stripeSub
             if (!stripeCustomerId) {
                 stripeCustomerId = extractStripeCustomerId(stripeSub.customer)
             }
@@ -600,6 +602,7 @@ export async function handleSubscriptionSuccess(
                     currentPeriodStart,
                     currentPeriodEnd,
                     autoRenew,
+                    ...(startedSub ? { stripeStatus: startedSub.status } : {}),
                 }
             }),
             ...priors.map((prior) =>
@@ -646,6 +649,16 @@ export async function handleSubscriptionSuccess(
     })
 
     await recordConversionEvent(userId, "checkout_completed", { plan: planId })
+
+    // Last, and never able to undo the grant: the customer's written confirmation.
+    if (startedSub) {
+        try {
+            const { notifySubscriptionStarted } = await import("@/lib/billing/subscription-notices")
+            await notifySubscriptionStarted(userId, plan, startedSub)
+        } catch (error) {
+            logger("error", "Subscription confirmation not sent", { stripeSubscriptionId, error: String(error) })
+        }
+    }
 }
 
 /**

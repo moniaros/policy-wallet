@@ -44,7 +44,7 @@ A policy that no analysis has ever checked used to read "we found nothing that n
 
 ## Needs the owner
 
-1. **Revoke the Firebase service-account key** beginning `7647dfa5b2`. It is deleted from the tree but remains in git history, and [the incident](../audit/S0-SECURITY-INCIDENT.md) has no record of revocation. Deleting a file does not disable a key.
+1. **Done:** the owner confirmed on 24 December that the Firebase service-account key beginning `7647dfa5b2` is deleted and had already been disabled ([incident](../audit/S0-SECURITY-INCIDENT.md), closed).
 2. **Decide on email verification.** The switch exists: `auth.enforce_email_verification` under `/admin/automation/flags`, off by default. It guards pages, not API calls. The harm found from unproven accounts is closed above.
 
 ## Left as is

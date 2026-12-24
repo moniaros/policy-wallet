@@ -77,6 +77,8 @@ export interface PlanData {
         /** "revenue_cat" means the store owns the subscription, not us. */
         provider: string | null
         rate: SubscriptionRate | null
+        /** Bought here, so a stopped renewal can be turned back on here. */
+        resumable: boolean
     } | null
     /** The plan whose last charge failed: its features are paused until the card is updated. */
     paymentFailedPlan: string | null
@@ -94,7 +96,7 @@ export interface PlanData {
         hasAiBudget: boolean
     }
     /** The next tier up, when there is one to sell. */
-    upgradeTarget: { id: string; displayName: string; monthlyEur: number } | null
+    upgradeTarget: { id: string; displayName: string; monthlyEur: number; annualEur: number; billing: "monthly" | "annual" } | null
 }
 
 const NEXT_TIER: Partial<Record<PlanTier, PlanTier>> = { free: "plus", plus: "pro" }
@@ -142,10 +144,11 @@ export async function getPlanData(): Promise<PlanData> {
         ? await getPlanById(subscription.planId)
         : await getCanonicalPlanForTier(entitlements.tier)
 
-    // Somebody who picked Family at sign-up is shown Family here too, as on Home.
-    const choseFamily = !entitlements.isPaid && (await db.policyholderProfile.findUnique({
+    // The plan and period picked at sign-up are the ones offered here too, as on Home.
+    const chosen = entitlements.isPaid ? null : await db.policyholderProfile.findUnique({
         where: { userId: dbUser.id }, select: { preferences: true },
-    }).then((row) => (row?.preferences as { selectedPlan?: unknown } | null)?.selectedPlan === "ph-pro"))
+    }).then((row) => row?.preferences as { selectedPlan?: unknown; selectedBilling?: unknown } | null)
+    const choseFamily = chosen?.selectedPlan === "ph-pro"
     const nextTierKey = choseFamily ? "pro" : NEXT_TIER[entitlements.tier]
     const preferred = nextTierKey ? await getCanonicalPlanForTier(nextTierKey) : null
     // A Free user at capacity can use Plus. Only suggest Family instead if Plus isn't offered.
@@ -177,6 +180,7 @@ export async function getPlanData(): Promise<PlanData> {
                   autoRenew: rate?.trial?.renewing ?? subscription.autoRenew,
                   provider: subscription.provider,
                   rate,
+                  resumable: subscription.provider === "stripe" && Boolean(subscription.stripeSubscriptionId),
               }
             : null,
         paymentFailedPlan: subscription ? null : (pastDue?.plan.displayName ?? null),
@@ -199,9 +203,19 @@ export async function getPlanData(): Promise<PlanData> {
                 canRunDeepAnalysis(entitlements.tier) &&
                 (entitlements.limits.monthlyTokenBudget === null || entitlements.limits.monthlyTokenBudget > 0),
         },
+        // After a failed charge the way back is the card. Stripe still holds the
+        // subscription, so a second purchase of it would only be refused.
         upgradeTarget:
-            nextPlan && nextPlan.isActive && nextPlan.isPublic
-                ? { id: nextPlan.id, displayName: nextPlan.displayName, monthlyEur: nextPlan.monthlyEur }
+            (subscription || !pastDue) && nextPlan && nextPlan.isActive && nextPlan.isPublic
+                ? {
+                      id: nextPlan.id,
+                      displayName: nextPlan.displayName,
+                      monthlyEur: nextPlan.monthlyEur,
+                      annualEur: nextPlan.effectiveAnnualEur,
+                      // Someone who pays by the year is shown the next plan by the year too.
+                      billing: rate?.period === "annual" ||
+                          (chosen?.selectedPlan === nextPlan.id && chosen.selectedBilling === "annual") ? "annual" : "monthly",
+                  }
                 : null,
     }
 }

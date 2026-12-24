@@ -19,9 +19,9 @@
 #           copy, .tsx ternaries (lint:i18n-changed's beat), bare literals and
 #           ??/|| fallbacks, Greek outside these roots.
 #
-# bundle entries: 4722
-# inline entries: 5759 across 264 files
-# ternary entries: 309 across 54 files
+# bundle entries: 4729
+# inline entries: 5775 across 266 files
+# ternary entries: 319 across 55 files
 # call entries: 1334 across 92 files
 
 bundle	a11yLabels.callClient	"Κλήση πελάτη"
@@ -3252,6 +3252,13 @@ bundle	settings.plan.perYear	"τον χρόνο"
 bundle	settings.plan.policiesUnlimited	"Απεριόριστα"
 bundle	settings.plan.portalFailed	"Δεν ήταν δυνατό το άνοιγμα της σελίδας χρέωσης. Δοκιμάστε ξανά."
 bundle	settings.plan.portalUnavailable	"Δεν έχετε κάνει ακόμη πληρωμή, οπότε δεν υπάρχουν τιμολόγια ή αποθηκευμένη κάρτα."
+bundle	settings.plan.resumeConfirmBody	"Η επόμενη χρέωση γίνεται στις {date}: {price}. Μπορείτε να διακόψετε ξανά την ανανέωση πριν από τότε."
+bundle	settings.plan.resumeConfirmBodyNoPrice	"Η επόμενη χρέωση γίνεται στις {date}. Μπορείτε να διακόψετε ξανά την ανανέωση πριν από τότε."
+bundle	settings.plan.resumeConfirmTitle	"Ενεργοποίηση αυτόματης ανανέωσης;"
+bundle	settings.plan.resumeCta	"Ενεργοποίηση ανανέωσης"
+bundle	settings.plan.resumeDesc	"Το πλάνο συνεχίζεται μετά τις {date}, χωρίς νέα αγορά."
+bundle	settings.plan.resumeKeepOff	"Να μείνει ανενεργή"
+bundle	settings.plan.resumed	"Η αυτόματη ανανέωση ενεργοποιήθηκε."
 bundle	settings.plan.storeManaged	"Η συνδρομή σας χρεώνεται μέσω του καταστήματος εφαρμογών. Οι αλλαγές και η ακύρωση γίνονται από τις ρυθμίσεις συνδρομών της συσκευής σας."
 bundle	settings.plan.storedPolicies	"Ασφαλιστήρια στο πορτοφόλι σας"
 bundle	settings.plan.storedPoliciesFull	"Φτάσατε το όριο ασφαλιστηρίων. Μπορείτε να ελέγχετε όσα έχετε ήδη αποθηκεύσει."
@@ -4903,18 +4910,21 @@ inline	app/(protected)/upgrade/success/page.tsx	"Έλεγχος λογαριασ
 inline	app/(protected)/upgrade/success/page.tsx	"Όλα τα κενά κάλυψης του ασφαλιστηρίου σας είναι πλέον ορατά, μαζί με τις πλήρεις εξηγήσεις και προτάσεις."
 inline	app/(protected)/upgrade/success/page.tsx	"Βοήθεια και υποστήριξη"
 inline	app/(protected)/upgrade/success/page.tsx	"Δεν μπορέσαμε να επιβεβαιώσουμε την αγορά"
+inline	app/(protected)/upgrade/success/page.tsx	"Διαχείριση συνδρομής"
 inline	app/(protected)/upgrade/success/page.tsx	"Ελέγξτε τον λογαριασμό σας πριν δοκιμάσετε ξανά. Αν έχετε χρεωθεί και δεν βλέπετε την αγορά σας, επικοινωνήστε μαζί μας."
 inline	app/(protected)/upgrade/success/page.tsx	"Η αγορά καταχωρήθηκε στον λογαριασμό σας και είναι άμεσα διαθέσιμη."
 inline	app/(protected)/upgrade/success/page.tsx	"Η αγορά ολοκληρώθηκε"
 inline	app/(protected)/upgrade/success/page.tsx	"Η αναβάθμιση ολοκληρώθηκε"
 inline	app/(protected)/upgrade/success/page.tsx	"Η αναφορά είναι διαθέσιμη"
 inline	app/(protected)/upgrade/success/page.tsx	"Η πληρωμή επεξεργάζεται"
+inline	app/(protected)/upgrade/success/page.tsx	"Η συνδρομή ανανεώνεται αυτόματα στις"
 inline	app/(protected)/upgrade/success/page.tsx	"Μετάβαση στο πορτοφόλι"
 inline	app/(protected)/upgrade/success/page.tsx	"Μην πληρώσετε ξανά. Αν η αγορά δεν εμφανιστεί σε λίγα λεπτά, επικοινωνήστε μαζί μας."
+inline	app/(protected)/upgrade/success/page.tsx	"Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια."
+inline	app/(protected)/upgrade/success/page.tsx	"Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες."
 inline	app/(protected)/upgrade/success/page.tsx	"Προσθήκη ασφαλιστηρίου"
 inline	app/(protected)/upgrade/success/page.tsx	"Συνέχεια"
-inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο σας είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερα ασφαλιστήρια."
-inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο συμβούλου είναι ενεργό. Μπορείτε πλέον να προσθέσετε περισσότερους πελάτες."
+inline	app/(protected)/upgrade/success/page.tsx	"Το πλάνο {plan} είναι ενεργό"
 inline	app/(protected)/upgrade/success/page.tsx	`Ασφαλής πληρωμή με Stripe · ${CANCEL_ANYTIME.el}`
 inline	app/(protected)/wallet/actions.ts	"Ένα ασφαλιστήριο διαγράφηκε"
 inline	app/(protected)/wallet/actions.ts	"Ένα ασφαλιστήριό σας ενημερώθηκε"
@@ -5261,6 +5271,7 @@ inline	components/landing/TrustBadges.tsx	"Ταξίδι"
 inline	components/landing/TrustBadges.tsx	"Υγεία"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε την προσέγγισή μας"
 inline	components/landing/grafi/HowItWorks.tsx	"Δείτε το παράδειγμα ανάγνωσης"
+inline	components/monetization/PlanAdditions.tsx	"Τι προστέθηκε στο δωρεάν πλάνο"
 inline	components/monetization/PremiumInsightCards.tsx	"Δείτε τι περιλαμβάνει η πλήρης ανάλυση AI."
 inline	components/monetization/PremiumInsightCards.tsx	"Διαθέσιμα με το Family"
 inline	components/monetization/PremiumInsightCards.tsx	"Ερωτήσεις στο AI"
@@ -5302,6 +5313,12 @@ inline	lib/agent/plan-label.ts	"Δωρεάν"
 inline	lib/agent/plan-label.ts	"Πρακτορείο"
 inline	lib/auth/email-change.ts	"Το αίτημα σύνδεσης έληξε"
 inline	lib/auth/email-change.ts	`Το αίτημά σας προς ${account.email} δεν ισχύει πλέον.`
+inline	lib/billing/subscription-notices.ts	"Η ανανέωση διακόπηκε"
+inline	lib/billing/subscription-notices.ts	`Η δωρεάν δοκιμή λήγει στις ${day(end, "el")}`
+inline	lib/billing/subscription-notices.ts	`Η ετήσια συνδρομή σας ανανεώνεται στις ${day(end, "el")}`
+inline	lib/billing/subscription-notices.ts	`Το πλάνο ${plan} είναι ενεργό`
+inline	lib/billing/subscription-notices.ts	`Το πλάνο ${plan} μένει ενεργό έως τις ${day(end, "el")}. Μετά ο λογαριασμός σας επιστρέφει στο δωρεάν πλάνο, χωρίς νέα χρέωση συνδρομής. Τα δεδομένα σας παραμένουν. Έως τότε μπορείτε να ενεργοποιήσετε ξανά την ανανέωση.`
+inline	lib/billing/subscription-notices.ts	el
 inline	lib/billing/token-packages.ts	"1 επιπλέον ανάλυση"
 inline	lib/billing/token-packages.ts	"50 επιπλέον αναλύσεις"
 inline	lib/billing/withdrawal-copy.ts	{ open: "Πατήστε εδώ για υπαναχώρηση", note: "Αφορά τη συνδρομή στο PolicyWallet. Τα ασφαλιστήριά σας δεν επηρεάζονται. Η διακοπή της αυτόματης ανανέωσης είναι ξεχωριστή επιλογή.", noContract: "Δεν βρήκαμε συνδρομή που αγοράστηκε από τον ιστότοπο με αυτόν τον λογαριασμό. Για υπαναχώρηση επικοινωνήστε στο", name: "Ονοματεπώνυμο", contract: "Συνδρομή", email: "Email για τη βεβαίωση", review: "Έλεγχος δήλωσης", statement: "Δηλώνω ότι υπαναχωρώ από την παρακάτω σύμβαση συνδρομής στο PolicyWallet.", confirm: "Επιβεβαίωση υπαναχώρησης", edit: "Διόρθωση στοιχείων", notice: "Η δήλωση θα σταλεί στην υποστήριξη του PolicyWallet. Θα λάβετε βεβαίωση παραλαβής. Τυχόν επιστροφή χρημάτων εξετάζεται χωριστά.", receipt: "Βεβαίωση παραλαβής υπαναχώρησης", time: "Χρόνος υποβολής", save: "Αποθήκευση βεβαίωσης", sent: "Η δήλωση καταχωρίστηκε και η βεβαίωση στάλθηκε στο email σας.", recorded: "Η δήλωση καταχωρίστηκε. Αποθηκεύστε τη βεβαίωση εδώ. Δεν επιβεβαιώθηκε η αποστολή email.", pending: "Η δήλωση καταχωρίστηκε. Για την παρακολούθησή της, στείλτε τη βεβαίωση στην υποστήριξη.", failed: "Δεν μπορέσαμε να επιβεβαιώσουμε την υποβολή. Δοκιμάστε ξανά ή στείλτε τη δήλωσή σας στο", }
@@ -8897,6 +8914,7 @@ inline	lib/notifications/registry.ts	"Η αλλαγή του πλάνου σας
 inline	lib/notifications/registry.ts	"Η ανάλυση αποτυγχάνει επανειλημμένα για έναν πελάτη."
 inline	lib/notifications/registry.ts	"Η ανάλυση δεν ολοκληρώθηκε"
 inline	lib/notifications/registry.ts	"Η ανάλυση ολοκληρώθηκε"
+inline	lib/notifications/registry.ts	"Η ανανέωση διακόπηκε"
 inline	lib/notifications/registry.ts	"Η ανασκόπησή σας είναι έτοιμη"
 inline	lib/notifications/registry.ts	"Η αυτόματη ανάγνωση του εγγράφου δεν ήταν αρκετά αξιόπιστη και χρειάζεται ανθρώπινη ματιά."
 inline	lib/notifications/registry.ts	"Η αυτόματη ανάγνωση χρειάζεται έλεγχο"
@@ -8905,6 +8923,7 @@ inline	lib/notifications/registry.ts	"Η δήλωση ζημιάς σας ενη
 inline	lib/notifications/registry.ts	"Η δήλωση ζημιάς σας καταχωρήθηκε και θα σας ενημερώνουμε για την πορεία της."
 inline	lib/notifications/registry.ts	"Η εβδομάδα σας στο PolicyWallet"
 inline	lib/notifications/registry.ts	"Η εβδομαδιαία σύνοψη του χαρτοφυλακίου σας."
+inline	lib/notifications/registry.ts	"Η ημερομηνία βρίσκεται στη σελίδα της συνδρομής σας."
 inline	lib/notifications/registry.ts	"Η ημερομηνία λήξης πέρασε και δεν έχει καταγραφεί ανανέωση."
 inline	lib/notifications/registry.ts	"Η ημερομηνία λήξης πέρασε χωρίς ανανέωση — ίσως μένετε χωρίς κάλυψη."
 inline	lib/notifications/registry.ts	"Η κατάσταση της δήλωσης ζημιάς σας άλλαξε."
@@ -8921,7 +8940,7 @@ inline	lib/notifications/registry.ts	"Η πρόταση σημειώθηκε ω�
 inline	lib/notifications/registry.ts	"Η πρώτη σας εβδομάδα"
 inline	lib/notifications/registry.ts	"Η συγχώνευση απορρίφθηκε"
 inline	lib/notifications/registry.ts	"Η συνδρομή σας έληξε"
-inline	lib/notifications/registry.ts	"Η συνδρομή σας έληξε. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν στο πορτοφόλι σας."
+inline	lib/notifications/registry.ts	"Η συνδρομή σας ξεκίνησε. Τα στοιχεία της βρίσκονται στη σελίδα της συνδρομής σας."
 inline	lib/notifications/registry.ts	"Η συνεργασία μεταφέρθηκε σε άλλον σύμβουλο."
 inline	lib/notifications/registry.ts	"Η συνεργασία τερματίστηκε"
 inline	lib/notifications/registry.ts	"Η σύνδεση με τον πελάτη είναι ενεργή. Βλέπετε όσα ασφαλιστήρια σας κοινοποιεί."
@@ -8958,6 +8977,7 @@ inline	lib/notifications/registry.ts	"Νέο μέλος στο οικογενε�
 inline	lib/notifications/registry.ts	"Νέο μήνυμα"
 inline	lib/notifications/registry.ts	"Ο κωδικός σας άλλαξε"
 inline	lib/notifications/registry.ts	"Ο κωδικός του λογαριασμού σας άλλαξε. Αν δεν το κάνατε εσείς, επικοινωνήστε μαζί μας αμέσως."
+inline	lib/notifications/registry.ts	"Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν."
 inline	lib/notifications/registry.ts	"Ο πελάτης ζήτησε προσφορά για ανανέωση ασφαλιστηρίου."
 inline	lib/notifications/registry.ts	"Ο πελάτης μεταφέρθηκε σε άλλον σύμβουλο."
 inline	lib/notifications/registry.ts	"Ο πελάτης σας ανέβασε το έγγραφο που ζητήσατε."
@@ -8977,6 +8997,7 @@ inline	lib/notifications/registry.ts	"Περπατήστε 15 λεπτά σήμ�
 inline	lib/notifications/registry.ts	"Πιστώθηκαν επιπλέον credits στον λογαριασμό σας."
 inline	lib/notifications/registry.ts	"Πλησιάζει ανανέωση πελάτη"
 inline	lib/notifications/registry.ts	"Πλησιάζει η ημερομηνία ανανέωσης ενός ασφαλιστηρίου σας."
+inline	lib/notifications/registry.ts	"Πλησιάζει χρέωση της συνδρομής σας"
 inline	lib/notifications/registry.ts	"Προστέθηκαν credits"
 inline	lib/notifications/registry.ts	"Προστέθηκε νέο ασφαλιστήριο"
 inline	lib/notifications/registry.ts	"Προτείναμε τη συγχώνευση δύο εγγραφών που μοιάζουν να είναι το ίδιο ασφαλιστήριο."
@@ -9005,6 +9026,8 @@ inline	lib/notifications/registry.ts	"Το επόμενο βήμα σας"
 inline	lib/notifications/registry.ts	"Το μικρό βήμα που επιλέξατε"
 inline	lib/notifications/registry.ts	"Το οικογενειακό πορτοφόλι άλλαξε"
 inline	lib/notifications/registry.ts	"Το πλάνο σας άλλαξε"
+inline	lib/notifications/registry.ts	"Το πλάνο σας είναι ενεργό"
+inline	lib/notifications/registry.ts	"Το πλάνο σας μένει ενεργό έως το τέλος της περιόδου, χωρίς νέα χρέωση συνδρομής."
 inline	lib/notifications/registry.ts	"Το προφίλ σας ενημερώθηκε"
 inline	lib/notifications/registry.ts	"Υπενθύμιση παροχής"
 inline	lib/notifications/retry.ts	`${row.attempts} αποτυχημένες προσπάθειες παράδοσης της ειδοποίησης «${row.title}» για τον χρήστη ${row.userId}.`
@@ -10540,6 +10563,16 @@ ternary	lib/assets/derive-assets.ts	`${base}|${size}τμ`
 ternary	lib/billing.ts	"ετήσια"
 ternary	lib/billing.ts	"μηνιαία"
 ternary	lib/billing.ts	`Συνδρομή PolicyWallet, ${isAnnual ? "ετήσια" : "μηνιαία"} χρέωση`
+ternary	lib/billing/subscription-notices.ts	"Από την ίδια σελίδα μπορείτε να υπαναχωρήσετε μέσα σε 14 ημέρες από την αγορά."
+ternary	lib/billing/subscription-notices.ts	"Η διακοπή ανανέωσης και τα τιμολόγια βρίσκονται στη σελίδα της συνδρομής σας."
+ternary	lib/billing/subscription-notices.ts	"τον μήνα"
+ternary	lib/billing/subscription-notices.ts	"τον χρόνο"
+ternary	lib/billing/subscription-notices.ts	` Η τιμή είναι ${price(rate, language)}.`
+ternary	lib/billing/subscription-notices.ts	`Η δωρεάν δοκιμή λήγει στις ${until}.`
+ternary	lib/billing/subscription-notices.ts	`Η συνδρομή ανανεώνεται αυτόματα στις ${day(end, language)}, εκτός αν διακόψετε την ανανέωση πριν.`
+ternary	lib/billing/subscription-notices.ts	`Μετά η τιμή είναι ${price(rate, language)}. Για να μη χρεωθείτε, διακόψτε την ανανέωση πριν λήξει η δοκιμή.`
+ternary	lib/billing/subscription-notices.ts	`Τιμή: ${price(rate, language)}.`
+ternary	lib/billing/subscription-notices.ts	`Το πλάνο ${plan} θα χρεωθεί στις ${until}.${cost} Για να μη χρεωθείτε, διακόψτε την ανανέωση πριν από τότε. Αν θέλετε να συνεχίσετε, δεν χρειάζεται καμία ενέργεια.`
 ternary	lib/compliance/ropa-report.ts	`Processed only on explicit consent — Art. 9(2)(a). The guard refuses any tag that names Art. 9 columns under another basis. ${table( art9.map((t) => [code(t.model), t.art9.map(code).join(", "), BASIS_LABEL[t.basis] ?? t.basis]), ["Store", "Columns", "Lawful basis"] )} **This table is not the whole Art. 9 surface.** It covers the structured columns a person answers directly. The wider exposure is whatever a health policy PDF contains — medical annexes, exclusions naming conditions, ΑΜΚΑ — which is unbounded by design, because the document is not parsed into columns. See DATA_PROTECTION_REVIEW_PACK.md §3.2b and §7.`
 ternary	lib/email/admin-emails.ts	"Ενεργοποίηση προσκεκλημένου λογαριασμού"
 ternary	lib/email/admin-emails.ts	"Νέος λογαριασμός"

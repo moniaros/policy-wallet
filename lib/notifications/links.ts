@@ -33,12 +33,12 @@ export type LinkableObjectType =
     | "renewal"
     | "opportunity"
     | "team"
+    | "subscription"
 
 /** Identifies the subject; deliberately has no page to open. */
 export type UnlinkedObjectType =
     | "achievement"
     | "feedback"
-    | "subscription"
     | "policy_merge_request"
 
 export type RelatedObjectType = LinkableObjectType | UnlinkedObjectType
@@ -56,6 +56,7 @@ export const LINKABLE_OBJECT_TYPES: LinkableObjectType[] = [
     "renewal",
     "opportunity",
     "team",
+    "subscription",
 ]
 
 /**
@@ -97,6 +98,9 @@ export function notificationActionPath(
             return "/opportunities"
         case "team":
             return "/team"
+        // «Update your card» without a way to do it was a message, not help.
+        case "subscription":
+            return "/account/plan"
         default:
             // Unknown type: no link, rather than a guessed one. A notification
             // that opens the wrong page is worse than one that opens nothing.

@@ -20,7 +20,7 @@ export const POST = withApiGuard(
             return createApiError("NOT_FOUND", "No billing profile found", 404, null, language)
         }
 
-        const session = await openCustomerPortal(dbUser.stripeCustomerId)
+        const session = await openCustomerPortal(dbUser.stripeCustomerId, resolveUserLanguage(dbUser.preferredLanguage))
 
         return createApiResponse(
             {
