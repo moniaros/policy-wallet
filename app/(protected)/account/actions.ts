@@ -128,11 +128,11 @@ export async function cancelSubscription(subscriptionId: string) {
     const failure = { error: acctErr(language, "Αποτυχία ακύρωσης της συνδρομής μέσω Stripe. Δοκιμάστε ξανά ή χρησιμοποιήστε την πύλη χρεώσεων.", "Failed to cancel the subscription with Stripe. Please try again or use the billing portal.") }
     if (typeof subscriptionId !== "string" || !subscriptionId) return failure
 
-    // A customer can hold a professional subscription too. Bind the operation
-    // to the exact personal contract they reviewed, including on a stale tab.
+    // A customer can hold a wallet plan and a professional one. The id binds the
+    // operation to the exact contract they reviewed, including on a stale tab.
     const where = {
         id: subscriptionId, userId: authResult.dbUser.id, status: "active",
-        provider: "stripe", plan: { planType: { not: "agent" } },
+        provider: "stripe",
     }
     const sub = await db.subscription.findFirst({
         where,
@@ -190,7 +190,7 @@ export async function resumeSubscription(subscriptionId: string) {
 
     const where = {
         id: subscriptionId, userId: authResult.dbUser.id, status: "active",
-        provider: "stripe", currentPeriodEnd: { gt: new Date() }, plan: { planType: { not: "agent" } },
+        provider: "stripe", currentPeriodEnd: { gt: new Date() },
     }
     const sub = await db.subscription.findFirst({ where, select: { stripeSubscriptionId: true } })
     if (!sub?.stripeSubscriptionId) return failure

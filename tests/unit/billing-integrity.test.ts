@@ -389,7 +389,7 @@ describe('cancelSubscription', () => {
         expect(subUpdateMany).toHaveBeenCalledWith({
             where: {
                 userId: 'user-1', id: 's1', status: 'active', provider: 'stripe',
-                stripeSubscriptionId: 'sub_live', plan: { planType: { not: 'agent' } }, autoRenew: true,
+                stripeSubscriptionId: 'sub_live', autoRenew: true,
             },
             data: { autoRenew: false },
         })
@@ -435,7 +435,7 @@ describe('cancelSubscription', () => {
         subFindFirst.mockResolvedValueOnce(null)
         expect(await cancelSubscription('s1')).toHaveProperty('error')
         expect(subFindFirst).toHaveBeenCalledWith(expect.objectContaining({
-            where: { userId: 'user-1', id: 's1', status: 'active', provider: 'stripe', plan: { planType: { not: 'agent' } } },
+            where: { userId: 'user-1', id: 's1', status: 'active', provider: 'stripe' },
         }))
         expect(stripeSubUpdate).not.toHaveBeenCalled()
         expect(subUpdateMany).not.toHaveBeenCalled()

@@ -6,24 +6,21 @@ import { carriedPlanAdditions, planOverlapLine } from "@/lib/pricing/public-pric
 import { BASIC_REMINDER_LABEL, LADDER_LABEL } from "@/lib/renewals/reminder-copy"
 import { siteConfig } from "@/lib/seo/site"
 import { withdrawalCopy } from "@/lib/billing/withdrawal-copy"
+import { RenewalControl } from "./RenewalControl"
 import { WithdrawalForm } from "./WithdrawalForm"
 import { PlanContact } from "@/components/monetization/PlanContact"
 import { PlanOpening } from "@/components/monetization/PlanOpening"
 import { useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { Check, CreditCard, ExternalLink, Gauge, Loader2, Receipt, Smartphone } from "lucide-react"
 import { toast } from "sonner"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { SettingsSection, SettingsRowList } from "@/components/settings/SettingsSection"
 import { SettingRow } from "@/components/settings/SettingRow"
 import { UsageMeter } from "@/components/monetization/UsageMeter"
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { Alert } from "@/components/ui/Alert"
 import {
-    cancelSubscription,
     createBillingPortalSession,
-    resumeSubscription,
     upgradeSubscription,
 } from "@/app/(protected)/account/actions"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
@@ -56,11 +53,8 @@ const FEATURE_ORDER = {
 
 export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; showWithdrawal?: boolean }) {
     const { t, language } = useLanguage()
-    const router = useRouter()
     const copy = t.settings.plan
 
-    const [cancelOpen, setCancelOpen] = useState(false)
-    const [resumeOpen, setResumeOpen] = useState(false)
     const [busy, setBusy] = useState<null | "portal" | "upgrade">(null)
     // Can this deployment take money? The server's answer through the plan
     // facts, or the door's refusal if it came back anyway. Either way the buy
@@ -108,6 +102,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         ? carriedPlanAdditions(data.upgradeTarget.id, language, facts?.policyholder?.plans, data.tier)
         : []
 
+    const freeLimit = facts?.policyholder?.plans.find((p) => p.key === "free")?.policyLimit
+    const overFree = freeLimit != null && data.usage.policiesStored > freeLimit
+        ? copy.cancelOverLimit.replace("{used}", formatCount(data.usage.policiesStored)).replace("{limit}", formatCount(freeLimit))
+        : null
+
     const handleUpgrade = async () => {
         if (!data.upgradeTarget) return
         setBusy("upgrade")
@@ -140,33 +139,6 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
         toast.error(copy.portalFailed)
     }
 
-    const handleCancel = async () => {
-        setCancelOpen(false)
-        if (!data.subscription) return
-        const result = await cancelSubscription(data.subscription.id)
-        if ("error" in result && result.error) {
-            // Stripe refused — never report a cancellation that did not happen.
-            toast.error(result.error)
-            return
-        }
-        toast.success(t.settings.autoRenewalDisabled)
-        router.refresh()
-    }
-
-    const canResume = Boolean(data.isPaid && data.subscription?.resumable && !willRenew && !periodEnded)
-
-    const handleResume = async () => {
-        setResumeOpen(false)
-        if (!data.subscription) return
-        const result = await resumeSubscription(data.subscription.id)
-        if ("error" in result && result.error) {
-            toast.error(result.error)
-            return
-        }
-        toast.success(copy.resumed)
-        router.refresh()
-    }
-
     const withdrawal = data.withdrawal ? (
         <WithdrawalForm details={data.withdrawal} language={language} initiallyOpen={showWithdrawal} />
     ) : showWithdrawal ? (
@@ -189,6 +161,9 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                             </button>
                         )}
                     </Alert>
+                )}
+                {data.previousPlan && (
+                    <Alert variant="info" className="mb-4">{copy.previousEnded.replace("{plan}", data.previousPlan)}</Alert>
                 )}
                 <div className="pw-subcard p-4">
                     <p className="flex flex-wrap items-center gap-2 text-h3 font-semibold tracking-tight text-foreground">
@@ -385,64 +360,11 @@ export function PlanSection({ data, showWithdrawal = false }: { data: PlanData; 
                             />
                         )}
 
-                        {data.isPaid && willRenew && (
-                            <SettingRow
-                                label={copy.cancelCta}
-                                hint={trial ? trialCopy[language].cancel : copy.cancelDesc}
-                                action={
-                                    <button
-                                        type="button"
-                                        id="renewal"
-                                        onClick={() => setCancelOpen(true)}
-                                        className="pw-soft-button text-status-danger"
-                                    >
-                                        {copy.cancelCta}
-                                    </button>
-                                }
-                            />
-                        )}
-
-                        {canResume && data.subscription && (
-                            <SettingRow
-                                label={copy.resumeCta}
-                                hint={copy.resumeDesc.replace("{date}", formatDate(data.subscription.currentPeriodEnd))}
-                                action={
-                                    <button type="button" id="renewal" onClick={() => setResumeOpen(true)} className="pw-soft-button">
-                                        {copy.resumeCta}
-                                    </button>
-                                }
-                            />
-                        )}
+                        {data.isPaid && data.subscription && <RenewalControl subscription={data.subscription} stopConsequence={overFree} />}
                     </SettingsRowList>
                 )}
                 {!showWithdrawal && withdrawal}
             </SettingsSection>
-
-            {canResume && data.subscription && (
-                <ConfirmDialog
-                    open={resumeOpen}
-                    onOpenChange={setResumeOpen}
-                    title={copy.resumeConfirmTitle}
-                    description={(rate ? copy.resumeConfirmBody : copy.resumeConfirmBodyNoPrice)
-                        .replace("{date}", formatDate(data.subscription.currentPeriodEnd))
-                        .replace("{price}", rate ? `${formatPrice(rate.amountEur)} ${rate.period === "annual" ? copy.perYear : copy.perMonth}` : "")}
-                    confirmLabel={copy.resumeCta}
-                    cancelLabel={copy.resumeKeepOff}
-                    onConfirm={handleResume}
-                />
-            )}
-            <ConfirmDialog
-                open={cancelOpen}
-                onOpenChange={setCancelOpen}
-                destructive
-                title={t.billing.cancelConfirmTitle}
-                description={trial ? trialCopy[language].cancel : t.billing.cancelConfirmBody}
-                consequences={[trial ? trialCopy[language].avoid : copy.cancelDesc]}
-                confirmLabel={t.billing.cancelConfirmCta}
-                // «Cancel» beside «Cancel renewal» could mean either choice.
-                cancelLabel={t.billing.cancelKeepCta}
-                onConfirm={handleCancel}
-            />
         </>
     )
 }

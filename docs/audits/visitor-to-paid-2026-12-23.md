@@ -99,6 +99,20 @@ The earlier passes stopped at payment. This one covers what follows it.
 
 Walked with real sign-ups on a phone in Greek (yearly Plus, Family trial) and on a desktop in English (Family trial): buy, stop, undo, stop in the portal, upcoming charge, failed charge, end. Stripe was a local stand-in, email a local inbox. Repeated webhooks and a second run of the job sent nothing twice. axe found no violations on these pages after the fix above. All 9,705 unit tests (one, on a date format, updated and re-run), payment path 14 of 14 closed and 14 of 14 open, public pages 81 of 81. **Not checked:** a real Stripe payment, a real inbox.
 
+## Fourteenth pass (24 December, Athens)
+
+Advisors after paying, and customers who come back or fall behind.
+
+| Found | Now |
+|---|---|
+| An advisor's plan page showed no price, and stopping or restarting renewal needed the Stripe portal | Price, trial and the same renewal switch as clients (`RenewalControl.tsx`), without the consumer withdrawal text |
+| After a failed charge both home screens said nothing, and could offer to sell the paused plan | A notice that names the plan and leads to the card |
+| A former customer was offered the plan picked at sign-up, as if they had never bought | The plan and period they had, and a line that it ended (`lib/billing/latest-contract.ts`) |
+| Stopping renewal did not say what the free plan means for a wallet with more policies than it holds | The dialog gives both numbers: everything stays, nothing can be added |
+| An advisor in a trial saw no trial terms on the success page | Shown for every plan |
+
+Walked with real sign-ups: an advisor through buy, stop, restart, upcoming charge, failed charge and end (Greek phone, English desktop), and a Plus customer with three policies back on the free plan. Stripe was a local stand-in. **Not checked:** a real Stripe payment, a real inbox.
+
 ## Checks
 
 - Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
