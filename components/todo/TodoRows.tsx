@@ -51,24 +51,27 @@ export function TodoRows({ items, copy }: { items: readonly TodoItem[]; copy: Tr
                     </>
                 )
                 return (
-                    <li key={item.id} data-todo={item.kind} className="flex items-center gap-2">
+                    <li key={item.id} data-todo={item.kind} className="flex flex-wrap items-center gap-x-2">
                         {item.href ? (
                             <Link
                                 href={item.href}
                                 prefetch={false}
-                                className="flex min-h-14 min-w-0 flex-1 items-start gap-3 rounded-lg py-3 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="flex min-h-14 min-w-0 flex-1 basis-60 items-start gap-3 rounded-lg py-3 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                                 {body}
                                 <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
                             </Link>
                         ) : (
-                            <div className="flex min-h-14 min-w-0 flex-1 items-start gap-3 py-3">{body}</div>
+                            <div className="flex min-h-14 min-w-0 flex-1 basis-60 items-start gap-3 py-3">{body}</div>
                         )}
+                        {/* On a phone the button drops under the title it would squeeze to one word a line. */}
                         {item.taskId && (
-                            <TodoDone
-                                taskId={item.taskId}
-                                copy={{ label: copy.done, aria: copy.doneAria.replace("{title}", item.title), failed: copy.doneFailed }}
-                            />
+                            <div className="mb-3 ml-8 sm:mb-0 sm:ml-0">
+                                <TodoDone
+                                    taskId={item.taskId}
+                                    copy={{ label: copy.done, aria: copy.doneAria.replace("{title}", item.title), failed: copy.doneFailed }}
+                                />
+                            </div>
                         )}
                     </li>
                 )

@@ -8,6 +8,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 26 — [Decision tools for policyholders](audits/decision-tools-2026-12-26.md). Compare renewal offers and decide, check whether a damage is worth claiming, twelve months of renewals with their cost, and what each policy pays per event. Settled renewals leave the to-do lists. No database, price or checkout change.
 - Dec 26 — Allowlisted channel codes on new checkout sessions and subscriptions, consent checks and bilingual storage disclosure. No price or entitlement changes.
 - Dec 26 — [Risk tools across the advisor pages](audits/advisor-risk-tools-2026-12-26.md). A risk register over all clients, a stress test for the advisor's own business, a meeting page per client, what stops when a policy is not renewed, and buildings insured below their rebuilding cost. No migration or price change.
 - Dec 26 — [Risk management tools](audits/risk-management-2026-12-26.md). A loss test (what an event would cost, what the policies state, what is left), a risk plan with an owner and review date per risk, an area view for advisors after an earthquake, flood or fire, and a risk report to print. No database, price or checkout change.

@@ -131,6 +131,8 @@ const ROUTES = [
     '/protection/plan/report',
     '/wallet',
     '/wallet/add',
+    '/wallet/year',
+    '/incident/claim-check',
 ]
 
 /** Overflow + touch targets at the CURRENT viewport. */

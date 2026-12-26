@@ -4,6 +4,8 @@ import { ArrowLeft, ChevronRight, ClipboardList, MessageCircle } from "lucide-re
 import { EmergencyCalls } from "@/components/incident/EmergencyCalls"
 import { IncidentIcon } from "@/components/incident/IncidentIcon"
 import { IncidentPolicyCard } from "@/components/incident/IncidentPolicyCard"
+import { DecisionLink } from "@/components/decisions/DecisionLink"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { getTranslations } from "@/lib/i18n"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
@@ -13,6 +15,9 @@ import { loadIncidentPolicies } from "@/lib/incidents/load"
 import { rights } from "@/lib/review/service"
 import { selectPremiumBearingPolicies } from "@/lib/wallet/premium-footprint"
 import { loadCatalogueInsurers, matchVerifiedCallCentre } from "@/lib/wallet/verified-insurer-contact"
+
+/** Damage a household could also pay for itself. Injury to others, theft and fraud are always reported, so they are not here. */
+const CLAIM_CHECKED: ReadonlySet<string> = new Set(["crash", "windscreen", "water", "fire", "natural-event", "hospital", "pet", "belongings"])
 
 /** One incident: who to call, what the person's own policy says, and the first steps. */
 export default async function IncidentGuidePage({ params }: { params: Promise<{ what: string }> }) {
@@ -122,6 +127,9 @@ export default async function IncidentGuidePage({ params }: { params: Promise<{ 
                                         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                                     </Link>
                                 </li>
+                            )}
+                            {own && CLAIM_CHECKED.has(incident.id) && (
+                                <li><DecisionLink icon="claim" href={`/incident/claim-check?policy=${own.id}`} title={decisionCopy[language].claim.cta} lead={decisionCopy[language].claim.ctaLead} /></li>
                             )}
                             <li>
                                 <Link href="/agent" className={nextLink}>
