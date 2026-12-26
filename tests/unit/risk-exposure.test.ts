@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { NO_AREA, areaId, areaName, byArea, byInsurer, callOrder, postcodeIn, totalsOf, type InsuredBuilding } from "@/lib/risk/exposure"
+import { NO_AREA, areaId, areaName, byArea, byInsurer, callOrder, postcodeIn, totalsOf, underinsured, type InsuredBuilding } from "@/lib/risk/exposure"
 
 const row = (over: Partial<InsuredBuilding>): InsuredBuilding => ({
-    policyId: "p", clientId: "c", client: "Α", phone: null, email: null, title: "", insurer: "Ι", postcode: "15451", business: false, sum: 100, cover: { earthquake: "yes", flood: "unstated", fire: "no" }, ...over,
+    policyId: "p", clientId: "c", client: "Α", phone: null, email: null, title: "", insurer: "Ι", postcode: "15451", business: false, sum: 100, rebuild: null, cover: { earthquake: "yes", flood: "unstated", fire: "no" }, ...over,
 })
 
 describe("where a building is", () => {
@@ -29,4 +29,10 @@ describe("the figures of a book", () => {
     })
     it("puts those without cover first", () => expect(callOrder(rows, "earthquake").map((r) => r.policyId)).toEqual(["3", "2", "1"]))
     it("adds up what sits with one insurer", () => expect(byInsurer(rows)).toEqual([{ insurer: "Ι", buildings: 2, sum: 100 }, { insurer: "Κ", buildings: 1, sum: 900 }]))
+    it("calls a building underinsured only when the document states both amounts", () => {
+        expect(underinsured(row({ sum: 100, rebuild: 150 }))).toBe(true)
+        expect(underinsured(row({ sum: 150, rebuild: 150 }))).toBe(false)
+        expect(underinsured(row({ sum: null, rebuild: 150 }))).toBe(false)
+        expect(underinsured(row({ sum: 100, rebuild: null }))).toBe(false)
+    })
 })

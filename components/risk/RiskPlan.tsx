@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { formatDate } from "@/lib/i18n/format"
 import { riskToolsCopy } from "@/lib/i18n/risk-tools"
 import { RESPONSIBLE, TREATMENTS, changedSince, type Responsible, type Treatment } from "@/lib/risk/decisions"
+import { riskState, type RiskState } from "@/lib/risk/register"
 import type { PlanRisk, RiskWorkspace } from "@/lib/risk/workspace"
 import { SeverityCaveat } from "@/components/gaps/SeverityCaveat"
 import { describeSeverity } from "@/lib/gaps/severity-display"
@@ -24,14 +25,8 @@ export function useSeverityLabel() {
 
 /** Groups the register the way it is worked: decide, follow, find out, know. */
 export function planGroups(risks: readonly PlanRisk[]) {
-    const undecided = risks.filter((r) => !r.decision)
-    return {
-        open: undecided.filter((r) => r.status === "protection_gap" || r.status === "opportunity" || r.status === "applicable"),
-        decided: risks.filter((r) => r.decision && !r.decision.done),
-        check: undecided.filter((r) => r.status === "needs_review"),
-        covered: undecided.filter((r) => r.status === "already_covered"),
-        finished: risks.filter((r) => r.decision?.done),
-    }
+    const of = (state: RiskState) => risks.filter((r) => riskState(r) === state)
+    return { open: of("open"), decided: of("decided"), check: of("check"), covered: of("covered"), finished: of("done") }
 }
 
 function DecisionForm({ risk, customerId, onDone }: { risk: PlanRisk; customerId?: string; onDone: () => void }) {
@@ -194,7 +189,7 @@ export function RiskPlan({ workspace, customerId, today, profileHref }: { worksp
                     <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800"><div className="h-full rounded-full bg-primary" style={{ width: `${(decided / toDecide.length) * 100}%` }} /></div>
                 </div>
             )}
-            {toDecide.length > 0 && <SeverityCaveat className="!mt-0 text-foreground" />}
+            {toDecide.length > 0 && <SeverityCaveat audience={customerId ? "agent" : undefined} className="!mt-0 text-foreground" />}
             {section("open", copy.openLead)}
             {section("decided", copy.decidedLead)}
             {folded("check", copy.checkLead)}

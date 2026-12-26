@@ -1,7 +1,9 @@
 "use server"
 
 import { currencyOf, premiumTotals, type PremiumTotals } from "@/lib/agent/premium-totals"
-import { startOfAthensMonth } from "@/lib/policy-status"
+import { getAgentPolicyVisibilityWhere } from "@/lib/agent-visibility"
+import { isPolicyCoverageActive, startOfAthensMonth } from "@/lib/policy-status"
+import { renewalStakes, type RenewalStake } from "@/lib/risk/renewal-stakes"
 
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
 import { hasRecordedPremium } from "@/lib/wallet/premium-footprint"
@@ -40,6 +42,8 @@ export type RenewalView = {
      *  (customer-accepted) relationship as the servicing-contact basis; known
      *  false positives (completed/renewed) suppressed. */
     readiness: { ready: boolean; missing: string[] }
+    /** What the policy states it covers, for a renewal that is still open. */
+    stakes?: RenewalStake[]
 }
 
 export async function getAgentRenewals(filters?: {
@@ -100,6 +104,19 @@ export async function getAgentRenewals(filters?: {
           })
         : []
     const activeRelOwners = new Set(activeRels.map((rel) => rel.policyholderUserId))
+    // What each open renewal would leave uncovered. The documents are read only
+    // for the clients who have one, and only the policies this advisor may see.
+    const open = renewals.filter((r) => r.status === "pending" || r.status === "overdue")
+    const held = open.length
+        ? await db.policy.findMany({
+              where: { ...await getAgentPolicyVisibilityWhere(dbUser.id), ownerUserId: { in: [...new Set(open.map((r) => r.policy.owner.id))] }, status: { not: "deleted" } },
+              select: { id: true, ownerUserId: true, lineOfBusiness: true, status: true, startDate: true, endDate: true, acordData: true },
+          })
+        : []
+    const stakesOf = (policyId: string, ownerId: string) => {
+        const policy = held.find((p) => p.id === policyId)
+        return policy && renewalStakes(policy, held.filter((p) => p.ownerUserId === ownerId && p.id !== policyId && isPolicyCoverageActive(p, now)))
+    }
     const { gateRenewalActionable } = await import('@/lib/medic/gates')
 
     return renewals.map((r) => ({
@@ -126,6 +143,7 @@ export async function getAgentRenewals(filters?: {
         outcomeAt: r.outcomeAt?.toISOString() ?? null,
         lastReminderAt: r.lastReminderAt?.toISOString() ?? null,
         createdAt: r.createdAt.toISOString(),
+        stakes: r.status === "pending" || r.status === "overdue" ? stakesOf(r.policy.id, r.policy.owner.id) : undefined,
         readiness: (() => {
             const days = calendarDaysUntil(r.policyEndDate, now)
             const gate = gateRenewalActionable({

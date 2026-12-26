@@ -40,9 +40,9 @@
  *   - ternaries nested under a condition the evaluator cannot decide —
  *     recorded as unrenderable, not silently passed (asserted below);
  *   - copy assembled outside template literals, and n = 2 mis-singulars.
- * Both defect sites those holes have actually produced (advisory-impact.ts
- * «γνωστά», `${peopleCovered} people depend`) were fixed by hand in the same
- * change and are pinned behaviourally below.
+ * Both defect sites those holes have actually produced («γνωστά»,
+ * `${peopleCovered} people depend`) lived in the advisor book, which the risk
+ * register replaced.
  *
  * PROBE: tests/fixtures/guard-probes/count-copy-agreement.ts.txt carries the
  * two pre-fix defects VERBATIM plus five adversarial negatives. The probe
@@ -56,7 +56,6 @@ import ts from "typescript"
 import { describe, expect, it } from "vitest"
 
 import { householdOverview } from "@/lib/services/risk-dna/health-index"
-import { bookOverview } from "@/lib/services/risk-dna/advisory-impact"
 import { getRoleCopy } from "@/lib/i18n/role-copy"
 
 const REPO_ROOT = process.cwd()
@@ -428,25 +427,5 @@ describe("sibling sites the scanner flagged or the sweep found, pinned at one", 
         expect(el(2)).toBe("2 στοιχεία που χρειάζονται προσοχή.")
         expect(en(1)).toBe("1 item requiring attention.")
         expect(en(2)).toBe("2 items requiring attention.")
-    })
-
-    it("bookOverview: one person covered is a person, not people", () => {
-        const book = bookOverview([], [], 1, 0)
-        expect(book.whyItMatters.en).toBe(
-            "1 person depends on this book. 0 households carry an exposure that should not be left open."
-        )
-        expect(book.whyItMatters.el).toBe(
-            "1 άτομο εξαρτάται από αυτό το χαρτοφυλάκιο. 0 νοικοκυριά φέρουν έκθεση που δεν πρέπει να μείνει ανοιχτή."
-        )
-    })
-
-    it("bookOverview: one thinly-known household is «γνωστό», not «γνωστά»", () => {
-        const book = bookOverview([], [{ index: null } as any], 0, 0)
-        expect(book.nextAction.el).toBe(
-            "1 νοικοκυριό είναι πολύ ελλιπώς γνωστό για να δοθούν συμβουλές. Αυτός είναι ο πρώτος περιορισμός, όχι τα κενά."
-        )
-        expect(book.nextAction.en).toBe(
-            "1 household is too thinly known to advise on. That is the first constraint, not the gaps."
-        )
     })
 })

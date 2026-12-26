@@ -24,7 +24,7 @@ import { signOut } from "@/app/auth/actions"
 import { db } from "@/lib/db"
 import type { NavigationSection, UserRole } from "@/types/navigation"
 
-import { MapPin, Wallet, Shield, PieChart, Bell, LayoutDashboard, Users, Lightbulb, HeartPulse, Settings, Building2, Gavel, ShieldAlert, ReceiptText, ClipboardList, Activity, RefreshCw, Euro, UsersRound, FileQuestion, Flag, Handshake, FileText, Inbox, Coins, Zap, LogOut, UserRound, LifeBuoy, ListTodo } from 'lucide-react'
+import { Gauge, MapPin, Wallet, Shield, PieChart, Bell, LayoutDashboard, Users, Lightbulb, HeartPulse, Settings, Building2, Gavel, ShieldAlert, ReceiptText, ClipboardList, Activity, RefreshCw, Euro, UsersRound, FileQuestion, Flag, Handshake, FileText, Inbox, Coins, Zap, LogOut, UserRound, LifeBuoy, ListTodo } from 'lucide-react'
 import { displayInsurerName, displayPersonName, displayPolicyNumber, scrubRenderableText } from "@/lib/wallet/policy-identity"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
 import type { CommandSearchItem } from "@/components/shell/CommandSearch"
@@ -171,6 +171,7 @@ export default async function ProtectedLayout({
                 { label: t.nav.marketDesk, href: "/market-desk", icon: <Activity className="w-5 h-5" /> },
                 { label: t.nav.insights, href: "/insights", icon: <PieChart className="w-5 h-5" /> },
                 { label: t.nav.exposure, href: "/insights/exposure", icon: <MapPin className="w-5 h-5" /> },
+                { label: t.nav.businessTest, href: "/insights/business", icon: <Gauge className="w-5 h-5" /> },
                 { label: t.nav.team, href: "/team", icon: <UsersRound className="w-5 h-5" /> },
                 { label: t.nav.notifications, href: "/notifications", icon: <Bell className="w-5 h-5" />, badge: unreadNotificationCount || undefined },
                 { label: roleCopy.shell.agentProfile, href: "/agent/settings", icon: <Settings className="w-5 h-5" /> },

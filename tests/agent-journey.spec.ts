@@ -439,6 +439,55 @@ test.describe('Risk tools for an advisor', () => {
         await expect(page.locator('body')).not.toContainText(/Σχέδιο|Risk plan/)
     })
 
+    test('the register lists the client, and a meeting is recorded with its next contact', async ({ page }) => {
+        const agent = await db.user.findUniqueOrThrow({ where: { email: 'e2e-agent@policywallet.test' }, select: { id: true } })
+        const relationship = await db.customerRelationship.findFirstOrThrow({ where: { agentUserId: agent.id, status: { notIn: ['inactive', 'terminated'] } }, select: { policyholderUserId: true } })
+        const client = relationship.policyholderUserId
+        const mine = { userId: agent.id, kind: 'clientMeeting', recipientId: client }
+        const clean = async () => {
+            await db.reviewEntry.deleteMany({ where: mine })
+            await db.userTask.deleteMany({ where: { userId: agent.id, id: { startsWith: 'meeting_' } } })
+        }
+        await clean()
+        try {
+            await page.goto('/insights/book?view=client')
+            await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Μητρώο κινδύνων|Risk register/)
+            await page.locator(`a[href="/customers/${client}/risk?view=meeting"]`).click()
+            await page.waitForURL(/view=meeting/)
+            await page.getByRole('checkbox').first().check()
+            await page.getByLabel(/Σημειώσεις|Notes/).fill('E2E meeting')
+            await page.getByLabel(/Επόμενη επικοινωνία|Next contact/).fill('2030-05-20')
+            await page.getByRole('button', { name: /^(Αποθήκευση|Save)$/ }).click()
+            await expect.poll(() => db.reviewEntry.count({ where: mine })).toBe(1)
+            expect(await db.userTask.count({ where: { userId: agent.id, id: { startsWith: 'meeting_' }, status: 'pending' } })).toBe(1)
+            await expect(page.getByRole('listitem').filter({ hasText: 'E2E meeting' })).toBeVisible()
+            await page.getByRole('button', { name: /^(Διαγραφή|Delete): / }).click()
+            await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: /^(Διαγραφή|Delete)$/ }).click()
+            await expect.poll(() => db.reviewEntry.count({ where: mine })).toBe(0)
+            expect(await db.userTask.count({ where: { userId: agent.id, id: { startsWith: 'meeting_' } } })).toBe(0)
+        } finally { await clean() }
+    })
+
+    test('the business test saves what the advisor will do, with a reminder', async ({ page }) => {
+        const agent = await db.user.findUniqueOrThrow({ where: { email: 'e2e-agent@policywallet.test' }, select: { id: true } })
+        const mine = { userId: agent.id, kind: 'businessPlan' }
+        const clean = async () => {
+            await db.reviewEntry.deleteMany({ where: mine })
+            await db.userTask.deleteMany({ where: { userId: agent.id, id: { startsWith: 'business_' } } })
+        }
+        await clean()
+        try {
+            await page.goto('/insights/business')
+            await page.getByRole('button', { name: /Φεύγουν μεγάλοι πελάτες|Large clients leave/ }).click()
+            await page.getByRole('textbox', { name: /Ενέργειες|Actions/ }).fill('E2E plan')
+            await page.locator('input[type="date"]').fill('2030-05-20')
+            await page.getByRole('button', { name: /Αποθήκευση σχεδίου|Save plan/ }).click()
+            await expect.poll(() => db.reviewEntry.count({ where: mine })).toBe(1)
+            await expect(page.locator('#plans')).toContainText('E2E plan')
+            expect(await db.userTask.count({ where: { userId: agent.id, id: { startsWith: 'business_' }, status: 'pending' } })).toBe(1)
+        } finally { await clean() }
+    })
+
     test('the area view answers for an area', async ({ page }) => {
         await page.goto('/insights/exposure?peril=flood')
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Έκθεση ανά περιοχή|Exposure by area/)

@@ -16,7 +16,6 @@ import {
     riskTrends,
 } from "@/lib/services/risk-dna/health-index"
 import { monitorRisk, openPredictionHooks } from "@/lib/services/risk-dna/monitoring"
-import { advisoryImpact, bookOverview } from "@/lib/services/risk-dna/advisory-impact"
 import { assembleRiskGraph } from "@/lib/services/risk-graph/service"
 
 /**
@@ -409,92 +408,6 @@ describe("prediction hooks observe, they do not forecast", () => {
     })
 })
 
-describe("the advisor queue ranks by need, not closeability", () => {
-    const impactFor = (over: Record<string, unknown> = {}) =>
-        advisoryImpact({
-            userId: "u1",
-            dimensions: dnaFor({ vehiclesCount: 1 }),
-            health: customerHealthIndex({
-                ctx: toLifeContext(profile(), NOW),
-                dimensions: dnaFor(),
-                lastAssessedAt: new Date("2026-08-01"),
-                versionCount: 2,
-                now: NOW,
-            }),
-            dependantCount: 0,
-            worsening: 0,
-            ...over,
-        } as any)
-
-    it("has no conversion or engagement factor at all", () => {
-        // The old scorer ranked a customer higher for being easy to sell to.
-        // Comments stripped: the prose explaining why conversion is excluded
-        // legitimately names it, and a guard that cannot tell an explanation
-        // from an implementation would forbid documenting the decision.
-        const src = readFileSync("lib/services/risk-dna/advisory-impact.ts", "utf-8")
-        const model = src
-            .slice(src.indexOf("export function advisoryImpact"), src.indexOf("// ── Executive view"))
-            .replace(/\/\*[\s\S]*?\*\//g, "")
-            .replace(/\/\/.*$/gm, "")
-        expect(model).not.toMatch(/conversion|engagement|likelihood|revenue|premium/i)
-
-        const impact = impactFor()
-        expect(Object.keys(impact.factors).sort()).toEqual(
-            ["exposure", "reach", "recoverable", "unresolved"].sort()
-        )
-    })
-
-    it("ranks a household with dependants above an identical one without", () => {
-        // No conversion model has ever cared how many people a gap reaches.
-        expect(impactFor({ dependantCount: 3 }).impact).toBeGreaterThan(impactFor({ dependantCount: 0 }).impact)
-    })
-
-    it("answers the five questions for the advisor too", () => {
-        const impact = impactFor({ dependantCount: 2, worsening: 1 })
-        expect(impact.whatChanged?.en).toMatch(/backwards/)
-        expect(impact.whyItMatters.el.length).toBeGreaterThan(0)
-        expect(impact.nextAction.el.length).toBeGreaterThan(0)
-        expect(impact.confidence).toBeTruthy()
-    })
-
-    it("measures the book in protection, not production", () => {
-        const src = readFileSync("lib/services/risk-dna/advisory-impact.ts", "utf-8")
-        const exec = src
-            .slice(src.indexOf("export function bookOverview"))
-            .replace(/\/\*[\s\S]*?\*\//g, "")
-            .replace(/\/\/.*$/gm, "")
-        expect(exec).not.toMatch(/premium|commission|revenue|conversion/i)
-
-        const health = customerHealthIndex({
-            ctx: toLifeContext(profile(), NOW),
-            dimensions: dnaFor(),
-            lastAssessedAt: new Date("2026-08-01"),
-            versionCount: 2,
-            now: NOW,
-        })
-        const book = bookOverview([impactFor(), impactFor({ dependantCount: 4 })], [health, health], 7, 1)
-        expect(book.householdCount).toBe(2)
-        expect(book.peopleCovered).toBe(7)
-        expect(book.whyItMatters.en).toMatch(/people depend/)
-        expect(book.medianHealth).not.toBeNull()
-    })
-
-    it("puts an unknown book ahead of an open one in the next action", () => {
-        // A household too thinly known cannot be advised at all — that is the
-        // first constraint, not the gaps.
-        const unknown = customerHealthIndex({
-            ctx: toLifeContext({ answeredFields: [] } as any, NOW),
-            dimensions: [],
-            lastAssessedAt: null,
-            versionCount: 0,
-            now: NOW,
-        })
-        const book = bookOverview([impactFor()], [unknown], 1, 0)
-        expect(book.unknownHouseholds).toBe(1)
-        expect(book.nextAction.en).toMatch(/thinly known/)
-    })
-})
-
 describe("every dimension is renderable in both languages", () => {
     it("carries copy for all nine, in every state", () => {
         for (const p of [{}, { vehiclesCount: 2, childrenCount: 2, dependentsCount: 2, hasPets: true, ownsBusiness: true, travelsFrequently: true, cyberExposure: "high", residenceType: "owned", propertiesOwned: 1 }]) {
@@ -518,7 +431,6 @@ describe("every dimension is renderable in both languages", () => {
 describe("the new surfaces are mobile-first and accessible", () => {
     const DNA = readFileSync("components/risk-dna/RiskDnaPanel.tsx", "utf-8")
     const VIEW = readFileSync("components/risk-dna/RiskIntelligenceView.tsx", "utf-8")
-    const BOOK = readFileSync("components/risk-dna/AdvisorBookView.tsx", "utf-8")
 
     it("is not a radar chart", () => {
         // Nine spokes are unreadable below ~400px, the area is a visual
@@ -535,14 +447,14 @@ describe("the new surfaces are mobile-first and accessible", () => {
     })
 
     it("never lays out an ungated multi-column grid", () => {
-        for (const [name, src] of [["dna", DNA], ["view", VIEW], ["book", BOOK]] as const) {
+        for (const [name, src] of [["dna", DNA], ["view", VIEW]] as const) {
             const bare = [...src.matchAll(/(?:^|\s)grid-cols-(\d+)/g)].filter((m) => Number(m[1]) > 1)
             expect(bare.map((m) => m[0].trim()), `${name} has an ungated multi-column grid`).toEqual([])
         }
     })
 
     it("holds the WCAG 2.5.8 touch floor on every control", () => {
-        for (const [name, src] of [["dna", DNA], ["view", VIEW], ["book", BOOK]] as const) {
+        for (const [name, src] of [["dna", DNA], ["view", VIEW]] as const) {
             for (const chunk of src.split(/<button\b/).slice(1)) {
                 const tag = chunk.slice(0, chunk.indexOf(">\n") + 1 || 600)
                 expect(tag, `${name}: control without a tap floor`).toMatch(/min-h-11/)
@@ -552,7 +464,6 @@ describe("the new surfaces are mobile-first and accessible", () => {
 
     it("lets long Greek copy wrap rather than widening the page", () => {
         expect(VIEW).toMatch(/overflow-wrap:anywhere/)
-        expect(BOOK).toMatch(/overflow-wrap:anywhere/)
     })
 
     it("renders no bar, no number and no threshold colour for a dimension (F2)", () => {
@@ -569,20 +480,13 @@ describe("the new surfaces are mobile-first and accessible", () => {
     })
 
     it("marks every decorative icon hidden", () => {
-        for (const [name, src] of [["dna", DNA], ["view", VIEW], ["book", BOOK]] as const) {
+        for (const [name, src] of [["dna", DNA], ["view", VIEW]] as const) {
             const icons = [...src.matchAll(/<(?:TrendingUp|TrendingDown|Minus|ChevronDown|AlertTriangle|CheckCircle2|Eye|Users)\b[^>]*\/>/g)]
             expect(icons.length, `${name} renders no icons?`).toBeGreaterThan(0)
             for (const icon of icons) {
                 expect(icon[0], `${name}: undescribed icon ${icon[0].slice(0, 60)}`).toMatch(/aria-hidden/)
             }
         }
-    })
-
-    it("keeps the advisor queue honest about what it did not score", () => {
-        // Silent truncation reads as "we looked at everyone" when we did not.
-        expect(BOOK).toMatch(/truncated/)
-        const book = readFileSync("lib/services/risk-dna/book.ts", "utf-8")
-        expect(book).toMatch(/BOOK_SCORING_LIMIT/)
     })
 })
 

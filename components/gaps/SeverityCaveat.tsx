@@ -1,6 +1,7 @@
 "use client"
 
 import { useLanguage } from "@/contexts/LanguageContext"
+import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { getTranslations } from "@/lib/i18n"
 import { SEVERITY_UNDERWRITER_VALIDATED } from "@/lib/gaps/severity-display"
 import { cn } from "@/lib/utils"
@@ -23,10 +24,13 @@ import { cn } from "@/lib/utils"
  */
 export function SeverityCaveat({
     lang,
+    audience,
     className,
 }: {
     /** Override for callers that already hold a language (server-rendered parents). */
     lang?: "el" | "en"
+    /** «agent» speaks of the client's profile; without it the sentence says «your profile». */
+    audience?: "agent"
     className?: string
 }) {
     // A validated scale needs no disclaimer. Rendering nothing is the point.
@@ -37,18 +41,18 @@ export function SeverityCaveat({
     // outside a LanguageProvider) must not be forced through useLanguage() — it
     // throws when there is no provider, which would turn a disclaimer into a crash.
     return lang ? (
-        <CaveatText language={lang} className={className} />
+        <CaveatText language={lang} audience={audience} className={className} />
     ) : (
-        <CaveatFromContext className={className} />
+        <CaveatFromContext audience={audience} className={className} />
     )
 }
 
-function CaveatFromContext({ className }: { className?: string }) {
+function CaveatFromContext({ audience, className }: { audience?: "agent"; className?: string }) {
     const { language } = useLanguage()
-    return <CaveatText language={language === "el" ? "el" : "en"} className={className} />
+    return <CaveatText language={language === "el" ? "el" : "en"} audience={audience} className={className} />
 }
 
-function CaveatText({ language, className }: { language: "el" | "en"; className?: string }) {
+function CaveatText({ language, audience, className }: { language: "el" | "en"; audience?: "agent"; className?: string }) {
     return (
         <p
             className={cn(
@@ -56,7 +60,7 @@ function CaveatText({ language, className }: { language: "el" | "en"; className?
                 className
             )}
         >
-            {getTranslations(language).dashboard.home.recPriorityNote}
+            {audience === "agent" ? agentWorkspaceCopy[language].severityNote : getTranslations(language).dashboard.home.recPriorityNote}
         </p>
     )
 }

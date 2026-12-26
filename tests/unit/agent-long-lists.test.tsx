@@ -12,7 +12,6 @@ import { ActionQueueCard } from '@/components/agent/ActionQueueCard'
 import { ContactLink, telHref } from '@/components/agent/ContactLink'
 import { TasksClient } from '@/components/tasks/TasksClient'
 import { RenewalsClient } from '@/app/(protected)/renewals/RenewalsClient'
-import { AdvisorBookView } from '@/components/risk-dna/AdvisorBookView'
 import { findingsProvenanceLine } from '@/lib/gaps/findings-provenance'
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString()
@@ -71,16 +70,6 @@ describe('a row says who it is about and how to reach them', () => {
         rerender(<ContactLink name="Α" email="noemail+123456783@customers.policywallet.invalid" />)
         expect(container).toBeEmptyDOMElement()
     })
-})
-
-it('the portfolio review says a sentence shared by every client once', () => {
-    const same = { el: 'Κοινή εξήγηση', en: 'Shared' }
-    const home = (userId: string, next: string) => ({ userId, name: userId, impact: 1, factors: { exposure: 1 }, whatChanged: null, whyItMatters: same, nextAction: { el: next, en: next }, confidence: 'low' as const, healthIndex: null, dependantCount: 0 })
-    render(<AdvisorBookView language="el" totalCustomers={2} truncated={false} households={[home('Α', 'πρώτο'), home('Β', 'δεύτερο')]}
-        overview={{ householdCount: 2, peopleCovered: 2, urgentHouseholds: 0, openAreas: 0, unknownHouseholds: 0, medianHealth: null, whatChanged: null, whyItMatters: same, nextAction: same }} />)
-    expect(screen.getAllByText('Κοινή εξήγηση')).toHaveLength(1)
-    expect(screen.getByText('πρώτο')).toBeVisible()
-    expect(screen.getByText('δεύτερο')).toBeVisible()
 })
 
 it('an analysis with no recorded date reads as Greek', () => {
