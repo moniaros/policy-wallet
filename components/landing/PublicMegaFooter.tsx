@@ -73,6 +73,7 @@ export function PublicMegaFooter({ locale, audience }: PublicMegaFooterProps) {
     const productLinks = [
         { href: l("/platform"), label: t("Πώς δουλεύει η ανάλυση", "How the analysis works") },
         { href: l("/needs"), label: t("Έλεγχος αναγκών", "Needs check") },
+        { href: l("/loss-test"), label: t("Δοκιμή ζημιάς", "Loss test") },
         { href: l(audience === "agent" ? "/pricing?audience=agent" : "/pricing"), label: t("Τιμές", "Pricing") },
         { href: l("/compare"), label: t("Σύγκριση με τις άλλες επιλογές", "How we compare") },
         { href: l("/solutions/agents"), label: PROFESSIONAL_NAV_LABEL[locale] },

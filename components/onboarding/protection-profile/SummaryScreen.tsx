@@ -1,7 +1,7 @@
 "use client"
 
 import { forwardRef } from "react"
-import { Loader2 } from "lucide-react"
+import { ArrowRight, Loader2 } from "lucide-react"
 import { ProtectionMapCard, type AfterUploadView, type ProtectionMapLabels, type ProtectionMapRowLabels } from "./ProtectionMapCard"
 import type { ProtectionProfileCompletion } from "@/app/onboarding/protection-profile-actions"
 
@@ -20,8 +20,10 @@ export const SummaryScreen = forwardRef<HTMLHeadingElement, {
     afterUpload?: AfterUploadView | null
     onContinue: () => void
     onLater: () => void
+    /** Leaves for the loss test: the one next step that needs no document. */
+    onLossTest: () => void
     busy: boolean
-}>(function SummaryScreen({ labels, mapLabels, language, completion, afterUpload = null, onContinue, onLater, busy }, headingRef) {
+}>(function SummaryScreen({ labels, mapLabels, language, completion, afterUpload = null, onContinue, onLater, onLossTest, busy }, headingRef) {
     if (!completion) {
         return (
             <div className="pw-card pw-pad flex items-center gap-3 text-sm text-muted-foreground" role="status" aria-busy="true">
@@ -65,6 +67,12 @@ export const SummaryScreen = forwardRef<HTMLHeadingElement, {
                     )
                 }
             />
+            {!afterUpload && (
+                <button type="button" onClick={onLossTest} disabled={busy} className="mt-4 inline-flex min-h-11 items-center gap-1.5 px-1 text-left text-sm font-semibold text-primary underline underline-offset-4">
+                    {labels.lossTest}
+                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+            )}
         </>
     )
 })

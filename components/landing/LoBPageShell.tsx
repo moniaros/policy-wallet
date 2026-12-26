@@ -4,6 +4,8 @@ import React from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { localizeHref } from "@/lib/seo/locale-links"
+import { LossCheckBand } from "@/components/loss-check/LossCheckBand"
+import type { LossEvent } from "@/lib/risk/policy-facts"
 import { PublicHeader } from "@/components/public/PublicHeader"
 import { PublicMegaFooter } from "@/components/landing/PublicMegaFooter"
 import { SKIP_LINK_TARGET_ID } from "@/lib/nav/public-nav"
@@ -47,6 +49,8 @@ interface LoBPageShellProps {
      * end on €4.99/€8.99 — an agent would read the B2C prices as theirs.
      */
     audience?: "policyholder" | "agent"
+    /** The loss this page is about: adds the way into the public loss test, opened on it. */
+    lossEvent?: LossEvent
 }
 
 /**
@@ -55,7 +59,7 @@ interface LoBPageShellProps {
  * footer. The header/nav/mobile-menu now live in PublicHeader so every public
  * page renders identical chrome.
  */
-export function LoBPageShell({ children, locale, audience = "policyholder" }: LoBPageShellProps) {
+export function LoBPageShell({ children, locale, audience = "policyholder", lossEvent }: LoBPageShellProps) {
     const isGreek = locale === "el"
     const t = (el: string, en: string) => (isGreek ? el : en)
     const l = (href: string) => localizeHref(href, locale)
@@ -67,6 +71,7 @@ export function LoBPageShell({ children, locale, audience = "policyholder" }: Lo
 
             <main id={SKIP_LINK_TARGET_ID} tabIndex={-1} className="pt-28 lg:pt-36">
                 {children}
+                {lossEvent && <LossCheckBand locale={locale} event={lossEvent} heading="p" />}
 
                 {/* Pricing funnel — every LoB page routes to /pricing from the body, not only the nav */}
                 {/* data-shell: the same closing band on every branch page, like the

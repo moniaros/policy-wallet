@@ -5384,6 +5384,7 @@ export const el = {
                     money_retirement: 'Σύνταξη',
                     money: 'Οικονομικά',
                 },
+                lossTest: 'Χωρίς έγγραφο τώρα; Δείτε τι θα σας κόστιζε ένα δύσκολο γεγονός',
                 worthNoticing: 'Τι αξίζει να προσέξουμε',
                 // The engine's one derived finding, named only: the catalogue's
                 // body sentences are the formal register and belong to the area

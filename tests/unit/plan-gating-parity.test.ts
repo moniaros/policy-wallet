@@ -164,6 +164,7 @@ const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 const KEYWORDS: Record<ClaimKey, RegExp> = {
     policies: /ασφαλιστηρ|polic/, basicSummary: /συνοψη|summary/, deepAnalysis: /αναλυση ai|ai analysis/,
     gapDetection: /κενων|gap/, duplicateDetection: /διπλων|duplicate/, renewalEmail30: /υπενθυμιση|reminder/,
+    riskTools: /δοκιμη ζημιας|loss test/, 'agent.riskTools': /δοκιμη ζημιας|loss test/,
     personalReview: /αναφορες αξιας|value reports/, reviewMonitoring: /καθημερινος ελεγχος|daily checks/,
     householdReview: /ημερολογιο προληψης|prevention calendar/,
     renewalLadder: /υπενθυμισεις|reminders/, interactiveQA: /ερωτησεις|q&a/, reportExport: /αναφορας|report/,
@@ -188,6 +189,8 @@ const EXACT_LABELS: Partial<Record<ClaimKey, RegExp>> = {
     renewalDate: /^(ημερομηνια ανανεωσης|renewal date)$/,
     exclusions: /^(εμφανιση εξαιρεσεων|exclusions shown)$/,
     multiInsurerInsights: /^(ανεφικτο|unavailable)$/, // no implementation: no line may carry it
+    riskTools: /^(δοκιμη ζημιας και σχεδιο κινδυνων|loss test and risk plan)$/,
+    'agent.riskTools': /^(δοκιμη ζημιας, σχεδιο κινδυνων και πελατες ανα περιοχη|loss test, risk plan and clients by area)$/,
     'agent.expiryList': /^(λιστα με ο,τι ληγει|a list of what is running out)$/,
     'agent.clientScreen': /^(βασικη εικονα πελατων|ολοι οι πελατες σε μια οθονη|basic client view|every client on one screen)$/,
 }

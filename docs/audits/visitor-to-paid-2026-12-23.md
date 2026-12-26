@@ -128,6 +128,25 @@ Walked with real sign-ups against the local stand-in for Stripe, phone, Greek an
 
 Not covered: moving from monthly to yearly on the same plan is still a request to support, by design (a second subscription or trial must not start). Credit after a plan change was seen as the request sent to Stripe, not on a real Stripe invoice.
 
+## Sixteenth pass (26 December): what is at stake, a decision, and following it through
+
+The risk tools of PR 446 answer «what would it cost me, what does my policy pay, what do I do about it» for someone signed in. A visitor saw none of that. This pass gives the same sum to a visitor and carries it into the account.
+
+| Found | Changed |
+|---|---|
+| Nothing on the site let a visitor see a loss in their own amounts | `/loss-test` and `/en/loss-test`: ten events, the visitor's amounts, what they say the policy states, and what they would pay. The sum is `runLossTest`, the one the account uses |
+| «I don't know» is the usual answer about a policy | It gives a range and says how much that one unanswered question is worth. It never reads as covered |
+| A result with no next step | Three questions for the insurer to copy, written from the customer's side, or for a quote when there is no policy; three or four decisions with one concrete step each; a calendar reminder that names no event and no amount |
+| The amounts would be typed again after sign-up | The account buttons keep them on the device for up to seven days. They move into the account once, after the first questions, and never replace saved amounts |
+| The way in | Home page, seven insurance pages (opened on their own event), needs-check results, footer, sitemap, and the end of the first questions for someone with no document at hand |
+| The agents page did not mention the risk tools | A section on the loss test, the risk plan and clients by area. No plan check exists in their pages, so they are described as included on every plan, on /pricing too (`riskTools`, `agent.riskTools`) |
+
+Faults met while testing, all fixed: a loss that savings absorb showed «0 €», now it shows what the person would pay; the copied questions addressed the insurer as if it were the customer; the amounts moved into the account before the first questions, so an income given there would have been hidden; the account's loss test opened from sign-up showed blanks until a reload; contrast of a chosen decision, of category labels in dark mode, and one pixel of sideways scroll on the agent plan table at 320 px.
+
+Privacy: the amounts are worked out in the browser. The page is left out of error recordings, the address never names the event someone picks, and the one usage event says only that a test was finished. A link from an insurance page does carry its own event.
+
+Limits: what a visitor says about their policy is not carried over, because the account reads the document. Someone who tests on one device and signs up on another types the amounts again.
+
 ## Checks
 
 - Unit tests: all 9,653 pass after the owner decisions. The Greek text snapshot was updated on purpose and new strings registered. Types, lint, i18n, UTF-8, encoding and API inventory pass.
