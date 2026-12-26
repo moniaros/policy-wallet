@@ -41,6 +41,7 @@
  * neither an erasure nor a documented exemption.
  */
 
+import { SUBJECT_KINDS } from "@/lib/risk/decisions"
 import { carryClaimsThroughErasure } from "@/lib/billing/once-per-person"
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing"
 import { db } from "@/lib/db"
@@ -266,6 +267,10 @@ async function anonymizeDatabaseRecords(userId: string, originalEmail: string) {
             // detached, exactly as revoking the share detaches it. Deleting it
             // let an advisor's or a relative's erasure destroy the owner's data.
             // Their own reply on it is theirs, and goes.
+            // An advisor's risk decisions and figures are ABOUT this person, so
+            // they go, with the reminders that open them.
+            await tx.reviewEntry.deleteMany({ where: { recipientId: userId, kind: { in: [...SUBJECT_KINDS] } } })
+            await tx.userTask.deleteMany({ where: { actionUrl: { startsWith: `/customers/${userId}/risk` } } })
             const received = await tx.reviewEntry.findMany({
                 where: { recipientId: userId, userId: { not: userId } },
                 select: { id: true, details: true },

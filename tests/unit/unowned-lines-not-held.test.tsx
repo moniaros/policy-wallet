@@ -380,6 +380,9 @@ describe("§2.2 — every ownership-state surface is known to this guard", () =>
                 // its own §2.2 behaviour (not-held vs never-assessed, lapsed never
                 // covered) is asserted by tests/unit/coverage-status.test.ts.
                 "lib/protection/coverage-status.ts",
+                // Loads the risk plan. Its rows say «Δεν βρέθηκε ενεργό ασφαλιστήριο»
+                // in the neutral register: tests/unit/risk-plan-view.test.tsx.
+                "lib/risk/workspace.ts",
                 "lib/services/gap-engine/index.ts",
                 "lib/services/risk-dna/service.ts",
                 "lib/services/risk-graph/present.ts",

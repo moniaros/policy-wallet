@@ -6,6 +6,7 @@ import { QuestionnaireSender } from "@/components/agent"
 import { Customer, OpportunityStatus } from "@/components/agent/types"
 import { updateOpportunityStatus, createAgentInvite } from "../../agent/actions"
 import { terminateRelationshipAsAgent } from "../../agent/relationship-actions"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CreateTaskModal } from "@/components/agent/CreateTaskModal"
 import { UploadPolicyModal } from "@/components/agent/UploadPolicyModal"
@@ -14,6 +15,7 @@ import { DocumentRequestCreate, DocumentRequestCard } from "@/components/collabo
 import { ProposalCreate, ProposalView } from "@/components/collaboration/ProposalCard"
 import { AgentInbox } from "@/components/collaboration/AgentInbox"
 import { Skeleton } from "@/components/ui/skeleton"
+import { riskToolsCopy } from "@/lib/i18n/risk-tools"
 import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { useClientInvite } from "@/components/agent/useClientInvite"
 import { customerActivationPill, customerHasNoEmail } from "@/components/agent/CustomerList"
@@ -21,7 +23,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { describeActionError } from "@/lib/i18n/action-error"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { toast } from "sonner"
-import { FileText, Send, Plus, ClipboardList, ListChecks } from "lucide-react"
+import { FileText, Send, Plus, ClipboardList, ListChecks, ShieldAlert } from "lucide-react"
 import type { AgentTier } from "@/types/subscription-entitlements"
 import type { CandidateAiConsent } from "@/lib/services/customer-resolution.service"
 import type { DocumentRequestData, ProposalData, DocumentTypeKey, DocumentUrgency } from "@/components/collaboration/types"
@@ -274,6 +276,10 @@ export function CustomerProfileClient({ initialCustomer, agentTier, canRequestDo
                     </button>
                 </>
             )}
+            <Link href={`/customers/${initialCustomer.id}/risk`} className="pw-soft-button min-w-0 !px-3 max-sm:col-span-2">
+                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {riskToolsCopy[language].client.open}
+            </Link>
             <button type="button" onClick={() => setIsPolicyModalOpen(true)} className="pw-primary-button max-sm:col-span-2">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 {PROFILE_COPY.addPolicy[language]}

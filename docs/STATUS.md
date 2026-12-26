@@ -7,6 +7,7 @@ The whole app was [reviewed for security and usability](audits/whole-app-review-
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
+- Dec 26 — [Risk management tools](audits/risk-management-2026-12-26.md). A loss test (what an event would cost, what the policies state, what is left), a risk plan with an owner and review date per risk, an area view for advisors after an earthquake, flood or fire, and a risk report to print. No database, price or checkout change.
 - Dec 26 — Greek and English agent pricing, sign-in, signup and first paid comparison. A disposable Greek agent resumed the same Stripe sandbox session, paid €49 including €9.48 VAT and opened Market Desk. Portal cancellation retained access to Jan 26. Four signed events processed. No live purchase.
 - Dec 24 — [Agent dashboard, fourth pass](audits/agent-experience-2026-12-23.md#fourth-pass-working-with-a-full-book-24-december). Made for a full book: short lists with full counts, rows that lead with the client and a call button, tasks grouped by deadline, client actions in sight. No database, price or checkout change.
 - Dec 24 — [Policyholder pages, round 2](audits/policyholder-dashboard-2026-12-23.md#round-2-2026-12-24). Category, risk area, policy, digital card, edit, claim, incident and help pages rebuilt on the shared frame; links to a policy section now open it. No database, price or checkout change.

@@ -303,9 +303,9 @@ export function NotificationsClient({ initialData, initialDeliveries = false, us
                     </div>
                 </header>
 
-                <div className="pw-segmented mb-3 max-w-full" role="group" aria-label={pageTitle}>
-                    <button type="button" className="pw-segment min-h-11" aria-pressed={!deliveries} disabled={busy} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
-                    <button type="button" className="pw-segment min-h-11" aria-pressed={deliveries} disabled={busy} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
+                <div className="pw-segmented mb-3 max-w-full flex-wrap" role="group" aria-label={pageTitle}>
+                    <button type="button" className="pw-segment min-h-11 max-[359px]:px-2" aria-pressed={!deliveries} disabled={busy} onClick={() => void loadHistory(false)}>{t.policyholderExperience.inbox}</button>
+                    <button type="button" className="pw-segment min-h-11 max-[359px]:px-2" aria-pressed={deliveries} disabled={busy} onClick={() => void loadHistory(true)}>{t.policyholderExperience.deliveries}</button>
                 </div>
                 {!deliveries && <p className="mb-4 text-sm text-muted-foreground">{flow.remindersGrouped}</p>}
                 {deliveries && <p className="mb-4 text-sm text-muted-foreground">{t.policyholderExperience.deliveryHint}</p>}

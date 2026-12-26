@@ -135,7 +135,7 @@ export function GapList({ items, underReview, unverified = [], lockedCount, prov
                         </div>
                     </div>
                     {isDeepAnalysisLocked && (
-                        <Link href="/upgrade?reason=feature_locked" className="pw-soft-button mt-3">
+                        <Link href="/upgrade?reason=feature_locked" className="pw-soft-button mt-3 max-w-full whitespace-normal">
                             {copy.notAnalysedLocked}
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
@@ -208,7 +208,7 @@ export function GapList({ items, underReview, unverified = [], lockedCount, prov
             {state === "findings" && visible.length > 0 && <AiDisclaimer variant="inline" className="mt-3" />}
 
             {lockedCount > 0 && (
-                <Link href="/upgrade?reason=feature_locked" data-count="gap.lockedCount" className="pw-soft-button mt-3">
+                <Link href="/upgrade?reason=feature_locked" data-count="gap.lockedCount" className="pw-soft-button mt-3 max-w-full whitespace-normal">
                     <Lock className="h-4 w-4" aria-hidden="true" />
                     {lockedCount === 1 ? copy.moreOne : copy.more.replace("{n}", String(lockedCount))}
                 </Link>

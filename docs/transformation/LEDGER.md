@@ -775,6 +775,26 @@ Enumerated by the implementing item; rows below are the extraction's inventory, 
 | BD-12 | Suggested AI questions (when a policy exists in the line) | action | **KEEP** | `/protection/[branch]` (sole mount) | — |
 | BD-13 | Agent CTA (connected/disconnected hint, link to `/agent`) | action | **KEEP** | `/protection/[branch]` (sole mount) | — |
 
+## Δοκιμή ζημιάς — `/protection/loss-test` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| RK-01 | What one event would cost, what the policies state they pay, what is left | fact | **KEEP** | `/protection/loss-test`; an advisor sees the same at `/customers/[id]/risk?view=loss` | computed from stated figures only, never a market estimate |
+| RK-02 | Change and save the household figures | action | **KEEP** | `/protection/loss-test` | the profile is not changed |
+
+## Σχέδιο κινδύνων — `/protection/plan` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| RK-03 | Risks in order, with a decision, a responsible person and a review date | action | **KEEP** | `/protection/plan`; an advisor keeps their own at `/customers/[id]/risk` | a review date creates a task |
+| RK-04 | Risks whose facts are missing | fact | **KEEP** | `/protection/plan` | never shown as fine |
+
+## Αναφορά κινδύνων — `/protection/plan/report` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| RK-05 | Print the plan and the loss test | action | **KEEP** | `/protection/plan/report`; for advisors `/customers/[id]/risk/report` | — |
+
 **Known debt carried, not created:** the status→translation-key bridge (P1-10 exemption in
 `policy-status-display-single-source.test.ts`, moved by name to `BranchDetail.tsx`). B-03's
 tagline truncation is resolved (V2-P3-01): the header above renders the tagline in full.

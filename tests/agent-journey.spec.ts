@@ -392,3 +392,55 @@ test.describe('MEDIC evidence ladder', () => {
         expect(save!.height).toBeGreaterThanOrEqual(24);
     });
 });
+
+test.describe('Risk tools for an advisor', () => {
+    let db: import('@prisma/client').PrismaClient
+    test.beforeAll(async () => { db = new (await import('@prisma/client')).PrismaClient() })
+    test.afterAll(async () => { await db.$disconnect() })
+
+    test('a client risk decision is saved, put in the tasks, and printed', async ({ page }) => {
+        const agent = await db.user.findUniqueOrThrow({ where: { email: 'e2e-agent@policywallet.test' }, select: { id: true } })
+        const relationship = await db.customerRelationship.findFirstOrThrow({ where: { agentUserId: agent.id, status: { notIn: ['inactive', 'terminated'] } }, select: { policyholderUserId: true } })
+        const mine = { userId: agent.id, kind: { in: ['riskDecision', 'riskFigures'] }, recipientId: relationship.policyholderUserId }
+        const clean = async () => {
+            await db.reviewEntry.deleteMany({ where: mine })
+            await db.userTask.deleteMany({ where: { userId: agent.id, id: { startsWith: 'risk_' } } })
+        }
+        await clean()
+        try {
+            await page.goto(`/customers/${relationship.policyholderUserId}/risk`)
+            // Without a risk that waits for a decision, the first folded group is opened.
+            await expect(page.getByText(/πιθανότητες|probabilities/)).toBeVisible()
+            await page.locator('main details').evaluateAll((all) => all.forEach((d) => { (d as HTMLDetailsElement).open = true }))
+            await page.getByRole('button', { name: /^(Απόφαση|Decide): / }).first().click()
+            await page.getByRole('radio', { name: /Μείωση|Reduce/ }).check()
+            await page.locator('input[type="date"]').fill('2030-05-20')
+            await page.getByRole('button', { name: /^(Αποθήκευση|Save)$/ }).click()
+            await expect.poll(() => db.reviewEntry.count({ where: { ...mine, kind: 'riskDecision' } })).toBe(1)
+            await expect(page.getByText(/Επανέλεγχος 20\/05\/2030|Review 20\/05\/2030/)).toBeVisible()
+            expect(await db.userTask.count({ where: { userId: agent.id, id: { startsWith: 'risk_' }, status: 'pending' } })).toBe(1)
+
+            await page.goto(`/customers/${relationship.policyholderUserId}/risk?view=loss`)
+            await page.getByRole('button', { name: /Νοσηλεία|Hospital stay/ }).click()
+            await page.getByLabel(/Λογαριασμός νοσηλείας|Hospital bill/).fill('12000')
+            await page.getByRole('button', { name: /Αποθήκευση ποσών|Save amounts/ }).click()
+            await expect.poll(() => db.reviewEntry.count({ where: { ...mine, kind: 'riskFigures' } })).toBe(1)
+
+            await page.goto(`/customers/${relationship.policyholderUserId}/risk/report`)
+            await expect(page.locator('#risk-sheet')).toContainText(/12[.,]000/)
+            await page.emulateMedia({ media: 'print' })
+            await expect(page.locator('#risk-sheet')).toBeVisible()
+            await expect(page.locator('aside, nav').first()).toBeHidden()
+        } finally { await clean() }
+    })
+
+    test('a client of someone else has no risk page', async ({ page }) => {
+        await page.goto('/customers/not-a-client/risk')
+        await expect(page.locator('body')).not.toContainText(/Σχέδιο|Risk plan/)
+    })
+
+    test('the area view answers for an area', async ({ page }) => {
+        await page.goto('/insights/exposure?peril=flood')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Έκθεση ανά περιοχή|Exposure by area/)
+    })
+})

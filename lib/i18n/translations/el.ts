@@ -252,6 +252,7 @@ export const el = {
         coverage: 'Κάλυψη',
         marketDesk: 'Insurance Intelligence',
         advisorBook: 'Το χαρτοφυλάκιό σας',
+        exposure: 'Έκθεση ανά περιοχή',
         notifications: 'Ειδοποιήσεις',
         openMenu: 'Άνοιγμα μενού',
         account: 'Λογαριασμός',

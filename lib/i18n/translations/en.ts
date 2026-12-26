@@ -246,6 +246,7 @@ export const en: TranslationKeys = {
         coverage: 'Coverage',
         marketDesk: 'Insurance Intelligence',
         advisorBook: 'Your book',
+        exposure: 'Exposure by area',
         notifications: 'Notifications',
         openMenu: 'Open menu',
         account: 'Account',

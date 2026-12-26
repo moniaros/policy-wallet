@@ -213,7 +213,14 @@ describe('eraseUserData — records other people shared with this person', () =>
             where: { id: 'packet-1' },
             data: { recipientId: null, details: { kind: 'packet', note: 'the owner\'s words', file: 'kept' } },
         }]])
-        expect(tx.reviewEntry.deleteMany.mock.calls).toEqual([[{ where: { userId: 'user-1' } }]])
+        // An advisor's risk decisions are ABOUT this person: deleted, not detached,
+        // and before the detaching would hide whom they were about.
+        expect(tx.reviewEntry.deleteMany.mock.calls).toEqual([
+            [{ where: { recipientId: 'user-1', kind: { in: ['riskDecision', 'riskFigures'] } } }],
+            [{ where: { userId: 'user-1' } }],
+        ])
+        expect(tx.reviewEntry.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(tx.reviewEntry.findMany.mock.invocationCallOrder[0])
+        expect(tx.userTask.deleteMany).toHaveBeenCalledWith({ where: { actionUrl: { startsWith: '/customers/user-1/risk' } } })
     })
 })
 
