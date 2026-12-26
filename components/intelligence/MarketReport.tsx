@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { trackJourneyEvent } from "@/lib/journey/funnel"
+import { useRef, useState, type ReactNode } from "react"
 import { ArrowDownToLine, ArrowUpRight, Printer, ChevronRight } from "lucide-react"
 import {
     classes,
@@ -35,6 +36,7 @@ export function MarketReport({
     const [shift, setShift] = useState(0)
     const [table, setTable] = useState<Ranking>(watchlist?.table ?? "T1")
     const [picked, setPicked] = useState<string[]>(watchlist?.picked ?? [])
+    const compared = useRef(false)
     const [filtered, setFiltered] = useState(Boolean(watchlist?.picked.length))
     const selected = measures(line, months, shift)
     const market = measures("total", months)
@@ -273,7 +275,16 @@ export function MarketReport({
                     <button
                         className="pw-secondary-button"
                         disabled={!filtered && picked.length < 2}
-                        onClick={() => setFiltered(!filtered)}
+                        onClick={() => {
+                            if (!filtered && picked.length >= 2 && !compared.current) {
+                                compared.current = true
+                                trackJourneyEvent("feature_unlocked", {
+                                    plan: "intelligence", trigger_source: "market_desk", locale: language,
+                                    feature_requested: "comparison_used", billing_period: "monthly",
+                                })
+                            }
+                            setFiltered(!filtered)
+                        }}
                     >
                         {filtered
                             ? t("Όλες οι εταιρείες", "Show all")

@@ -1,12 +1,14 @@
 # Status
 
 ## Current phase
+The standalone Insurance Intelligence offer leads both agent pricing views. Measure paid conversion from visible offers to verified invoices and first comparison.
 [Insurance Intelligence](insurance-intelligence-stripe.md) is open to agents based in Greece at €49 per month including VAT. The dedicated live Stripe account configuration is separate from consumer billing.
 The whole app was [reviewed for security and usability](audits/whole-app-review-2026-12-22.md) on 22 December and the confirmed findings are fixed. What is left there needs an owner decision, a migration or Stripe test mode.
 The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-email-in-production) is live at `d4868d3a`. The [implementation ledger](../PRODUCT_COMPLETION_LEDGER.md) tracks G01. Consumer checkout remains paused.
 
 ## Done
 - Dec 26 — [Risk management tools](audits/risk-management-2026-12-26.md). A loss test (what an event would cost, what the policies state, what is left), a risk plan with an owner and review date per risk, an area view for advisors after an earthquake, flood or fire, and a risk report to print. No database, price or checkout change.
+- Dec 26 — Greek and English agent pricing, sign-in, signup and first paid comparison. A disposable Greek agent resumed the same Stripe sandbox session, paid €49 including €9.48 VAT and opened Market Desk. Portal cancellation retained access to Jan 26. Four signed events processed. No live purchase.
 - Dec 24 — [Agent dashboard, fourth pass](audits/agent-experience-2026-12-23.md#fourth-pass-working-with-a-full-book-24-december). Made for a full book: short lists with full counts, rows that lead with the client and a call button, tasks grouped by deadline, client actions in sight. No database, price or checkout change.
 - Dec 24 — [Policyholder pages, round 2](audits/policyholder-dashboard-2026-12-23.md#round-2-2026-12-24). Category, risk area, policy, digital card, edit, claim, incident and help pages rebuilt on the shared frame; links to a policy section now open it. No database, price or checkout change.
 - Dec 24 — [Visitor to paid, fifteenth pass](audits/visitor-to-paid-2026-12-23.md#fifteenth-pass-24-december-athens-the-turns-nobody-had-walked). The detours: leaving the payment page, changing plan, a failed charge on the plans pages, renewal after a withdrawal, a confirmation link opened twice, and the chosen plan kept for an existing account.
@@ -101,6 +103,7 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## In progress
+- Establish a per-source baseline for the standalone offer. Keep the consented browser sample separate from server-confirmed paid subscriptions.
 - Verify the self-service terms flow and redistribution rights for each licensed source before billing.
 - Keep the market edition dated. Rebuild with `php scripts/market-edition.php <Market Desk directory>` only after reviewing new source files, reporting periods, forecast labels and test totals.
 - Revalidate `tree-80effacdc67e37c14505` with `node scripts/verify-prevention-ledger.mjs` before reusing this evidence.
@@ -108,12 +111,14 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 - Marketing changes follow the NEW-UI release workflow. The Gemini 3 Flash extraction default is low. Continue monitoring field accuracy on larger schedules. Gap model and other steps are unchanged. Follow-ups (not launch-gating): empty-home focus, AttentionList caption basis, recommendation notification types, C2 one uploader, B10 Batch API, an English "shown in Greek" note on dashboard recommendations.
 
 ## Blocked
+- First real payment and renewal remain unverified until a customer buys and renews. No blockers found in the QA purchase.
 - The dedicated QA environment uses development Auth and Stripe test mode. Insurance Intelligence uses its own live credentials, webhook and confirmed Greek tax registration.
 - Verify live event delivery, trial reminders and the dedicated cancellation test in docs/series/PW-CONTENT-02/GO-CHECKLIST.md. No live payment or cancellation was attempted.
 - Second Vercel project `agentrises-projects/policy-wallet` fails every commit on `maxDuration: 336` under the same status name as the real one; delete or disconnect it.
 - Keep consumer checkout paused. Verify the withdrawal inbox, receipt delivery, operational handling and legal review before activation.
 
 ## Top risks ranked
+- Returning users and retries can inflate browser counts. Reconcile against distinct paid subscriptions, excluding test mode.
 - Row-level security is off on 86 of 97 tables. All access goes through the server, so this is a missing second layer, not an open door.
 - Production has optional personalization off. Verified citations and shared calendar grants still have only local coverage. Scheduled prevention email passed in production.
 - Market figures reflect a reviewed release. Keep annual insurer rankings separate from the interim EAEE survey when updating.
@@ -130,6 +135,6 @@ The [prevention assistant](audits/prevention-assistant.md#scheduled-prevention-e
 </details>
 
 ## Next 3 actions
-1. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep consumer checkout paused until ready. Retarget and verify the QA webhook with each new Preview.
+1. Check Intelligence offer clicks, paid invoices and first comparisons by week. Review the [commercial launch checks](audits/commercial-qa-2026-12-23.md). Keep consumer checkout paused until ready. Retarget and verify the QA webhook with each new Preview.
 2. Owner decisions in the [22 December review, Part C](audits/whole-app-review-2026-12-22.md#part-c-what-remains-and-why) and those listed in #421 and #422 (incl. whether family members should see each other's health policies by default — review M-4) (pricing buttons for anonymous visitors, «Δημοφιλές» badge, email verification enforcement, spend ceiling, consent re-collection, top-up pricing).
 3. Resume the H-012 profile and PW-ASSET-01 Stage 2.

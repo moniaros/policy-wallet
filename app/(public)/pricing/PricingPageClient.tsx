@@ -331,6 +331,7 @@ export default function PricingPage({
                         tier existed only after client-side interaction. */}
                     {AUDIENCES.map((aud) => (
                         <div key={aud} hidden={audience !== aud}>
+                            {aud === "agent" && <IntelligenceLink language={language} source="public_pricing" />}
                             <h2 className="sr-only text-h3 font-semibold tracking-tight text-[#0F172A] dark:text-white">{pricingContent[aud].heading[language]}</h2>
                             <p className="mx-auto mb-6 max-w-3xl text-body leading-relaxed text-[#475569] dark:text-slate-300">
                                 {pricingContent[aud].subtitle[language]}
@@ -448,7 +449,6 @@ export default function PricingPage({
                             <PlanFinder audience={aud} plans={pricingContent[aud].plans} language={language}
                                 period={billingPeriod} onPeriod={setBillingPeriod} plansAbove />
                         </div>
-                        {aud === "agent" && <IntelligenceLink language={language} source="public_pricing" />}
                     </div>
                 </section>
             ))}

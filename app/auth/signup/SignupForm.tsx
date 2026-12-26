@@ -1,5 +1,6 @@
 "use client"
 
+import { monthlyAmount } from "@/lib/intelligence/plan"
 import { useEffect, useMemo, useState, Suspense } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -229,7 +230,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
               }
             : intelligence ? {
                   h1: "Insurance Intelligence",
-                  sub: t("Δημιουργήστε λογαριασμό ασφαλιστή για να διαχειρίζεστε τη συνδρομή σας και να βλέπετε τις αναλύσεις σας.", "Create an agent account to manage your subscription and view your market analysis."),
+                  sub: t("Δημιουργήστε λογαριασμό ασφαλιστή και επιβεβαιώστε το email σας. Στο επόμενο βήμα επιλέγετε αν θα προχωρήσετε στην πληρωμή.", "Create your agent account and verify your email. You can then review the subscription before paying."),
                   underCta: t("Η εγγραφή δεν σας χρεώνει. Η ανάλυση ανοίγει μετά την πληρωμή της συνδρομής.", "Creating an account does not charge you. Access to the analysis starts after payment."),
               } : {
                   h1: t("Δείτε τι λείπει από τους πελάτες σας.", "See what your clients are missing."),
@@ -336,6 +337,12 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
                     {checkoutBlock && <> {checkoutUnavailableSentence(checkoutBlock, language)}</>}
                 </p>
             ) : <p className="mt-g-3 text-g-body text-fg-secondary">{copy.sub}</p>}
+
+            {intelligence && (
+                <p data-fact="intelligence.price" className="mt-g-3 text-g-body font-semibold text-foreground">
+                    {monthlyAmount(locale)} {t("τον μήνα με ΦΠΑ · Για επαγγελματίες στην Ελλάδα", "a month including VAT · For professionals in Greece")}
+                </p>
+            )}
 
             {hasSocial && (
                 <div className="mt-g-6">
