@@ -795,6 +795,27 @@ Enumerated by the implementing item; rows below are the extraction's inventory, 
 |---|---|---|---|---|---|
 | RK-05 | Print the plan and the loss test | action | **KEEP** | `/protection/plan/report`; for advisors `/customers/[id]/risk/report` | — |
 
+## Απόφαση ανανέωσης — `/wallet/[id]/renewal` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| DT-01 | Up to three offers beside today's terms: a term without a loss and with one | fact | **KEEP** | `/wallet/[id]/renewal` | the policy's figures and the owner's own; no market price |
+| DT-02 | Record a renewal decision, with a note and a reminder | action | **KEEP** | `/wallet/[id]/renewal` | settled renewals leave the to-do list; a reminder creates a task |
+| DT-03 | What the policy states it covers and stops at the end date | fact | **KEEP** | `/wallet/[id]/renewal` | same reading as the loss test |
+
+## Έλεγχος δήλωσης ζημιάς — `/incident/claim-check` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| DT-04 | What the policy would pay for a damage against a dearer renewal | fact | **KEEP** | `/incident/claim-check` | an unknown rise is never estimated; the page says how large it may be |
+| DT-05 | Record, finish and delete a decision about a damage | action | **KEEP** | `/incident/claim-check` | — |
+
+## Ασφαλιστική χρονιά — `/wallet/year` (added 2026-12-26)
+
+| ID | Capability | Kind | Verdict | Home | Notes |
+|---|---|---|---|---|---|
+| DT-06 | Twelve months of renewals with their cost and decision | fact | **KEEP** | `/wallet/year` | last stated premium; renewals without a price or a date are counted apart |
+
 **Known debt carried, not created:** the status→translation-key bridge (P1-10 exemption in
 `policy-status-display-single-source.test.ts`, moved by name to `BranchDetail.tsx`). B-03's
 tagline truncation is resolved (V2-P3-01): the header above renders the tagline in full.

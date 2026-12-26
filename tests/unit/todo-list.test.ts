@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { getTranslations } from "@/lib/i18n"
 import { buildTodo, leadingTodo, type TodoPolicy, type TodoRequest } from "@/lib/todo/build"
 import type { AgendaData } from "@/lib/review/signals"
+import type { RenewalChoice } from "@/lib/decisions/records"
 import { asksAbout } from "@/lib/review/scenarios"
 import { policyTitleLines } from "@/lib/wallet/policy-title"
 
@@ -63,6 +64,23 @@ describe("the to-do list", () => {
         expect(build({ review: review(ending("2027-01-05")) }).now.map((i) => i.kind)).toEqual(["ending"])
         expect(build({ review: review(ending("2027-02-20")) }).soon.map((i) => i.kind)).toEqual(["ending"])
         expect(build({ review: review(ending("2027-06-20")) })).toMatchObject({ now: [], soon: [], anytime: [] })
+    })
+
+    it("opens the renewal decision, and stops asking once it is made", () => {
+        const choices = (choice: RenewalChoice | null) => new Map([["car:2027-01-05", choice]])
+        expect(build({ review: review(ending("2027-01-05")) }).now[0].href).toBe("/wallet/car/renewal")
+        for (const settled of ["keep", "switch", "stop"] as const) expect(build({ review: { ...review(ending("2027-01-05")), choices: choices(settled) } }).now).toEqual([])
+        for (const open of ["negotiate", null] as const) expect(build({ review: { ...review(ending("2027-01-05")), choices: choices(open) } }).now).toHaveLength(1)
+        // Last year's decision says nothing about this term.
+        expect(build({ review: { ...review(ending("2027-01-05")), choices: new Map([["car:2026-01-05", "keep" as const]]) } }).now).toHaveLength(1)
+    })
+
+    it("does not ask about a policy its owner decided to let end, only about the others", () => {
+        const policies = [policy({ startDate: new Date("2025-12-10"), endDate: new Date("2026-12-10") })]
+        const after = (choice: RenewalChoice) => build({ policies, review: { ...review(), choices: new Map([["car:2026-12-10", choice]]) } }).now.map((i) => i.kind)
+        expect(after("stop")).toEqual([])
+        // Said they would renew, and the new policy is not here: still worth asking.
+        expect(after("keep")).toEqual(["ended"])
     })
 
     it("lists a reminder due months from now with its day, instead of dropping it", () => {

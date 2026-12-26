@@ -27,6 +27,8 @@ import { translator } from "@/lib/i18n/review"
 import { overview } from "@/lib/review/service"
 import { Agenda, Benefits } from "./Agenda"
 import { link } from "./UI"
+import { DecisionLink } from "@/components/decisions/DecisionLink"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
 import { WorkspacePage } from "@/components/ui/WorkspacePage"
 
 const TOOL_HINT = {
@@ -77,6 +79,8 @@ export default async function Review({
     }
     const tools = (
         <nav aria-label={t("explore")} className="grid gap-2 sm:grid-cols-2">
+            <DecisionLink icon="year" href="/wallet/year" title={decisionCopy[lang].entry.year} lead={decisionCopy[lang].entry.yearLead} />
+            <DecisionLink icon="claim" href="/incident/claim-check" title={decisionCopy[lang].entry.claim} lead={decisionCopy[lang].entry.claimLead} />
             {(
                 ["benefits", "cost", "value", "settings", "scenario", "claim", "family", "packet"] as const
             ).map((key) => {

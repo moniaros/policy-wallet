@@ -75,6 +75,10 @@ import { premiumCurrencyOf } from "@/lib/wallet/premium-footprint"
 import { resolvePolicyLifecycle } from "@/lib/policy-status"
 import { checkupDocumentState } from "@/lib/wellness/checkup-benefit"
 import { termPremium, termPremiumDisplay, policyOrigin } from "@/lib/wallet/policy-facts"
+import { DecisionLink } from "@/components/decisions/DecisionLink"
+import { PolicyPays, saysAnything } from "@/components/decisions/PolicyPays"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
+import { policyFacts } from "@/lib/risk/policy-facts"
 /** Link targets that sit inside a section, so a link to one opens it. */
 const REVIEW_ANCHORS = ["recommendations"] as const
 const DOCUMENT_ANCHORS = ["agent"] as const
@@ -343,6 +347,8 @@ export function PolicyDetailsClient({
      */
     const computedDaysLeft: number | null = daysLeft ?? null
     const expiry = getEndDate()?.slice(0, 10)
+    const decisions = decisionCopy[lang]
+    const payFacts = policyFacts(policy)
     const isExpiredPolicy = computedDaysLeft !== null && computedDaysLeft < 0
 
     // The stored summary, gated on language. `resolveStoredSummary` reads the
@@ -1021,6 +1027,16 @@ export function PolicyDetailsClient({
                         forceOpen={openSection === "coverage"}
                     >
                         <div className="space-y-6">
+                            {!isAnalyzing && saysAnything(payFacts) && (
+                                <div>
+                                    <h3 className="text-body font-semibold text-foreground">{decisions.pays.title}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">{decisions.pays.lead}</p>
+                                    <PolicyPays facts={payFacts} language={lang} />
+                                    {isOwner && !isExpiredPolicy && (
+                                        <DecisionLink inset icon="test" href="/protection/loss-test" title={decisions.pays.test} />
+                                    )}
+                                </div>
+                            )}
                             {hasCoverageDetails ? (
                                 <CoverageTabView
                                     hints={glossaryHints}
@@ -1233,6 +1249,9 @@ export function PolicyDetailsClient({
                             forceOpen={openSection === "dates"}
                         >
                             <div className="space-y-4">
+                                {isOwner && expiry && policy.status !== "cancelled" && (
+                                    <DecisionLink inset icon="renewal" href={`/wallet/${policy.id}/renewal`} title={decisions.renewal.cta} lead={decisions.renewal.ctaLead} />
+                                )}
                                 {renewalDifferential && (
                                     <RenewalDifferentialCard
                                         comparison={renewalDifferential}
@@ -1348,6 +1367,11 @@ export function PolicyDetailsClient({
                         icon={<LifeBuoy className="h-5 w-5" />}
                         forceOpen={openSection === "claims"}
                     >
+                        {isOwner && !isAnalyzing && !isExpiredPolicy && (
+                            <div className="mb-4">
+                                <DecisionLink inset icon="claim" href={`/incident/claim-check?policy=${policy.id}`} title={decisions.claim.cta} lead={decisions.claim.ctaLead} />
+                            </div>
+                        )}
                         <ClaimsGuidanceCard
                             lang={lang}
                             insurerName={displayInsurer}
