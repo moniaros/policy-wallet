@@ -193,9 +193,13 @@ export function assembleWatch(inputs: WatchAssemblyInputs): WatchSignal[] {
     })
 }
 
-export async function getRiskIntelligence(userId: string, now: Date = new Date(), agentUserId?: string): Promise<RiskIntelligence> {
-    // An owner-wide snapshot cannot be reused for an agent: even its trends
-    // reveal policies and profile facts that may never have been shared.
+/**
+ * The profile and the policies a risk reading may use, for the person themselves
+ * or for one of their advisors. THE one gate: a living relationship, the profile
+ * only after the client accepted, and only the policies that advisor may see.
+ * `/customers/[id]/risk` reads through it too, so it cannot see more than this.
+ */
+export async function readRiskInputs(userId: string, agentUserId?: string) {
     const relationship = agentUserId ? await db.customerRelationship.findFirst({
         where: { agentUserId, policyholderUserId: userId, status: { notIn: [...ENDED_RELATIONSHIP_STATUSES] } },
         select: { activationStatus: true },
@@ -203,7 +207,7 @@ export async function getRiskIntelligence(userId: string, now: Date = new Date()
     if (agentUserId && !relationship) throw new Error("Forbidden")
     const visibility = agentUserId ? await getAgentPolicyVisibilityWhere(agentUserId) : {}
     const mayReadProfile = !agentUserId || isConsentedRelationship(relationship)
-    const [profile, policies, versions] = await Promise.all([
+    const [profile, policies] = await Promise.all([
         mayReadProfile ? db.policyholderProfile.findUnique({ where: { userId } }) : Promise.resolve(null),
         db.policy.findMany({
             // A soft-deleted row is not a policy the owner holds — it must not
@@ -211,6 +215,8 @@ export async function getRiskIntelligence(userId: string, now: Date = new Date()
             where: { ownerUserId: userId, status: { not: "deleted" }, ...visibility },
             select: {
                 id: true,
+                nickname: true,
+                policyNumber: true,
                 lineOfBusiness: true,
                 status: true,
                 insurerName: true,
@@ -219,17 +225,24 @@ export async function getRiskIntelligence(userId: string, now: Date = new Date()
                 acordData: true,
             },
         }),
-        // Fails soft: this table sits behind an unapplied migration, and the
-        // whole picture except trend works without it.
-        agentUserId ? Promise.resolve([] as Array<{ computedAt: Date; risks: unknown }>) : db.riskProfileVersion
-            .findMany({
-                where: { userId },
-                select: { computedAt: true, risks: true },
-                orderBy: { version: "asc" },
-                take: 60,
-            })
-            .catch(() => [] as Array<{ computedAt: Date; risks: unknown }>),
     ])
+    return { profile, policies, mayReadProfile }
+}
+
+export async function getRiskIntelligence(userId: string, now: Date = new Date(), agentUserId?: string): Promise<RiskIntelligence> {
+    // An owner-wide snapshot cannot be reused for an agent: even its trends
+    // reveal policies and profile facts that may never have been shared.
+    const { profile, policies } = await readRiskInputs(userId, agentUserId)
+    // Fails soft: this table sits behind an unapplied migration, and the
+    // whole picture except trend works without it.
+    const versions = agentUserId ? ([] as Array<{ computedAt: Date; risks: unknown }>) : await db.riskProfileVersion
+        .findMany({
+            where: { userId },
+            select: { computedAt: true, risks: true },
+            orderBy: { version: "asc" },
+            take: 60,
+        })
+        .catch(() => [] as Array<{ computedAt: Date; risks: unknown }>)
 
     const latestVersion = versions.length > 0 ? versions[versions.length - 1] : null
     const { ctx, graph, activeLines, previous, dimensions } = assembleDimensionPicture(

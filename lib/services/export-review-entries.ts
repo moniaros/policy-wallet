@@ -10,6 +10,8 @@
  * Pure: no database. compliance.service.ts selects the rows and calls this.
  */
 
+import { SUBJECT_KINDS } from "@/lib/risk/decisions"
+
 /** Raw bytes of attachments carried inside the export itself (base64 adds a third). */
 export const EXPORT_INLINE_ATTACHMENT_BYTES = 2_000_000
 
@@ -35,7 +37,9 @@ export function exportReviewEntries(entries: OwnedEntry[], budget = EXPORT_INLIN
         if (attachment && inline) left -= attachment.byteLength
         return {
             ...entry,
-            sharedWith: recipient ? (recipient.name ?? "—") : null,
+            // An advisor's own note about a client was shared with nobody.
+            sharedWith: recipient && !SUBJECT_KINDS.includes(entry.kind) ? (recipient.name ?? "—") : null,
+            ...(recipient && SUBJECT_KINDS.includes(entry.kind) ? { about: recipient.name ?? "—" } : {}),
             attachment: attachment && inline ? Buffer.from(attachment).toString("base64") : null,
             ...(attachment && !inline ? { attachmentBytes: attachment.byteLength, attachmentNote: ATTACHMENT_IN_APP } : {}),
         }
@@ -46,11 +50,15 @@ export function exportReviewEntries(entries: OwnedEntry[], budget = EXPORT_INLIN
  * A record someone ELSE shared with this person. Only what is about, or was
  * written by, the person exporting: that the share exists and their own reply —
  * never the owner's note, evidence or name.
+ *
+ * An advisor's risk decision or figures are the exception: this person is what
+ * they are ABOUT, so they are exported whole.
  */
 export function exportReceivedReviewEntry(entry: { kind: string; details: unknown; createdAt: Date; updatedAt: Date }) {
     const details = (entry.details && typeof entry.details === "object" ? entry.details : {}) as Record<string, unknown>
     return {
         kind: entry.kind,
+        ...(SUBJECT_KINDS.includes(entry.kind) ? { details } : {}),
         reply: typeof details.reply === "string" ? details.reply : null,
         createdAt: entry.createdAt,
         updatedAt: entry.updatedAt,

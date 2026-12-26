@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 
+import { RiskToolsCard } from "@/components/risk/RiskToolsCard"
 import { WorkspacePage } from "@/components/ui/WorkspacePage"
 import { ProtectionLensTabs, type ProtectionLens } from "./ProtectionLensTabs"
 import { ProtectionRiskLens } from "./ProtectionRiskLens"
@@ -96,6 +97,9 @@ export function ProtectionSurface({
 
             {/* LEVEL 2 — is there a problem, and what it means. */}
             <GapList {...gaps} />
+
+            {/* What a bad event would cost, and who does what about it. */}
+            <RiskToolsCard language={language} />
 
             {/* The lens switch (kept): ONE lens per request, so only one
                 lens's counts are ever in the DOM. */}
