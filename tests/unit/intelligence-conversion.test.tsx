@@ -18,7 +18,7 @@ describe("Agent subscription entry", () => {
     it.each(["el", "en"] as const)("separates new and returning buyers in %s", language => {
         const { rerender } = render(<IntelligenceLink language={language} source="public_pricing" />)
         const links = screen.getAllByRole("link")
-        expect(links[0].getAttribute("href")).toBe(language === "el" ? "/intelligence" : "/en/intelligence")
+        expect(links[0].getAttribute("href")).toBe({ el: "/intelligence", en: "/en/intelligence" }[language])
         expect(links[1].getAttribute("href")).toContain("callbackUrl=%2Fmarket-desk")
         expect(screen.getByText(/49/)).toBeTruthy()
         rerender(<IntelligenceLink language={language} source="agent_pricing" />)
