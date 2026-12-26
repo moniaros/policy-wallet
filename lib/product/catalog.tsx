@@ -53,7 +53,7 @@ export const productCategories = [
         descEn: "See the cover, limits and your share of a claim. Payment depends on the terms and the circumstances.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "property",
@@ -73,7 +73,7 @@ export const productCategories = [
         descEn: "With Family, we compare the sum insured with the rebuild cost that the policy itself states.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "health",
@@ -89,7 +89,7 @@ export const productCategories = [
         descEn: "Find limits, exclusions and your share of expenses. Seek confirmation before planned hospital treatment.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "cyber",
@@ -124,7 +124,7 @@ export const productCategories = [
         descEn: "Review group and individual insurance together and ask how their benefits work together.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "legal-expenses",
@@ -140,7 +140,7 @@ export const productCategories = [
         descEn: "Traffic, employment and consumer disputes. See which cases are covered and which are excluded.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "group-health",
@@ -207,7 +207,7 @@ export const productCategories = [
         descEn: "See what your life policy states: capital, covers and exclusions. Whether they are enough for your family and your mortgage is something to discuss with your insurance agent.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "travel",
@@ -223,7 +223,7 @@ export const productCategories = [
         descEn: "See what your travel policy covers and which limits it states, before you fly and not at a foreign hospital.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "pension",
@@ -239,7 +239,7 @@ export const productCategories = [
         descEn: "Understand what you signed: lump sum or annuity, guaranteed component, and what an early surrender costs you.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         id: "boat",
@@ -259,7 +259,7 @@ export const productCategories = [
         descEn: "See what your boat's policy covers before you cast off.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
     {
         // Added with the insurance intelligence expansion: fine art is the one
@@ -312,7 +312,7 @@ export const productCategories = [
         descEn: "See what the policy says is covered and what is excluded, before the vet hands you the bill.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] text-[#166534] dark:bg-[#29685B]/25 dark:text-brand-accent",
     },
 ] as const satisfies readonly ProductCategory[]
 

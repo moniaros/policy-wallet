@@ -57,7 +57,7 @@ export default function BusinessProductPage({ locale }: { locale: "el" | "en" })
     ]
 
     return (
-        <LoBPageShell activeNav="product" locale={locale}>
+        <LoBPageShell activeNav="product" locale={locale} lossEvent="business">
 
             {/* HERO */}
             <section className="px-6 lg:px-12">

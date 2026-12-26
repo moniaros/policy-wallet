@@ -34,6 +34,7 @@ export type B2cClaimKey =
     | "reportExport"
     | "advisorCollaboration"
     | "multiInsurerInsights"
+    | "riskTools"
 
 export type AgentClaimKey =
     | "agent.clients"
@@ -46,6 +47,7 @@ export type AgentClaimKey =
     | "agent.crossSellIntelligence"
     | "agent.expiryList"
     | "agent.clientScreen"
+    | "agent.riskTools"
 
 export type ClaimKey = B2cClaimKey | AgentClaimKey
 
@@ -88,6 +90,9 @@ export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier, limits?: En
                 return l.crossSellIntelligence
             // /renewals (the list of what is expiring) and the client screen have no
             // entitlement check for any agent tier (renewals/page.tsx, getAgentRenewals).
+            // The client loss test, risk plan, report and area view check the role and
+            // the client relationship, never a plan (customers/[id]/risk, insights/exposure).
+            case "agent.riskTools":
             case "agent.expiryList":
             case "agent.clientScreen":
                 return true
@@ -136,6 +141,9 @@ export function planClaim(key: ClaimKey, tier: PlanTier | AgentTier, limits?: En
             return Boolean(l.savingsReportExport)
         case "advisorCollaboration":
             return l.agentCollaboration
+        // /protection/loss-test, /protection/plan and its report have no plan check.
+        case "riskTools":
+            return true
         case "multiInsurerInsights":
             return tierUnlocks(tier as PlanTier, FEATURE_GATES.multi_insurer_insights)
     }

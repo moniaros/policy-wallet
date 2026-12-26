@@ -91,8 +91,15 @@ export function trialReviewFile(endsAt: string, title: string, detail: string, n
     return calendarEvent({ now, title, detail, start: utcStamp(start), path: "/account/plan" })
 }
 
+/** «Look at this again», some days from now. The caller's text must name no person, amount or event. */
+export function lookAgainFile(days: number, title: string, detail: string, path: "/loss-test" | "/en/loss-test", now = new Date()) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)
+    const day = [at.getFullYear(), String(at.getMonth() + 1).padStart(2, "0"), String(at.getDate()).padStart(2, "0")].join("-")
+    return calendarEvent({ now, start: localStart(day, "09:00"), title, detail, path })
+}
+
 function calendarEvent({ now, start, title, detail, monthly = false, path = "/wallet" }: {
-    now: Date; start: string; title: string; detail: string; monthly?: boolean; path?: "/wallet" | "/account/plan"
+    now: Date; start: string; title: string; detail: string; monthly?: boolean; path?: "/wallet" | "/account/plan" | "/loss-test" | "/en/loss-test"
 }) {
     const stamp = utcStamp(now)
     return [

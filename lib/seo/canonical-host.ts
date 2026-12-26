@@ -18,7 +18,7 @@ import { getSiteUrl, isIndexableDeployment } from "@/lib/seo/site"
 export const CANONICAL_HOST_SEGMENTS: ReadonlySet<string> = new Set([
     "", "en",
     "changelog", "company", "compare", "contact", "cookies", "for-agents", "guides",
-    "intelligence", "lexiko", "methodology", "needs", "perks", "platform", "pricing",
+    "intelligence", "lexiko", "loss-test", "methodology", "needs", "perks", "platform", "pricing",
     "privacy", "product", "solutions", "status", "subprocessors", "terms", "trust",
 ])
 
