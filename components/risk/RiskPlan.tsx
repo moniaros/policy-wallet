@@ -194,7 +194,7 @@ export function RiskPlan({ workspace, customerId, today, profileHref }: { worksp
                     <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800"><div className="h-full rounded-full bg-primary" style={{ width: `${(decided / toDecide.length) * 100}%` }} /></div>
                 </div>
             )}
-            {toDecide.length > 0 && <SeverityCaveat className="!mt-0" />}
+            {toDecide.length > 0 && <SeverityCaveat className="!mt-0 text-foreground" />}
             {section("open", copy.openLead)}
             {section("decided", copy.decidedLead)}
             {folded("check", copy.checkLead)}

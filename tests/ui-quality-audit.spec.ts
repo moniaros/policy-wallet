@@ -90,6 +90,7 @@ const ROUTES = [
     '/help',
     '/home',
     '/insights',
+    '/insights/exposure',
     '/landing',
     '/lexiko',
     '/notifications',
@@ -123,6 +124,9 @@ const ROUTES = [
     '/team',
     '/terms',
     '/upgrade',
+    '/protection/loss-test',
+    '/protection/plan',
+    '/protection/plan/report',
     '/wallet',
     '/wallet/add',
 ]

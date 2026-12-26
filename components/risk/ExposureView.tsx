@@ -100,12 +100,12 @@ export function ExposureView({ rows, truncated, initial, today }: { rows: Insure
                 </div>
             </section>
 
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-4 sm:grid-cols-4" role="status">
+            <div role="status"><dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-4 sm:grid-cols-4">
                 <div><dt className="text-caption text-muted-foreground">{copy.buildings}</dt><dd className="text-lg font-semibold tabular-nums">{formatNumber(totals.buildings, language)}</dd></div>
                 <div><dt className="text-caption text-muted-foreground">{copy.clients}</dt><dd className="text-lg font-semibold tabular-nums">{formatNumber(totals.clients, language)}</dd></div>
                 <div className="col-span-2"><dt className="text-caption text-muted-foreground">{copy.sum}</dt><dd className="text-lg font-semibold tabular-nums">{money(totals.sum)}
                     {totals.noSum > 0 && <span className="block text-caption font-normal text-muted-foreground">{copy.noSum.replace("{count}", String(totals.noSum))}</span>}</dd></div>
-            </dl>
+            </dl></div>
 
             <section aria-labelledby="exposure-list" className="space-y-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">
