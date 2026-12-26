@@ -55,14 +55,20 @@ describe("renewals timeline — checkpoints", () => {
         const count = container.querySelector('[data-count="portfolio.renewalsNext180Count"]')
         expect(count?.textContent).toContain("5 policies")
         expect(count?.getAttribute("href")).toBe("#renewal-list")
-        expect(container.querySelectorAll('#renewal-list a[href$="#dates"]')).toHaveLength(5)
+        expect(container.querySelectorAll('#renewal-list a[href$="/renewal"]')).toHaveLength(5)
     })
 
-    it("leads with the meaning and links to the renewal section", () => {
+    it("shows what was decided instead of what is left to check", () => {
+        renderCard([item({ decisionLabel: "Renew as it is" })])
+        expect(screen.getByText("Renew as it is")).toBeTruthy()
+        expect(document.querySelector('[data-count="policy.renewalCheckpointCount"]')).toBeNull()
+    })
+
+    it("leads with the meaning and links to the renewal decision", () => {
         renderCard([item()])
         expect(screen.getByText("Motor: renewal in 24 days")).toBeTruthy()
         const link = screen.getByText("Motor: renewal in 24 days").closest("a")
-        expect(link?.getAttribute("href")).toBe("/wallet/pol-1?section=dates#dates")
+        expect(link?.getAttribute("href")).toBe("/wallet/pol-1/renewal")
     })
 
     it("renders the checkpoint chip only when a real count exists", () => {

@@ -37,6 +37,8 @@ export interface RenewalItem {
     showPolicyRef?: boolean
     /** "2 points to check" — resolved by the server; null when count is 0. */
     checkpointLabel: string | null
+    /** What the owner chose for this renewal; absent while it is open. */
+    decisionLabel?: string | null
     /**
      * How far through its term the policy is, 0–100, from the document's own
      * start and end dates — the reference's progress bar, carrying a fact the
@@ -66,6 +68,7 @@ export function RenewalsTimelineCard({
     totalCount,
     hasPolicies,
     showUpgradeTeaser,
+    year,
     labels,
     headingAs = "h2",
 }: {
@@ -81,6 +84,8 @@ export function RenewalsTimelineCard({
     totalCount?: number
     hasPolicies: boolean
     showUpgradeTeaser: boolean
+    /** The door to all twelve months; absent in a sample. */
+    year?: { href: string; label: string }
     labels: {
         kicker: string
         policiesSuffixOne: string
@@ -111,7 +116,7 @@ export function RenewalsTimelineCard({
         return (
             <Link
                 key={item.id}
-                href={`/wallet/${item.id}?section=dates#dates`}
+                href={`/wallet/${item.id}/renewal`}
                 className="pw-subcard grid gap-1.5 p-3 transition-colors"
             >
                 <span className="flex items-start gap-3">
@@ -201,7 +206,12 @@ export function RenewalsTimelineCard({
                 {/* The checkpoint chip lives in the CONTENT column, not in
                     a right-hand cluster beside the arrow (P5 finding: as a
                     flex sibling it took its width off the title first). */}
-                {item.checkpointLabel && (
+                {item.decisionLabel && (
+                    <span className="pl-12">
+                        <span className="inline-flex items-center rounded-full bg-status-success-tint px-2 py-0.5 text-caption font-semibold text-status-success">{item.decisionLabel}</span>
+                    </span>
+                )}
+                {item.checkpointLabel && !item.decisionLabel && (
                     <span className="pl-12">
                         <span
                             data-count="policy.renewalCheckpointCount"
@@ -281,6 +291,11 @@ export function RenewalsTimelineCard({
                             </details>
                         )}
                     </div>
+                )}
+                {year && items.length > 0 && (
+                    <Link href={year.href} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-mint">
+                        {year.label}<ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
                 )}
                 {/* Trigger D: smart renewal reminders teaser for free tier */}
                 {showUpgradeTeaser && (

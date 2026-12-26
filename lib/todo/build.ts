@@ -2,6 +2,7 @@ import type { Translations } from "@/contexts/LanguageContext"
 import { formatDate } from "@/lib/i18n/format"
 import { NON_LIVE_POLICY_STATUSES, isPolicyCoverageActive, resolvePolicyLifecycle } from "@/lib/policy-status"
 import { agenda } from "@/lib/review/agenda"
+import { renewalKey } from "@/lib/decisions/records"
 import { inDays } from "@/lib/review/rules"
 import type { AgendaData } from "@/lib/review/signals"
 import { resolvePolicyAnalysisState } from "@/lib/wallet/analysis-state"
@@ -147,6 +148,8 @@ export function buildTodo({
 
     for (const policy of endedWithoutSuccessor(policies, now)) {
         const { endDate } = resolvePolicyLifecycle(policy, now)
+        // Letting it end was the decision; the list does not ask about it again.
+        if (endDate && review.choices?.get(renewalKey(policy.id, athensDate(endDate))) === "stop") continue
         const item: TodoItem = {
             id: `ended-${policy.id}`,
             kind: "ended",

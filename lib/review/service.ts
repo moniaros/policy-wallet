@@ -1,3 +1,4 @@
+import { renewalChoices } from "@/lib/decisions/choices"
 import { db } from "@/lib/db"
 import { resolveUserEntitlements } from "@/lib/subscription-entitlements"
 import { loadPreventionHub } from "@/lib/prevention/service"
@@ -49,7 +50,7 @@ export async function rights(userId: string) {
 }
 export async function overview(userId: string, now = new Date(), loadHistory = true, language: "el" | "en" = "el") {
     const today = athensDate(now)
-    const [hub, rows, records, permission] = await Promise.all([
+    const [hub, rows, records, permission, choices] = await Promise.all([
         preventionHubEnabled() ? loadPreventionHub(userId, now, language) : null,
         db.policy.findMany({
             where: { ownerUserId: userId, status: { notIn: ["deleted", "analyzing"] } },
@@ -93,6 +94,7 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
         }),
         entries(userId),
         rights(userId),
+        renewalChoices(userId),
     ])
     const names = policyTitleLines(rows, language)
     const active = selectPremiumBearingPolicies(rows, now)
@@ -105,7 +107,7 @@ export async function overview(userId: string, now = new Date(), loadHistory = t
         }))
         .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
     const { plan, benefits } = ownerPlan(hub, today)
-    return { userId, today, active, permission, plan, benefits, records, uses: hub?.uses ?? [] }
+    return { userId, today, active, permission, plan, benefits, records, choices, uses: hub?.uses ?? [] }
 }
 export type Overview = Awaited<ReturnType<typeof overview>>
 export function currentUse(v: Overview, item: string) {

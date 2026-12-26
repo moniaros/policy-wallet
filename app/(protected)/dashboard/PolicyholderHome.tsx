@@ -15,6 +15,9 @@
 export const runtime = 'nodejs'
 
 import { agenda } from "@/lib/review/agenda"
+import { renewalChoices } from "@/lib/decisions/choices"
+import { renewalKey } from "@/lib/decisions/records"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
 import { agendaFacts, entries, ownerPlan } from "@/lib/review/service"
 import { access as reviewAccess } from "@/lib/review/rules"
 import { buildHub, preventionState } from "@/lib/prevention/service"
@@ -185,6 +188,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         personalRecords,
         progressState,
         openRequests,
+        choices,
     ] = await Promise.all([
         db.policy.findMany({
             // status ≠ deleted: a soft-deleted row (the API's DELETE path) is
@@ -316,6 +320,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
         // An advisor's questionnaire or a saved reminder used to reach this person only
         // as a notification: nothing on the home said it was still open.
         getPendingActionItems().catch(() => []),
+        renewalChoices(dbUser.id).catch(() => new Map<string, never>()),
     ])
     const full = await fullWalletCapacity(dbUser.id, entitlements.limits.policies, policies)
     const capacityNotice = full && <PolicyCapacityNotice capacity={full} compact className="mt-3" />
@@ -699,6 +704,10 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             }
         })
 
+    const decisionLabel = (policyId: string, end: Date) => {
+        const choice = choices.get(renewalKey(policyId, athensDate(end)))
+        return choice ? decisionCopy[lang].renewal.choices[choice].name : null
+    }
     const renewalItems = upcomingRenewals.map(({ policy, endDate, days }) => {
         const branch = normalizeBranch(policy.lineOfBusiness)
         // The term bar: both ends are dates the document states. A start on
@@ -774,6 +783,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
             endDateLabel: formatDate(endDate, lang),
             endDay: athensDate(endDate),
             days,
+            decisionLabel: decisionLabel(policy.id, endDate),
             premiumLabel: hasRecordedPremium(policy) ? formatCurrencyValue(policy.premiumAmount, lang, premiumCurrencyOf(policy)) : null,
             checkpointCount,
             checkpointLabel:
@@ -990,7 +1000,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
     const currentBenefit = preventionTasks.find(b => b.item.kind === "benefit" && !b.item.legacyCheckup)?.item
     const names = policyTitleLines(policies, lang)
     const active = activePolicies.filter(p => p.status !== "analyzing").map(p => ({ id: p.id, ...agendaFacts(p, now, names.get(p.id) ?? "", !!hub) }))
-    const review = { today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks, active }
+    const review = { today, records: personalRecords, permission: reviewAccess(entitlements), plan: preventionTasks, choices, active }
     const { next, describe } = agenda(review, lang)
     const previewPolicies = [...policies].sort((a, b) => Number(endedIds.has(a.id)) - Number(endedIds.has(b.id)))
     // PW-ASSET-01 Stage 1 — "am I covered right now?", per thing. Composed by
@@ -1298,6 +1308,7 @@ export default async function PolicyholderHomePage({ preloadedDbUser }: { preloa
                             <RenewalsTimelineCard
                                 items={renewalItems}
                                 totalCount={upcomingRenewals.length}
+                                year={{ href: "/wallet/year", label: decisionCopy[lang].entry.year }}
                                 hasPolicies={policies.length > 0}
                                 showUpgradeTeaser={isFreeTier && !entitlements.limits.notifications && !carriedPlan && upcomingRenewals.length > 0}
                                 labels={{

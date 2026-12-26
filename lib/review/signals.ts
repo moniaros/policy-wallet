@@ -3,6 +3,12 @@ import { premiumHistory } from "@/lib/wallet/premium-history"
 import { inDays, confirmed } from "./rules"
 import type { Overview } from "./service"
 import type { Key } from "@/lib/i18n/review"
+import { isSettled, renewalKey, type RenewalChoice } from "@/lib/decisions/records"
+
+/** The person's own choice about each ending term, by `renewalKey`. */
+export type RenewalChoices = ReadonlyMap<string, RenewalChoice | null>
+export const renewalSettled = (choices: RenewalChoices | undefined, policyId: string, end: string | null) =>
+    !!end && isSettled(choices?.get(renewalKey(policyId, end)) ?? null)
 
 export function signals(v: Overview, lead = 90) {
     const rows: { id: string; key: Key; href: string; date: string; label: string; urgent: boolean }[] = []
@@ -12,7 +18,7 @@ export function signals(v: Overview, lead = 90) {
         const decision = v.records.find(
             (r) => r.policyId === p.id && r.details.kind === "renewal" && r.details.end === p.end,
         )?.details
-        const resolved = decision?.kind === "renewal" && decision.outcome !== "considering"
+        const resolved = (decision?.kind === "renewal" && decision.outcome !== "considering") || renewalSettled(v.choices, p.id, p.end)
         const href = "/review?view=cost#policy-" + p.id
         if (!resolved && p.end && within(p.end))
             rows.push({
@@ -138,6 +144,7 @@ export function alertSignals(v: Overview, settings: NonNullable<ReturnType<typeo
 }
 
 export type AgendaData = Pick<Overview, "today" | "plan" | "records" | "permission"> & {
+    choices?: RenewalChoices
     active: Pick<Overview["active"][number], "id" | "label" | "duties" | "end">[]
 }
 

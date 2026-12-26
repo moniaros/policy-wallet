@@ -1,6 +1,7 @@
 "use client"
 
 import { translator } from "@/lib/i18n/review"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
 import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowUpRight, CalendarDays, ChevronDown, Layers, ShieldCheck, X } from "lucide-react"
@@ -222,6 +223,7 @@ export function WalletReview({ review, compare, onFirstReview }: {
                     </div>
                 )}
                 <MonthlyReminder />
+                <Link prefetch={false} href="/wallet/year" className={action}>{decisionCopy[language].entry.year}<CalendarDays size={16} aria-hidden /></Link>
                 <Link prefetch={false} href="/review" className={action}>{translator(language)("title")}<ArrowUpRight size={16} aria-hidden /></Link>
             </div>
             <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
