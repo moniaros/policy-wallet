@@ -59,7 +59,7 @@ export const LEGAL_DOC_META: Partial<
 > = {
     terms: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
     privacy: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
-    cookies: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
+    cookies: { version: "GR-GA-2026.12.26", lastUpdatedIso: "2026-12-26" },
     subprocessors: { version: "GR-GA-2026.12.24", lastUpdatedIso: "2026-12-24" },
 }
 
@@ -433,6 +433,12 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                                 "Θυμάται τη γλώσσα που επιλέξατε — τοπική αποθήκευση, όχι cookie",
                                 "Μέχρι να διαγραφεί από εσάς",
                                 "Λειτουργικό",
+                            ],
+                            [
+                                "pw_ii_channel (sessionStorage)",
+                                "Μετρά από ποιο κανάλι ήρθατε στο Insurance Intelligence. Στην έναρξη αγοράς διαβιβάζουμε στο Stripe τον κωδικό καμπάνιας και καναλιού ως στοιχεία της πληρωμής και της συνδρομής.",
+                                "Έως 30 λεπτά στην ίδια καρτέλα",
+                                "Ανάλυση — με τη συγκατάθεσή σας",
                             ],
                             [
                                 "_ga, _ga_<αναγνωριστικό container> (Google Analytics)",
@@ -925,6 +931,12 @@ const legalContentByLanguageRaw: Record<LegalLanguage, LegalContent> = {
                                 "Remembers the language you selected — local storage, not a cookie",
                                 "Until you delete it",
                                 "Functional",
+                            ],
+                            [
+                                "pw_ii_channel (sessionStorage)",
+                                "Measures which channel led to Insurance Intelligence. When checkout starts, the campaign and channel codes are sent to Stripe as checkout and subscription metadata.",
+                                "Up to 30 minutes in the same tab",
+                                "Analytics with your consent",
                             ],
                             [
                                 "_ga, _ga_<container-id> (Google Analytics)",

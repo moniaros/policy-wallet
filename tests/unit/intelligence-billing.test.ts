@@ -234,6 +234,14 @@ describe("Insurance Intelligence subscription", () => {
         expect(args).not.toHaveProperty("allow_promotion_codes")
         expect(args.subscription_data).not.toHaveProperty("trial_period_days")
     })
+    it.each(["linkedin", "brevo"] as const)("keeps %s attribution on the session and subscription", async channel => {
+        api.subscriptions.list.mockResolvedValue({ data: [] })
+        await billingDestination(first, account, "checkout", "www.policywallet.gr", channel)
+        const [args] = sessions.create.mock.calls[0]
+        expect(args.metadata).toMatchObject({ pw_campaign: "ii_agent_launch", pw_channel: channel })
+        expect(args.subscription_data.metadata).toEqual(args.metadata)
+        expect(args.line_items).toEqual([{ price: price.id, quantity: 1 }])
+    })
     it("does not start a subscription if persisting customer ownership failed", async () => {
         admin.updateUserById.mockResolvedValue({ error: true })
         await expect(billingDestination(first, account, "checkout")).rejects.toThrow()

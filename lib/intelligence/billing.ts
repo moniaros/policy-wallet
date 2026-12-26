@@ -1,5 +1,6 @@
 import "server-only"
 import Stripe from "stripe-intelligence"
+import { LAUNCH, type Channel } from "./campaign-source"
 import { createHash } from "node:crypto"
 import { z } from "zod"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -235,7 +236,7 @@ async function portalUrl(config: Config, binding: Binding) {
     return session.url
 }
 
-export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage", requestHost?: string | null) {
+export async function billingDestination(identity: Identity, account: string, intent: "checkout" | "manage", requestHost?: string | null, channel?: Channel) {
     const config = intelligenceStripe(requestHost)
     if (!config || !publicCheckoutAvailability(config.live ? "live" : "test", process.env.VERCEL_ENV, OWN_SWITCH).available) {
         throw new Error(CHECKOUT_UNAVAILABLE_CODE)
@@ -279,7 +280,9 @@ export async function billingDestination(identity: Identity, account: string, in
     const tag = Array.from(createHash("sha256").update(key).digest().subarray(0, 8), (n) =>
         String.fromCharCode(97 + (n % 26)),
     ).join("")
-    const metadata = { service: SERVICE, account, price: config.price, declared_business_country: "GR" }
+    // Acquisition only. Never change identity, price, entitlements or the retry key for a campaign.
+    const attribution: Record<string, string> = channel === "linkedin" || channel === "brevo" ? { pw_campaign: LAUNCH, pw_channel: channel } : {}
+    const metadata = { service: SERVICE, account, price: config.price, declared_business_country: "GR", ...attribution }
     const session = await config.stripe.checkout.sessions.create(
         {
             ui_mode: "hosted_page",

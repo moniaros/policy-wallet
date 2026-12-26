@@ -1,5 +1,6 @@
 "use client"
 
+import { campaignStep } from "@/lib/intelligence/campaign"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
 import { useRef, useState, type ReactNode } from "react"
 import { ArrowDownToLine, ArrowUpRight, Printer, ChevronRight } from "lucide-react"
@@ -278,6 +279,7 @@ export function MarketReport({
                         onClick={() => {
                             if (!filtered && picked.length >= 2 && !compared.current) {
                                 compared.current = true
+                                campaignStep("compare")
                                 trackJourneyEvent("feature_unlocked", {
                                     plan: "intelligence", trigger_source: "market_desk", locale: language,
                                     feature_requested: "comparison_used", billing_period: "monthly",

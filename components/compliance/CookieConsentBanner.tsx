@@ -1,5 +1,6 @@
 "use client"
 
+import { campaignChannel } from "@/lib/intelligence/campaign"
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -158,6 +159,7 @@ function CookieConsentBannerInner() {
         writeCookieConsent(payload)
         // Tell already-mounted listeners (notably GoogleAnalytics) right away, so
         // opting in starts analytics — and opting out stops it — without a reload.
+        if (!nextCategories.analytics) campaignChannel()
         emitConsentChanged(nextCategories)
 
         // Close the sheet on the click, not on the round trip.

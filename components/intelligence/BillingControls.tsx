@@ -1,5 +1,7 @@
 "use client"
 
+import { campaignStep, campaignChannel, channelFor } from "@/lib/intelligence/campaign"
+import { CONSENT_CHANGED_EVENT } from "@/lib/compliance/consent"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { authHref } from "@/lib/seo/locale-links"
@@ -87,7 +89,22 @@ export function OfferActions({ language, salesOpen, placement }: {
     placement: "top" | "bottom"
 }) {
     const t = (el: string, en: string) => language === "el" ? el : en
+    const visited = useRef(false)
+    useEffect(() => {
+        if (placement !== "top") return
+        const enter = () => {
+            const params = new URLSearchParams(location.search)
+            if (campaignChannel(params) && channelFor(params) && !visited.current) {
+                visited.current = true
+                campaignStep("visit")
+            }
+        }
+        enter()
+        window.addEventListener(CONSENT_CHANGED_EVENT, enter)
+        return () => window.removeEventListener(CONSENT_CHANGED_EVENT, enter)
+    }, [placement])
     function follow(destination: "sign_up" | "sign_in") {
+        campaignStep(destination === "sign_up" ? "signup_click" : "signin_click")
         trackJourneyEvent("upgrade_trigger_clicked", {
             plan: "intelligence", trigger_source: "intelligence_offer", locale: language,
             billing_period: "monthly", placement, destination,
@@ -111,12 +128,15 @@ export function OfferActions({ language, salesOpen, placement }: {
 
 export function PurchaseForm({ language, resume }: { language: Language; resume: boolean }) {
     const t = (el: string, en: string) => language === "el" ? el : en
+    const channel = useRef<HTMLInputElement>(null)
     // Native required-field validation runs before submit, including keyboard submission.
     // This is a request to pay. Only a verified invoice can establish a sale.
     return (
         <form action={beginSubscription} className={s.purchase} onSubmit={() => {
+            if (channel.current) channel.current.value = campaignStep("checkout") ?? ""
             trackJourneyEvent("upgrade_started", { tier: "intelligence", source: "market_desk" })
         }}>
+            <input ref={channel} type="hidden" name="campaignChannel" />
             <label>
                 <input name="businessCountry" type="checkbox" required value="GR" />
                 {t("Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα.",

@@ -1,5 +1,6 @@
 "use client"
 
+import { campaignStep } from "@/lib/intelligence/campaign"
 import { monthlyAmount } from "@/lib/intelligence/plan"
 import { useEffect, useMemo, useState, Suspense } from "react"
 import Link from "next/link"
@@ -302,6 +303,7 @@ function SignUpForm({ fixedRole, registrationsOpen, checkoutBlock, invitation }:
                 return
             }
 
+            if (intelligence) campaignStep("registered")
             trackLandingEvent("signup_completed", { role, source, locale: language, identifier_type: "email" })
             trackLandingEvent("signup_complete", { role, source, locale: language, identifier_type: "email" })
             setSignupSuccess(true)
