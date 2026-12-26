@@ -91,6 +91,8 @@ const ROUTES = [
     '/home',
     '/insights',
     '/insights/exposure',
+    '/insights/book',
+    '/insights/business',
     '/landing',
     '/lexiko',
     '/notifications',

@@ -27,6 +27,7 @@ export const agentWorkspaceCopy = {
         batch: 'Μεταφόρτωση ασφαλιστηρίων', batchHelp: 'Επιλέξτε πολλά έγγραφα. Ελέγξτε τον πελάτη και τα στοιχεία για κάθε αρχείο πριν την αποθήκευση.',
         nextFile: 'Επόμενο έγγραφο', skipFile: 'Παράλειψη για τώρα', remaining: 'Έγγραφα που απομένουν', saved: 'Αποθηκεύτηκαν',
         queueNotice: 'Τα αρχεία που δεν έχουν αποθηκευτεί παραμένουν μόνο σε αυτή τη συνεδρία. Τα αποθηκευμένα έγγραφα διατηρούνται όταν κλείσετε το παράθυρο.',
+        severityNote: 'Οι προτεραιότητες βασίζονται στο προφίλ του πελάτη και στα κενά που εντοπίστηκαν. Δεν είναι οριστική αξιολόγηση κινδύνου.',
         retry: 'Επανάληψη', reviewOnly: 'Η AI προτείνει· ελέγξτε την πηγή πριν επιβεβαιώσετε ή κοινοποιήσετε.',
     },
     en: {
@@ -56,6 +57,7 @@ export const agentWorkspaceCopy = {
         batch: 'Upload policies', batchHelp: 'Select multiple documents. Review the customer and details for each file before saving.',
         nextFile: 'Next document', skipFile: 'Skip for now', remaining: 'Documents remaining', saved: 'Saved',
         queueNotice: 'Unsaved files remain only in this session. Saved documents remain available after you close this window.',
+        severityNote: 'Priorities are based on the client profile and the gaps we detected. They are not a definitive risk assessment.',
         retry: 'Retry', reviewOnly: 'AI suggests; check the source before confirming or sharing.',
     },
 } as const

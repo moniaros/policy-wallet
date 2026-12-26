@@ -11,8 +11,9 @@ import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { csvCell } from "@/lib/csv/csv-cell"
 import { formatCurrency, formatNumber } from "@/lib/i18n/format"
+import { advisorRiskCopy } from "@/lib/i18n/advisor-risk"
 import { riskToolsCopy } from "@/lib/i18n/risk-tools"
-import { NO_AREA, areaId, areaName, byArea, byInsurer, callOrder, totalsOf, type InsuredBuilding } from "@/lib/risk/exposure"
+import { NO_AREA, areaId, areaName, byArea, byInsurer, callOrder, cannotCompare, totalsOf, underinsured, type InsuredBuilding } from "@/lib/risk/exposure"
 import { PERILS, type CoverState, type Peril } from "@/lib/risk/policy-facts"
 import { isSyntheticNoEmailAddress } from "@/lib/identity/synthetic-email"
 import { cn } from "@/lib/utils"
@@ -29,10 +30,11 @@ export interface ExposureFilters { peril: Peril; area: string; code: string }
 export function ExposureView({ rows, truncated, initial, today }: { rows: InsuredBuilding[]; truncated: boolean; initial: ExposureFilters; today: string }) {
     const { language } = useLanguage()
     const copy = riskToolsCopy[language].exposure
+    const extra = advisorRiskCopy[language].exposure
     const router = useRouter()
     const pathname = usePathname()
     const [filters, setFilters] = useState(initial)
-    const [state, setState] = useState<CoverState | "all">("all")
+    const [state, setState] = useState<CoverState | "all" | "under">("all")
     const [busy, start] = useTransition()
     const { peril, area, code } = filters
     const link = (f: ExposureFilters) => `${pathname}?${new URLSearchParams({ peril: f.peril, ...(f.area ? { area: f.area } : {}), ...(f.code ? { code: f.code } : {}) })}`
@@ -49,7 +51,9 @@ export function ExposureView({ rows, truncated, initial, today }: { rows: Insure
         (!area || (areaId(r.postcode) ?? NO_AREA) === area) && (!code || !!r.postcode?.startsWith(code))), [rows, area, code])
     const totals = totalsOf(selected, peril)
     const insurers = byInsurer(selected)
-    const list = callOrder(selected.filter((r) => state === "all" || r.cover[peril] === state), peril)
+    const under = selected.filter(underinsured).length
+    const unknown = selected.filter(cannotCompare).length
+    const list = callOrder(selected.filter((r) => state === "all" || (state === "under" ? underinsured(r) : r.cover[peril] === state)), peril)
     const { visible, more } = useShowMore(list, 15, `${peril}|${area}|${code}|${state}`)
     const money = (value: number) => formatCurrency(value, language)
     const place = [area ? nameOf(area) : code ? "" : copy.allAreas, code].filter(Boolean).join(" ")
@@ -71,8 +75,8 @@ export function ExposureView({ rows, truncated, initial, today }: { rows: Insure
     })
     const download = () => {
         const lines = [
-            [copy.client, "Email", riskToolsCopy[language].exposure.building, copy.postcode, copy.insurer, copy.sum, `${copy.state}: ${copy.perils[peril]}`],
-            ...list.map((r) => [r.client, r.email && !isSyntheticNoEmailAddress(r.email) ? r.email : "", r.title, r.postcode ?? "", r.insurer, r.sum ?? "", copy.states[r.cover[peril]]]),
+            [copy.client, "Email", riskToolsCopy[language].exposure.building, copy.postcode, copy.insurer, copy.sum, extra.rebuild, `${copy.state}: ${copy.perils[peril]}`],
+            ...list.map((r) => [r.client, r.email && !isSyntheticNoEmailAddress(r.email) ? r.email : "", r.title, r.postcode ?? "", r.insurer, r.sum ?? "", r.rebuild ?? "", copy.states[r.cover[peril]]]),
         ].map((line) => line.map(csvCell).join(","))
         const url = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }))
         const anchor = Object.assign(document.createElement("a"), { href: url, download: `exposure-${peril}-${area || "all"}.csv` })
@@ -122,8 +126,13 @@ export function ExposureView({ rows, truncated, initial, today }: { rows: Insure
                     <div role="group" aria-label={copy.show} className="pw-segmented">
                         <button type="button" aria-pressed={state === "all"} onClick={() => setState("all")} className="pw-segment min-h-11">{copy.all} ({totals.buildings})</button>
                         {STATES.map((value) => <button key={value} type="button" aria-pressed={state === value} onClick={() => setState(value)} className="pw-segment min-h-11">{copy.states[value]} ({totals.state[value]})</button>)}
+                        <button type="button" aria-pressed={state === "under"} onClick={() => setState("under")} aria-label={`${extra.under} (${under})`} className="pw-segment min-h-11">{extra.underShort} ({under})</button>
                     </div>
                 </div>
+                {state === "under" && <div className="max-w-prose space-y-1 text-caption leading-relaxed text-muted-foreground">
+                    <p>{extra.lead}</p>
+                    {unknown > 0 && <p>{extra.unknown.replace("{count}", String(unknown))}</p>}
+                </div>}
                 {list.length === 0
                     ? <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"><p>{copy.emptyFilter}</p><button type="button" className="pw-soft-button" onClick={() => { setState("all"); change({ area: "", code: "" }) }}>{copy.clear}</button></div>
                     : <ul className="divide-y divide-border">{visible.map((row) => (
@@ -133,7 +142,7 @@ export function ExposureView({ rows, truncated, initial, today }: { rows: Insure
                                 <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">{[row.title, row.title.includes(row.postcode ?? "\0") ? null : row.postcode, row.insurer].filter(Boolean).join(" · ")}</p>
                                 <p className="mt-1 flex flex-wrap items-center gap-2 text-caption">
                                     <span className={cn("inline-flex rounded-full px-2.5 py-0.5 font-semibold", STATE_TONE[row.cover[peril]])}>{copy.states[row.cover[peril]]}</span>
-                                    {row.sum !== null && <span className="tabular-nums">{money(row.sum)}</span>}
+                                    {row.sum !== null && <span className="tabular-nums">{underinsured(row) ? extra.detail.replace("{sum}", money(row.sum)).replace("{rebuild}", money(row.rebuild!)) : money(row.sum)}</span>}
                                 </p>
                             </div>
                             <ContactLink name={row.client} phone={row.phone} email={row.email} />

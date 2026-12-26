@@ -56,6 +56,7 @@ export async function loadExposure(agentUserId: string, language: "el" | "en", n
             postcode: postcodeIn(typeof address === "string" ? address : null),
             business: normalizeBranch(policy.lineOfBusiness).id === "business_property",
             sum: facts.insuredValue,
+            rebuild: facts.rebuildCost,
             cover: { earthquake: facts.events.earthquake!.state, flood: facts.events.flood!.state, fire: facts.events.fire!.state },
         }]
     })

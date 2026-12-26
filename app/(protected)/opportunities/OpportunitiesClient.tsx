@@ -14,6 +14,7 @@ import { CardHead } from "@/components/dashboard/home/CardHead"
 
 import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/components/ui/SortableColumn"
 import { formatCurrency, resolveLocale } from "@/lib/i18n/format"
+import { advisorRiskCopy } from "@/lib/i18n/advisor-risk"
 import { agentWorkspaceCopy } from "@/lib/i18n/agent-workspace"
 import { ShowMore, useShowMore } from "@/components/ui/ShowMore"
 import { ListSearch } from "@/components/ui/ListSearch"
@@ -359,6 +360,9 @@ export function OpportunitiesClient({ initialOpportunities }: OpportunitiesClien
                                                         {opp_t.update}
                                                     </button>
 
+                                                    <Link href={`/customers/${opp.customerId}/risk`} aria-label={`${advisorRiskCopy[language].opportunities.plan}: ${opp.customerName}`} className="pw-soft-button">
+                                                        {advisorRiskCopy[language].opportunities.plan}
+                                                    </Link>
                                                     {opp.policyId && (
                                                         <Link
                                                             href={`/customers/${opp.customerId}/policy/${opp.policyId}`}

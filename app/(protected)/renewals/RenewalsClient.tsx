@@ -17,6 +17,8 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import Link from "next/link"
+import { advisorRiskCopy } from "@/lib/i18n/advisor-risk"
+import { riskToolsCopy } from "@/lib/i18n/risk-tools"
 import { reviewCopy } from "@/lib/i18n/renewal-review"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { normalizeBranch } from "@/lib/insurance/taxonomy"
@@ -42,6 +44,8 @@ import { SortableColumn, MobileSortControl, useTableSort, applySort } from "@/co
 import { displayInsurerName, displayPolicyNumber } from '@/lib/wallet/policy-identity'
 
 const isOpen = (r: RenewalView) => r.status === "pending" || r.status === "overdue"
+/** The cover ended: what happens to the risk is the next question. */
+const isLost = (outcome: string | null | undefined) => outcome === "lapsed" || outcome === "cancelled"
 /** A reminder can only reach a client who has accepted this advisor. */
 const canBeReminded = (r: RenewalView) => isOpen(r) && !r.readiness.missing.includes("consent_to_contact")
 
@@ -220,6 +224,8 @@ type RenewalSortKey = "customer" | "insurer" | "lob" | "premium" | "expires"
 export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stats, canRemind = false }: Props) {
     const { language, t: gt } = useLanguage()
     const t = copy[language === "el" ? "el" : "en"]
+    const stakesCopy = advisorRiskCopy[language].renewals
+    const eventNames = riskToolsCopy[language].loss.events_
     const router = useRouter()
 
     const [query, setQuery] = useState("")
@@ -257,7 +263,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
     const selected = remindable.filter((r) => selectedIds.has(r.id))
     const statusCount = (status: string) => (status === "all" ? initialRenewals.length : initialRenewals.filter((r) => r.status === status).length)
     useEffect(() => { setSelectedIds(new Set()) }, [statusFilter, timeframe, query])
-    const [outcomeModal, setOutcomeModal] = useState<{ renewalId: string; customerName: string; connected: boolean } | null>(null)
+    const [outcomeModal, setOutcomeModal] = useState<RenewalView | null>(null)
     // The outcome modal was a bare overlay: no trap, no Escape, no dialog role.
     const renewDialogRef = useDialog<HTMLDivElement>(() => setOutcomeModal(null), Boolean(outcomeModal))
     const renewTitleId = useId()
@@ -270,7 +276,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
         if (!outcomeModal || !outcomeChoice) return
         setIsSaving(true)
         try {
-            const result = await updateRenewalOutcome(outcomeModal.renewalId, {
+            const result = await updateRenewalOutcome(outcomeModal.id, {
                 outcome: outcomeChoice,
                 notes: outcomeNotes || undefined,
             })
@@ -281,7 +287,10 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                 return
             }
 
-            toast.success(t.outcomeRecorded)
+            // A policy that ended leaves its risk behind: lead to the decision about it.
+            const plan = `/customers/${outcomeModal.customerId}/risk`
+            if (isLost(outcomeChoice)) toast.success(stakesCopy.recorded, { duration: 10_000, action: { label: stakesCopy.plan, onClick: () => router.push(plan) } })
+            else toast.success(t.outcomeRecorded)
             setOutcomeModal(null)
             setOutcomeNotes("")
             router.refresh()
@@ -554,6 +563,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                     <div>
                                                         <Link href={`/customers/${r.customerId}`} className="inline-flex min-h-6 items-center font-semibold text-foreground hover:underline">{r.customerName}</Link>
                                                         <div className="text-caption text-muted-foreground">{displayPolicyNumber(r.policyNumber)}</div>
+                                                        {!!r.stakes?.length && <div className="mt-0.5 max-w-60 text-caption text-muted-foreground max-lg:max-w-none">{stakesCopy.stops.replace("{list}", r.stakes.map((s) => eventNames[s.event].name).join(", "))}</div>}
                                                     </div>
                                                 </td>
                                                 <td data-label={t.insurer} className="px-4 py-3 text-foreground">{displayInsurerName(r.insurerName)}</td>
@@ -596,7 +606,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                         <ContactLink name={r.customerName} phone={r.customerPhone} email={r.customerEmail} />
                                                         <button
                                                             onClick={() => {
-                                                                setOutcomeModal({ renewalId: r.id, customerName: r.customerName, connected: canBeReminded(r) })
+                                                                setOutcomeModal(r)
                                                                 setOutcomeChoice(null)
                                                                 setOutcomeNotes("")
                                                             }}
@@ -612,6 +622,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                                             {outcomeLabels[r.outcome as OutcomeType] ?? t.completed}
                                                         </span>
                                                     )}
+                                                    {isLost(r.outcome) && <Link href={`/customers/${r.customerId}/risk`} aria-label={`${stakesCopy.plan}: ${r.customerName}`} className="flex min-h-6 items-center justify-end text-caption font-semibold underline underline-offset-4">{stakesCopy.plan}</Link>}
                                                 </td>
                                             </tr>
                                         )
@@ -626,7 +637,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                 {/* Outcome Modal */}
                 {outcomeModal && (
                     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                        <div ref={renewDialogRef} role="dialog" aria-modal="true" aria-labelledby={renewTitleId} tabIndex={-1} className="pw-card w-full max-w-md space-y-5 p-6 shadow-xl">
+                        <div ref={renewDialogRef} role="dialog" aria-modal="true" aria-labelledby={renewTitleId} tabIndex={-1} className="pw-card max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-5 overflow-y-auto p-6 shadow-xl">
                             <h3 id={renewTitleId} className="text-title font-semibold text-foreground">
                                 {t.markOutcome}
                             </h3>
@@ -653,6 +664,19 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 ))}
                             </div>
 
+                            {isLost(outcomeChoice) && (
+                                <div role="status" className="space-y-2 rounded-xl bg-status-warning-tint p-3.5 text-sm text-foreground">
+                                    <p className="font-semibold">{stakesCopy.stopsTitle}</p>
+                                    {outcomeModal.stakes?.length
+                                        ? <ul className="space-y-1.5">{outcomeModal.stakes.map((s) => (
+                                            <li key={s.event}>{eventNames[s.event].name}{s.cap !== null && ` ${stakesCopy.upTo.replace("{amount}", formatCurrency(s.cap, language))}`}
+                                                {s.elsewhere !== null && <span className="block text-caption">{s.elsewhere ? stakesCopy.other : stakesCopy.alone}</span>}</li>
+                                        ))}</ul>
+                                        : <p>{stakesCopy.unknown}</p>}
+                                    <p className="text-caption">{stakesCopy.next}</p>
+                                </div>
+                            )}
+
                             <div>
                                 {/* Was a sibling <label> with no htmlFor, so the
                                     textarea had no accessible name — on the field
@@ -667,7 +691,7 @@ export function RenewalsClient({ initialRenewals, initialTimeframe = "all", stat
                                 />
                             </div>
 
-                            <p className="text-caption text-muted-foreground">{outcomeModal.connected ? t.clientIsTold : t.clientNotTold}</p>
+                            <p className="text-caption text-muted-foreground">{canBeReminded(outcomeModal) ? t.clientIsTold : t.clientNotTold}</p>
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => setOutcomeModal(null)}

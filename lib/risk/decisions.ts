@@ -12,8 +12,10 @@ import { day } from "@/lib/review/rules"
  */
 export const DECISION_KIND = "riskDecision"
 export const FIGURES_KIND = "riskFigures"
+/** An advisor's own record of a talk with a client. */
+export const MEETING_KIND = "clientMeeting"
 /** Kinds whose recipient is the person the record is ABOUT, not someone it was shared with. */
-export const SUBJECT_KINDS: readonly string[] = [DECISION_KIND, FIGURES_KIND]
+export const SUBJECT_KINDS: readonly string[] = [DECISION_KIND, FIGURES_KIND, MEETING_KIND]
 
 export const TREATMENTS = ["reduce", "transfer", "retain", "avoid"] as const
 export type Treatment = (typeof TREATMENTS)[number]
@@ -50,6 +52,16 @@ export const figuresSchema = z.object({
     })).refine((r) => Object.keys(r).length <= 60),
 })
 export type RiskFigures = z.infer<typeof figuresSchema>
+
+export const meetingSchema = z.object({
+    kind: z.literal(MEETING_KIND),
+    date: day,
+    /** What was discussed, in the words of the agenda on that day. */
+    topics: z.array(z.string().trim().min(1).max(300)).max(60),
+    note: z.string().trim().max(4000),
+    next: day.optional(),
+})
+export type ClientMeeting = z.infer<typeof meetingSchema>
 
 export const entryKey = (part: string, subjectId: string, writerId: string) => (writerId === subjectId ? part : `${subjectId}:${part}`)
 

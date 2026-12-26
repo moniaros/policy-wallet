@@ -1,52 +1,36 @@
 export const runtime = "nodejs"
 
-import { pageTitle } from "@/lib/i18n/page-title"
 import { redirect } from "next/navigation"
+import { RegisterView } from "@/components/risk/RegisterView"
 import { getAuthenticatedUser } from "@/lib/auth-helpers"
-import { parseRoles } from "@/lib/api-auth"
-import { getAdvisorBook } from "@/lib/services/risk-dna/book"
-import { AdvisorBookView } from "@/components/risk-dna/AdvisorBookView"
+import { isAgentRole } from "@/lib/auth/require-agent"
+import { advisorRiskCopy } from "@/lib/i18n/advisor-risk"
+import { pageTitle } from "@/lib/i18n/page-title"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { REGISTER_VIEWS } from "@/lib/risk/register"
+import { loadRegister } from "@/lib/risk/register-data"
+import { athensDate } from "@/lib/wellness/nudges"
 
 export const generateMetadata = pageTitle((t) => t.nav.advisorBook)
 
-export default async function AdvisorBookPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+/** Every client's risks, and what was decided about each. */
+export default async function RiskRegisterPage({ searchParams }: { searchParams: Promise<{ view?: string; risk?: string }> }) {
     const { dbUser } = await getAuthenticatedUser()
-    const roles = parseRoles(dbUser.roles)
-    // Advisor surface. A policyholder reaching it would see other households.
-    if (!roles.includes("agent") && !roles.includes("admin")) redirect("/dashboard")
-
-    const language = resolveUserLanguage(dbUser.preferredLanguage)
+    if (!isAgentRole(dbUser.roles)) redirect("/dashboard")
     const query = await searchParams
-    const book = await getAdvisorBook(dbUser.id, new Date(), Number(query.page ?? 1))
-
+    const language = resolveUserLanguage(dbUser.preferredLanguage)
+    const copy = advisorRiskCopy[language].register
+    const now = new Date()
+    const register = await loadRegister(dbUser.id, language, now)
     return (
         <div className="pw-page-shell">
-            {/* Same shell rhythm as every Direction A page — the same top
-                offset and gutter as /tasks and /renewals, so the book lines up
-                with its neighbours. */}
-            <div className="mx-auto max-w-4xl px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-                <AdvisorBookView
-                    language={language}
-                    overview={book.overview}
-                    households={book.households.map((h) => ({
-                        userId: h.userId,
-                        name: h.name,
-                        impact: h.impact.impact,
-                        factors: { exposure: h.impact.factors.exposure },
-                        whatChanged: h.impact.whatChanged,
-                        whyItMatters: h.impact.whyItMatters,
-                        nextAction: h.impact.nextAction,
-                        confidence: h.impact.confidence,
-                        healthIndex: h.healthIndex,
-                        dependantCount: h.dependantCount,
-                    }))}
-                    totalCustomers={book.totalCustomers}
-                    truncated={book.truncated}
-                    page={book.page}
-                    failedCount={book.failedCount}
-                    hasNextPage={book.hasNextPage}
-                />
+            <div className="mx-auto max-w-4xl space-y-5 px-4 pb-10 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+                <header>
+                    <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+                    <p className="mt-2 max-w-prose text-sm text-muted-foreground">{copy.lead}</p>
+                </header>
+                <RegisterView register={register} today={athensDate(now)}
+                    initial={{ view: REGISTER_VIEWS.find((v) => v === query.view) ?? "risk", risk: typeof query.risk === "string" && query.risk in register.names ? query.risk : "" }} />
             </div>
         </div>
     )

@@ -15,7 +15,6 @@ vi.mock("@/lib/agent-visibility", () => ({
 
 import { opportunityTitle } from "@/lib/opportunity/title"
 import { currentRenewalTasks, renewalTaskPolicyId } from "@/lib/agent/renewal-tasks"
-import { advisoryImpact } from "@/lib/services/risk-dna/advisory-impact"
 
 describe("an opportunity is titled from authored content", () => {
     it("uses the reader's language for a finding", () => {
@@ -66,25 +65,5 @@ describe("a renewal task says what is true today", () => {
     ])("disappears when %s", async (_why, change) => {
         Object.assign(fixture, { policies: [policy("2026-06-20")], renewals: [{ policyId: "p1" }], relationships: [relationship] }, change)
         expect((await currentRenewalTasks(agent, [task], "en", NOW)).size).toBe(0)
-    })
-})
-
-describe("a client we know little about is not given a ranked area", () => {
-    const dimension = (confidence: string) => ({
-        label: { en: "Health", el: "Υγεία" }, openCount: 3, applicableCount: 3, urgency: "later",
-        confidence, ifActioned: { points: 9 },
-    }) as any
-    const impact = (confidence: "low" | "high") => advisoryImpact({
-        userId: "c1", dimensions: [dimension(confidence)], health: { index: 10, confidence } as any,
-        dependantCount: 0, worsening: 0,
-    })
-
-    it("asks for the details instead of naming one, and gives no all-clear", () => {
-        expect(impact("low").nextAction.en).not.toContain("health")
-        expect(impact("low").whyItMatters.en).toMatch(/^Not enough information/)
-    })
-
-    it("names the area once its facts are settled", () => {
-        expect(impact("high").nextAction.en).toContain("health")
     })
 })

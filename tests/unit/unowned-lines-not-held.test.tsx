@@ -383,6 +383,8 @@ describe("§2.2 — every ownership-state surface is known to this guard", () =>
                 // Loads the risk plan. Its rows say «Δεν βρέθηκε ενεργό ασφαλιστήριο»
                 // in the neutral register: tests/unit/risk-plan-view.test.tsx.
                 "lib/risk/workspace.ts",
+                // The same reading for a whole book. Its rows are plain text, with no finding colour.
+                "lib/risk/register-data.ts",
                 "lib/services/gap-engine/index.ts",
                 "lib/services/risk-dna/service.ts",
                 "lib/services/risk-graph/present.ts",

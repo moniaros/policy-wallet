@@ -2,7 +2,7 @@ import { CUSTOMER_IDENTITY_SIGNAL, presentCustomerIdentity } from "@/lib/agent-c
 import { getVisiblePolicyCountsByOwner, liveAgentRelationshipsWhere } from "@/lib/agent-visibility"
 import { db } from "@/lib/db"
 import { branchLabel } from "@/lib/insurance/taxonomy"
-import { isPolicyCoverageActive } from "@/lib/policy-status"
+import { isPolicyCoverageActive, resolvePolicyLifecycle } from "@/lib/policy-status"
 import { comparePriority, FACTOR_LABELS } from "@/lib/services/gap-engine/risk-assessment"
 import type { MitigationKind, RiskPriority, RiskStatus } from "@/lib/services/gap-engine/risk-types"
 import { toLifeContext } from "@/lib/services/gap-engine/life-context"
@@ -39,7 +39,8 @@ export interface RiskWorkspace {
     /** False when an advisor may not read the client's profile. */
     profileShared: boolean
     owns: { home: boolean | null; car: boolean | null; business: boolean | null }
-    policies: LossPolicy[]
+    /** `ends`: the last day of the cover, when the document states one. */
+    policies: (LossPolicy & { ends?: string | null })[]
     /** Policies not in force today: never counted, and the page says so. */
     lapsed: number
     figures: Omit<RiskFigures, "kind"> | null
@@ -106,7 +107,7 @@ export async function loadRiskWorkspace(subjectId: string, language: "el" | "en"
             car: ctx.known.vehicles ? ctx.vehiclesCount > 0 : null,
             business: ctx.known.businessOwnership ? ctx.ownsBusiness : null,
         },
-        policies: live.map((p) => ({ id: p.id, title: titles.get(p.id) ?? "", ...policyFacts(p) })),
+        policies: live.map((p) => ({ id: p.id, title: titles.get(p.id) ?? "", ends: resolvePolicyLifecycle(p, now).endDate?.toISOString() ?? null, ...policyFacts(p) })),
         lapsed: rows.length - live.length,
         figures: figures.success ? { income: figures.data.income, savings: figures.data.savings, mortgage: figures.data.mortgage, loans: figures.data.loans, inputs: figures.data.inputs } : null,
     }

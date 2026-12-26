@@ -9,6 +9,7 @@ import { riskToolsCopy } from "@/lib/i18n/risk-tools"
 import { reportResults } from "@/lib/risk/loss-view"
 import type { RiskWorkspace } from "@/lib/risk/workspace"
 import { useRange } from "./LossTest"
+import { PrintSheet } from "./PrintSheet"
 import { planGroups, useSeverityLabel } from "./RiskPlan"
 
 /** One client's risks on paper: the facts used, what an event would cost, and who does what by when. */
@@ -30,14 +31,7 @@ export function RiskReport({ workspace, name, brand, prepared, backHref, forAdvi
     const notes = [...new Set(results.flatMap(({ result }) => result.payments.flatMap((p) => p.notes)))]
     return (
         <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
-            <style>{`@media print {
-                @page { margin: 16mm }
-                body:has(#risk-sheet) *:not(:has(#risk-sheet)):not(#risk-sheet):not(#risk-sheet *) { display:none!important }
-                body:has(#risk-sheet), body *:has(#risk-sheet) { display:block!important; height:auto!important; min-height:0!important; overflow:visible!important; padding:0!important; margin:0!important; transform:none!important; background:#fff!important }
-                #risk-sheet { box-shadow:none; padding:0; border:0; print-color-adjust:exact }
-                #risk-sheet tr, #risk-sheet li { break-inside:avoid }
-                #risk-sheet h2 { break-after:avoid }
-            }`}</style>
+            <PrintSheet id="risk-sheet" />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Link href={backHref} className="pw-soft-button">{copy.back}</Link>
                 <button type="button" className="pw-primary-button" onClick={() => window.print()}><Printer className="h-4 w-4" aria-hidden="true" />{copy.print}</button>

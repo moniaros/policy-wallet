@@ -59,6 +59,8 @@ export interface InsuredBuilding {
     postcode: string | null
     business: boolean
     sum: number | null
+    /** The rebuilding cost the document states, when it states one. */
+    rebuild: number | null
     cover: Record<Peril, CoverState>
 }
 
@@ -111,3 +113,7 @@ export function callOrder(rows: readonly InsuredBuilding[], peril: Peril) {
     const rank: Record<CoverState, number> = { no: 0, unstated: 1, yes: 2 }
     return [...rows].sort((a, b) => rank[a.cover[peril]] - rank[b.cover[peril]] || (b.sum ?? 0) - (a.sum ?? 0) || a.client.localeCompare(b.client, "el"))
 }
+
+/** Insured for less than the document says it costs to rebuild. Two stated figures, or no answer. */
+export const underinsured = (row: Pick<InsuredBuilding, "sum" | "rebuild">) => row.sum !== null && row.rebuild !== null && row.sum < row.rebuild
+export const cannotCompare = (row: Pick<InsuredBuilding, "sum" | "rebuild">) => row.sum === null || row.rebuild === null

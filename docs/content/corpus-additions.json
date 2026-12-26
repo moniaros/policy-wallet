@@ -596,5 +596,6 @@
   "inline:lib/notifications/registry.ts::Ο λογαριασμός σας επέστρεψε στο δωρεάν πλάνο. Τα ασφαλιστήρια και τα δεδομένα σας παραμένουν.",
   "inline:app/(protected)/upgrade/success/page.tsx::Μετάβαση στην αρχική",
   "call:app/auth/signup/SignupForm.tsx::Δημιουργήστε λογαριασμό ασφαλιστή και επιβεβαιώστε το email σας. Στο επόμενο βήμα επιλέγετε αν θα προχωρήσετε στην πληρωμή.",
-  "call:app/auth/signup/SignupForm.tsx::τον μήνα με ΦΠΑ · Για επαγγελματίες στην Ελλάδα"
+  "call:app/auth/signup/SignupForm.tsx::τον μήνα με ΦΠΑ · Για επαγγελματίες στην Ελλάδα",
+  "bundle:nav.advisorBook::Μητρώο κινδύνων"
 ]
