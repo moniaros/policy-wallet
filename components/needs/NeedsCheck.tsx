@@ -11,6 +11,9 @@ import {
     type NeedsAnswers,
     type NeedsQuestion,
 } from "@/lib/needs/questions"
+import { lossTestHref } from "@/components/loss-check/LossCheckBand"
+import { lossBandCopy } from "@/lib/i18n/loss-band"
+import type { LossEvent } from "@/lib/risk/policy-facts"
 import { needsOutcome } from "@/lib/needs/outcome"
 import { readNeeds, saveNeeds } from "@/lib/needs/storage"
 
@@ -29,6 +32,12 @@ import { readNeeds, saveNeeds } from "@/lib/needs/storage"
  */
 /** Default wording for the renderer-drawn "none" pill; `noneLabel` overrides it. */
 const NONE_OF_THESE = { el: "Κανένα από αυτά", en: "None of these" } as const
+
+/** The loss each topic is about. A topic the loss test cannot work out has no link. */
+const LOSS_OF: Record<string, LossEvent> = {
+    motor: "car", "home-owned": "earthquake", "second-property": "earthquake", "home-rented": "liability", "building-manager": "liability",
+    "life-dependents": "death", loan: "death", health: "hospital", "self-employed": "workStop", business: "business", cyber: "cyber",
+}
 
 export function NeedsCheck({ locale }: { locale: "el" | "en" }) {
     const t = (el: string, en: string) => (locale === "el" ? el : en)
@@ -332,6 +341,15 @@ export function NeedsCheck({ locale }: { locale: "el" | "en" }) {
                                 <p className="text-body leading-relaxed text-[#334155] dark:text-slate-300">
                                     {item.check[locale]}
                                 </p>
+                                {LOSS_OF[item.id] && (
+                                    <Link
+                                        href={lossTestHref(locale, LOSS_OF[item.id])}
+                                        className="mr-6 mt-3 inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-[#29685B] underline-offset-4 hover:underline dark:text-brand-accent"
+                                    >
+                                        {lossBandCopy[locale].amount}
+                                        <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                                    </Link>
+                                )}
                                 <Link
                                     href={localizeHref(`/product/${item.product}`, locale)}
                                     className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-body-sm font-semibold text-[#29685B] underline-offset-4 hover:underline dark:text-brand-accent"

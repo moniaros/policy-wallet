@@ -5243,6 +5243,7 @@ export const en: TranslationKeys = {
                     money_retirement: 'Retirement',
                     money: 'Money',
                 },
+                lossTest: 'No document at hand? See what a bad event would cost you',
                 worthNoticing: 'Worth paying attention to',
                 insightLine: "One thing you may not have thought of: {name}. We'll look at it together in your picture.",
                 notAskedYet: "We haven't asked yet about travel, pets, activities, valuables.",

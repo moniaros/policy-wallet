@@ -7,6 +7,7 @@ import { ReadingProof } from "./ReadingProof"
 import { ArrowRight } from "lucide-react"
 import { localizeHref, authHref } from "@/lib/seo/locale-links"
 import type { LandingLocale } from "@/types/landing-content"
+import { LossCheckBand } from "@/components/loss-check/LossCheckBand"
 import { LandingExperience } from "./LandingExperience"
 import { ClientPortfolioDashboardWidget } from "./AgentWidgets"
 import { BROKER_RENEWALS } from "@/app/(public)/solutions/agents/faqs"
@@ -84,6 +85,7 @@ export function WorldClassLanding({
             <WhoItIsFor locale={locale} />
             <WhyDifferent locale={locale} />
             <HowItWorks locale={locale} />
+            <LossCheckBand locale={locale} />
             <PricingPreview locale={locale} plans={pricingPlans} />
             <PolicyholderExamples locale={locale} />
             <HomeCategoryCards locale={locale} />

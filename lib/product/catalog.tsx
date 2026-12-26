@@ -53,7 +53,7 @@ export const productCategories = [
         descEn: "See the cover, limits and your share of a claim. Payment depends on the terms and the circumstances.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "property",
@@ -73,7 +73,7 @@ export const productCategories = [
         descEn: "With Family, we compare the sum insured with the rebuild cost that the policy itself states.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "health",
@@ -89,7 +89,7 @@ export const productCategories = [
         descEn: "Find limits, exclusions and your share of expenses. Seek confirmation before planned hospital treatment.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "cyber",
@@ -107,7 +107,7 @@ export const productCategories = [
         descEn: "See what your policy provides for the moment of an attack — no digging through old documents.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "liability",
@@ -124,7 +124,7 @@ export const productCategories = [
         descEn: "Review group and individual insurance together and ask how their benefits work together.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "legal-expenses",
@@ -140,7 +140,7 @@ export const productCategories = [
         descEn: "Traffic, employment and consumer disputes. See which cases are covered and which are excluded.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "group-health",
@@ -156,7 +156,7 @@ export const productCategories = [
         descEn: "Similar cover does not always mean unnecessary cost. Check how benefits work together before making changes.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "group-life",
@@ -172,7 +172,7 @@ export const productCategories = [
         descEn: "The benefit that completes the package next to group health and pension. See who is covered and for how much.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "group-pension",
@@ -191,7 +191,7 @@ export const productCategories = [
         descEn: "Know what happens when you leave, how much you have built up, and what tax deductions you are entitled to.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "life",
@@ -207,7 +207,7 @@ export const productCategories = [
         descEn: "See what your life policy states: capital, covers and exclusions. Whether they are enough for your family and your mortgage is something to discuss with your insurance agent.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "travel",
@@ -223,7 +223,7 @@ export const productCategories = [
         descEn: "See what your travel policy covers and which limits it states, before you fly and not at a foreign hospital.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "pension",
@@ -239,7 +239,7 @@ export const productCategories = [
         descEn: "Understand what you signed: lump sum or annuity, guaranteed component, and what an early surrender costs you.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         id: "boat",
@@ -259,7 +259,7 @@ export const productCategories = [
         descEn: "See what your boat's policy covers before you cast off.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
     {
         // Added with the insurance intelligence expansion: fine art is the one
@@ -280,7 +280,7 @@ export const productCategories = [
         descEn: "We read the schedule of items, the agreed values and the security conditions — like the alarm your policy takes for granted.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "business",
@@ -296,7 +296,7 @@ export const productCategories = [
         descEn: "A business multi-risk policy has many sections. See which sections the policy lists, at a glance.",
         surface: "bg-white",
         border: "border-[#E2E8F0]",
-        tagBg: "bg-[#F1F5F9] text-[#475569]",
+        tagBg: "bg-[#F1F5F9] !text-[#475569]",
     },
     {
         id: "pet",
@@ -312,7 +312,7 @@ export const productCategories = [
         descEn: "See what the policy says is covered and what is excluded, before the vet hands you the bill.",
         surface: "bg-[#DCEBDA]",
         border: "border-[#A7F3D0]",
-        tagBg: "bg-[#F0FDF4] text-[#166534]",
+        tagBg: "bg-[#F0FDF4] !text-[#166534]",
     },
 ] as const satisfies readonly ProductCategory[]
 

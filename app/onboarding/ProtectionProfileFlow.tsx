@@ -255,6 +255,20 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
         goto("map")
     }
 
+    // «Θα το κάνω αργότερα» promises leaving, so it leaves: the dashboard, where
+    // the picture waits as a card with the upload link. A second ask (the advisor)
+    // right after a «later» is pressure, not an option — that screen follows the
+    // UPLOAD screen only, where the customer is already in the tail. The loss test
+    // leaves the same way, for the one page that needs no document.
+    const leaveMap = async (destination?: string) => {
+        setBusy(true)
+        track.trackSkipped(language, "map")
+        await recordUploadChoice("later").catch(() => undefined)
+        track.trackFinished(language, state.answeredSteps.length, false)
+        const { redirectTo } = await finishProtectionOnboarding().catch(() => ({ redirectTo: "/dashboard" }))
+        router.push(destination ?? redirectTo)
+    }
+
     const onSkip = async () => {
         setBusy(true)
         track.trackSkipped(language, state.current)
@@ -554,19 +568,8 @@ export function ProtectionProfileFlow({ initialState, labels, language }: { init
                     // First visit: the upload is the way forward. Second visit
                     // (after the upload): the optional advisor screen is.
                     onContinue={() => goto(afterUpload ? "advisor" : "upload")}
-                    onLater={async () => {
-                        setBusy(true)
-                        // «Θα το κάνω αργότερα» promises leaving, so it leaves: the
-                        // dashboard, where the picture waits as a card with the upload
-                        // link. A second ask (the advisor) right after a «later» is
-                        // pressure, not an option — that screen follows the UPLOAD
-                        // screen only, where the customer is already in the tail.
-                        track.trackSkipped(language, "map")
-                        await recordUploadChoice("later").catch(() => undefined)
-                        track.trackFinished(language, state.answeredSteps.length, false)
-                        const { redirectTo } = await finishProtectionOnboarding().catch(() => ({ redirectTo: "/dashboard" }))
-                        router.push(redirectTo)
-                    }}
+                    onLater={() => leaveMap()}
+                    onLossTest={() => leaveMap("/protection/loss-test")}
                 />
             )
             break

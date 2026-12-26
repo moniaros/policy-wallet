@@ -184,7 +184,7 @@ function renderCell(
     }
 
     if (value && typeof value === "object") {
-        return <span className="text-body-sm font-semibold text-slate-700 dark:text-slate-300">{pick(value)}</span>
+        return <span className="text-body-sm font-semibold max-[340px]:text-caption text-slate-700 dark:text-slate-300">{pick(value)}</span>
     }
 
     return (

@@ -364,6 +364,8 @@ export async function proxy(request: NextRequest) {
         // stranger can use it before deciding anything, so a signin redirect
         // here would remove the only ungated thing on the site.
         "/needs",
+        // The public loss test, for the same reason.
+        "/loss-test",
         "/auth",
         "/api/auth",
         // English marketing-page variants (/en/product, /en/pricing, …)

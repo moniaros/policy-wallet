@@ -9,6 +9,7 @@ import { resolveActiveRole } from "@/lib/auth/role-routing"
 import { ACTIVE_ROLE_COOKIE } from "@/lib/auth/active-role"
 import { AppShell } from "@/components/shell"
 import { NotificationWatcher } from "@/components/notifications/NotificationWatcher"
+import { LossClaim } from "@/components/loss-check/LossClaim"
 import { NeedsClaim } from "@/components/needs/NeedsClaim"
 import { CheckoutLeftNotice } from "@/components/monetization/CheckoutLeftNotice"
 import { SignInNotice } from "@/components/auth/SignInNotice"
@@ -256,7 +257,7 @@ export default async function ProtectedLayout({
                 household, and an agent's own is not what /needs described. */}
             <SignInNotice notice={parseSignInNotice((await cookies()).get(SIGN_IN_NOTICE_COOKIE)?.value)} />
             <CheckoutLeftNotice />
-            {currentRole !== "agent" && <NeedsClaim />}
+            {currentRole !== "agent" && <><NeedsClaim /><LossClaim /></>}
             <PlanFactsProvider facts={planFacts}>{children}</PlanFactsProvider>
         </AppShell>
         </TranslationsProvider>

@@ -5,6 +5,8 @@ import Link from "next/link"
 import { ArrowRight, CheckCircle2 } from "lucide-react"
 import { LoBPageShell } from "@/components/landing/LoBPageShell"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { lossTestHref } from "@/components/loss-check/LossCheckBand"
+import { agentRiskCopy } from "@/lib/i18n/agent-risk-tools"
 import { localizeHref, authHref } from "@/lib/seo/locale-links"
 import { AGENT_FAQS } from "./faqs"
 import { productCategories } from "@/lib/product/catalog"
@@ -26,6 +28,7 @@ import {
 export default function AgentSolutionsPage() {
     const { language } = useLanguage()
     const isGreek = language === "el"
+    const risk = agentRiskCopy[isGreek ? "el" : "en"]
     const t = (el: string, en: string) => (isGreek ? el : en)
 
     return (
@@ -133,6 +136,24 @@ export default function AgentSolutionsPage() {
                             </div>
                         </article>
                     </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="agent-risk-tools" className="px-6 pb-20 lg:px-12 lg:pb-28">
+                <div className="mx-auto max-w-page">
+                    <h2 id="agent-risk-tools" className="max-w-[24ch] text-balance text-h2 font-semibold leading-[1.1] tracking-[-0.03em] text-foreground lg:text-h1">{risk.title}</h2>
+                    <dl className="mt-8 grid gap-x-10 gap-y-7 md:grid-cols-3">
+                        {risk.tools.map(([name, text]) => (
+                            <div key={name} className="border-t border-border pt-5">
+                                <dt className="text-title font-semibold text-foreground">{name}</dt>
+                                <dd className="mt-2 text-body-lg leading-relaxed text-muted-foreground">{text}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-1 text-body-lg text-foreground">
+                        {risk.plans}
+                        <Link href={lossTestHref(language === "en" ? "en" : "el")} className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4">{risk.open}<ArrowRight aria-hidden className="h-4 w-4" /></Link>
+                    </p>
                 </div>
             </section>
 

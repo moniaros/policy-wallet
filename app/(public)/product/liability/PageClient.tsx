@@ -36,7 +36,7 @@ export default function LiabilityProductPage({ locale }: { locale: "el" | "en" }
     ]
 
     return (
-        <LoBPageShell activeNav="product" locale={locale}>
+        <LoBPageShell activeNav="product" locale={locale} lossEvent="liability">
 
             {/* HERO */}
             <section className="px-6 lg:px-12">

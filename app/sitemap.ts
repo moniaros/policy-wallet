@@ -37,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         // The only ungated tool on the site and the intended entry point for
         // "τι ασφάλεια χρειάζομαι" searches — ranked with the pillar pages.
         needs: 0.9,
+        "loss-test": 0.9,
         // Linked from the homepage and the footer — a first-class landing page.
         compare: 0.8,
         "solutions-agents": 0.8,

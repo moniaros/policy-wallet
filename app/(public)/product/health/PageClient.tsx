@@ -14,7 +14,7 @@ export default function HealthProductPage({ locale }: { locale: "el" | "en" }) {
     const t = (el: string, en: string) => (isGreek ? el : en)
 
     return (
-        <LoBPageShell activeNav="product" locale={locale}>
+        <LoBPageShell activeNav="product" locale={locale} lossEvent="hospital">
 
             {/* HERO */}
             <section className="px-6 lg:px-12">

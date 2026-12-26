@@ -15,6 +15,7 @@ export type MarketingPageKey =
     | "product"
     | "pricing"
     | "needs"
+    | "loss-test"
     | "compare"
     | "trust"
     | "platform"
@@ -123,6 +124,25 @@ export const marketingPages: Record<MarketingPageKey, MarketingPageEntry> = {
             description:
                 "Six short steps you can answer from memory, and a list of what is worth checking on your own policies. No grade, no account, and nothing to upload.",
             breadcrumb: "Needs check",
+        },
+    },
+    "loss-test": {
+        path: "/loss-test",
+        title: "Δοκιμή ζημιάς: τι θα πληρώσετε εσείς",
+        description:
+            "Σεισμός, νοσηλεία ή μήνες χωρίς εισόδημα: γράψτε τα δικά σας ποσά και δείτε τι πληρώνει το ασφαλιστήριο και τι μένει σε εσάς. Χωρίς λογαριασμό.",
+        keywords: [
+            "υπολογισμός κόστους ζημιάς",
+            "τι πληρώνει η ασφάλεια",
+            "απαλλαγή ασφάλισης",
+            "ασφάλεια σεισμού κόστος ζημιάς",
+        ],
+        breadcrumb: "Δοκιμή ζημιάς",
+        en: {
+            title: "Loss test: what would you pay yourself?",
+            description:
+                "Earthquake, a hospital bill or months without income: type your own amounts and see what your policy pays and what is left to you. No account needed.",
+            breadcrumb: "Loss test",
         },
     },
     compare: {
