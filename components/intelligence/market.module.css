@@ -655,3 +655,25 @@
     font-weight: 650;
 }
 .method a { margin-inline-end: .5rem; }
+
+.welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: clamp(18px, 3vw, 28px);
+    border-radius: 20px;
+    background: var(--soft);
+    margin-bottom: 24px;
+    gap: 18px;
+}
+.welcome > div { flex: 1 1 22rem; }
+.welcome p { margin-top: 6px; }
+.purchase small { color: var(--muted-text); }
+.intro .access + .actions { margin-top: 14px; }
+@media (max-width: 580px) {
+    .intro .actions :is(a,button,form), .welcome > a { width: 100%; justify-content: center; }
+    .intro .purchase { gap: 12px; }
+    .intro .lead { margin-bottom: 14px; }
+}
+@media print { .welcome { display: none; } }

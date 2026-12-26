@@ -4,11 +4,10 @@ import type { Locale } from "@/lib/intelligence/market"
 import type { BillingView } from "@/lib/intelligence/billing"
 import { MONTHLY_EUR_CENTS, monthlyAmount } from "@/lib/intelligence/plan"
 import { CANCEL_CONSEQUENCE } from "@/lib/marketing/cancellation-statement"
-import { authHref } from "@/lib/seo/locale-links"
-import { beginSubscription, manageSubscription } from "@/app/(protected)/market-desk/actions"
+import { manageSubscription } from "@/app/(protected)/market-desk/actions"
 import { IntelligenceFeatures } from "./IntelligenceFeatures"
 import { SubscriptionValue } from "./SubscriptionValue"
-import { BillingButton, RefreshPayment } from "./BillingControls"
+import { BillingButton, RefreshPayment, PurchaseForm, OfferActions } from "./BillingControls"
 import s from "./market.module.css"
 
 export function ManageBilling({ language }: { language: Locale }) {
@@ -33,7 +32,7 @@ export function BillingNotice({ language, status }: { language: Locale; status?:
                     "Billing could not be opened. Please try again shortly.",
                 )
               : status === "cancel"
-                ? t("Επιστρέψατε χωρίς να ολοκληρώσετε την αγορά.", "You left checkout before completing your purchase.")
+                ? t("Η αγορά δεν ολοκληρώθηκε. Επιβεβαιώστε την έδρα σας για να συνεχίσετε την πληρωμή.", "Your purchase is unfinished. Confirm your business location to resume payment.")
                 : null
     return message ? (
         <p role="status" className={s.access}>
@@ -57,8 +56,8 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
             icon: UserRound,
             title: t("Ένας επαγγελματικός λογαριασμός", "One professional account"),
             copy: t(
-                "Ανάλυση αγοράς, συγκρίσεις εταιρειών και προβλέψεις ανά κλάδο.",
-                "Market analysis, insurer comparisons and forecasts by line.",
+                "Επιλέξτε κλάδο και συγκρίνετε δύο ασφαλιστικές στην ίδια περίοδο. Δείτε τις πηγές και ξεχωρίστε τα δημοσιευμένα στοιχεία από τις προβλέψεις.",
+                "Choose a business line and compare two insurers over the same period. Check the sources and see published figures separately from forecasts.",
             ),
         },
         {
@@ -90,8 +89,8 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                 <h1>Insurance Intelligence</h1>
                 <p className={s.lead}>
                     {t(
-                        "Σε ποιους κλάδους αναπτύσσεται το γραφείο σας ταχύτερα από την αγορά; Συγκρίνετε την παραγωγή σας ανά κλάδο, δείτε τη θέση κάθε ασφαλιστικής και εξετάστε σενάρια για τους επόμενους μήνες.",
-                        "Where is your agency growing faster than the market? Compare written premiums by line, see where each insurer ranks and explore scenarios for the months ahead.",
+                        "Πού κερδίζει έδαφος το γραφείο σας; Συγκρίνετε την παραγωγή σας με την αγορά και δείτε ποιες ασφαλιστικές κερδίζουν μερίδιο ανά κλάδο. Ξεκινήστε χωρίς εισαγωγή πελατών.",
+                        "Where is your agency outpacing the market? Compare premium growth and see which insurers are gaining share in each line. Start without uploading client records.",
                     )}
                 </p>
                 {(!locked || subscribing || paused) && (
@@ -99,7 +98,7 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                         <strong>{price}</strong>
                         <span>
                             {t("τον μήνα", "a month")}
-                            <small>{t("Τελική τιμή ανά ασφαλιστή", "Final price per agent")}</small>
+                            <small>{t("Με ΦΠΑ · Ανά ασφαλιστή", "VAT included · Per agent")}</small>
                         </span>
                     </div>
                 )}
@@ -121,46 +120,12 @@ export function IntelligenceOffer({ language, locked = false, salesOpen = false,
                                 )}
                     </div>
                 )}
+                <BillingNotice language={language} status={status} />
                 <div className={s.actions}>
-                    {!locked && (
-                        <>
-                            {salesOpen && (
-                                <Link
-                                    className="pw-primary-button"
-                                    href={authHref("/auth/signup?role=agent&source=intelligence", language)}
-                                >
-                                    {t("Δημιουργία λογαριασμού ασφαλιστή", "Create an agent account")}{" "}
-                                    <ArrowRight size={17} aria-hidden />
-                                </Link>
-                            )}
-                            <Link
-                                href={authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", language)}
-                                prefetch={false}
-                                className={salesOpen ? s.textLink : "pw-primary-button"}
-                            >
-                                {salesOpen
-                                    ? t("Έχω ήδη λογαριασμό", "I already have an account")
-                                    : t("Είσοδος συνδρομητών", "Subscriber sign-in")}
-                            </Link>
-                        </>
-                    )}
-                    {subscribing && !checking && (
-                        <form action={beginSubscription} className={s.purchase}>
-                            <label>
-                                <input name="businessCountry" type="checkbox" required value="GR" />
-                                {t("Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα.",
-                                    "I confirm my business and billing address are in Greece.")}
-                            </label>
-                            <BillingButton
-                                primary
-                                label={t("Συνέχεια για πληρωμή", "Continue to payment")}
-                                busy={t("Μετάβαση…", "Opening…")}
-                            />
-                        </form>
-                    )}
+                    {!locked && <OfferActions language={language} salesOpen={salesOpen} placement="top" />}
+                    {subscribing && !checking && <PurchaseForm language={language} resume={status === "cancel"} />}
                     {locked && billing?.portal && <ManageBilling language={language} />}
                 </div>
-                <BillingNotice language={language} status={status} />
                 {checking && <RefreshPayment label={t("Νέος έλεγχος πληρωμής", "Check payment again")} />}
                 {(!locked || subscribing) && (
                     <p className={s.access}>

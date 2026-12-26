@@ -84,6 +84,15 @@ export default async function MarketDeskPage({
                         <BillingNotice language={language} status={status} />
                     </div>
                 )}
+                {billing.paid && status === "return" && (
+                    <section className={s.welcome} aria-labelledby="desk-welcome">
+                        <div>
+                            <h2 id="desk-welcome">{t("Η συνδρομή σας είναι ενεργή", "Your subscription is active")}</h2>
+                            <p>{t("Επιλέξτε έναν κλάδο και δύο ασφαλιστικές. Πατήστε «Σύγκριση» για να δείτε τις διαφορές τους.", "Choose one line and two insurers, then select Compare to see how they differ.")}</p>
+                        </div>
+                        <a className="pw-primary-button" href="#rankings">{t("Σύγκριση ασφαλιστικών", "Compare insurers")}</a>
+                    </section>
+                )}
                 <MarketReport edition={edition} language={language} watchlist={list} key={JSON.stringify(list)}>
                     <Benchmark edition={edition} language={language} book={book} horizon={renewalWindow(params.days)} />
                 </MarketReport>

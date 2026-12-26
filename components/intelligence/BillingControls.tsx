@@ -1,6 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { authHref } from "@/lib/seo/locale-links"
+import { beginSubscription } from "@/app/(protected)/market-desk/actions"
 import { useFormStatus } from "react-dom"
 import { useRouter } from "next/navigation"
 import { trackJourneyEvent } from "@/lib/journey/funnel"
@@ -12,9 +15,6 @@ export function BillingButton({ label, busy, primary = false }: { label: string;
     return (
         <button
             type="submit"
-            onClick={primary ? () => trackJourneyEvent("upgrade_started", {
-                tier: "intelligence", source: "market_desk",
-            }) : undefined}
             className={primary ? "pw-primary-button" : s.textLink}
             disabled={pending}
             aria-busy={pending}
@@ -77,4 +77,55 @@ export function RefreshRenewal({ paidThrough }: { paidThrough?: number }) {
         }
     }, [router, paidThrough])
     return null
+}
+
+type Language = "el" | "en"
+
+export function OfferActions({ language, salesOpen, placement }: {
+    language: Language
+    salesOpen: boolean
+    placement: "top" | "bottom"
+}) {
+    const t = (el: string, en: string) => language === "el" ? el : en
+    function follow(destination: "sign_up" | "sign_in") {
+        trackJourneyEvent("upgrade_trigger_clicked", {
+            plan: "intelligence", trigger_source: "intelligence_offer", locale: language,
+            billing_period: "monthly", placement, destination,
+        })
+    }
+    return (
+        <>
+            {salesOpen && (
+                <Link className="pw-primary-button" href={authHref("/auth/signup?role=agent&source=intelligence", language)}
+                    onClick={() => follow("sign_up")} prefetch={false}>
+                    {t("Δημιουργία λογαριασμού ασφαλιστή", "Create an agent account")} <ArrowRight size={17} aria-hidden />
+                </Link>
+            )}
+            <Link href={authHref("/auth/signin?as=agent&callbackUrl=%2Fmarket-desk", language)}
+                onClick={() => follow("sign_in")} prefetch={false} className={salesOpen ? s.textLink : "pw-primary-button"}>
+                {salesOpen ? t("Έχω ήδη λογαριασμό", "I already have an account") : t("Είσοδος συνδρομητών", "Subscriber sign-in")}
+            </Link>
+        </>
+    )
+}
+
+export function PurchaseForm({ language, resume }: { language: Language; resume: boolean }) {
+    const t = (el: string, en: string) => language === "el" ? el : en
+    // Native required-field validation runs before submit, including keyboard submission.
+    // This is a request to pay. Only a verified invoice can establish a sale.
+    return (
+        <form action={beginSubscription} className={s.purchase} onSubmit={() => {
+            trackJourneyEvent("upgrade_started", { tier: "intelligence", source: "market_desk" })
+        }}>
+            <label>
+                <input name="businessCountry" type="checkbox" required value="GR" />
+                {t("Επιβεβαιώνω ότι η επαγγελματική μου έδρα και η διεύθυνση τιμολόγησης είναι στην Ελλάδα.",
+                    "I confirm my business and billing address are in Greece.")}
+            </label>
+            <BillingButton primary
+                label={resume ? t("Επιστροφή στην πληρωμή", "Resume payment") : t("Συνέχεια για πληρωμή", "Continue to payment")}
+                busy={t("Μετάβαση…", "Opening…")} />
+            <small>{t("Θα ελέγξετε το ποσό στο Stripe πριν πληρώσετε.", "Review the total on Stripe before paying.")}</small>
+        </form>
+    )
 }

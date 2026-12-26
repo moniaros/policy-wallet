@@ -249,6 +249,8 @@ export function AgentPricingClient({
 
                 {notice && <div className="mx-auto mb-6 max-w-2xl">{notice}</div>}
 
+                <IntelligenceLink language={language} source="agent_pricing" />
+
                 {hasAnnual && (
                     <div className="mx-auto mb-8 max-w-xs">
                         <BillingPeriodPicker value={billing} onChange={setBilling} />
@@ -380,11 +382,6 @@ export function AgentPricingClient({
                 <p className="text-center text-xs text-muted-foreground mt-1.5">
                     {t.recurringNote}
                 </p>
-
-                {/* A separate purchase, so it follows the plans instead of splitting them from the finder. */}
-                <div className="mt-10">
-                    <IntelligenceLink language={language} source="agent_pricing" />
-                </div>
             </div>
         </div>
     )

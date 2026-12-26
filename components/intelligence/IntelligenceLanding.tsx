@@ -3,6 +3,7 @@ import { PublicHeader } from "@/components/public/PublicHeader"
 import { PublicMegaFooter } from "@/components/landing/PublicMegaFooter"
 import { SKIP_LINK_TARGET_ID } from "@/lib/nav/public-nav"
 import { IntelligenceFeatures } from "./IntelligenceFeatures"
+import { OfferActions } from "./BillingControls"
 import { IntelligenceOffer } from "./IntelligenceOffer"
 import s from "./market.module.css"
 
@@ -16,9 +17,7 @@ export function IntelligenceLanding({ language, salesOpen = false }: { language:
                     <IntelligenceOffer language={language} salesOpen={salesOpen} />
                     <IntelligenceFeatures language={language} />
                     <div className={s.actions} style={{ marginTop: 24 }}>
-                        <a className="pw-secondary-button" href="#subscription">
-                            {t("Τιμή και πρόσβαση", "Price and access")}
-                        </a>
+                        <OfferActions language={language} salesOpen={salesOpen} placement="bottom" />
                         <p>{t("Μπορείτε να συγκρίνετε κλάδους και ασφαλιστικές χωρίς εισαγωγή πελατών. Ο σχεδιασμός ανανεώσεων απαιτεί καταχωρισμένα ασφαλιστήρια.",
                             "Compare lines and insurers without importing clients. Renewal planning requires policies in your workspace.")}</p>
                     </div>
