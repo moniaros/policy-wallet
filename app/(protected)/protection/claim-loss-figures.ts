@@ -6,6 +6,7 @@ import { isAgentRole } from "@/lib/auth/require-agent"
 import { getAuthenticatedUserOrNull } from "@/lib/auth-helpers"
 import { db } from "@/lib/db"
 import { resolveUserLanguage } from "@/lib/i18n/resolve-language"
+import { NON_LIVE_POLICY_STATUSES } from "@/lib/policy-status"
 import { FIGURES_KIND, entryKey, figuresSchema } from "@/lib/risk/decisions"
 import { loadRiskWorkspace } from "@/lib/risk/workspace"
 
@@ -26,7 +27,7 @@ export async function claimLossFigures(figures: z.input<typeof input>) {
     // open. The amounts wait in the browser until those are answered or skipped.
     const profile = await db.policyholderProfile.findUnique({ where: { userId }, select: { preferences: true } })
     const ready = (profile?.preferences as { onboardingCompleted?: unknown } | null)?.onboardingCompleted === true ||
-        (await db.policy.count({ where: { ownerUserId: userId } })) > 0
+        (await db.policy.count({ where: { ownerUserId: userId, status: { notIn: [...NON_LIVE_POLICY_STATUSES] } } })) > 0
     if (!ready) return { success: false as const }
     // Saved amounts stand in for the profile's, so a blank here would hide an income
     // given during onboarding.

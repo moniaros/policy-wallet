@@ -366,7 +366,7 @@ export function LossCheck({ locale }: { locale: Locale }) {
                             <Link href={authHref("/auth/signup", locale)} onClick={keep} className="pw-primary-button pw-btn-lg max-sm:w-full">{copy.keep.create}<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
                             <Link href={authHref("/auth/signin", locale)} onClick={keep} className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">{copy.keep.signin}</Link>
                         </div>
-                        <p className="mt-4 max-w-prose text-body-sm leading-relaxed text-muted-foreground">{copy.keep.note}</p>
+                        <p className="mt-4 max-w-prose text-body-sm leading-relaxed text-foreground">{copy.keep.note}</p>
                     </section>
                 </div>
             )}
