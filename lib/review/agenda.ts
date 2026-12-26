@@ -1,6 +1,7 @@
 import { translator } from "@/lib/i18n/review"
 import { formatDate } from "@/lib/i18n/format"
-import { followUps, recordLink, type AgendaData } from "./signals"
+import { decisionCopy } from "@/lib/i18n/decision-tools"
+import { followUps, recordLink, renewalSettled, type AgendaData } from "./signals"
 import { inDays } from "./rules"
 
 type Task = { id: string; href: string; title: string; context: string; date: string | null; priority: number }
@@ -23,7 +24,7 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
         })
     }
     for (const p of v.active) {
-        const decided = v.records.some(
+        const decided = renewalSettled(v.choices, p.id, p.end) || v.records.some(
             (r) =>
                 r.policyId === p.id &&
                 r.details.kind === "renewal" &&
@@ -34,8 +35,8 @@ export function agenda(v: AgendaData, lang: "en" | "el") {
             tasks.push({
                 date: p.end,
                 id: "end-" + p.id,
-                href: v.permission.paid ? "/review?view=cost#policy-" + p.id : "/wallet/" + p.id + "?section=dates#dates",
-                title: t("cost"),
+                href: "/wallet/" + p.id + "/renewal",
+                title: decisionCopy[lang].renewal.todo,
                 context: p.label + " · " + t("expires"),
                 priority: 2,
             })
